@@ -7,19 +7,34 @@ from vale.gameplay.field import ACTIONS, BANKS, NODES
 from vale.ui import interface as ux
 
 
-def tour(ui, cue, write_frame):
-    for key, sid, level, desc in [
-        ("Ride", "stantler", 12, "Montaria terrestre"),
-        ("Fly", "pidgeotto", 18, "Voo sobre a mata"),
-        ("Surf", "wartortle", 16, "Travessia do Salto"),
-        ("Cut", "charmander", 9, "Remoção de espinhos"),
-        ("Break", "geodude", 12, "Rocha fissurada"),
-        ("Flash", "pikachu", 10, "Luz na trilha"),
-        ("Blink", "abra", 16, "Salto curto"),
-        ("Blind", "pidgeotto", 18, "Um ataque perdido"),
-        ("Teleport", "alakazam", 25, "Retorno à praça"),
-    ]:
+def tour(ui, cue, write_frame, new_sheets=False):
+    scenes = (
+        [
+            ("Ride", "arcanine", 35, "Pela trilha dos cedros"),
+            ("Ride", "rapidash", 40, "Galope na mata"),
+            ("Fly", "pidgeot", 36, "Voo sobre o Salto"),
+            ("Fly", "charizard", 40, "Sobre as copas"),
+            ("Surf", "blastoise", 40, "Travessia de prancha"),
+            ("Surf", "lapras", 30, "De margem a margem"),
+            ("Teleport", "alakazam", 30, "Retorno à praça"),
+        ]
+        if new_sheets
+        else [
+            ("Ride", "stantler", 12, "Montaria terrestre"),
+            ("Fly", "pidgeotto", 18, "Voo sobre a mata"),
+            ("Surf", "wartortle", 16, "Travessia do Salto"),
+            ("Cut", "charmander", 9, "Remoção de espinhos"),
+            ("Break", "geodude", 12, "Rocha fissurada"),
+            ("Flash", "pikachu", 10, "Luz na trilha"),
+            ("Blink", "abra", 16, "Salto curto"),
+            ("Blind", "pidgeotto", 18, "Um ataque perdido"),
+            ("Teleport", "alakazam", 25, "Retorno à praça"),
+        ]
+    )
+    for key, sid, level, desc in scenes:
         g = profile(sid, level)
+        if new_sheets:
+            g.hidden = True
         g.audio = cue
         g.hour = 22 if key == "Flash" else 14
         g.progress.delivered = True
@@ -51,12 +66,23 @@ def tour(ui, cue, write_frame):
                 g.draw(menu)
                 if not menu:
                     size = (704, 422) if key in ("Fly", "Teleport") else (590, 354)
+                    if new_sheets:
+                        size = (700, 420) if key == "Fly" else (540, 324)
                     box = p.Rect(0, 0, *size)
                     box.center = (
                         g.pos
                         - g.cam
                         + V(0 if g.field.mode else 55, -63 if key == "Fly" else -39)
                     )
+                    if new_sheets:
+                        box.center = (
+                            g.pos
+                            - g.cam
+                            + V(
+                                25 if key == "Teleport" else 0,
+                                {"Fly": -122, "Ride": -81}.get(key, -51),
+                            )
+                        )
                     box.clamp_ip(ui.get_rect())
                     ui.blit(
                         p.transform.scale(ui.subsurface(box).copy(), ui.get_size()),
@@ -78,7 +104,7 @@ def tour(ui, cue, write_frame):
                     ux.label(ui, 899, 54, desc, 21, ux.GOLD, title=True)
                 write_frame()
 
-        if key == "Ride":
+        if key == "Ride" and not new_sheets:
             g.keydown(p.K_x)
             tick(65, menu=True)
         else:
@@ -95,13 +121,13 @@ def tour(ui, cue, write_frame):
                 tick(26, V(0, 1))
                 tick(22, V(1, 1))
             if key == "Fly":
-                tick(84, V(1, 0))
-                tick(12, V(-1, 0))
-                tick(9, V(0, 1))
+                tick(76 if new_sheets else 84, V(1, 0))
+                tick(14 if new_sheets else 12, V(-1, 0))
+                tick(5 if new_sheets else 9, V(0, 1))
             if key == "Surf":
                 tick(5, V(0, 1))
-                tick(30, V(1, 0))
-                tick(8, V(0, 1))
+                tick(26 if new_sheets else 30, V(1, 0))
+                tick(6 if new_sheets else 8, V(0, 1))
             tick(14)
             g.keydown(p.K_x)
             assert g.field.exiting, (key, g.pos, g.note)

@@ -6,6 +6,7 @@ from random import Random
 import pygame as p
 from pygame import Vector2 as V
 from vale.engine.kanto import strip
+from vale.engine import field_sheets as fs
 from vale.gameplay.combat import fade, light, star, ripple, C
 from vale.gameplay.field import BANKS, NODES, SPEED
 from vale.paths import map_prop_path
@@ -98,107 +99,89 @@ def wings(s, base, w, t):
 def mount(g, s, h, human):
     f = g.field
     key = f.mode or f.casting
-    u = fade(f.phase, 0, 1)
-    k = 1 - u if f.exiting else u
+    k = fade(f.phase, 0, 1)
+    if f.exiting:
+        k = 1 - k
     actor = g.companion
-    face = actor.facing
     sid = g.progress.form
-    phase = g.t * 9
+    face = actor.facing
+    row = fs.ROWS[face]
+    col = fs.cycle(actor, key, g.t)
     air = key == "Fly"
     sea = key == "Surf"
-    if air or sea:
-        view = ("east", "east", "south", "west", "west", "west", "north", "east")[face]
-        img = actor.rig.draw(g.t, phase, air, view)[0]
-    else:
-        img = actor.pose(g.t)[0]
-    r = img.get_bounding_rect()
     q = (f.start_pet - g.cam).lerp(h, fade(k, 0, 0.46))
-    lift = round(
-        k
-        * (
-            (64 + 6 * sin(phase - 0.4))
-            if air
-            else (3 * sin(g.t * 5) - r.h * 0.2) if sea else 0
-        )
-    )
-    bob = (
-        round(2 * sin(2 * actor.phase)) if actor.walking and not sea and not air else 0
-    )
-    base = V(220, 330)
-    canvas = p.Surface((440, 360), p.SRCALPHA)
-    origin = base - V(img.get_width() / 2, actor.rig.anchor + lift - bob)
-    rect = r.move(origin)
-    if air and sid in ("pidgeotto", "pidgeot", "fearow"):
-        wings(canvas, V(rect.centerx, rect.centery), r.w, phase)
-    canvas.blit(img, origin)
+    phase = g.t * 2 * pi * 2.05
+    lift = k * (64 + 5 * sin(phase - 0.4)) if air else 0
+    base = V(260, 382)
+    canvas = p.Surface((520, 434), p.SRCALPHA)
+    if fs.exists(key, sid):
+        img, foot, seat = fs.pose(key, sid, row, col)
+    else:
+        # Forms without a mount sheet retain their own native field poses.
+        img = actor.pose(g.t)[0]
+        r = img.get_bounding_rect()
+        foot = V(img.get_width() / 2, actor.rig.anchor)
+        seat = V(r.centerx, r.top + r.h * (0.15, 0.36, 0.36, 0.36)[row])
+        if sea:
+            foot.y -= r.h * 0.2
+    at = base - foot - V(0, lift)
+    if air and sid == "pidgeotto":
+        wings(canvas, at + seat, img.get_bounding_rect().w, phase)
     if sea:
-        canvas.fill((0, 0, 0, 0), (0, 330, 440, 30))
-        for i in range(4):
-            a = (g.t * 1.25 + i / 4) % 1
-            ripple(
-                s,
-                q + V(0, 3),
-                max(18, r.w * 0.33) + a * 36,
-                "c2ffff" if i % 2 else "54cbee",
-                0.26,
-            )
-        for i in range(30):
-            x = sin(i * 2.4) * r.w * 0.42
-            p.draw.circle(canvas, "#b3f8ff", (220 + x, 329 + 2 * sin(g.t * 7 + i)), 2)
-    if air:
-        for j in range(6):
-            v = (g.t * 1.7 + j / 6) % 1
-            if actor.walking:
+        # The trainer balances on the supplied board alongside the swimmer.
+        offset = img.get_bounding_rect().w * 0.26 + 12
+        at.x -= offset * k
+        at.y += 2 * sin(g.t * 5)
+        canvas.blit(img, at)
+        canvas.fill((0, 0, 0, 0), (0, round(base.y + 6), 520, 46))
+        board = fs.scaled("surf_prancha", "player", row * 3 + col, 93)
+        pivot = base + V(offset * k, -7 + 2 * sin(g.t * 5 + 0.5))
+        if k > 0.14:
+            canvas.blit(board, board.get_rect(center=pivot))
+            for i in range(3):
+                age = (g.t * 1.1 + i / 3) % 1
+                ripple(s, q + V(offset, 0), 24 + age * 35, "85dbef", 0.23)
+        saddle = pivot + V(0, 3)
+    else:
+        saddle = at + seat
+        shadow = p.Surface((184, 46), p.SRCALPHA)
+        radius = min(87, actor.rig.shadow[0])
+        p.draw.ellipse(
+            shadow, (18, 14, 32, 80 if air else 125), (92 - radius, 14, 2 * radius, 18)
+        )
+        s.blit(shadow, q - V(92, 23))
+        if air and actor.walking:
+            for j in range(5):
+                v = (g.t * 1.7 + j / 5) % 1
                 a = (
                     q
-                    + V(0, -lift - r.h * 0.4)
+                    + V(0, -lift - 28)
                     + V((j % 2 * 2 - 1) * (35 + j * 5), -v * 56).rotate(face * 45 - 90)
                 )
                 p.draw.line(
-                    s, "#c2fbff", a, a - V(16 * sin(pi * v), 0).rotate(face * 45), 1
+                    s, "#bce3ee", a, a - V(15 * sin(pi * v), 0).rotate(face * 45), 1
                 )
-    if not sea:
-        shadow = p.Surface((164, 46), p.SRCALPHA)
-        radius = min(80, actor.rig.shadow[0])
-        p.draw.ellipse(
-            shadow,
-            (18, 14, 32, 117 if not air else 75),
-            (82 - radius, 14, 2 * radius, 18),
-        )
-        s.blit(shadow, q - V(82, 23))
-    # Sit over the torso, behind the neck in the south view.
-    side = 1 if face in (0, 1, 7) else -1 if face in (3, 4, 5) else 0
-    seat = 0.57 if sid == "stantler" else 0.69 if key == "Ride" else 0.72
-    if sid in ("wartortle", "blastoise"):
-        seat = 0.67
-    saddle = V(rect.centerx - side * r.w * 0.09, rect.bottom - r.h * seat)
-    if not side:
-        saddle.y = rect.top + (min(10, r.h * 0.12) if face == 2 else r.h * 0.38)
-    if face == 2 and sid in ("stantler", "arcanine"):
-        saddle.y += 9
-    if k > 0.32:
-        cut = human.subsurface(human.get_bounding_rect())
-        rider = p.transform.scale_by(cut, 0.85)
-        rider = rider.subsurface(
-            (0, 0, rider.get_width(), int(rider.get_height() * 0.82))
-        )
-        progress = fade(k, 0.32, 0.89)
-        pos = (base + h - q).lerp(saddle + V(0, 7), progress)
-        pos.y -= sin(pi * progress) * 35
-        if side and progress > 0.8:
-            p.draw.ellipse(canvas, "#452034", (pos.x - 13, pos.y - 10, 26, 12))
-            p.draw.line(canvas, "#1b283c", pos, pos + V(6 * side, 9), 9)
-            p.draw.line(
-                canvas, "#85372c", pos + V(4 * side, 10), pos + V(12 * side, 10), 6
-            )
-        canvas.blit(rider, rider.get_rect(midbottom=pos))
-        if face == 2 and k > 0.7:
-            head = p.Rect(r.x, r.y, r.w, int(r.h * 0.54))
-            canvas.blit(img, origin + V(head.topleft), head)
+        canvas.blit(img, at)
+    # Both layers share the same directional row and phase. Keep hands,
+    # boots, scarf and body together through the jump and landing.
+    u = fade(k, 0.24, 0.84)
+    if u > 0:
+        rider = fs.scaled(key, "player", row * 3 + col, 76 if not sea else 78)
+        foot_y = rider.get_bounding_rect().bottom
+        point = (base + h - q).lerp(saddle, u) - V(0, 42 * sin(pi * u))
+        anchor = foot_y if sea else foot_y - (17 if key == "Ride" else 14)
+        canvas.blit(rider, point - V(rider.get_width() / 2, anchor))
+        if row == 0 and not sea and u > 0.76:
+            # Tails and raised wings pass behind the rider. Only the
+            # foreground below the seat can overlap the rider's legs.
+            clip = canvas.get_clip()
+            top = round(saddle.y - 6)
+            canvas.set_clip((0, top, canvas.get_width(), canvas.get_height() - top))
+            canvas.blit(img, at)
+            canvas.set_clip(clip)
     else:
-        point = h - V(0, 4 * sin(pi * k / 0.32))
-        s.blit(human, point - V(human.get_width() / 2, g.hero.rig.anchor))
-    return (q, canvas, actor, 330)
+        canvas.blit(human, base + h - q - V(human.get_width() / 2, g.hero.rig.anchor))
+    return (q, canvas, actor, 382)
 
 
 def actors(g, s, h, b, human, pet):
@@ -206,7 +189,13 @@ def actors(g, s, h, b, human, pet):
     key = f.mode or f.casting
     if key in SPEED:
         return [mount(g, s, h, human)]
-    if key in ("Blink", "Teleport"):
+    if key == "Teleport":
+        hu, im = fs.teleport(g.progress.form, f.phase)
+        return [
+            (h, hu, g.hero, 83),
+            (b, im, g.companion, round(im.get_height() * 0.87)),
+        ]
+    if key == "Blink":
         scale = max(0.03, abs(1 - 2 * f.phase) ** 1.6)
         hu = p.transform.scale_by(human, scale)
         im = p.transform.scale_by(pet, scale)
@@ -290,8 +279,8 @@ def overlay(g, s, h, b, foe):
         if key == "Teleport":
             center = h - V(0, 45)
             ring = strip("teleport", False)[int(u * 8) % 4]
-            radius = round(118 * sin(pi * u))
-            if radius > 3:
+            radius = round(80 * sin(pi * u) ** 4)
+            if radius > 3 and abs(u - 0.5) < 0.11:
                 s.blit(
                     p.transform.scale(ring, (2 * radius, 2 * radius)),
                     center - V(radius, radius),

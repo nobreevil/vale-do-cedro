@@ -130,13 +130,14 @@ def showcase(ui, cfg, cue, write_frame):
 def main(tmp):
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
-    field = "--field" in sys.argv
+    mounts = "--mounts" in sys.argv
+    field = mounts or "--field" in sys.argv
     ui = get_ui()
     out = PREVIEWS_DIR / (
         "escala.mp4" if sizes else "iniciais.mp4" if starters else "kanto.mp4"
     )
     if field:
-        out = PREVIEWS_DIR / "exploracao.mp4"
+        out = PREVIEWS_DIR / ("montarias.mp4" if mounts else "exploracao.mp4")
     out.parent.mkdir(exist_ok=True)
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
@@ -169,7 +170,7 @@ def main(tmp):
     if field:
         from exploration import tour
 
-        tour(ui, cue, write_frame)
+        tour(ui, cue, write_frame, mounts)
     elif sizes:
         from field_sizes import lineup
 

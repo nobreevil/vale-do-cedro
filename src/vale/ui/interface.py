@@ -7,6 +7,7 @@ from vale.actors.nurse import portrait
 from vale.gameplay import party, clinic
 from vale.world import east
 from vale.gameplay.capture import shell
+from vale.engine import field_sheets as fs
 from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
 from vale.engine import kanto
@@ -1023,6 +1024,7 @@ def dex_select(g, index):
     g.dex_time = 0
     g.dex_digits = ""
     g.dex_preview = None
+    g.dex_field = None
 
 
 def dex_key(g, k):
@@ -1030,6 +1032,12 @@ def dex_key(g, k):
         g.audio("dismiss")
         g.dex = None
         g.specimen = None
+    elif k == p.K_x:
+        mode = fs.animation(tuple(DEX)[g.dex])
+        if mode:
+            g.dex_field = None if g.dex_field else mode
+            g.dex_preview = None
+            g.audio("tick")
     elif p.K_0 <= k <= p.K_9:
         digits = (g.dex_digits if g.dex_time < 1.5 else "") + str(k-p.K_0)
         index = next((i for i, entry in enumerate(DEX.values()) if entry[0]==int(digits)),None)
@@ -1063,6 +1071,7 @@ def dex_owned(g):
 def dex_click(g, q):
     for i,skill in enumerate(BOOKS[tuple(DEX)[g.dex]]):
         if skill.move.vfx and p.Rect(486+235*(i//5),289+37*(i%5),221,34).collidepoint(q):
+            g.dex_field = None
             g.dex_preview = skill.move, g.dex_time
             g.audio(skill.move.sound)
             return
@@ -1146,9 +1155,12 @@ def pokedex(g, s):
     name, c = TYPES[element]
     card(s, 340, 151, 105, 32, INK, 16)
     label(s, 393, 167, name, 16, PAPER, title=True)
-    im = g.specimen.pose(g.dex_time)[0]
-    im = im.subsurface(im.get_bounding_rect())
-    im = p.transform.scale_by(im, min(185 / im.get_height(), 248 / im.get_width()))
+    if g.dex_field:
+        im = fs.preview(g.dex_field, form, g.specimen.facing, g.dex_time)
+    else:
+        im = g.specimen.pose(g.dex_time)[0]
+        im = im.subsurface(im.get_bounding_rect())
+        im = p.transform.scale_by(im, min(185 / im.get_height(), 248 / im.get_width()))
     shadow(s, 308, 365, round(im.get_width() * 0.41), 10)
     s.blit(
         im,
@@ -1160,7 +1172,12 @@ def pokedex(g, s):
         move, stamp = g.dex_preview
         kanto.effect(s,move,(308,287),(g.dex_time-stamp)/.8,202)
     symbol(s, "rotate-cw", 232, 396, 17, INK)
-    label(s, 320, 395, "Clique para girar", 15, INK)
+    hint = "Clique para girar"
+    if fs.animation(form):
+        hint = "Girar   •   X  Animação" if not g.dex_field else "Girar   •   X  Voltar"
+        if g.dex_field == "Teleport":
+            hint = "Teleport   •   X  Voltar"
+    label(s, 326, 395, hint, 15, INK)
     for x, key, v in [(230, "ALTURA", height), (385, "PESO", mass)]:
         label(s, x, 427, key, 11, "415773", title=True)
         label(s, x, 451, v, 19, INK, title=True)
