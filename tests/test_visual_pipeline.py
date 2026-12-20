@@ -1,6 +1,7 @@
-"""Verify Stage 2 spritesheet pipeline, 2.5D Y-sorted props, and FPS target."""
+"""Verify Stage 2c native 1x sel-out PXG spritesheets, 2.5D Y-sorted props, and FPS target."""
 import _bootstrap  # noqa: F401
 import time
+import pygame as pg
 from vale.game import *
 from vale.engine.spritesheet import has_spritesheet
 from vale.world.depth import load_map_props
@@ -10,6 +11,7 @@ for actor_id in EXPECTED_SHEETS:
     assert has_spritesheet(actor_id), f'Missing spritesheet for {actor_id}'
     rig = RIGS[actor_id]
     assert rig.pre_finished, f'{actor_id} should be pre_finished=True'
+    assert rig.pixel_step == 1, f'{actor_id} should be native 1x pixel_step=1'
     m = Motion(rig, seed=7)
     for facing in range(8):
         m.facing = facing
@@ -19,6 +21,15 @@ for actor_id in EXPECTED_SHEETS:
         r = img.get_bounding_rect()
         assert r.width > 10 and r.height > 10, (actor_id, facing, r)
         assert img.get_rect().inflate(-2, -2).contains(r), (actor_id, facing, r)
+    # Distinct multi-frame animation check
+    m.facing = 1
+    m.walking = True
+    walk_bytes = {pg.image.tobytes(m.pose(0.2)[0], 'RGBA') for step in range(4) if not setattr(m, 'phase', step * 1.57079632679)}
+    assert len(walk_bytes) >= 2, f'{actor_id} walk cycle must produce distinct frames'
+    m.walking = False
+    idle_b = pg.image.tobytes(m.pose(0.2, order=0.0, brace=0.0, ram=0.0)[0], 'RGBA')
+    act_b = pg.image.tobytes(m.pose(0.2, order=1.0, brace=1.0, ram=1.0)[0], 'RGBA')
+    assert idle_b != act_b, f'{actor_id} attack/order pose must differ from idle'
 
 # 2.5D map props check
 for map_id, min_count in (('trilha_cedro', 3), ('praca_cedro', 2), ('centro_pokemon', 1)):
@@ -26,7 +37,7 @@ for map_id, min_count in (('trilha_cedro', 3), ('praca_cedro', 2), ('centro_poke
     assert len(props) >= min_count, (map_id, len(props))
 
 counter = load_map_props('centro_pokemon')[0]
-assert 240 < counter.sort_y < 332, f'Counter sort_y={counter.sort_y} must sit between Lia (240) and Kaio (>332)'
+assert 252 < counter.sort_y < 332, f'Counter sort_y={counter.sort_y} must sit between Lia (252) and Kaio (>332)'
 
 fountain = load_map_props('praca_cedro')[0]
 assert -400 < fountain.sort_y < -150, f'Fountain sort_y={fountain.sort_y} unexpected'

@@ -113,7 +113,7 @@ def draw(g,s,font,icon):
   light(s,V(x,y),69,(218,112,25),.27+.055*sin(t*5+x))
  greeting=1.0 if (g.menu in ('talk','done','healthy') or g.care is not None) else 0.0
  a=g.nurse.pose(t,order=greeting)[0]
- ux.chip(s,550,156,'Lia')
+ ux.chip(s,550,170,'Lia')
  ux.chip(s,167,138,'Guia');ux.chip(s,933,138,'Depósito')
  for x in (167,933):light(s,V(x,189),61,AQUA,.24+.1*sin(t*4))
  if g.care is not None:
@@ -129,7 +129,7 @@ def draw(g,s,font,icon):
  from vale.engine.render import draw_group
  from vale.world.depth import load_map_props
  props=[(pr.image,pr.pos,pr.sort_y) for pr in load_map_props('centro_pokemon')]
- draw_group(s,[(V(550,254),a,g.nurse),(g.local,g.hero.pose(t)[0],g.hero)],props=props)
+ draw_group(s,[(V(550,252),a,g.nurse),(g.local,g.hero.pose(t)[0],g.hero)],props=props)
  ux.hall(g,s,spot(g),icon)
  if t-g.entered<.28:
   layer=blank(1100,660);layer.fill((5,12,19,round(255*(1-fade(t-g.entered,0,.28)))));s.blit(layer,(0,0))

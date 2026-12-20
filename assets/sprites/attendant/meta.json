@@ -1,11 +1,11 @@
 {
   "id": "attendant",
   "cell_size": [
-    100,
-    108
+    84,
+    96
   ],
-  "anchor": 90,
-  "pixel_step": 2,
+  "anchor": 84,
+  "pixel_step": 1,
   "views": [
     "front",
     "down",

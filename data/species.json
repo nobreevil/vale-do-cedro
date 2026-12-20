@@ -17,11 +17,11 @@
       "primary_move": "water_gun",
       "rig": {
         "speed": 196,
-        "stride": 65,
-        "anchor": 144,
-        "shadow": [30, 10],
-        "tag": 82,
-        "pixel_step": 2,
+        "stride": 38,
+        "anchor": 96,
+        "shadow": [24, 9],
+        "tag": 72,
+        "pixel_step": 1,
         "temperament": {"breaths": 21, "first_rest": 0.8, "duration": 1.6, "curiosity": 110, "blink": 3.3}
       },
       "learnset": [
@@ -50,11 +50,11 @@
       "primary_move": "bubble_beam",
       "rig": {
         "speed": 196,
-        "stride": 85,
-        "anchor": 144,
-        "shadow": [39, 13],
-        "tag": 118,
-        "pixel_step": 2,
+        "stride": 44,
+        "anchor": 108,
+        "shadow": [30, 11],
+        "tag": 96,
+        "pixel_step": 1,
         "temperament": {"breaths": 19, "first_rest": 1.0, "duration": 1.8, "curiosity": 110, "blink": 3.3}
       },
       "learnset": [
@@ -85,11 +85,11 @@
       "primary_move": "hydro_pump",
       "rig": {
         "speed": 196,
-        "stride": 112,
-        "anchor": 152,
-        "shadow": [71, 22],
-        "tag": 136,
-        "pixel_step": 2,
+        "stride": 52,
+        "anchor": 124,
+        "shadow": [44, 15],
+        "tag": 122,
+        "pixel_step": 1,
         "temperament": {"breaths": 13, "first_rest": 1.7, "duration": 2.4, "curiosity": 105, "blink": 3.3}
       },
       "learnset": [
@@ -122,11 +122,11 @@
       "primary_move": null,
       "rig": {
         "speed": 88,
-        "stride": 112,
-        "anchor": 172,
-        "shadow": [37, 11],
-        "tag": 147,
-        "pixel_step": 2,
+        "stride": 58,
+        "anchor": 132,
+        "shadow": [36, 12],
+        "tag": 128,
+        "pixel_step": 1,
         "temperament": {"breaths": 23, "first_rest": 0.04, "duration": 1.9, "curiosity": 140, "blink": 3.3}
       },
       "learnset": [
@@ -144,19 +144,19 @@
   "actors": {
     "trainer": {
       "speed": 160,
-      "stride": 76,
-      "anchor": 98,
-      "shadow": [31, 10],
+      "stride": 42,
+      "anchor": 84,
+      "shadow": [20, 8],
       "tag": 84,
-      "pixel_step": 2,
+      "pixel_step": 1,
       "temperament": {"breaths": 17, "first_rest": 0.3, "duration": 1.7, "curiosity": 95, "blink": 3.3}
     },
     "attendant": {
       "speed": 126,
-      "stride": 64,
-      "anchor": 90,
-      "shadow": [21, 7],
-      "tag": 87,
+      "stride": 40,
+      "anchor": 84,
+      "shadow": [18, 7],
+      "tag": 84,
       "pixel_step": 1,
       "temperament": {"breaths": 16, "first_rest": 1.7, "duration": 1.8, "curiosity": 100, "blink": 3.3}
     }

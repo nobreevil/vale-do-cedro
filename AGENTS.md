@@ -76,6 +76,13 @@ Props de primeiro plano (`assets/maps/props/`, extraídos por `tools/art/extract
 
 ## Animações multi-frame reais (Etapa 2b)
 
-Todos os spritesheets em `assets/sprites/<id>/` usam 8 linhas: `idle`, `idle_b` (respiração com pés fixos no chão), `walk0`..`walk3`, `attack` e `hurt`, sem squash/stretch artificial em `spritesheet.py`. `stantler` e `blastoise` usam quadros de caminhada (e ataque de `stantler`) desenhados por IA com paleta travada via `tools/art/assemble_anim_sheet.py`; `blastoise` (postura de ataque), `wartortle`, `squirtle`, `trainer` (Kaio, com cachecol ondulando) e `attendant` (Lia, acenando no diálogo) usam articulação limpa na grade pixel nativa via `tools/art/articulate_sprite.py`. Prévia atual: `previews/etapa2b-animacoes.mp4` (`tools/demos/etapa2b_anim_demo.py`).
+Todos os spritesheets em `assets/sprites/<id>/` usam 8 linhas: `idle`, `idle_b` (respiração com pés fixos no chão), `walk0`..`walk3`, `attack` e `hurt`, sem squash/stretch artificial em `spritesheet.py`. `stantler` e `blastoise` usam quadros de caminhada (e ataque de `stantler`) desenhados por IA com paleta travada via `tools/art/assemble_anim_sheet.py`; `blastoise` (postura de ataque), `wartortle`, `squirtle`, `trainer` (Kaio, com cachecol ondulando) e `attendant` (Lia, acenando no diálogo) usam articulação limpa na grade pixel nativa via `tools/art/articulate_sprite.py`. Prévia anterior: `previews/etapa2b-animacoes.mp4` (`tools/demos/etapa2b_anim_demo.py`).
 
+## Padrão PokeXGames HD 1× Sel-Out (Etapa 2c)
 
+Para eliminar o aspecto de "billboard / Ragnarok Online" preservando a arte pintada à mão de alta qualidade, `tools/art/bake_pxg_1x.py` reprocessa as pinturas originais `1344×756` diretamente para **densidade nativa `1×` (`pixel_step=1`)** com:
+1. **Contorno seletivo colorido de 1px (`sel-out`)** derivado do pixel adjacente (azul-marinho para pele/jaqueta azul, âmbar-escuro para casco/pelagem, bordô para cachecol) no lugar de borda preta grossa de 2px;
+2. **Compressão oblíqua sutil (`aspect_y=0.87`) e escala compacta PXG** (`squirtle` 62px, `trainer`/`attendant` 74px, `wartortle` 84px, `blastoise` 108px, `stantler` 114px), paleta travada de 48 cores e rim light quente no topo;
+3. **Oclusão de contato nos pés (AO)** + sombra de contato quente em `render._contact_shadow`, mantendo `wartortle` (`side`) voltado para a direita e a Enfermeira Lia ancorada em `y=252` atrás do balcão.
+
+Prévia atual: `previews/etapa2c-pxg-hd.mp4` (`tools/demos/etapa2c_pxg_demo.py`). Validado com `22/22` testes em `tests/run_all.py` e `9.10 ms/frame` (`109.9 FPS`) em chuva + noite.

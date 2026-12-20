@@ -12,12 +12,12 @@ def envelope(t,length):
 @lru_cache(64)
 def _contact_shadow(w,h):
  layer=blank(2*w,2*h)
- for j in range(3):
-  p.draw.ellipse(layer,(12,10,20,35+j*31),layer.get_rect().inflate(-w*j*.3,-h*j*.35))
+ for j,col in enumerate([(14,18,12,48),(12,14,10,64),(10,12,10,96)]):
+  p.draw.ellipse(layer,col,layer.get_rect().inflate(-w*j*.28,-h*j*.30))
  return layer
 
 def ground(s,q,w,h):
- s.blit(_contact_shadow(int(w),int(h)),(round(q.x-w),round(q.y-h-4)))
+ s.blit(_contact_shadow(int(w),int(h)),(round(q.x-w),round(q.y-h-1)))
 def dust(s,q,phase,scale):
  for i in [-1,1]:
   k=(phase/(2*m.pi)+(i+1)*.25)%1
