@@ -7,7 +7,7 @@ from vale.gameplay.field import ACTIONS, BANKS, NODES
 from vale.ui import interface as ux
 
 
-def tour(ui, cue, write_frame, new_sheets=False):
+def tour(ui, cue, write_frame, new_sheets=False, rapidash=False):
     scenes = (
         [
             ("Ride", "arcanine", 35, "Pela trilha dos cedros"),
@@ -31,6 +31,8 @@ def tour(ui, cue, write_frame, new_sheets=False):
             ("Teleport", "alakazam", 25, "Retorno à praça"),
         ]
     )
+    if rapidash:
+        scenes = [("Ride", "rapidash", 40, "Galope em quatro direções")]
     for key, sid, level, desc in scenes:
         g = profile(sid, level)
         if new_sheets:
@@ -50,6 +52,9 @@ def tour(ui, cue, write_frame, new_sheets=False):
             g.pos = V(1800, 670)
         if key == "Ride":
             g.pos = V(464, 412)
+        if rapidash:
+            g.pos = V(650, 380)
+            g.companion.facing = g.hero.facing = 2
         if key == "Teleport":
             g.pos = V(1960, 466)
         g.pet = g.pos + V(57, -12)
@@ -68,6 +73,8 @@ def tour(ui, cue, write_frame, new_sheets=False):
                     size = (704, 422) if key in ("Fly", "Teleport") else (590, 354)
                     if new_sheets:
                         size = (700, 420) if key == "Fly" else (540, 324)
+                    if rapidash:
+                        size = (450, 270)
                     box = p.Rect(0, 0, *size)
                     box.center = (
                         g.pos
@@ -116,7 +123,11 @@ def tour(ui, cue, write_frame, new_sheets=False):
         assert g.field.casting == key, (key, g.note)
         if key in ("Ride", "Fly", "Surf"):
             tick(36)
-            if key == "Ride":
+            if rapidash:
+                for d in (V(0, 1), V(1, 0), V(0, -1), V(-1, 0), V(0, 1)):
+                    tick(18 if d.x else 36, d)
+                    tick(10)
+            elif key == "Ride":
                 tick(41, V(1, 0))
                 tick(26, V(0, 1))
                 tick(22, V(1, 1))

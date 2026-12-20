@@ -130,7 +130,8 @@ def showcase(ui, cfg, cue, write_frame):
 def main(tmp):
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
-    mounts = "--mounts" in sys.argv
+    rapidash = "--rapidash" in sys.argv
+    mounts = rapidash or "--mounts" in sys.argv
     field = mounts or "--field" in sys.argv
     ui = get_ui()
     out = PREVIEWS_DIR / (
@@ -139,6 +140,8 @@ def main(tmp):
     if field:
         out = PREVIEWS_DIR / ("montarias.mp4" if mounts else "exploracao.mp4")
     out.parent.mkdir(exist_ok=True)
+    if rapidash:
+        out = PREVIEWS_DIR / "rapidash.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     pipe = subprocess.Popen(
@@ -170,7 +173,7 @@ def main(tmp):
     if field:
         from exploration import tour
 
-        tour(ui, cue, write_frame, mounts)
+        tour(ui, cue, write_frame, mounts, rapidash)
     elif sizes:
         from field_sizes import lineup
 

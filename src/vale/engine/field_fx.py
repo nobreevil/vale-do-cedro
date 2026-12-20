@@ -169,14 +169,35 @@ def mount(g, s, h, human):
         rider = fs.scaled(key, "player", row * 3 + col, 76 if not sea else 78)
         foot_y = rider.get_bounding_rect().bottom
         point = (base + h - q).lerp(saddle, u) - V(0, 42 * sin(pi * u))
-        anchor = foot_y if sea else foot_y - (17 if key == "Ride" else 14)
+        anchor = foot_y if sea else foot_y - 14
+        if key == "Ride":
+            anchor = round(fs.RIDER_HIPS[row][col] * rider.get_height() / 64)
         canvas.blit(rider, point - V(rider.get_width() / 2, anchor))
         if row == 0 and not sea and u > 0.76:
             # Tails and raised wings pass behind the rider. Only the
             # foreground below the seat can overlap the rider's legs.
             clip = canvas.get_clip()
             top = round(saddle.y - 6)
-            canvas.set_clip((0, top, canvas.get_width(), canvas.get_height() - top))
+            if key == "Ride" and sid == "rapidash":
+                # Forelock in front of the torso, legs straddling the neck.
+                radius = round(img.get_width() * 5 / 64)
+                top = round(at.y + img.get_height() * 22 / 64)
+                for width in (2, 3, 4):
+                    r = round(width * img.get_width() / 64)
+                    canvas.set_clip(
+                        (round(saddle.x) - r, top - (5 - width) * 2, 2 * r, 2)
+                    )
+                    canvas.blit(img, at)
+                canvas.set_clip(
+                    (
+                        round(saddle.x) - radius,
+                        top,
+                        2 * radius,
+                        canvas.get_height() - top,
+                    )
+                )
+            else:
+                canvas.set_clip((0, top, canvas.get_width(), canvas.get_height() - top))
             canvas.blit(img, at)
             canvas.set_clip(clip)
     else:

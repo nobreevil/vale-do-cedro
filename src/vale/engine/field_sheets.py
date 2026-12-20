@@ -23,21 +23,27 @@ FLIGHT = {
     "golbat": (31, (32, 30, 32), 26, 32),
     "farfetchd": (30, (32, 30, 34), 30, 32),
 }
-# West saddle, south and north saddle heights. Positions in source space.
+# West x and pelvis heights for neutral, extension, recovery.
+# Register against the trunk of each drawing. The topmost pixels can
+# belong to a raised tail, flame or horn, well above the animal's back.
 LAND = {
-    "arcanine": (37, 32, 24, 32),
-    "rapidash": (35, 31, 13, 32),
-    "tauros": (35, 25, 21, 26),
-    "rhyhorn": (34, 21, 17, 26),
-    "venusaur": (30, 18, 12, 17),
-    "onix": (30, 25, 14, 21),
-    "dodrio": (31, 34, 16, 32),
-    "snorlax": (35, 15, 14, 18),
-    "nidoking": (31, 23, 18, 23),
-    "nidoqueen": (35, 21, 15, 22),
-    "kangaskhan": (33, 19, 16, 23),
-    "rhydon": (33, 23, 16, 21),
+    #               x   side          front         rear
+    "arcanine": (36, (32, 32, 32), (25, 24, 25), (32, 31, 32)),
+    "rapidash": (33, (30, 31, 31), (23, 24, 23), (29, 30, 30)),
+    "tauros": (36, (29, 30, 30), (25, 26, 26), (27, 28, 28)),
+    "rhyhorn": (34, (23, 23, 23), (24, 25, 25), (26, 27, 27)),
+    "venusaur": (30, (21, 21, 21), (17, 18, 18), (19, 20, 20)),
+    "onix": (30, (26, 26, 26), (20, 21, 21), (23, 24, 24)),
+    "dodrio": (33, (33, 33, 33), (28, 29, 29), (32, 32, 32)),
+    "snorlax": (35, (20, 19, 19), (20, 19, 19), (22, 21, 21)),
+    "nidoking": (31, (24, 24, 24), (22, 23, 23), (24, 25, 25)),
+    "nidoqueen": (33, (23, 23, 23), (21, 22, 22), (24, 25, 25)),
+    "kangaskhan": (31, (22, 22, 22), (22, 23, 23), (24, 25, 25)),
+    "rhydon": (33, (24, 24, 24), (21, 22, 22), (24, 25, 25)),
 }
+
+# Pelvis inside the trainer sheet, independent of leg extension.
+RIDER_HIPS = ((44, 40, 45), (44, 40, 45), (41, 37, 42), (41, 37, 42))
 
 
 @lru_cache(None)
@@ -83,15 +89,16 @@ def pose(mode, sid, row, col):
         # The body, not the transparent frame, stays at the same altitude.
         floor = y + 19
     elif mode == "Ride":
-        x, y, front, back = LAND[sid]
-        y = y if row >= 2 else (front, back)[row]
-        y += (0, -1, 1)[col]
-        floor = im.get_bounding_rect().bottom * 64 / size
+        x, side, front, back = LAND[sid]
+        y = (front, back, side, side)[row][col]
+        # A tucked hoof is not a new ground plane. Limit the vertical
+        # excursion relative to the standing pelvis to one source pixel.
+        neutral = sheet(mode, sid)[3 * row].get_bounding_rect().bottom
+        rest = neutral - (front, back, side, side)[row][0]
+        support = sheet(mode, sid)[3 * row + col].get_bounding_rect().bottom - y
+        floor = y + max(rest - 1, min(rest + 1, support))
     else:
         return im, V(size / 2, im.get_bounding_rect().bottom - 6), V()
-    if row == 0 and mode == "Ride" and sid not in ("arcanine", "tauros"):
-        # Reserve room for the trainer above the foreground silhouette.
-        y = min(y, (im.get_bounding_rect().top + 9) * 64 / size)
     x = 32 if row < 2 else x if row == 2 else 64 - x
     return im, V(32, floor) * size / 64, V(x, y) * size / 64
 
