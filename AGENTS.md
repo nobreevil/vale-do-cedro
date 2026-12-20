@@ -74,4 +74,8 @@ Os personagens principais (`stantler`, `blastoise`, `wartortle`, `squirtle`, `tr
 
 Props de primeiro plano (`assets/maps/props/`, extraídos por `tools/art/extract_props.py` e listados em `data/maps.json`) são ordenados junto aos atores por `sort_y` em `vale.engine.render.draw_group` via `vale.world.depth.load_map_props`. Mantenha os caches de poses (`motion._POSE_CACHE`), sombras projetadas (`lighting._CAST_CACHE`), sombras de contato (`render._contact_shadow`) e poças (`weather._pond_base`) para garantir >70 FPS mesmo em chuva + noite. A validação fica em `tests/test_visual_pipeline.py` e a prévia em `previews/etapa2-visual-25d.mp4` (`tools/demos/etapa2_demo.py`).
 
+## Animações multi-frame reais (Etapa 2b)
+
+Todos os spritesheets em `assets/sprites/<id>/` usam 8 linhas: `idle`, `idle_b` (respiração com pés fixos no chão), `walk0`..`walk3`, `attack` e `hurt`, sem squash/stretch artificial em `spritesheet.py`. `stantler` e `blastoise` usam quadros de caminhada (e ataque de `stantler`) desenhados por IA com paleta travada via `tools/art/assemble_anim_sheet.py`; `blastoise` (postura de ataque), `wartortle`, `squirtle`, `trainer` (Kaio, com cachecol ondulando) e `attendant` (Lia, acenando no diálogo) usam articulação limpa na grade pixel nativa via `tools/art/articulate_sprite.py`. Prévia atual: `previews/etapa2b-animacoes.mp4` (`tools/demos/etapa2b_anim_demo.py`).
+
 

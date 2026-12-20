@@ -15,6 +15,7 @@
   ],
   "rows": [
     "idle",
+    "idle_b",
     "walk0",
     "walk1",
     "walk2",

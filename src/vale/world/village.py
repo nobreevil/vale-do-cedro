@@ -111,7 +111,8 @@ def draw(g,s,font,icon):
  s.blit(scenery(hall),(0,-27))
  for x,y in ((165,77),(424,77),(672,77),(936,77),(314,209),(785,209),(186,422),(909,422)):
   light(s,V(x,y),69,(218,112,25),.27+.055*sin(t*5+x))
- a=g.nurse.pose(t)[0]
+ greeting=1.0 if (g.menu in ('talk','done','healthy') or g.care is not None) else 0.0
+ a=g.nurse.pose(t,order=greeting)[0]
  ux.chip(s,550,156,'Lia')
  ux.chip(s,167,138,'Guia');ux.chip(s,933,138,'Depósito')
  for x in (167,933):light(s,V(x,189),61,AQUA,.24+.1*sin(t*4))

@@ -1,7 +1,7 @@
-"""Data-driven 2D pixel-art spritesheet loader integrated with Rig, Motion, and Behavior."""
+"""Data-driven multi-frame 2D pixel-art spritesheet player (zero sticker squash/stretch)."""
 from functools import lru_cache
 import json
-from math import sin, tau
+from math import tau
 import pygame as pg
 from pygame import Vector2 as V
 from vale.engine.behavior import Expression
@@ -23,7 +23,7 @@ def load_spritesheet(actor_id: str) -> tuple:
     if pg.display.get_surface() is not None:
         sheet = sheet.convert_alpha()
     cw, ch = meta['cell_size']
-    rows = meta['rows']  # e.g. ['idle', 'walk0', 'walk1', 'walk2', 'walk3', 'attack', 'hurt']
+    rows = meta['rows']
     frames = {}
     for col, view in enumerate(meta.get('views', VIEW_ORDER)):
         frames[view] = {}
@@ -33,7 +33,14 @@ def load_spritesheet(actor_id: str) -> tuple:
     return meta, frames
 
 
-def _pick_frame_name(rows: list, phase: float, walking: bool, attack_val: float, hurt_val: float) -> str:
+def _pick_frame_name(
+    rows: list,
+    phase: float,
+    walking: bool,
+    attack_val: float,
+    hurt_val: float,
+    breath_val: float,
+) -> str:
     if hurt_val > 0.35 and 'hurt' in rows:
         return 'hurt'
     if attack_val > 0.25 and 'attack' in rows:
@@ -43,58 +50,34 @@ def _pick_frame_name(rows: list, phase: float, walking: bool, attack_val: float,
         name = f'walk{idx}'
         if name in rows:
             return name
+    if breath_val > 0.25 and 'idle_b' in rows:
+        return 'idle_b'
     return 'idle'
 
 
-def _apply_pixel_transform(
+def _apply_crisp_offset(
     src: pg.Surface,
     dx: int,
     dy: int,
-    scale_x: float,
-    scale_y: float,
-    anchor: int,
     step: int,
     flash: float = 0.0,
 ) -> pg.Surface:
-    """Apply crisp pixel-snapped squash/stretch, offset, and hurt flash without clipping."""
-    w, h = src.get_size()
-    # Snap offset to pixel_step so pixel-art grid remains razor sharp
+    """Apply crisp pixel-snapped recoil offset and impact flash with zero rubbery scaling."""
     dx = round(dx / step) * step
     dy = round(dy / step) * step
-    if abs(scale_x - 1.0) > 0.015 or abs(scale_y - 1.0) > 0.015:
-        tw = max(step, round((w * scale_x) / step) * step)
-        th = max(step, round((h * scale_y) / step) * step)
-        # Keep within canvas minus 2px safety margin for test_silhouette.py
-        tw = min(tw, w - 4) if tw >= w else tw
-        th = min(th, h - 4) if th >= h else th
-        sprite = pg.transform.scale(src, (tw, th))
-    else:
-        sprite = src
+    if dx == 0 and dy == 0 and flash <= 0.05:
+        return src  # Zero-allocation fast path!
 
+    w, h = src.get_size()
     out = pg.Surface((w, h), pg.SRCALPHA)
-    ox = (w - sprite.get_width()) // 2 + dx
-    oy = anchor - round(anchor * sprite.get_height() / h) + dy
-    # Clamp strictly inside a 3px border to guarantee zero clipping
-    ox = max(3, min(w - sprite.get_width() - 3, ox))
-    oy = max(3, min(h - sprite.get_height() - 3, oy))
-    # Ensure sprite fits vertically when stretched
-    bounds = sprite.get_bounding_rect()
+    bounds = src.get_bounding_rect()
     if bounds.width and bounds.height:
-        if oy + bounds.bottom > h - 3:
-            oy -= (oy + bounds.bottom) - (h - 3)
-        if oy + bounds.top < 3:
-            oy += 3 - (oy + bounds.top)
-        if ox + bounds.right > w - 3:
-            ox -= (ox + bounds.right) - (w - 3)
-        if ox + bounds.left < 3:
-            ox += 3 - (ox + bounds.left)
-
-    out.blit(sprite, (ox, oy))
+        # Clamp strictly inside 3px margin so nothing ever clips
+        dx = max(3 - bounds.left, min((w - 3) - bounds.right, dx))
+        dy = max(3 - bounds.top, min((h - 3) - bounds.bottom, dy))
+    out.blit(src, (dx, dy))
     if flash > 0.05:
         amt = min(220, round(220 * flash))
-        tint_layer = pg.Surface((w, h), pg.SRCALPHA)
-        tint_layer.fill((amt, amt, amt, 0))
-        # Apply flash only on opaque sprite pixels
         mask = pg.mask.from_surface(out, 80)
         white = mask.to_surface(setcolor=(255, 248, 240, amt), unsetcolor=(0, 0, 0, 0))
         out.blit(white, (0, 0))
@@ -102,14 +85,11 @@ def _apply_pixel_transform(
 
 
 def make_spritesheet_draw(actor_id: str):
-    """Return a Motion/Rig-compatible draw function backed by assets/sprites/<actor_id>/."""
+    """Return a Motion/Rig-compatible draw function backed by true multi-frame sheets."""
     meta, _ = load_spritesheet(actor_id)
-    cw, ch = meta['cell_size']
-    anchor = meta['anchor']
     step = meta.get('pixel_step', 2)
     rows = meta['rows']
     sockets_map = meta.get('muzzles', {})
-    # Pre-convert socket lists to Vector2
     vec_sockets = {
         view: [V(pt[0], pt[1]) for pt in pts]
         for view, pts in sockets_map.items()
@@ -129,37 +109,31 @@ def make_spritesheet_draw(actor_id: str):
         attack_val = max(brace, kick * 0.8, ram, order)
         hurt_val = max(hurt, shock)
 
-        frame_name = _pick_frame_name(rows, phase, walking, attack_val, hurt_val)
+        frame_name = _pick_frame_name(rows, phase, walking, attack_val, hurt_val, e.breath)
         base_img = frames[view][frame_name]
 
         f = lean_map.get(view, 0.0)
-        stride = sin(phase) if walking else 0.0
-        # Subtle pixel-snapped motion dynamics so sprites feel alive like classic RPG+
-        dx = int(round(f * (brace * 3 + ram * 4 - kick * 4 - hurt_val * 5 + order * 3)))
+        # No artificial walk bob or squash-stretch: the drawn multi-frame strip drives the motion!
+        dx = 0
         dy = 0
-        if walking:
-            dy -= int(round(abs(stride) * 2))
-        else:
-            dy += int(round(-e.breath * 1.2 + e.rest * 2.5 + e.tired * 1.5))
-        if hurt_val > 0.2:
-            dy += 2
+        if hurt_val > 0.35:
+            dx = -int(round(f * hurt_val * 4))
+        elif kick > 0.2:
+            dx = -int(round(f * kick * 3))
+        elif ram > 0.35:
+            dx = int(round(f * ram * 3))
 
-        scale_y = 1.0 + e.breath * 0.015 - e.rest * 0.025
-        scale_x = 1.0 - e.breath * 0.01 + e.rest * 0.02
-        if attack_val > 0.3:
-            scale_x += 0.03 * f
-            scale_y -= 0.02
-        if walking:
-            scale_y += 0.015 * abs(stride)
-
-        # Keep transformation gentle if frame already baked; no blur, crisp nearest pixels
         flash = max(0.0, (hurt_val - 0.35) / 0.65)
-        img = _apply_pixel_transform(base_img, dx, dy, scale_x, scale_y, anchor, step, flash=flash)
+        img = _apply_crisp_offset(base_img, dx, dy, step, flash=flash)
 
-        # Clamp sockets gently alongside offset
         raw_sockets = vec_sockets.get(view, [])
-        offset = V(round(dx / step) * step, round(dy / step) * step)
-        sockets = [pt + offset for pt in raw_sockets]
+        snapped_dx = round(dx / step) * step
+        snapped_dy = round(dy / step) * step
+        if snapped_dx == 0 and snapped_dy == 0:
+            sockets = list(raw_sockets)
+        else:
+            offset = V(snapped_dx, snapped_dy)
+            sockets = [pt + offset for pt in raw_sockets]
         return img, sockets
 
     return draw, meta

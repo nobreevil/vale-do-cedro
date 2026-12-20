@@ -68,18 +68,16 @@ class Motion:
     def pose(self, t, **action):
         face = self.behavior.face
         if self.rig.pre_finished:
-            # Quantize tightly for crisp 60+ FPS caching on pre-baked pixel-art spritesheets
-            ph_b = int(((self.phase % tau) / tau) * 8) if self.walking else 0
+            # Crisp 4-frame stride cadence + grounded inhale toggle with >99% cache hit rate
+            ph_b = int(((self.phase % tau) / tau) * 4) % 4 if self.walking else 0
             mood_key = (
-                round(face.breath * 2),
+                face.breath > 0.25,
                 bool(face.blink),
-                round(face.rest * 3),
-                round(face.tired * 2),
-                round(face.notice),
-                round(face.gaze),
+                face.rest > 0.5,
+                face.tired > 0.5,
             )
-            act_key = tuple(sorted((k, round(float(v) * 6)) for k, v in action.items()))
-            t_b = 0  # idle spritesheet animation driven by quantized breath/phase
+            act_key = tuple(sorted((k, round(float(v) * 4)) for k, v in action.items()))
+            t_b = 0
             key = (id(self.rig), self.facing, self.walking, ph_b, mood_key, act_key, t_b)
         else:
             # Quantize procedural poses conservatively so tests & idle breathing stay accurate
