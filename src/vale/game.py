@@ -79,7 +79,7 @@ def drift(q,d):
   if walkable(q+v):q+=v
 def snap(v):return tuple(map(round,v))
 @lru_cache(None)
-def font(size):return p.font.SysFont('liberationsans,arial,dejavusans',size,bold=True)
+def font(size):return ux.face(size,True)
 def text(x,y,s,c='ffffff',size=14,center=True):
  ui=get_ui()
  f=font(size);x=int(x-f.size(s)[0]/2) if center else int(x);y=int(y)
@@ -193,7 +193,7 @@ class Game:
   self.settings=settings or Settings(None)
   self.options=None;self.fps=0.0;self.target_locked=False
   self.progress=progress or Growth()
-  self.dex=None;self.hidden=False
+  self.dex=None;self.hidden=False;self.folded=False
   village.init(self)
   self.care=None
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
@@ -268,6 +268,7 @@ class Game:
   self.options=OptionsMenu(self.settings,self.apply_setting,self.audio)
  def apply_setting(self,key):
   if key=='effects':self.effects=bool(self.settings.effects)
+  elif key=='auto_attack':self.auto_attack=self.settings.auto_attack
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def keydown(self,k):
@@ -418,25 +419,29 @@ class Game:
    if button==1:self.keydown(p.K_TAB)
    return
   if visible and q.distance_to(V(1008,91))<73:return
+  if visible and self.tactical and not self.bag and button==1:
+   if p.Rect(108,543,140,22).collidepoint(q):self.action(p.K_SPACE);return
+   if p.Rect(839,543,162,22).collidepoint(q):self.action(p.K_v);return
   if visible and not self.bag and button==1:
+   if ux.BATTLE_TOGGLE.collidepoint(q):self.action(p.K_b);return
    for r,entry in ux.battle_rows(self):
     if r.collidepoint(q):self.spawns.lock(self,entry);return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
-  team_n=len(party.roster(self))
-  pitch=69 if team_n<=3 else 56
-  if visible and button==1 and 16<=q.x<240 and 17<=q.y<17+pitch*team_n:
-   idx=int((q.y-17)//pitch)
-   if idx<team_n:
-    party.choose(self,party.roster(self)[idx]);return
+  if visible:
+   for key,r in ux.team_rects(self):
+    if r.collidepoint(q):
+     if button==1:party.choose(self,key)
+     return
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
    if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False
    return
-  if button==1 and visible and 575<=q.y<653:
-   if 96<=q.x<151:self.action(p.K_g);return
-   if 945<=q.x<=1002:self.action(p.K_ESCAPE);return
-   idx=int((q.x-160)//60)
-   if 0<=idx<10:self.cast(idx)
-   elif 10<=idx<13:self.action(hot[idx-5])
+  if visible and 575<=q.y<653 and 89<=q.x<1009:
+   if button!=1:return
+   if ux.move_rect(-1).collidepoint(q):self.action(p.K_g);return
+   for i in range(len(self.book)):
+    if ux.move_rect(i).collidepoint(q):self.cast(i);return
+   for i,k in enumerate((p.K_e,p.K_f,p.K_i,p.K_ESCAPE)):
+    if ux.action_rect(i).collidepoint(q):self.action(k);return
    return
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
@@ -498,7 +503,7 @@ class Game:
   if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
    self.dodge();return
   if k==p.K_v and self.tactical:
-   self.auto_attack=not self.auto_attack
+   self.auto_attack=not self.auto_attack;self.settings.set('auto_attack',self.auto_attack)
    self.msg('Auto-ataque ligado' if self.auto_attack else 'Auto-ataque desligado');return
   if self.book_mode and k in party.KEYS_PARTY:
    i=party.KEYS_PARTY.index(k)
@@ -506,6 +511,7 @@ class Game:
    if i<len(team):party.choose(self,team[i])
    else:self.msg(f'Slot F{i+1} vazio   •   Capture mais Pokémon')
    return
+  if k==p.K_b and not self.legacy:self.folded=not self.folded;return
   if k==p.K_t and not self.legacy:
    self.spawns.cycle_target(self);return
   if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
@@ -841,18 +847,22 @@ class Game:
   if self.growing is not None and self.growing>=0:
    a=self.growing
    growth_fx(ui,b,a,self.evolving,self.effects)
-   if show_hud:ux.panel(ui,315,461,470,87)
+   if show_hud and not self.paused:
+    ux.sheet(ui,302,461,496,87)
+    ux.symbol(ui,'sparkles',342,503,30,ux.GOLD)
    title='Evoluindo…' if self.evolving and a<2.2 else self.progress.form.capitalize()+'   •   Nível '+str(self.progress.level)
-   if show_hud:ux.label(ui,550,487,title,24,ux.GOLD,title=True)
+   if show_hud and not self.paused:ux.label(ui,568,487,title,24,ux.GOLD,title=True)
    detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'+{self.award} XP   •   Vida máxima {self.progress.max_hp}'
-   if show_hud:ux.label(ui,550,522,detail,17,ux.JADE)
+   if show_hud and not self.paused:ux.label(ui,568,522,detail,17,ux.JADE)
   elif 0<=t-self.reward<.94:
    text(b.x,b.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
   if self.whiteout_age is not None:
    fade_a=round(255*unit(self.whiteout_age/1.3))
    curtain=blank(W,H);curtain.fill((8,10,18,fade_a));ui.blit(curtain,(0,0))
-   ux.label(ui,550,315,'Equipe sem energia...',28,ux.RED,title=True)
-   ux.label(ui,550,352,'Retornando ao Centro Pokémon da Enfermeira Lia',17,ux.PAPER)
+   ux.sheet(ui,311,254,478,151)
+   ux.symbol(ui,'heart-pulse',550,285,30,ux.RED)
+   ux.label(ui,550,325,'Equipe sem energia',28,ux.PAPER,title=True)
+   ux.label(ui,550,364,'Retornando ao Centro Pokémon…',17,ux.MUTED)
   self.overlays(ui,show_hud)
   return self.present()
  def overlays(self,ui,show_hud=True):
@@ -864,9 +874,12 @@ class Game:
   dst=ui.get_rect().fit(screen.get_rect())
   if dst.size==ui.get_size():screen.blit(ui,(0,0))
   else:
-   screen.fill('black');screen.blit(p.transform.scale(ui,dst.size),dst)
+   screen.fill('black');screen.blit(p.transform.smoothscale(ui,dst.size),dst)
   p.display.flip()
   return dst
+
+def logical_pointer(pos,dst):
+ return V((pos[0]-dst.left)*W/max(1,dst.width),(pos[1]-dst.top)*H/max(1,dst.height))
 
 def run_title(save_path,settings,clock):
  """Start screen loop. Returns 'continue', 'new' or raises SystemExit on quit."""
@@ -875,20 +888,24 @@ def run_title(save_path,settings,clock):
  def on_change(key):
   if key=='fullscreen':set_fullscreen(settings.fullscreen)
  title=TitleScreen(save_path,settings,on_change,play)
- dst=ui.get_rect()
+ dst=ui.get_rect().fit(get_screen().get_rect())
  while title.result is None:
   dt=min(.05,clock.tick(60)/1000)
-  cursor=(V(p.mouse.get_pos())-dst.topleft)*W/max(1,dst.width)
+  cursor=logical_pointer(p.mouse.get_pos(),dst)
   for e in p.event.get():
    if e.type==p.QUIT:raise SystemExit
    if e.type==p.KEYDOWN:title.key(e.key)
-   if e.type==p.MOUSEBUTTONDOWN and e.button==1:title.click(cursor)
+   if e.type==p.MOUSEMOTION:title.pointer(logical_pointer(e.pos,dst))
+   if e.type==p.MOUSEBUTTONDOWN and e.button==1:title.click(logical_pointer(e.pos,dst))
+   if title.options:
+    if e.type==p.MOUSEMOTION:title.options.drag((e.pos[0]-dst.left)*W/max(1,dst.width))
+    if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:title.options.drag_index=None
   mix_forest(16.5,0)
   title.step(dt);title.draw(ui,cursor)
   if settings.show_fps:ux.chip(ui,1040,21,f'{clock.get_fps():.0f} FPS',ux.JADE)
   screen=get_screen();dst=ui.get_rect().fit(screen.get_rect())
   if dst.size==ui.get_size():screen.blit(ui,(0,0))
-  else:screen.fill('black');screen.blit(p.transform.scale(ui,dst.size),dst)
+  else:screen.fill('black');screen.blit(p.transform.smoothscale(ui,dst.size),dst)
   p.display.flip()
  if title.result=='quit':raise SystemExit
  return title.result
@@ -909,8 +926,11 @@ def main(save_path=None):
   for e in p.event.get():
    if e.type==p.QUIT:raise SystemExit
    if e.type==p.KEYDOWN:g.keydown(e.key)
-   if e.type==p.MOUSEBUTTONDOWN:g.click((V(e.pos)-dst.topleft)*W/dst.width,e.button)
-  g.cursor=(V(p.mouse.get_pos())-dst.topleft)*W/dst.width
+   if e.type==p.MOUSEBUTTONDOWN:g.click(logical_pointer(e.pos,dst),e.button)
+   if g.options:
+    if e.type==p.MOUSEMOTION:g.options.drag((e.pos[0]-dst.left)*W/max(1,dst.width))
+    if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:g.options.drag_index=None
+  g.cursor=logical_pointer(p.mouse.get_pos(),dst)
   g.fps=clock.get_fps()
   if not g.paused:mix_forest(g.hour,g.weather.rain)
   keys=p.key.get_pressed()

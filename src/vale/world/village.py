@@ -100,7 +100,8 @@ def click(g,q,button):
    items=_depot_list(g)
    if 0<=abs_row<len(items) and 203<=q.x<=896:
     g.row=abs_row
-    if q.x>518:transfer(g,q.x>713)
+    if p.Rect(550,219+57*vis,134,38).collidepoint(q):transfer(g,False)
+    elif p.Rect(732,219+57*vis,134,38).collidepoint(q):transfer(g,True)
   elif 535<=q.y<575:
    if 648<=q.x<=866:control(g,p.K_TAB)
    elif 233<=q.x<=428:transfer(g,False)

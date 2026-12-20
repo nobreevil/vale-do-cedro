@@ -1,5 +1,5 @@
 # Vale do Cedro
-Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa5-ui-polida.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
+Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa6-interface.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
 - `game.py` — inicializador fino na raiz (`python game.py`)
@@ -12,11 +12,11 @@ Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Lei
   - `gameplay/` — `tactics`, `pokemon`, `spawns`, `combat`, `skills`, `capture`, `progress`, `party`, `wildlife`, `herd`, `clinic`, `growth_fx`
   - `actors/` — `actors`, `turtles`, `nurse`
   - `world/` — `village`, `village_art`, `depth`
-  - `ui/` — `interface`, `title`, `options`
+  - `ui/` — `design`, `interface`, `title`, `options`
 - `data/` — fonte única da verdade em JSON (`types.json`, `moves.json`, `species.json`, `items.json`, `maps.json`)
 - `assets/` — mapas (`maps/` + `maps/props/`), spritesheets (`sprites/`), retratos (`portraits/`) e áudios (`audio/`)
-- `tests/` — suíte automatizada (`tests/run_all.py` roda os 25 testes isolados)
-- `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa5_demo.py`), `inspect/` e `archive/`
+- `tests/` — suíte automatizada (`tests/run_all.py` roda os 26 testes isolados)
+- `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa6_demo.py`), `inspect/` e `archive/`
 - `previews/` — vídeos MP4 de validação
 - `referencias/` — catálogo visual importado (não são espécies jogáveis automaticamente)
 
@@ -27,12 +27,15 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python game.py
 ```
-O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Batalha** travam o alvo selvagem, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
+O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
 
 ## Desenvolvimento e Testes
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):
 ```bash
 .venv/bin/python tests/run_all.py
-.venv/bin/python tools/demos/dex_demo.py
+.venv/bin/python tools/demos/etapa6_demo.py
 ```
 O jogo possui 4 espécies implementadas (`Squirtle`, `Wartortle`, `Blastoise`, `Stantler`) e 18 tipos cadastrados em `data/types.json`. Ao adicionar espécies, golpes, itens ou mapas, atualize primeiro os JSONs em `data/` e valide com `tests/test_catalog.py`.
+
+## Interface do Vale • Etapa 6
+A arte da abertura, os ícones Lucide (ISC e MIT) e a fonte Outfit (SIL OFL) estão em `assets/ui` com as respectivas licenças. O jogo carrega tudo localmente. Use os controles de volume com clique ou arraste. A tecla V e o painel de ajustes compartilham a preferência de auto-ataque. Na Pokédex, clique na ilustração para girar, use as setas laterais para trocar de espécie e passe o mouse nos golpes para ver os atributos.

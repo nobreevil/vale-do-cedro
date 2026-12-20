@@ -1,17 +1,14 @@
 """Start screen: animated forest backdrop, logo, Continue / New game / Settings / Quit."""
+
 from math import sin
 from pathlib import Path
 import pygame as p
 from pygame import Vector2 as V
 from vale.ui import interface as ux
 from vale.ui.options import OptionsMenu
-from vale.actors.actors import RIGS
-from vale.engine.motion import Motion
-from vale.catalog import get_catalog
-from vale.paths import map_path
 
 W, H = 1100, 660
-BTN_X, BTN_W, BTN_H, BTN_Y0, BTN_PITCH = 390, 320, 48, 318, 60
+BTN_X, BTN_W, BTN_H, BTN_Y0, BTN_PITCH = 68, 340, 52, 298, 64
 CONFIRM_OK = p.Rect(352, 392, 190, 48)
 CONFIRM_NO = p.Rect(558, 392, 190, 48)
 
@@ -28,30 +25,28 @@ class TitleScreen:
         self.confirm = False
         self.options = None
         self.summary = self._summary()
-        self.items = (['continue'] if self.summary else []) + ['new', 'options', 'quit']
+        self.items = (["continue"] if self.summary else []) + ["new", "options", "quit"]
         self._bg = None
         self._grade = None
-        self.actors = [
-            (Motion(RIGS['trainer'], 1, seed=11), V(122, 566), V(1, .35)),
-            (Motion(RIGS['blastoise'], 1, seed=23), V(246, 592), V(1, .25)),
-            (Motion(RIGS['stantler'], 3, seed=47), V(950, 584), V(-1, .3)),
-            (Motion(RIGS['squirtle'], 1, seed=5), V(826, 604), V(-1, .5)),
-        ]
-        for actor, _, face in self.actors:
-            actor.look(face)
 
-    LABELS = {'continue': 'Continuar', 'new': 'Novo jogo', 'options': 'Configurações', 'quit': 'Sair'}
+    LABELS = {
+        "continue": "Continuar",
+        "new": "Novo jogo",
+        "options": "Configurações",
+        "quit": "Sair",
+    }
 
     def _summary(self):
         if not self.save_path or not self.save_path.exists():
             return None
         try:
             from vale.gameplay.progress import Growth
+
             g = Growth(self.save_path)
             if g.error:
                 return None
             n = len(g.instances)
-            return f'{g.form.capitalize()} Nv. {g.level}   •   {n} Pokémon'
+            return f"{g.form.capitalize()} Nv. {g.level}   •   {n} Pokémon"
         except Exception:
             return None
 
@@ -62,18 +57,18 @@ class TitleScreen:
     def choose(self, i):
         self.sel = i
         item = self.items[i]
-        self.audio('clinic' + str(i % 3))
-        if item == 'continue':
-            self.result = 'continue'
-        elif item == 'new':
-            if self.summary:
+        self.audio("clinic" + str(i % 3))
+        if item == "continue":
+            self.result = "continue"
+        elif item == "new":
+            if self.save_path and self.save_path.exists():
                 self.confirm = True
             else:
-                self.result = 'new'
-        elif item == 'options':
+                self.result = "new"
+        elif item == "options":
             self.options = OptionsMenu(self.settings, self.on_change, self.audio)
         else:
-            self.result = 'quit'
+            self.result = "quit"
 
     def key(self, k):
         if self.options is not None:
@@ -83,7 +78,7 @@ class TitleScreen:
             return
         if self.confirm:
             if k in (p.K_RETURN, p.K_SPACE):
-                self.result = 'new'
+                self.result = "new"
             elif k == p.K_ESCAPE:
                 self.confirm = False
             return
@@ -105,7 +100,7 @@ class TitleScreen:
             return
         if self.confirm:
             if CONFIRM_OK.collidepoint(q):
-                self.result = 'new'
+                self.result = "new"
             elif CONFIRM_NO.collidepoint(q):
                 self.confirm = False
             return
@@ -114,75 +109,152 @@ class TitleScreen:
                 self.choose(i)
                 return
 
+    def pointer(self, cursor):
+        if self.options or self.confirm:
+            return
+        for i in range(len(self.items)):
+            if self.button_rect(i).collidepoint(cursor):
+                self.sel = i
+                break
+
     def step(self, dt):
         self.t += dt
-        for actor, _, _ in self.actors:
-            actor.react(dt)
 
-    # ----- drawing ----------------------------------------------------------
     def backdrop(self):
         if self._bg is None:
-            src = p.image.load(map_path(get_catalog().maps['trilha_cedro']['image'])).convert()
-            self._bg = src
+            im = p.image.load(ux.DIR / "vale.png").convert()
+            self._bg = p.transform.smoothscale_by(
+                im, max(1150 / im.get_width(), 704 / im.get_height())
+            )
+            self._grade = p.Surface((W, H), p.SRCALPHA)
+            for x in range(W):
+                k = max(0, 1 - (x / 675) ** 2)
+                self._grade.fill((5, 21, 42, int(216 * k)), (x, 0, 1, H))
+            self.logo = wordmark()
         return self._bg
 
     def draw(self, s, cursor=V()):
         bg = self.backdrop()
-        span = max(1, bg.get_width() - W)
-        x = (sin(self.t * 0.045) * 0.5 + 0.5) * span
-        s.blit(bg, (-round(x), -250))
-        # Golden-hour grade + vignette so the logo and menu stay readable.
-        if self._grade is None:
-            self._grade = p.Surface((W, H), p.SRCALPHA)
-            self._grade.fill((14, 22, 30, 92))
+        s.blit(
+            bg, (-int((bg.get_width() - W) * (0.58 + 0.23 * sin(self.t * 0.075))), -22)
+        )
         s.blit(self._grade, (0, 0))
-        s.fill((255, 226, 190), special_flags=p.BLEND_RGB_MULT)
-        top = p.Surface((W, 300), p.SRCALPHA)
-        for yy in range(300):
-            a = int(190 * (1 - yy / 300) ** 1.4)
-            top.fill((6, 14, 30, a), (0, yy, W, 1))
-        s.blit(top, (0, 0))
-        bot = p.Surface((W, 160), p.SRCALPHA)
-        for yy in range(160):
-            bot.fill((6, 14, 22, int(150 * (yy / 160) ** 1.6)), (0, yy, W, 1))
-        s.blit(bot, (0, H - 160))
-        # Characters on the trail.
-        for actor, pos, _ in self.actors:
-            img = actor.pose(self.t)[0]
-            cut = img.subsurface(img.get_bounding_rect())
-            big = p.transform.scale_by(cut, 2)
-            sh = p.Surface((round(big.get_width() * .72), 20), p.SRCALPHA)
-            p.draw.ellipse(sh, (12, 16, 8, 84), sh.get_rect())
-            s.blit(sh, sh.get_rect(center=(pos.x, pos.y - 2)))
-            s.blit(big, big.get_rect(midbottom=(round(pos.x), round(pos.y))))
-        # Logo.
-        bob = 3 * sin(self.t * 1.6)
-        ux.badge(s, 550, round(70 + bob), 30)
-        ux.label(s, 550, 148, 'VALE DO CEDRO', 64, 'ffe27a', title=True)
-        ux.label(s, 550, 200, 'Uma aventura Pokémon em tempo real', 20, ux.GOLD)
-        ux.filigree(s, 550, 236, 420)
-        # Menu.
-        if not self.confirm and self.options is None:
-            for i, item in enumerate(self.items):
-                r = self.button_rect(i)
-                hover = r.collidepoint(cursor)
-                ux.panel(s, r.x, r.y, r.w, r.h, 'on' if hover else 'green' if i == self.sel else 'base')
-                ux.label(s, r.centerx, r.centery, self.LABELS[item], 20, ux.PAPER if i == self.sel else ux.GOLD, title=True)
-                if i == self.sel:
-                    ux.gem(s, r.x + 22, r.centery, 6, ux.JADE)
-                    ux.gem(s, r.right - 22, r.centery, 6, ux.JADE)
-            if self.summary:
-                ux.chip(s, 550, BTN_Y0 - 22, 'Jogo salvo:  ' + self.summary, ux.JADE)
-            ux.label(s, 550, 636, '↑ ↓  escolher     •     Enter  confirmar     •     clique com o mouse', 14, ux.MUTED)
-        ux.label(s, 1086, 646, 'v0.5', 12, ux.MUTED, 'midright')
+        for i in range(33):
+            t = self.t
+            x = round((137 * i + 13 * t + 17 * sin(i + t)) % 1110)
+            y = round((87 * i - 10 * t + 21 * sin(i * 3 + t * 0.8)) % 670)
+            k = sin(t * 1.5 + i * 73)
+            if k > 0:
+                p.draw.circle(s, ux.C("fff7a9"), (x, y), round(2 * k))
+                if i % 4 == 0 and k > 0.8:
+                    ux.star(s, V(x, y), 5 * k, "fff9c1")
+        s.blit(self.logo, (40, 44 + round(2 * sin(self.t * 1.4))))
+        if self.summary:
+            ux.badge(s, 82, 268, 11)
+            ux.label(
+                s, 102, 268, "Kaio    /    " + self.summary, 16, ux.PAPER, "midleft"
+            )
+        else:
+            ux.label(s, 70, 267, "Sua jornada começa aqui.", 18, ux.PAPER, "midleft")
+        for i, item in enumerate(self.items):
+            r = self.button_rect(i)
+            chosen = i == self.sel
+            c = ux.INK if chosen else ux.PAPER
+            ux.card(
+                s,
+                *r,
+                ux.GOLD if chosen else "102038",
+                r=17,
+                alpha=255 if chosen else 207,
+                stroke=None if chosen else "405569",
+            )
+            ux.symbol(
+                s,
+                {
+                    "continue": "play",
+                    "new": "plus",
+                    "options": "settings-2",
+                    "quit": "log-out",
+                }[item],
+                r.x + 30,
+                r.centery,
+                22,
+                c,
+            )
+            ux.label(
+                s, r.x + 56, r.centery, self.LABELS[item], 20, c, "midleft", chosen
+            )
+            if chosen:
+                ux.symbol(
+                    s,
+                    "arrow-right",
+                    r.right - 30 + round(3 * sin(self.t * 4)),
+                    r.centery,
+                    24,
+                    c,
+                )
+        for i, (key, txt) in enumerate([("W / S", "Escolher"), ("Enter", "Confirmar")]):
+            x = 92 + i * 151
+            ux.chip(s, x, 604, key)
+            ux.label(s, x + 35, 604, txt, 15, ux.PAPER, "midleft")
         if self.confirm:
-            ux.shade(s, 140)
-            ux.panel(s, 322, 250, 456, 214)
-            ux.label(s, 550, 292, 'Começar um novo jogo?', 26, ux.GOLD, title=True)
-            ux.label(s, 550, 334, 'O progresso salvo será substituído.', 16, ux.PAPER)
-            ux.label(s, 550, 358, self.summary or '', 14, ux.MUTED)
-            for r, txt, on in ((CONFIRM_OK, 'Enter   Confirmar', True), (CONFIRM_NO, 'Esc   Cancelar', False)):
-                ux.panel(s, r.x, r.y, r.w, r.h, 'on' if r.collidepoint(cursor) else 'red' if on else 'base')
-                ux.label(s, r.centerx, r.centery, txt, 16, ux.PAPER)
+            ux.shade(s)
+            ux.sheet(s, 307, 209, 486, 258)
+            ux.heading(s, 352, 240, "Novo jogo", "plus")
+            ux.label(
+                s,
+                352,
+                313,
+                "Substituir o progresso de Kaio?",
+                21,
+                ux.PAPER,
+                "midleft",
+                True,
+            )
+            ux.label(
+                s,
+                352,
+                350,
+                self.summary or "O arquivo atual não pôde ser lido.",
+                16,
+                ux.MUTED,
+                "midleft",
+            )
+            for r, txt, on in (
+                (CONFIRM_OK, "Enter    Substituir", True),
+                (CONFIRM_NO, "Esc    Cancelar", False),
+            ):
+                ux.card(
+                    s,
+                    *r,
+                    ux.RED if on else ux.SLATE,
+                    12,
+                    255,
+                    ux.PAPER if r.collidepoint(cursor) else None,
+                )
+                ux.label(s, *r.center, txt, 16, ux.INK if on else ux.PAPER, title=True)
         if self.options is not None:
             self.options.draw(s, cursor)
+
+
+def wordmark():
+    # Two-layer hand-set lockup, ball for the final O, on an upward baseline.
+    im = ux.blank(1010, 440)
+    f = p.font.Font(ux.DIR / "Outfit950.ttf", 242)
+    f.set_italic(True)
+    small = p.font.Font(ux.DIR / "Outfit950.ttf", 114)
+    small.set_italic(True)
+    for ft, txt, x, y, col in [
+        (small, "VALE DO", 111, 4, ux.PAPER),
+        (f, "CEDR", 18, 69, ux.GOLD),
+    ]:
+        ink = ft.render(txt, True, ux.C("082039"))
+        for dx in (-8, 0, 8):
+            for dy in (-6, 5, 18):
+                im.blit(ink, (x + dx, y + dy))
+        im.blit(ft.render(txt, True, ux.C(col)), (x, y))
+    ux.badge(im, 820, 222, 98)
+    ux.star(im, V(919, 115), 37, "ffffff")
+    ux.star(im, V(963, 167), 15, ux.GOLD)
+    im = im.subsurface(im.get_bounding_rect())
+    return p.transform.rotozoom(im, 5, 0.409)
