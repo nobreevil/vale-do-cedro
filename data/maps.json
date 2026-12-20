@@ -24,22 +24,18 @@
       [1194, 513], [285, 683], [849, 294]
     ],
     "habitats": {
-      "bosque": {"kind": "forest", "bounds": [200, 280, 1370, 850]},
-      "margem_oeste": {"kind": "riverbank", "bounds": [1820, 250, 1990, 410]},
-      "margem_leste": {"kind": "riverbank", "bounds": [2340, 580, 2530, 751]}
+      "bosque": {"kind": "forest", "bounds": [200, 280, 1370, 850]}
     },
-    "wild_spawn": [1005, 496],
-    "wild_route": [
+    "primary": {
+      "id": "clareira_leste", "habitat": "bosque", "species": "bulbasaur",
+      "level_range": [7, 10], "aggro": false, "route": [
       [961, 496], [933, 468], [933, 428], [954, 407],
       [987, 407], [1012, 432], [1012, 489], [1005, 496]
-    ],
+      ]
+    },
     "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
     "extra_spawns": [
-      {"id": "clareira_norte", "habitat": "bosque", "species": "bulbasaur", "level_range": [5, 9], "route": [[375, 385], [425, 355], [450, 395], [355, 425]], "aggro": false, "respawn": 16.0},
-      {"id": "stantler_east", "habitat": "bosque", "species": "stantler", "level_range": [15, 19], "route": [[1220, 440], [1320, 440], [1255, 515], [1165, 575]], "aggro": true, "respawn": 18.0},
-      {"id": "clareira_sul", "habitat": "bosque", "species": "bulbasaur", "level_range": [10, 14], "route": [[770, 780], [860, 775], [820, 815], [715, 815]], "aggro": false, "respawn": 20.0},
-      {"id": "queda_oeste", "habitat": "margem_oeste", "species": "squirtle", "level_range": [8, 12], "route": [[1870, 345], [1930, 300], [1950, 364], [1840, 385]], "aggro": false, "respawn": 20.0},
-      {"id": "queda_leste", "habitat": "margem_leste", "species": "wartortle", "level_range": [18, 23], "route": [[2410, 650], [2460, 610], [2520, 665], [2410, 710]], "aggro": false, "respawn": 22.0}
+      {"id": "clareira_norte", "habitat": "bosque", "species": "bulbasaur", "level_range": [5, 9], "route": [[375, 385], [425, 355], [450, 395], [355, 425]], "aggro": false, "respawn": 16.0}
     ],
     "props": [
       {"image": "cedro_signpost.png", "pos": [1018, 314], "sort_y": 384},

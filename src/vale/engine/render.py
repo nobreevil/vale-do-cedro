@@ -95,7 +95,7 @@ def render(s,g,h,b,f):
     if hit:light(s,pt-V(0,55),92,AQUA,hit)
    else:images.append((pt,actor.pose(t)[0],actor))
  if hasattr(g,'spawns'):
-  for actor,q,sp in g.spawns.visible():
+  for actor,q,sp in g.spawns.visible(g):
    pt=q-g.cam
    if -120<pt.x<s.get_width()+120 and -30<pt.y<s.get_height()+190:
     images.append((pt,actor.pose(t)[0],actor))

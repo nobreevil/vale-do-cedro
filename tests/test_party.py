@@ -31,5 +31,5 @@ with TemporaryDirectory() as d:
  g=Game();g.hp=18;g.roll.seed(1);g.action(p.K_e);g.action(p.K_F2);assert not g.swapping
  run(g,210);assert g.caught
  g.action(p.K_r);g.action(p.K_F3);run(g,36)
- assert g.progress.form=='stantler'
+ assert g.progress.form=='bulbasaur'
 print('Trocas, captura, reservas, recargas, pausa e persistência OK')

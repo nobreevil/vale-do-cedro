@@ -2,7 +2,7 @@ from test_clinic import *
 from vale.world import east
 
 
-def journey(g, frame=lambda: None, battle=False):
+def journey(g, frame=lambda: None, battle=False, tour=False):
     if battle:
         g.auto_attack = False
         g.roll.seed(23)
@@ -35,6 +35,15 @@ def journey(g, frame=lambda: None, battle=False):
         if not g.area:
             assert g.pet.distance_to(g.pos) < 160
 
+    if tour:
+        g.pos = V(635, 433)
+        g.pet = V(767, 457)
+        g.wait = 1
+        g._cam_pos = g._cam_target()
+        g.keydown(p.K_b)
+        pause(82)
+        g.keydown(p.K_b)
+        go(1390, 430)
     pause(30)
     go(1600, 445)
     go(1800, 478)
@@ -95,7 +104,7 @@ def journey(g, frame=lambda: None, battle=False):
     go(2570, 472)
     go(2200, 472)
     pause(54)
-    if battle:
+    if battle or tour:
         go(1800, 478)
         go(1600, 445)
         go(1390, 430)
@@ -104,6 +113,13 @@ def journey(g, frame=lambda: None, battle=False):
         for _ in range(55):
             tick(V(0, -1))
         assert g.area == "hall" and village.spot(g) == "talk", g.pos
+        if tour:
+            pause(38)
+            for _ in range(96):
+                tick(V(0, 1))
+            assert not g.area
+            pause(40)
+            return
         g.keydown(p.K_RETURN)
         pause(42)
         g.keydown(p.K_RETURN)
@@ -139,5 +155,6 @@ if __name__ == "__main__":
         g.draw()
         assert g.t == before
         assert east.water_volume(east.FALL) > east.water_volume(V(1300, 430)) == 0
-        for sp in get_catalog().maps["trilha_cedro"]["extra_spawns"][-2:]:
+        trail = get_catalog().maps["trilha_cedro"]
+        for sp in [trail["primary"], *trail["extra_spawns"]]:
             assert all(walkable(V(pt)) for pt in sp["route"])

@@ -55,7 +55,8 @@ class Herd:
 
     def challenge(self,g,pt,key=pg.K_1):
         if (g.active and not self.selected) or not g.hp or not g.life or g.caught:return False
-        member=min((m for m in self.members if m.hp),key=lambda m:pt.distance_to(m.pos-V(0,70)))
+        member=min((m for m in self.members if m.hp),key=lambda m:pt.distance_to(m.pos-V(0,70)),default=None)
+        if member is None:return False
         pos=member.pos
         if pt.distance_to(pos-V(0,70))>64:return False
         if g.pos.distance_to(pos)>405 or g.pet.distance_to(pos)>310:

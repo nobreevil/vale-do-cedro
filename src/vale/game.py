@@ -5,7 +5,7 @@ from vale.gameplay import clinic, party
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
-from vale.gameplay.herd import Herd
+from vale.gameplay.herd import DEER, Herd
 from vale.gameplay.capture import Attempt, shell as ball_sprite
 from random import Random
 from vale.gameplay.wildlife import Wildlife
@@ -206,7 +206,9 @@ class Game:
   self.cooldowns={};self.cast_move=None;self.book_mode=not legacy
   self.growing=None;self.reward=-10;self.award=0;self.old_level=0;self.learned=[]
   self.evolving=False
-  self.pos=V(635,433);self.pet=V(767,457);self.foe=V(*_MAP_TRAIL['wild_spawn'])
+  self.primary_spec=_MAP_TRAIL['primary']
+  if legacy:self.primary_spec=dict(self.primary_spec,species='stantler',level_range=[14,18],aggro=True)
+  self.pos=V(635,433);self.pet=V(767,457);self.foe=V(self.primary_spec['route'][-1])
   self.attempt=None;self.roll=Random()
   from vale.gameplay.pokemon import roll_wild_traits
   from vale.gameplay.spawns import SpawnManager
@@ -225,8 +227,9 @@ class Game:
   self.hitstop=0.0
   self.whiteout_age=None
   self.last_result=None
-  self.primary_level=16;self.primary_max_hp=100
-  self.primary_traits=roll_wild_traits(self.roll,(14,18),shiny_chance=0.0)
+  self.primary_max_hp=100
+  self.primary_traits=roll_wild_traits(self.roll,self.primary_spec['level_range'],shiny_chance=0.0)
+  self.primary_level=self.primary_traits['level']
   self.primary_respawn_at=None
   self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[])+east.cave_specs(),self.roll)
   self.weather=Weather();self.damage=0
@@ -236,10 +239,10 @@ class Game:
   self.effects=bool(self.settings.effects);self.wet=[];self.audio=play
   self.hero=Motion(RIGS['trainer'],1,seed=11)
   self.companion=Motion(RIGS[self.progress.form],1,seed=23)
-  self.wild=Motion(RIGS['stantler'],3,seed=47)
-  self.ai=Wildlife(self.foe)
-  self.herd=Herd(RIGS['stantler'],[tuple(pt) for pt in _MAP_TRAIL['herd_route']])
-  self.route=[V(*pt) for pt in _MAP_TRAIL['wild_route']]
+  self.wild=Motion(RIGS[self.primary_spec['species']],3,seed=47)
+  self.ai=self.primary_ai(self.foe)
+  self.herd=Herd(RIGS['stantler'],[tuple(pt) for pt in _MAP_TRAIL['herd_route']],profiles=DEER if legacy else ())
+  self.route=[V(*pt) for pt in self.primary_spec['route']]
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
@@ -256,11 +259,14 @@ class Game:
   return self.primary if self.attack==0 else MOVES[self.attack]
  @property
  def book(self):return BOOKS[self.progress.form]
+ def primary_ai(self,pos):
+  from vale.gameplay.wildlife import Territory
+  return Wildlife(pos,Territory() if self.primary_spec['aggro'] else Territory(notice=0))
  def target_info(self):
   if hasattr(self,'spawns') and self.spawns.selected is not None:
    sp=self.spawns.selected
    return sp.species,sp.level,self.hp,sp.max_hp,sp.shiny,sp.traits
-  return 'stantler',self.primary_level,self.hp,self.primary_max_hp,self.primary_traits['shiny'],self.primary_traits
+  return self.primary_spec['species'],self.primary_level,self.hp,self.primary_max_hp,self.primary_traits['shiny'],self.primary_traits
  @property
  def target_max_hp(self):
   return self.target_info()[3]
@@ -410,7 +416,7 @@ class Game:
   x+=(village.HALL.x-x)*fade(self.pos.distance_to(clinic.DOOR),150,44)
   dist=east.approach(self.pos)
   if dist<440:
-   x+=(east.CAVE.x-x)*fade(dist,440,40)
+   x+=(east.CAVE.x-x)*fade(dist,440,130)
    if east.inside(self.pos):y=max(east.CAVE.y,(self.pos.y-east.LIP)*1.34)
   return V(round(x),round(y))
  @property
@@ -864,7 +870,7 @@ class Game:
    if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
    if mbr and mbr.state=='Alerta':text(pt.x,pt.y-184,'!','ffce5a',25)
    if mbr and mbr.state=='Investigando':text(pt.x,pt.y-184,'?','9aeaff',23)
-  for actor,q,sp in self.spawns.visible():
+  for actor,q,sp in self.spawns.visible(self):
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or sp.shiny or sp.hp<sp.max_hp):
     lbl=f'{sp.species.capitalize()}{" [S]" if sp.shiny else ""} Nv.{sp.level}'

@@ -149,7 +149,7 @@ def step(g,dt,d):
    g.area=None;g.footsteps=[];g.audio('clinic_in')
 def draw(g,screen,font,icon):
  hall=g.area=='hall'
- alpha=1 if hall else fade(g.pos.distance_to(clinic.DOOR),128,42)
+ alpha=1 if hall else fade(g.pos.distance_to(clinic.DOOR),163,43)
  if not alpha:return
  t=g.clock if hall else g.t
  s=p.Surface((1100,660))

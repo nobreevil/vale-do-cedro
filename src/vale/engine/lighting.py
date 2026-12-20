@@ -94,7 +94,7 @@ class Lighting:
   self.base=tuple(int(c*(1-self.cover*d)) for c,d in zip(self.base,(.61,.53,.23)))
   self.fog=tuple(int(c+self.cover*d) for c,d in zip(self.fog,(4,11,20)))
   self.sun=V(.72*cos((h-6)*m.pi/12),.18+.19*abs(cos((h-6)*m.pi/12)))
-  shelter=fade(east.approach(g.pos),148,42)
+  shelter=fade(east.approach(g.pos),178,43)
   if shelter:
    self.base=tuple(round(c+(target-c)*shelter) for c,target in zip(self.base,(238,235,255)))
    self.night*=1-shelter

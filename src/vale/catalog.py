@@ -62,7 +62,7 @@ def get_catalog() -> Catalog:
 
 def validate_habitats(cat):
     for m in cat.maps.values():
-        for sp in m.get("extra_spawns", []):
+        for sp in m.get("extra_spawns", []) + ([m["primary"]] if "primary" in m else []):
             zone = m.get("habitats", {}).get(sp.get("habitat"))
             accepted = cat.species.get(sp["species"], {}).get("habitats", [])
             if not zone or zone["kind"] not in accepted:

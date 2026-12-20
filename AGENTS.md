@@ -123,3 +123,6 @@ Para material no formato de Bulbasaur e Geodude, mantenha o PNG RGBA do pacote i
 
 ## Percurso contínuo
 Use uma origem comum para colisões, câmera, minimapa e atores. Na gruta, converta as rotas locais uma vez com east.cave_specs e mantenha os encontros no SpawnManager do mundo. A entrada e a saída são feitas a pé. Preserve o parceiro no percurso e confirme a captura após recarregar o progresso. Execute tests/test_world.py e grave a jornada com tools/demos/etapa8_demo.py --battle.
+
+## Clareiras e passagens
+Confira o encontro principal e os adicionais ao validar habitats. Mantenha dois Bulbasaur pacíficos na trilha e reserve Squirtle e Wartortle selvagens para mapas com areia ou água. A cachoeira atual é cenário. Confira a população após a troca de alvo e o reaparecimento em tests/test_clearings.py. Revise as entradas nos dois sentidos com tools/demos/etapa8_demo.py --tour.

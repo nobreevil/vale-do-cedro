@@ -86,8 +86,8 @@ def draw(s, cam, t):
     if base.x >= s.get_width():
         return
     s.blit(landscape("queda"), base)
-    if base.x + 1536 < s.get_width():
-        s.blit(ridge(), base + V(1536, 0))
+    if base.x + 1440 < s.get_width():
+        s.blit(ridge(), base + V(1440, 0))
     q = FALL - cam
     if not -200 < q.x < 1300:
         return
@@ -128,9 +128,22 @@ def draw(s, cam, t):
 
 @lru_cache(1)
 def ridge():
-    return p.transform.flip(
-        landscape("queda").subsurface((1190, 0, 346, 1024)), True, False
-    )
+    # Extend the woodland without mirroring the mine or its incoming path.
+    forest = p.image.load(map_path(MAPS["trilha_cedro"]["image"])).convert()
+    out = p.Surface((440, 1024), p.SRCALPHA)
+    out.blit(forest, (0, 0), (0, 0, 250, 1024))
+    for x in range(440):
+        if x >= 185:
+            strip = forest.subsurface((1535 - (x - 185), 0, 1, 1024)).convert_alpha()
+            strip.set_alpha(round(255 * fade(x, 185, 247)))
+            out.blit(strip, (x, 0))
+        if x < 96:
+            out.fill(
+                (255, 255, 255, round(255 * fade(x, 0, 95))),
+                (x, 0, 1, 1024),
+                special_flags=p.BLEND_RGBA_MULT,
+            )
+    return out
 
 
 def spot(g):
@@ -177,33 +190,67 @@ def open_chest(s, age):
 
 
 @lru_cache(2)
-def sill(cave):
-    # Blend rock and foliage around the path. Keep the carpet edge straight.
-    band = p.Surface((1100, 64), p.SRCALPHA)
+def threshold_mask(cave):
+    # Keep the exterior foliage and masonry on either side of the entrance.
+    mask = p.Surface((1100, 150), p.SRCALPHA)
     for x in range(1100):
-        width = fade(abs(x - 550), 48, 134)
-        depth = (
-            5 + width * (31 + 11 * sin(x * 0.04) + 8 * sin(x * 0.17))
-            if cave
-            else 3 + width * 7
-        )
-        for i in range(64):
-            band.set_at((x, 63 - i), (255, 255, 255, round(255 * fade(i, 0, depth))))
-    return band
+        side = abs(x - 550)
+        if cave:
+            depth = 49 + fade(side, 68, 194) * (
+                39 + 17 * sin(0.042 * x) + 9 * sin(0.13 * x)
+            )
+            feather = 34 + fade(side, 60, 180) * 26
+        else:
+            depth = 4 + fade(side, 76, 91) * (
+                37 + fade(side, 140, 310) * 9 * sin(0.05 * x)
+            )
+            feather = 6 + fade(side, 105, 175) * 11
+        for y in range(150):
+            mask.set_at(
+                (x, 149 - y),
+                (
+                    255,
+                    255,
+                    255,
+                    round(
+                        255 * fade(y, depth - feather * 0.45, depth + feather * 0.55)
+                    ),
+                ),
+            )
+    return mask
+
+
+@lru_cache(2)
+def opening_field():
+    # A low-resolution distance field lets the roof open from the doorway
+    # outwards. The center clears first, leaving the outer walls in place.
+    field = p.Surface((110, 66), p.SRCALPHA)
+    for x in range(110):
+        for y in range(66):
+            d = ((x - 54.5) ** 2 + ((y - 54) * 0.79) ** 2) ** 0.5
+            field.set_at((x, y), (255, 255, 255, max(0, 255 - round(2.65 * d))))
+    return field
 
 
 def reveal(screen, surface, origin, alpha, cave=False):
-    edge = surface.subsurface((0, 596, 1100, 64)).convert_alpha()
-    edge.blit(sill(cave), (0, 0), special_flags=p.BLEND_RGBA_MULT)
+    layer = surface.convert_alpha()
+    layer.blit(threshold_mask(cave), (0, 510), special_flags=p.BLEND_RGBA_MULT)
     if alpha < 1:
-        for layer in (surface, edge):
-            layer.set_alpha(round(255 * alpha))
-    screen.blit(surface, origin, (0, 0, 1100, 596))
-    screen.blit(edge, origin + V(0, 596))
+        field = opening_field().copy()
+        # Subtract the unrevealed radius, then sharpen the feathered edge.
+        field.fill((0, 0, 0, round(255 * (1 - alpha))), special_flags=p.BLEND_RGBA_SUB)
+        for _ in range(2):
+            field.blit(field.copy(), (0, 0), special_flags=p.BLEND_RGBA_ADD)
+        layer.blit(
+            p.transform.smoothscale(field, layer.get_size()),
+            (0, 0),
+            special_flags=p.BLEND_RGBA_MULT,
+        )
+    screen.blit(layer, origin)
 
 
 def grotto(g, screen, cam):
-    alpha = fade(approach(g.pos), 148, 42)
+    alpha = fade(approach(g.pos), 178, 43)
     if not alpha:
         return
     s = landscape("gruta").copy()

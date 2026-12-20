@@ -1,5 +1,6 @@
 """Multi-enemy wild spawn manager with targeting ('T' or click) and automatic respawn."""
 from random import Random
+from types import SimpleNamespace
 from pygame import Vector2 as V
 from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
@@ -109,6 +110,14 @@ class SpawnManager:
         if g.attempt or g.caught or not g.life:
             return False
         from vale.world.east import inside
+        if self.saved is not None and self.primary_state(g)[0]:
+            actor, pos = self.saved[:2]
+            if inside(pos)==inside(g.pos) and pt.distance_to(pos-V(0,actor.rig.tag*.45))<50:
+                if g.active and g.t-g.hit<g.move.duration:
+                    return True
+                self.release(g)
+                g.default_attack()
+                return True
         live = [sp for sp in self.spawns if sp.alive and inside(sp.pos)==inside(g.pos)]
         if not live:
             return False
@@ -128,7 +137,7 @@ class SpawnManager:
         return True
 
     def primary_state(self, g):
-        """(alive, pos, hp, level, max_hp, shiny) of the primary trail Stantler."""
+        """(alive, pos, hp, level, max_hp, shiny) of the primary trail encounter."""
         if self.selected is not None and self.saved is not None:
             pos, hp, lv, mx, traits = self.saved[1], self.saved[2], self.saved[7], self.saved[8], self.saved[9]
             caught = False
@@ -143,9 +152,9 @@ class SpawnManager:
         out = []
         alive, pos, hp, lv, mx, shiny = self.primary_state(g)
         if alive:
-            out.append({'kind': 'primary', 'obj': None, 'species': 'stantler', 'level': lv, 'hp': hp,
+            out.append({'kind': 'primary', 'obj': None, 'species': g.primary_spec['species'], 'level': lv, 'hp': hp,
                         'max_hp': mx, 'shiny': shiny, 'pos': pos, 'dist': pos.distance_to(g.pos),
-                        'selected': self.selected is None, 'aggro': True})
+                        'selected': self.selected is None, 'aggro': g.primary_spec['aggro']})
         for sp in self.spawns:
             if not sp.alive:
                 continue
@@ -218,14 +227,13 @@ class SpawnManager:
             self.respawn_primary(g)
 
     def respawn_primary(self, g):
-        traits = roll_wild_traits(self.rng, (14, 18), shiny_chance=0.05)
-        from vale.gameplay.wildlife import Wildlife
+        traits = roll_wild_traits(self.rng, g.primary_spec["level_range"], shiny_chance=0.05)
         if self.selected is not None and self.saved is not None:
             saved = list(self.saved)
-            saved[0] = Motion(RIGS['stantler'], 3, seed=47)
+            saved[0] = Motion(RIGS[g.primary_spec['species']], 3, seed=47)
             saved[1] = g.initial_route[-1].copy()
             saved[2] = 100
-            saved[3] = Wildlife(saved[1])
+            saved[3] = g.primary_ai(saved[1])
             saved[4] = g.initial_route.copy()
             saved[5] = 0
             saved[6] = g.t + 1.5
@@ -235,9 +243,9 @@ class SpawnManager:
             self.saved = tuple(saved)
         else:
             g.foe = g.initial_route[-1].copy()
-            g.wild = Motion(RIGS['stantler'], 3, seed=47)
+            g.wild = Motion(RIGS[g.primary_spec['species']], 3, seed=47)
             g.hp = 100
-            g.ai = Wildlife(g.foe)
+            g.ai = g.primary_ai(g.foe)
             g.route = g.initial_route.copy()
             g.waypoint = 0
             g.wait = g.t + 1.5
@@ -257,7 +265,16 @@ class SpawnManager:
             sp.spawn(self.rng, g.t)
         g.primary_respawn_at = None
 
-    def visible(self):
+    def visible(self, g):
+        # Locking a second target must not erase the first one from the clearing.
+        if self.saved is not None:
+            alive, pos, hp, level, maximum, shiny = self.primary_state(g)
+            if alive:
+                actor = self.saved[0]
+                yield actor, pos, SimpleNamespace(
+                    actor=actor, species=g.primary_spec["species"], hp=hp,
+                    level=level, max_hp=maximum, shiny=shiny,
+                )
         for sp in self.spawns:
             if sp.alive and sp is not self.selected:
                 yield sp.actor, sp.pos, sp

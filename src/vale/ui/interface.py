@@ -255,7 +255,8 @@ def chart():
     a.blit(src, (0, 923))
     a.blit(scenery(False), (-75, 0))
     a.blit(east.landscape("queda"), east.ORIGIN + V(0,923))
-    a.blit(east.landscape("gruta"),east.CAVE+V(0,923))
+    a.blit(east.ridge(),east.ORIGIN+V(1440,923))
+    east.reveal(a,east.landscape("gruta"),east.CAVE+V(0,923),1,True)
     return p.transform.smoothscale(a, (round(a.get_width()/5), 389))
 
 
@@ -275,7 +276,7 @@ def compass(g, s):
     if not g.caught and g.hp:
         markers.append((g.foe, RED, False))
     if hasattr(g, "spawns"):
-        for _, pos, sp in g.spawns.visible():
+        for _, pos, sp in g.spawns.visible(g):
             markers.append((pos, "ffe680" if sp.shiny else "ff7c5e", False))
     for pos, c, clamp in markers:
         d = (pos - g.pos) * 0.2
@@ -914,7 +915,7 @@ def hall(g, s, here, icon):
             [
                 ("Balcão", "Recupere sua equipe com Lia."),
                 ("Terminal direito", "Guarde Pokémon e itens (Boxes)."),
-                ("Ponte ao sul", "Volte à trilha dos Stantler."),
+                ("Ponte ao sul", "Volte à Trilha do Cedro."),
                 ("F1 a F6", "Troque de parceiro na trilha."),
             ]
         ):

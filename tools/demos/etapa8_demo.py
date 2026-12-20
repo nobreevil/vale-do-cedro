@@ -15,9 +15,11 @@ from vale.paths import AUDIO_DIR, PREVIEWS_DIR
 from vale.ui import interface as ux
 
 
-def main(tmp, battle=False):
+def main(tmp, battle=False, tour=False):
     ui = get_ui()
     out = PREVIEWS_DIR / ("mundo-aberto.mp4" if battle else "etapa8-mundo.mp4")
+    if tour:
+        out = PREVIEWS_DIR / "clareiras.mp4"
     out.parent.mkdir(exist_ok=True)
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
@@ -65,7 +67,7 @@ def main(tmp, battle=False):
             bed[sl] += east.water_volume(g.pos) * stream[sl, None]
         write_frame()
 
-    journey(g, render_step,battle=battle)
+    journey(g, render_step, battle=battle, tour=tour)
     pipe.stdin.close()
     assert pipe.wait() == 0
     n = frame * 1470
@@ -101,4 +103,4 @@ def main(tmp, battle=False):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
-        main(Path(folder), battle="--battle" in sys.argv)
+        main(Path(folder), battle="--battle" in sys.argv, tour="--tour" in sys.argv)
