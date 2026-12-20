@@ -10,8 +10,9 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
     g.wait = g.herd.depart = 100
     g.weather = Weather(10)
     g.hour = 14
-    g.pos = V(1390, 430)
-    g.pet = V(1300, 430)
+    if not g.progress.starter:
+        g.pos = V(1390, 430)
+        g.pet = V(1300, 430)
     g._cam_pos = g._cam_target()
 
     def tick(d=V()):
@@ -35,7 +36,12 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         if not g.area:
             assert g.pet.distance_to(g.pos) < 160
 
-    if tour:
+    if tour and g.progress.starter:
+        pause(70)
+        go(693, 433)
+        go(1390, 430)
+        g.wait = g.t
+    elif tour:
         g.pos = V(635, 433)
         g.pet = V(767, 457)
         g.wait = 1
@@ -113,6 +119,20 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         for _ in range(55):
             tick(V(0, -1))
         assert g.area == "hall" and village.spot(g) == "talk", g.pos
+        if tour and g.progress.starter:
+            pause(18)
+            old = g.progress.pack[2]
+            g.keydown(p.K_RETURN)
+            assert g.menu == "delivery"
+            pause(90)
+            saved = Growth(g.progress.path)
+            assert saved.delivered and saved.pack[2] == old + 1
+            g.keydown(p.K_RETURN)
+            pause(32)
+            g.keydown(p.K_ESCAPE)
+            g.keydown(p.K_RETURN)
+            assert g.menu == "talk" and g.progress.pack[2] == old + 1
+            return
         if tour:
             pause(38)
             for _ in range(96):
@@ -135,6 +155,11 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
 
 if __name__ == "__main__":
     with TemporaryDirectory() as d:
+        for starter in ("squirtle", "bulbasaur"):
+            journey(
+                Game(Growth.begin(Path(d) / "first.json", starter), tactical=True),
+                tour=True,
+            )
         g = Game(Growth(Path(d) / "test.json"), tactical=True)
         journey(g, battle=True)
         assert not walkable(east.FALL)
@@ -155,6 +180,4 @@ if __name__ == "__main__":
         g.draw()
         assert g.t == before
         assert east.water_volume(east.FALL) > east.water_volume(V(1300, 430)) == 0
-        trail = get_catalog().maps["trilha_cedro"]
-        for sp in [trail["primary"], *trail["extra_spawns"]]:
-            assert all(walkable(V(pt)) for pt in sp["route"])
+        assert all(walkable(pt) for pt in g.initial_route)

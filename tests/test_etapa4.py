@@ -1,5 +1,6 @@
 """Comprehensive tests for Etapa 4: tactical combat engine."""
 import _bootstrap  # noqa: F401
+from arena import arena
 from random import Random
 from vale.game import *
 from vale.gameplay.tactics import (
@@ -50,7 +51,7 @@ ev2 = st.step(3.1)
 assert ('foe_p', 'poison', 9) in ev2  # Escalating poison tick
 
 # 4. Telegraphed enemy attack + Espaço dodge vs staying inside danger ring
-g = Game(tactical=True)
+g = arena(tactical=True)
 g.audio = lambda _: None
 g.wait = 100
 g.herd.depart = 100
@@ -73,7 +74,7 @@ assert g.life == life_before, f'Expected 0 damage after dodge, got {life_before 
 assert any('ESQUIV' in pp.text for pp in g.popups)
 
 # Standing still inside telegraph deals tactical damage
-g2 = Game(tactical=True)
+g2 = arena(tactical=True)
 g2.audio = lambda _: None
 g2.wait = 100
 g2.herd.depart = 100
@@ -83,7 +84,7 @@ for _ in range(130):
 assert g2.life < g2.progress.max_hp, 'Standing inside telegraph must take damage'
 
 # 5. Auto-attack toggle ('V') and hitstop + camera lerp
-g3 = Game(tactical=True)
+g3 = arena(tactical=True)
 g3.audio = lambda _: None
 g3.wait = 100
 g3.herd.depart = 100
@@ -111,7 +112,7 @@ for _ in range(120):
 assert fired_auto, 'Auto-attack bolt should fire between skills when engaged'
 
 # 6. Total team defeat (whiteout) automatically returns Kaio to Nurse Lia healed!
-g4 = Game(tactical=True)
+g4 = arena(tactical=True)
 g4.audio = lambda _: None
 g4.life = 1
 for k in party.roster(g4):

@@ -130,10 +130,14 @@ def control(g,k):
   elif k in (p.K_LEFT,p.K_RIGHT):transfer(g,k==p.K_RIGHT)
   return
  if k not in ACCEPT:return
+ if g.menu=='delivery':g.menu='talk';return
  if g.menu=='talk':clinic.begin(g);return
  if g.menu:g.menu=None;return
  here=spot(g)
  if here:
+  if here=='talk' and g.progress.starter and g.progress.crystal_loot and not g.progress.delivered:
+   g.progress.delivered=True;g.progress.pack[2]+=1;g.progress.save()
+   here='delivery';g.audio('won')
   g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=g.page=0;g.audio('accept')
  else:tell(g,'Aproxime-se do balcão ou de uma saída.')
 def step(g,dt,d):

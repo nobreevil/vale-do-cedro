@@ -23,20 +23,12 @@
       [575, 245], [795, 245], [1103, 344], [506, 476],
       [1194, 513], [285, 683], [849, 294]
     ],
-    "habitats": {
-      "bosque": {"kind": "forest", "bounds": [200, 280, 1370, 850]}
-    },
-    "primary": {
-      "id": "clareira_leste", "habitat": "bosque", "species": "bulbasaur",
-      "level_range": [7, 10], "aggro": false, "route": [
+    "training_route": [
       [961, 496], [933, 468], [933, 428], [954, 407],
       [987, 407], [1012, 432], [1012, 489], [1005, 496]
-      ]
-    },
-    "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
-    "extra_spawns": [
-      {"id": "clareira_norte", "habitat": "bosque", "species": "bulbasaur", "level_range": [5, 9], "route": [[375, 385], [425, 355], [450, 395], [355, 425]], "aggro": false, "respawn": 16.0}
     ],
+    "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
+    "extra_spawns": [],
     "props": [
       {"image": "cedro_signpost.png", "pos": [1018, 314], "sort_y": 384},
       {"image": "cedro_stump.png", "pos": [1012, 590], "sort_y": 652},
@@ -76,6 +68,12 @@
     "image": "queda.png",
     "offset": [1440, 0],
     "door": [1320, 227],
+    "habitats": {"bosque": {"kind": "forest", "bounds": [270, 310, 420, 440]}},
+    "primary": {
+      "id": "bosque_do_salto", "habitat": "bosque", "species": "stantler",
+      "level_range": [5, 7], "aggro": false,
+      "route": [[321,406],[293,378],[293,338],[314,317],[347,317],[372,342],[372,399],[365,406]]
+    },
     "lamps": [[1230, 175], [1392, 191]],
     "walkable_polygon": [
       [30,413],[167,421],[231,342],[313,225],[486,215],[540,366],[557,440],

@@ -63,7 +63,10 @@ def main(tmp):
             g._cam_pos=g._cam_target()
             g.clock = 3
         g.audio = cue
-        wild = g.spawns.spawns[-1 if cave else 0]
+        if not cave:
+            from vale.gameplay.spawns import WildSpawn
+            g.spawns.spawns.append(WildSpawn(dict(id="preview",species="bulbasaur",route=[(418,392)]),23,g.roll))
+        wild = g.spawns.spawns[-1]
         # Same rigs, scenery, sprite player and scene renderer used during play.
         # Direct a square patrol to show every supplied view.
         mark = east.CAVE + V(687, 347) if cave else V(418, 392)

@@ -1,10 +1,11 @@
 """Check contextual HUD & audio mixing in the real pygame mixer."""
 import _bootstrap
+from arena import arena
 from vale.game import Game, V, p, mix_forest
 from vale.ui import interface as ux
 from vale.gameplay.combat import sound
 
-g = Game(tactical=True)
+g = arena(tactical=True)
 mix_forest(14)
 assert p.mixer.Channel(3).get_sound() == sound("cedros")
 assert not ux.expanded(g) and not ux.battle_rows(g)

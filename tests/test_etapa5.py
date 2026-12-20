@@ -52,6 +52,8 @@ def test_title_screen():
         t = TitleScreen(save, Settings(None))
         assert t.items == ['new', 'options', 'quit']
         t.key(p.K_RETURN)
+        assert t.picking and t.result is None
+        t.key(p.K_RETURN)
         assert t.result == 'new'
 
         # With save file: 'continue' appears and 'new' asks confirmation
@@ -66,6 +68,8 @@ def test_title_screen():
         assert t2.confirm is False
         t2.choose(t2.items.index('new'))
         t2.click(CONFIRM_OK.center)
+        assert t2.picking and t2.result is None
+        t2.key(p.K_RETURN)
         assert t2.result == 'new'
 
         # Options submenu opens and closes with Esc
@@ -81,7 +85,12 @@ def test_battle_list_and_lock():
     g.keydown(p.K_b)
     g.wait = 100
     g.herd.depart = 100
-    g.pos = V(700, 440)
+    # Add a second target only to this battle-list fixture.
+    from vale.gameplay.spawns import WildSpawn
+    from vale.world import east
+    g.pos = V(1740, 440)
+    extra=WildSpawn(dict(g.primary_spec,route=[(1900,410)]),48,g.roll)
+    g.spawns.spawns.append(extra)
     g.pet = V(780, 460)
     g._cam_pos = g._cam_target()
 

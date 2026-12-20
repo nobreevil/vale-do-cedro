@@ -1,10 +1,11 @@
 import _bootstrap  # noqa: F401
+from arena import arena
 from vale.game import *
 from tempfile import TemporaryDirectory
 def run(g,n):
  for _ in range(n):g.step(1/30,V())
 with TemporaryDirectory() as d:
- g=Game(Growth(Path(d)/'save.json'))
+ g=arena(Growth(Path(d)/'save.json'))
  g.audio=lambda key:None
  g.keydown(p.K_F3);assert not g.swapping
  g.keydown(p.K_8);g.keydown(p.K_F2)
@@ -28,8 +29,8 @@ with TemporaryDirectory() as d:
  assert g.progress.key=='squirtle' and g.life>0
  assert Growth(g.progress.path).key=='squirtle'
  run(g,78);g.keydown(p.K_F1);assert not g.swapping
- g=Game();g.hp=18;g.roll.seed(1);g.action(p.K_e);g.action(p.K_F2);assert not g.swapping
+ g=arena();g.hp=18;g.roll.seed(1);g.action(p.K_e);g.action(p.K_F2);assert not g.swapping
  run(g,210);assert g.caught
  g.action(p.K_r);g.action(p.K_F3);run(g,36)
- assert g.progress.form=='bulbasaur'
+ assert g.progress.form=='stantler'
 print('Trocas, captura, reservas, recargas, pausa e persistência OK')

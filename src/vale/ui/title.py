@@ -23,6 +23,8 @@ class TitleScreen:
         self.sel = 0
         self.focus = 0.0
         self.result = None
+        self.picking = False
+        self.starter = "bulbasaur"
         self.confirm = False
         self.options = None
         self.summary = self._summary()
@@ -65,13 +67,34 @@ class TitleScreen:
             if self.save_path and self.save_path.exists():
                 self.confirm = True
             else:
-                self.result = "new"
+                self.picking = True
+                self.confirm = False
         elif item == "options":
             self.options = OptionsMenu(self.settings, self.on_change, self.audio)
         else:
             self.result = "quit"
 
+    starters = ("bulbasaur", "squirtle")
+    pick_button = p.Rect(380, 501, 340, 53)
+
+    def select(self, i):
+        if self.starter != self.starters[i]:
+            self.audio("tick")
+            self.starter = self.starters[i]
+
     def key(self, k):
+        if self.result is not None:
+            return
+        if self.picking:
+            if k in (p.K_RETURN, p.K_SPACE):
+                self.audio("accept")
+                self.result = "new"
+            elif k == p.K_ESCAPE:
+                self.picking = False
+                self.audio("dismiss")
+            elif k in (p.K_a, p.K_d, p.K_LEFT, p.K_RIGHT):
+                self.select(1 - self.starters.index(self.starter))
+            return
         if self.options is not None:
             self.options.key(k)
             if self.options.closed:
@@ -79,7 +102,8 @@ class TitleScreen:
             return
         if self.confirm:
             if k in (p.K_RETURN, p.K_SPACE):
-                self.result = "new"
+                self.picking = True
+                self.confirm = False
             elif k == p.K_ESCAPE:
                 self.confirm = False
             return
@@ -96,6 +120,15 @@ class TitleScreen:
 
     def click(self, q):
         q = V(q)
+        if self.picking:
+            if self.pick_button.collidepoint(q):
+                self.key(p.K_RETURN)
+            elif p.Rect(193, 563, 180, 45).collidepoint(q):
+                self.key(p.K_ESCAPE)
+            for i in range(2):
+                if self.pick_rect(i).collidepoint(q):
+                    self.select(i)
+            return
         if self.options is not None:
             self.options.click(q)
             if self.options.closed:
@@ -103,7 +136,8 @@ class TitleScreen:
             return
         if self.confirm:
             if CONFIRM_OK.collidepoint(q):
-                self.result = "new"
+                self.picking = True
+                self.confirm = False
             elif CONFIRM_NO.collidepoint(q):
                 self.confirm = False
             return
@@ -113,7 +147,7 @@ class TitleScreen:
                 return
 
     def pointer(self, cursor):
-        if self.options or self.confirm:
+        if self.picking or self.options or self.confirm:
             return
         for i in range(len(self.items)):
             if self.button_rect(i).collidepoint(cursor):
@@ -138,6 +172,87 @@ class TitleScreen:
                 self._grade.fill((5, 21, 42, int(216 * k)), (x, 0, 1, H))
             self.logo = wordmark()
         return self._bg
+
+    @staticmethod
+    def pick_rect(i):
+        return p.Rect(200 + 360 * i, 176, 340, 300)
+
+    def draw_starters(self, s, cursor):
+        from vale.engine.motion import Motion
+        from vale.actors.actors import RIGS
+
+        ux.shade(s, 145)
+        ux.card(s, 162, 43, 776, 572, ux.INK, 30, 239, ux.EDGE)
+        ux.badge(s, 448, 82, 11)
+        ux.label(s, 562, 82, "PRAÇA DO CEDRO", 16, ux.JADE, title=True)
+        ux.label(s, 550, 121, "Quem vai com você?", 34, ux.PAPER, title=True)
+        ux.label(
+            s,
+            550,
+            154,
+            "Escolha um parceiro de nível 5 para começar a jornada.",
+            17,
+            ux.MUTED,
+        )
+        for i, (species, kind, tint, detail) in enumerate(
+            (
+                (
+                    "bulbasaur",
+                    "Planta  /  Veneno",
+                    "76e6ae",
+                    "Síntese recupera sua vida.",
+                ),
+                ("squirtle", "Água", "7ed6ff", "A chuva fortalece seus jatos."),
+            )
+        ):
+            r = self.pick_rect(i)
+            x = r.centerx
+            selected = self.starter == species
+            ux.card(
+                s,
+                *r,
+                ux.GOLD if selected else tint if r.collidepoint(cursor) else ux.EDGE,
+                21,
+            )
+            ux.card(s, *r.inflate(-6, -6), "153636" if not i else "163450", 18)
+            ux.label(s, x, 211, kind, 17, tint, title=True)
+            if selected:
+                ux.badge(s, r.right - 32, 210, 14)
+            for n in range(3):
+                p.draw.ellipse(
+                    s,
+                    ux.C(
+                        ("244f46", "2b6253", "163732")[n]
+                        if not i
+                        else ("204362", "275678", "132f48")[n]
+                    ),
+                    (x - 100 + 22 * n, 342 + n * 3, 200 - 44 * n, 30 - 6 * n),
+                )
+            actor = Motion(RIGS[species], 2, seed=23)
+            img = actor.pose(self.t)[0]
+            art = img.subsurface(img.get_bounding_rect())
+            art = p.transform.scale_by(
+                art, (122 if selected else 104) / art.get_height()
+            )
+            s.blit(
+                art, art.get_rect(midbottom=(x, 357 + round(2 * sin(self.t * 3 + i))))
+            )
+            ux.label(s, x, 399, species.capitalize(), 28, title=True)
+            ux.label(s, x, 436, detail, 17, ux.PAPER)
+        self.cursor = cursor
+        ux.button(
+            s, self, *self.pick_button, "Escolher " + self.starter.capitalize(), True
+        )
+        ux.label(s, 206, 585, "Esc   Voltar", 16, ux.MUTED, "midleft")
+        ux.label(
+            s,
+            892,
+            585,
+            "A / D   Alternar      Enter   Confirmar",
+            16,
+            ux.MUTED,
+            "midright",
+        )
 
     def draw(self, s, cursor=V()):
         bg = self.backdrop()
@@ -180,6 +295,9 @@ class TitleScreen:
                 p.draw.circle(s, ux.C("fff7a9"), (x, y), round(2 * k))
                 if i % 4 == 0 and k > 0.8:
                     ux.star(s, V(x, y), 5 * k, "fff9c1")
+        if self.picking:
+            self.draw_starters(s, cursor)
+            return
         s.blit(self.logo, (40, 44 + round(2 * sin(self.t * 1.4))))
         if self.summary:
             ux.badge(s, 82, 268, 11)

@@ -20,6 +20,9 @@ def main(tmp, battle=False, tour=False):
     out = PREVIEWS_DIR / ("mundo-aberto.mp4" if battle else "etapa8-mundo.mp4")
     if tour:
         out = PREVIEWS_DIR / "clareiras.mp4"
+    first = "--first" in sys.argv
+    if first:
+        out = PREVIEWS_DIR / "primeira-jornada.mp4"
     out.parent.mkdir(exist_ok=True)
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
@@ -54,7 +57,21 @@ def main(tmp, battle=False, tour=False):
     from vale.world import east
 
     stream = np.resize(read(AUDIO_DIR / "cascata.wav")[1], total).astype(float)
-    g = Game(Growth(path), tactical=True, settings=cfg)
+    if first:
+        title = TitleScreen(path, cfg, audio=cue)
+        for i in range(201):
+            if i in (30, 200):
+                title.key(p.K_RETURN)
+            if i == 105:
+                title.key(p.K_RIGHT)
+            title.step(1 / 30)
+            title.draw(ui)
+            write_frame()
+        assert title.result == "new"
+        profile = Growth.begin(path, title.starter)
+    else:
+        profile = Growth(path)
+    g = Game(profile, tactical=True, settings=cfg)
     g.audio = cue
     g.cursor = V(0, 0)
 
@@ -67,7 +84,7 @@ def main(tmp, battle=False, tour=False):
             bed[sl] += east.water_volume(g.pos) * stream[sl, None]
         write_frame()
 
-    journey(g, render_step, battle=battle, tour=tour)
+    journey(g, render_step, battle=battle, tour=tour or first)
     pipe.stdin.close()
     assert pipe.wait() == 0
     n = frame * 1470

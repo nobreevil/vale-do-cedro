@@ -1,36 +1,50 @@
-"""Check the live population, including actors outside the extra spawn list."""
-from test_clinic import Game, RIGS, V, walk
+"""Population, starter exclusivity and progression after reloading a save."""
+
+from test_clinic import Game, Growth, RIGS, V, walk, TemporaryDirectory, Path, p
 from vale.world import east
-
-g = Game(tactical=True)
-g.audio = lambda _: None
+from vale.ui.title import TitleScreen
 
 
-def population():
+def population(g):
     assert not g.herd.members
     actors = [(g.wild, g.foe, g.target_info()[0])]
     actors.extend((a, q, sp.species) for a, q, sp in g.spawns.visible(g))
-    assert sorted(name for _, _, name in actors) == ["bulbasaur", "bulbasaur", "geodude"]
+    assert sorted(name for _, _, name in actors) == ["geodude", "stantler"]
     for actor, q, name in actors:
         assert actor.rig is RIGS[name]
-        assert east.inside(q) if name == "geodude" else q.x < east.SEAM
-    rows = g.spawns.targets(g)
-    assert len(rows) == 2 and all(not e["aggro"] and 5 <= e["level"] <= 10 for e in rows)
+        assert east.inside(q) if name == "geodude" else q.x > east.SEAM
 
 
-population()
-g.pos = g.foe + V(-50, 0)
-walk(g, 80)
-assert not g.active
-g.pos = V(635, 433)
-g.spawns.cycle_target(g)
-assert g.spawns.selected
-population()
-g.draw()
-g.spawns.release(g)
-g.hp = 0
-g.primary_respawn_at = g.t + 0.1
-walk(g, 10)
-population()
-assert g.ai.profile.notice == 0
-assert not g.herd.challenge(g, V(470, 498))
+with TemporaryDirectory() as d:
+    path = Path(d) / "save.json"
+    for initial in ("squirtle", "bulbasaur"):
+        g = Game(Growth.begin(path, initial), tactical=True)
+        assert g.progress.form == initial and g.progress.level == 5
+        assert g.progress.owned_uids() == [initial] and not g.spawns.targets(g)
+        assert g.pos.y < 0
+        g.life -= 25
+        g.action(p.K_g)
+        assert g.life > 46 if initial == "bulbasaur" else g.support_ready == 45
+        population(g)
+        g.pos = V(635, 433)
+        g.action(p.K_t)
+        assert not g.spawns.targets(g) and not g.target_locked
+        g.pos = g.foe + V(-50, 0)
+        walk(g, 80)
+        assert not g.active and len(g.spawns.targets(g)) == 1
+        g.hp = 0
+        g.primary_respawn_at = g.t + 0.1
+        walk(g, 10)
+        population(g)
+        assert g.ai.profile.notice == 0 and not g.herd.challenge(g, V(470, 498))
+        g.progress.add_captured("stantler", 6)
+        loaded = Growth(path)
+        assert loaded.starter == initial and loaded.party_uids == [initial, "stantler"]
+        loaded.switch()
+        assert loaded.level == 6
+        original = path.read_bytes()
+        t = TitleScreen(path)
+        t.choose(1)
+        t.key(p.K_RETURN)
+        t.key(p.K_ESCAPE)
+        assert not t.picking and not t.result and path.read_bytes() == original

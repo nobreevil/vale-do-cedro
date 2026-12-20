@@ -160,7 +160,7 @@ def interact(g):
         g.progress.pack[1] += 2
         g.progress.save()
         g.audio("won")
-        g.msg("+3 Pokébolas     •     +2 Poções")
+        g.msg("Estojo da Lia   •   +3 Pokébolas   •   +2 Poções" if g.progress.starter else "+3 Pokébolas     •     +2 Poções")
         g.loot_time = g.t
         if g.progress.error:
             g.msg("Itens recebidos, mas não foi possível salvar")

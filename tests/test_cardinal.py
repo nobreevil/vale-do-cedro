@@ -41,7 +41,7 @@ walk(g, 10)
 assert rock.pos == still
 for bad in ({"species": "squirtle"}, {"route": [[0, 0]]}):
     cat = deepcopy(get_catalog())
-    cat.maps["trilha_cedro"]["extra_spawns"][0].update(bad)
+    cat.maps["queda"]["primary"].update(bad)
     try:
         validate_habitats(cat)
     except ValueError:

@@ -1,4 +1,5 @@
 import _bootstrap  # noqa: F401
+from arena import arena
 from vale.game import *
 from dataclasses import replace
 for rig in RIGS.values():
@@ -18,7 +19,7 @@ for rig in RIGS.values():
  for _ in range(60):actor.react(1/60,True,.1,V(20,0))
  e=actor.behavior.face
  assert e.tired>.95 and not e.notice and not e.rest
-g=Game()
+g=arena()
 seen=[0]*3
 for _ in range(360):
  g.step(1/30,V())

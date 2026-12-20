@@ -334,6 +334,9 @@ def hotbar(g, s, icon):
                 if deer
                 else "Água +25%   •   Torrent fortalece golpes com até 1/3 de HP"
             )
+            if g.progress.form=="bulbasaur":
+                name,elem,cd="Síntese","grass",30
+                info="Recupera 30% da vida   •   Recarga de 30 s"
         else:
             skill = g.book[i]
             name = skill.name
@@ -915,8 +918,8 @@ def hall(g, s, here, icon):
             [
                 ("Balcão", "Recupere sua equipe com Lia."),
                 ("Terminal direito", "Guarde Pokémon e itens (Boxes)."),
-                ("Ponte ao sul", "Volte à Trilha do Cedro."),
-                ("F1 a F6", "Troque de parceiro na trilha."),
+                ("Ponte ao sul", "Vá a leste até a cachoeira."),
+                ("J na trilha", "Confira a entrega de Lia.") if g.progress.starter else ("F1 a F6", "Troque de parceiro na trilha."),
             ]
         ):
             card(s, 260, 218 + j * 52, 582, 46, SLATE if j % 2 == 0 else BASE, 10)
@@ -954,6 +957,7 @@ def hall(g, s, here, icon):
                     symbol(s, "check", x + 184, yy + 1, 14, JADE)
         else:
             msg = {
+                "delivery": "Obrigada pelo estojo, Kaio! Guarde este Éter." if not g.progress.error else "Recebi o estojo, mas houve uma falha ao salvar.",
                 "talk": "Olá, Kaio! Quer que eu cuide dos seus Pokémon?",
                 "done": "Toda a equipe está com a vida cheia. Boa viagem!",
                 "healthy": "Seus Pokémon já estão com a vida cheia!",

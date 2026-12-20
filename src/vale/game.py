@@ -206,9 +206,13 @@ class Game:
   self.cooldowns={};self.cast_move=None;self.book_mode=not legacy
   self.growing=None;self.reward=-10;self.award=0;self.old_level=0;self.learned=[]
   self.evolving=False
-  self.primary_spec=_MAP_TRAIL['primary']
+  self.primary_spec=get_catalog().maps['queda']['primary']
   if legacy:self.primary_spec=dict(self.primary_spec,species='stantler',level_range=[14,18],aggro=True)
-  self.pos=V(635,433);self.pet=V(767,457);self.foe=V(self.primary_spec['route'][-1])
+  self.route=([V(pt) for pt in _MAP_TRAIL['training_route']] if legacy else
+              [east.ORIGIN+V(pt) for pt in self.primary_spec['route']])
+  self.pos=V(635,433);self.pet=V(767,457);self.foe=self.route[-1].copy()
+  if self.progress.starter:
+   self.pos=V(693,-298);self.pet=V(611,-265)
   self.attempt=None;self.roll=Random()
   from vale.gameplay.pokemon import roll_wild_traits
   from vale.gameplay.spawns import SpawnManager
@@ -242,12 +246,22 @@ class Game:
   self.wild=Motion(RIGS[self.primary_spec['species']],3,seed=47)
   self.ai=self.primary_ai(self.foe)
   self.herd=Herd(RIGS['stantler'],[tuple(pt) for pt in _MAP_TRAIL['herd_route']],profiles=DEER if legacy else ())
-  self.route=[V(*pt) for pt in self.primary_spec['route']]
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
   self.goal=None;self.bag=False;self.north=False;self.running=False;self.cursor=V()
   self._cam_pos=self._cam_target()
+  if self.progress.starter and not self.progress.delivered:self.msg(self.objective())
+ def objective(self):
+  if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate do Cedro'
+  if self.progress.crystal_loot:
+   if east.inside(self.pos):return 'Saia ao sul e leve o estojo à Lia no Centro Pokémon.'
+   if self.pos.x>east.SEAM:return 'Volte pela ponte a oeste com o estojo da Lia.'
+   return 'Siga ao norte e entregue o estojo à Lia no Centro Pokémon.'
+  if east.inside(self.pos):return 'Procure o estojo no baú ao norte da gruta.'
+  if self.pos.x>east.SEAM:return 'Passe pela cachoeira e siga ao norte até a gruta.'
+  if self.pos.y>=0:return 'Siga a trilha a leste até a cachoeira.   •   J   Objetivo'
+  return 'Lia precisa do estojo da gruta. Atravesse a ponte ao sul.   •   J   Objetivo'
  @property
  def primary(self):
   for form,move in PRIMARY.items():
@@ -495,6 +509,11 @@ class Game:
    self.active=True
    self.support_ready=self.t+14
    self.audio('hypnosis');self.msg('Hipnose   •   3,5 s')
+  elif self.progress.form=='bulbasaur':
+   amount=min(self.progress.max_hp-self.life,round(self.progress.max_hp*.30))
+   if amount<=0:self.msg('Vida cheia');return
+   self.life+=amount;self.support_ready=self.t+30
+   self.audio('heal');self.msg(f'Síntese   •   +{amount} de vida')
   else:
    self.weather.transition('Chuva',1.25)
    self.support_ready=self.t+45
@@ -503,10 +522,12 @@ class Game:
  def sleeping(self,actor):
   return self.t<self.sleep_until and self.asleep is actor
  def default_attack(self):
-  if self.book_mode or self.progress.form=='stantler':self.cast(1 if self.progress.form!='stantler' else 2)
+  if self.book_mode or self.progress.form=='stantler':
+   index=2 if self.progress.form=='stantler' else 1
+   self.cast(index if self.progress.level>=self.book[index].level else 0)
   else:self.action(p.K_1)
  def msg(self,s):
-  self.note=s;self.expire=self.t+1.6
+  self.note=s;self.expire=self.t+(4 if len(s)>42 else 1.6)
  def action(self,k):
   if k==p.K_F8 and self.area:self.effects=not self.effects;self.settings.set('effects',self.effects);return
   if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;self.audio('dismiss');return
@@ -517,7 +538,7 @@ class Game:
   if self.care is not None and k!=p.K_ESCAPE:return
   if k==p.K_r and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
    if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
-   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
+   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,legacy=self.legacy,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
   if k==p.K_ESCAPE:
    self.paused=not self.paused
    if p.mixer.get_init():
@@ -532,6 +553,7 @@ class Game:
    return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
   if k==p.K_RETURN and east.spot(self):east.interact(self);return
+  if k==p.K_j and self.progress.starter:self.msg(self.objective());return
   if k==p.K_c:self.msg('Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
    self.dodge();return
@@ -680,6 +702,7 @@ class Game:
    self.audio('clinic_in');return
   if previous!=east.region(self):
    self.region_until=self.t+2.4
+   if self.progress.starter and not self.progress.delivered:self.msg(self.objective())
    if east.inside(self.foe)!=east.inside(self.pos):
     if self.spawns.selected:self.spawns.release(self)
     self.target_locked=False;self.goal=None
@@ -807,9 +830,9 @@ class Game:
     from vale.gameplay.tactics import AutoShot,compute_damage
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
-    elem='water' if af in ('squirtle','wartortle','blastoise') else 'normal'
+    elem='water' if af in ('squirtle','wartortle','blastoise') else 'grass' if af=='bulbasaur' else 'normal'
     res=compute_damage(8,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll)
-    col='66ecff' if elem=='water' else 'ffe6a0'
+    col='66ecff' if elem=='water' else '89e970' if elem=='grass' else 'ffe6a0'
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
     self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res))
@@ -982,7 +1005,7 @@ def run_title(save_path,settings,clock):
   else:screen.fill('black');screen.blit(p.transform.smoothscale(ui,dst.size),dst)
   p.display.flip()
  if title.result=='quit':raise SystemExit
- return title.result
+ return title.result,title.starter
 
 def main(save_path=None):
  from vale.settings import Settings
@@ -991,10 +1014,10 @@ def main(save_path=None):
  ensure_display()
  if settings.fullscreen:set_fullscreen(True)
  clock=p.time.Clock()
- choice=run_title(save_path,settings,clock)
- if choice=='new' and save_path.exists():save_path.unlink()
- g=Game(Growth(save_path),tactical=True,settings=settings);g.book_mode=True;dst=g.draw()
- if choice=='new':g.msg('Bem-vindo ao Vale do Cedro!   •   Esc abre o menu')
+ choice,starter=run_title(save_path,settings,clock)
+ progress=Growth.begin(save_path,starter) if choice=='new' else Growth(save_path)
+ g=Game(progress,tactical=True,settings=settings);g.book_mode=True;dst=g.draw()
+ if progress.error:g.msg('Falha ao salvar o progresso')
  while True:
   dt=min(.05,clock.tick(60)/1000)
   for e in p.event.get():

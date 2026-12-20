@@ -1,5 +1,6 @@
 import _bootstrap  # noqa: F401
 from vale.game import *
+from arena import arena
 from tempfile import TemporaryDirectory
 def walk(g,n,d=V()):
  for _ in range(n):g.step(1/30,d)
@@ -10,7 +11,7 @@ def enter(g):
  walk(g,13,V(0,-1));assert g.area=='hall'
  walk(g,41,V(0,-1));assert village.spot(g)=='talk'
 def setup(path=None):
- g=Game(Growth(path));g.progress.captured=True;g.life=37;g.reserve={'squirtle':(0,14),'stantler':(26,8)}
+ g=arena(Growth(path));g.progress.captured=True;g.life=37;g.reserve={'squirtle':(0,14),'stantler':(26,8)}
  g.wait=100;g.herd.depart=100
  return g
 if __name__=='__main__':

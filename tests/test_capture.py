@@ -1,10 +1,11 @@
 import _bootstrap  # noqa: F401
+from arena import arena
 from vale.game import *
 from vale.gameplay.capture import RADIUS,shell
 assert shell().get_bounding_rect().width<=20
 for rate in (24,30,60,120):
  for seed,success in [(15,False),(1,True)]:
-  g=Game();g.hp=22;g.roll.seed(seed)
+  g=arena();g.hp=22;g.roll.seed(seed)
   events=[];g.audio=events.append
   g.action(p.K_e);a=g.attempt
   g.action(p.K_e);g.action(p.K_1)

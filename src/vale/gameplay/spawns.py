@@ -164,7 +164,7 @@ class SpawnManager:
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
                         'selected': sp is self.selected, 'aggro': sp.aggro})
         from vale.world.east import inside
-        out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or e['selected'])]
+        out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or (e['selected'] and g.active))]
         out.sort(key=lambda e: e['dist'])
         return out[:limit]
 
@@ -186,7 +186,7 @@ class SpawnManager:
     def cycle_target(self, g) -> bool:
         if g.attempt or g.caught or not g.life:
             return False
-        cands = self.targets(g, radius=1e9, limit=99)
+        cands = self.targets(g, limit=99)
         if not cands:
             return False
         idx = next((i for i, e in enumerate(cands) if e['selected']), -1)

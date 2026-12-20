@@ -1,4 +1,5 @@
 import _bootstrap  # noqa: F401
+from arena import arena
 from vale.game import *
 from tempfile import TemporaryDirectory
 def setup(form,level):
@@ -6,7 +7,7 @@ def setup(form,level):
  progress.key='stantler' if form=='stantler' else 'squirtle'
  progress.captured=True
  progress.gain(sum(100+20*i for i in range(level-(16 if form=='stantler' else 1))))
- g=Game(progress)
+ g=arena(progress)
  g.book_mode=True
  g.foe=V(949,479);g.wait=20;g.herd.depart=100
  assert g.progress.form==form
@@ -28,13 +29,15 @@ if __name__=='__main__':
    print(form,i+1,s.name)
  with TemporaryDirectory() as d:
   path=Path(d)/'save.json'
-  g=Game(Growth(path));g.book_mode=True
+  g=arena(Growth(path));g.book_mode=True
   g.keydown(p.K_0);assert not g.active
   g.hp=20;g.roll.seed(1);g.action(p.K_e)
   for _ in range(210):g.step(1/30,V())
-  g=Game(Growth(path));g.action(p.K_p);g.action(p.K_p)
-  assert g.progress.form=='bulbasaur'
-  g.keydown(p.K_1);assert g.move==BOOKS["bulbasaur"][0].move
+  g=arena(Growth(path));g.action(p.K_p);g.action(p.K_p)
+  assert g.progress.form=='stantler'
+  assert 5<=g.progress.level<=7
+  g.keydown(p.K_3);assert not g.active
+  g.keydown(p.K_1);assert g.move==BOOKS['stantler'][0].move
  g=setup('stantler',28);g.keydown(p.K_g)
  assert g.sleeping(g.wild)
  for _ in range(60):g.step(1/30,V())

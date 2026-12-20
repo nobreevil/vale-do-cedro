@@ -65,6 +65,7 @@ class PokemonInstance:
     box: int | None = None
     nickname: str | None = None
     captured_at: str = 'Trilha do Cedro'
+    start_level: int | None = None
 
     @property
     def iv_avg(self) -> int:
@@ -77,7 +78,7 @@ class PokemonInstance:
     def compute(self, lines_map: dict) -> tuple[int, int, int, str, set[int], int]:
         line_cfg = lines_map[self.line]
         xp = max(0, int(self.xp_total))
-        level = line_cfg.start
+        level = self.start_level or line_cfg.start
         need = 100
         while xp >= need:
             xp -= need
@@ -123,6 +124,7 @@ class PokemonInstance:
             'box': self.box,
             'nickname': self.nickname,
             'captured_at': self.captured_at,
+            'start_level': self.start_level,
         }
 
     @classmethod
@@ -139,6 +141,7 @@ class PokemonInstance:
                 box = 0
         return cls(
             uid=str(data['uid']),
+            start_level=max(1,min(100,int(data['start_level']))) if data.get('start_level') else None,
             line=str(data['line']),
             xp_total=max(0, min(1_000_000, int(data.get('xp_total', 0)))),
             ivs=ivs,

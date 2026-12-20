@@ -58,6 +58,8 @@ class Growth:
         self.pack = get_catalog().starting_pack
         self.vault = [0] * len(self.pack)
         self.crystal_loot = False
+        self.starter = None
+        self.delivered = False
         self.error = False
 
         if self.path and self.path.exists():
@@ -65,12 +67,30 @@ class Growth:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
                 if data.get('version') == 2 and isinstance(data.get('instances'), list):
                     self._load_v2(data)
+                    self.starter = data.get("starter")
+                    self.delivered = data.get("delivered") is True
                     self.crystal_loot = data.get("crystal_loot") is True
                 else:
                     self._load_v1(data)
             except (OSError, ValueError, KeyError, TypeError):
                 self.error = True
         self.refresh()
+
+    @classmethod
+    def begin(cls, path, starter):
+        if starter not in ("squirtle", "bulbasaur"):
+            raise ValueError("Parceiro inicial inválido")
+        g = cls()
+        g.path = Path(path) if path else None
+        g.starter = g.key = starter
+        xp = xp_for_level(5)
+        g.instances = {starter: PokemonInstance(starter, starter, xp, default_ivs(15),
+                                               'Dócil', captured_at='Praça do Cedro')}
+        g.party_uids = [starter]
+        g.total[starter] = xp
+        g.refresh()
+        g.save()
+        return g
 
     def _load_v1(self, data: dict):
         if data['partner'] not in LINES:
@@ -231,7 +251,8 @@ class Growth:
         uid = self._next_uid(species)
         line = line_for_species(species)
         traits = roll_wild_traits(rng, (level, level), shiny_chance=0.0)
-        xp_total = xp_for_level(level, LINES[line].start)
+        start = min(level, LINES[line].start)
+        xp_total = xp_for_level(level, start)
         inst = PokemonInstance(
             uid=uid,
             line=line,
@@ -240,7 +261,7 @@ class Growth:
             nature=nature or traits['nature'],
             shiny=bool(shiny),
             box=None,
-            captured_at=location,
+            captured_at=location, start_level=start,
         )
         self.instances[uid] = inst
         self.total[uid] = xp_total
@@ -299,6 +320,7 @@ class Growth:
                 self.total[uid] = inst.xp_total
             payload = {
                 'version': 2,
+                'starter': self.starter, 'delivered': self.delivered,
                 'crystal_loot': self.crystal_loot,
                 'partner': self.key,
                 'party': list(self.party_uids),

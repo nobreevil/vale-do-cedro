@@ -1,6 +1,7 @@
 """Regression checks for the redesigned PC controls and overlays."""
 
 import _bootstrap
+from arena import arena
 from vale.game import Game, Growth, V, p, party, get_ui
 from vale.settings import Settings
 from vale.ui import interface as ux
@@ -13,7 +14,7 @@ def run(root):
     save = root / "save.json"
     save.write_text("broken")
     cfg = Settings(root / "settings.json")
-    g = Game(tactical=True, settings=cfg)
+    g = arena(tactical=True, settings=cfg)
     t = TitleScreen(save, cfg)
     t.key(p.K_RETURN)
     assert t.confirm and not t.result
@@ -56,7 +57,7 @@ def run(root):
     for success in (True, False):
         from vale.gameplay.capture import Attempt
 
-        g = Game(tactical=True)
+        g = arena(tactical=True)
         g.attempt = Attempt(success)
         for age in (1, 2, 3, 4, 5):
             g.attempt.age = age
@@ -71,7 +72,7 @@ if __name__ == "__main__":
 def check_viewports():
     from vale.game import logical_pointer
 
-    g = Game(tactical=True)
+    g = arena(tactical=True)
     for size in [(960, 540), (1100, 660), (1366, 768), (1920, 1080), (1280, 1024)]:
         p.display.set_mode(size)
         dst = g.draw()
