@@ -17,14 +17,38 @@ def population(g):
 
 with TemporaryDirectory() as d:
     path = Path(d) / "save.json"
-    for initial in ("squirtle", "bulbasaur"):
-        g = Game(Growth.begin(path, initial), tactical=True)
+    assert set(TitleScreen.starters) == {
+        "pikachu",
+        "charmander",
+        "squirtle",
+        "bulbasaur",
+    }
+    for i, initial in enumerate(TitleScreen.starters):
+        title = TitleScreen()
+        title.key(p.K_RETURN)
+        title.key(p.K_LEFT)
+        assert title.starter == TitleScreen.starters[-1]
+        title.key(p.K_RIGHT)
+        title.key(p.K_1 + i)
+        assert title.starter == initial
+        title.key(p.K_d)
+        title.click(title.pick_rect(i).center)
+        title.click(title.pick_button.center)
+        assert title.result == "new" and title.starter == initial
+        g = Game(Growth.begin(path, title.starter), tactical=True)
+        assert sum(move.level <= g.progress.level for move in g.book) == 3
+        assert g.book[3].level == 10
         assert g.progress.form == initial and g.progress.level == 5
         assert g.progress.owned_uids() == [initial] and not g.spawns.targets(g)
         assert g.pos.y < 0
         g.life -= 25
         g.action(p.K_g)
-        assert g.life > 46 if initial == "bulbasaur" else g.support_ready == 45
+        if initial == "bulbasaur":
+            assert g.life > 46
+        elif initial == "squirtle":
+            assert g.support_ready == 45
+        else:
+            assert g.guard_until == 4
         population(g)
         g.pos = V(635, 433)
         g.action(p.K_t)

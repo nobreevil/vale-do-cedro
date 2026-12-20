@@ -6,6 +6,7 @@ import pygame as p
 from pygame import Vector2 as V
 from vale.ui import interface as ux
 from vale.ui.options import OptionsMenu
+from vale.gameplay.progress import STARTERS, START_LEVEL
 
 W, H = 1100, 660
 BTN_X, BTN_W, BTN_H, BTN_Y0, BTN_PITCH = 68, 340, 52, 298, 64
@@ -24,7 +25,7 @@ class TitleScreen:
         self.focus = 0.0
         self.result = None
         self.picking = False
-        self.starter = "bulbasaur"
+        self.starter = self.starters[0]
         self.confirm = False
         self.options = None
         self.summary = self._summary()
@@ -74,7 +75,7 @@ class TitleScreen:
         else:
             self.result = "quit"
 
-    starters = ("bulbasaur", "squirtle")
+    starters = STARTERS
     pick_button = p.Rect(380, 501, 340, 53)
 
     def select(self, i):
@@ -93,7 +94,12 @@ class TitleScreen:
                 self.picking = False
                 self.audio("dismiss")
             elif k in (p.K_a, p.K_d, p.K_LEFT, p.K_RIGHT):
-                self.select(1 - self.starters.index(self.starter))
+                delta = -1 if k in (p.K_LEFT, p.K_a) else 1
+                self.select(
+                    (self.starters.index(self.starter) + delta) % len(self.starters)
+                )
+            elif p.K_1 <= k < p.K_1 + len(self.starters):
+                self.select(k - p.K_1)
             return
         if self.options is not None:
             self.options.key(k)
@@ -125,7 +131,7 @@ class TitleScreen:
                 self.key(p.K_RETURN)
             elif p.Rect(193, 563, 180, 45).collidepoint(q):
                 self.key(p.K_ESCAPE)
-            for i in range(2):
+            for i in range(len(self.starters)):
                 if self.pick_rect(i).collidepoint(q):
                     self.select(i)
             return
@@ -175,14 +181,14 @@ class TitleScreen:
 
     @staticmethod
     def pick_rect(i):
-        return p.Rect(200 + 360 * i, 176, 340, 300)
+        return p.Rect(66 + 245 * i, 170, 233, 286)
 
     def draw_starters(self, s, cursor):
         from vale.engine.motion import Motion
         from vale.actors.actors import RIGS
 
         ux.shade(s, 145)
-        ux.card(s, 162, 43, 776, 572, ux.INK, 30, 239, ux.EDGE)
+        ux.card(s, 38, 43, 1024, 572, ux.INK, 30, 239, ux.EDGE)
         ux.badge(s, 448, 82, 11)
         ux.label(s, 562, 82, "PRAÇA DO CEDRO", 16, ux.JADE, title=True)
         ux.label(s, 550, 121, "Quem vai com você?", 34, ux.PAPER, title=True)
@@ -190,55 +196,64 @@ class TitleScreen:
             s,
             550,
             154,
-            "Escolha um parceiro de nível 5 para começar a jornada.",
+            f"Escolha um parceiro de nível {START_LEVEL} para começar a jornada.",
             17,
             ux.MUTED,
         )
-        for i, (species, kind, tint, detail) in enumerate(
-            (
-                (
-                    "bulbasaur",
-                    "Planta  /  Veneno",
-                    "76e6ae",
-                    "Síntese recupera sua vida.",
-                ),
-                ("squirtle", "Água", "7ed6ff", "A chuva fortalece seus jatos."),
-            )
-        ):
+        palettes = {
+            "pikachu": ("ffdb67", "403529", "Thunder Wave paralisa o adversário."),
+            "charmander": (
+                "ff9970",
+                "472c36",
+                "Ember pode deixar o adversário queimado.",
+            ),
+            "squirtle": (
+                "7ed6ff",
+                "163450",
+                "Dança da Chuva fortalece os golpes de água.",
+            ),
+            "bulbasaur": ("76e6ae", "153636", "Síntese recupera até 30% da vida."),
+        }
+        for i, species in enumerate(self.starters):
+            tint, base, _ = palettes[species]
             r = self.pick_rect(i)
             x = r.centerx
             selected = self.starter == species
-            ux.card(
-                s,
-                *r,
-                ux.GOLD if selected else tint if r.collidepoint(cursor) else ux.EDGE,
-                21,
+            border = (
+                ux.GOLD if selected else tint if r.collidepoint(cursor) else ux.EDGE
             )
-            ux.card(s, *r.inflate(-6, -6), "153636" if not i else "163450", 18)
-            ux.label(s, x, 211, kind, 17, tint, title=True)
+            ux.card(s, *r, border, 21)
+            ux.card(s, *r.inflate(-6, -6), base, 18)
+            types = ux.get_catalog().species[species]["types"]
+            kind = " / ".join(ux.TYPES[k][0] for k in types)
+            ux.label(s, x, 198, kind, 16, tint, title=True)
             if selected:
-                ux.badge(s, r.right - 32, 210, 14)
-            for n in range(3):
+                ux.badge(s, r.right - 23, 198, 11)
+            for j, amount in enumerate((0.12, 0.22, 0.08)):
+                color = ux.C(base).lerp(ux.C(tint), amount)
                 p.draw.ellipse(
-                    s,
-                    ux.C(
-                        ("244f46", "2b6253", "163732")[n]
-                        if not i
-                        else ("204362", "275678", "132f48")[n]
-                    ),
-                    (x - 100 + 22 * n, 342 + n * 3, 200 - 44 * n, 30 - 6 * n),
+                    s, color, (x - 90 + 18 * j, 323 + 3 * j, 180 - 36 * j, 26 - 6 * j)
                 )
             actor = Motion(RIGS[species], 2, seed=23)
             img = actor.pose(self.t)[0]
             art = img.subsurface(img.get_bounding_rect())
             art = p.transform.scale_by(
-                art, (122 if selected else 104) / art.get_height()
+                art, (115 if selected else 99) / art.get_height()
             )
             s.blit(
-                art, art.get_rect(midbottom=(x, 357 + round(2 * sin(self.t * 3 + i))))
+                art, art.get_rect(midbottom=(x, 337 + round(2 * sin(self.t * 3 + i))))
             )
-            ux.label(s, x, 399, species.capitalize(), 28, title=True)
-            ux.label(s, x, 436, detail, 17, ux.PAPER)
+            ux.label(s, x, 371, species.capitalize(), 26, title=True)
+            skills = [
+                skill for skill in ux.BOOKS[species] if skill.level <= START_LEVEL
+            ]
+            for j, skill in enumerate(skills):
+                icon = ux.skill_art(skill.name, skill.move.element, 36)
+                s.blit(
+                    icon,
+                    icon.get_rect(center=(x + 46 * j - 23 * (len(skills) - 1), 416)),
+                )
+        ux.label(s, 550, 478, palettes[self.starter][2], 18, ux.PAPER)
         self.cursor = cursor
         ux.button(
             s, self, *self.pick_button, "Escolher " + self.starter.capitalize(), True
@@ -248,7 +263,7 @@ class TitleScreen:
             s,
             892,
             585,
-            "A / D   Alternar      Enter   Confirmar",
+            "1–4   Escolher     Enter   Confirmar",
             16,
             ux.MUTED,
             "midright",

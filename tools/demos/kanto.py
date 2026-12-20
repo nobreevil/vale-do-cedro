@@ -15,18 +15,131 @@ from vale.paths import AUDIO_DIR, PREVIEWS_DIR
 from vale.ui import interface as ux
 
 
+def showcase(ui, cfg, cue, write_frame):
+    from vale.ui.title import TitleScreen
+    from vale.gameplay.pokemon import xp_for_level
+    from vale.gameplay.progress import STARTERS, START_LEVEL
+    from vale.engine.kanto import icon
+
+    title = TitleScreen(settings=cfg, audio=cue)
+    title.key(p.K_RETURN)
+    for frame in range(180):
+        if frame and frame % 45 == 0:
+            title.key(p.K_RIGHT)
+        title.step(1 / 30)
+        title.draw(ui)
+        write_frame()
+
+    # Use isolated training matches so the same opponent can take every hit.
+    lineup = [(sid, i) for sid in STARTERS for i in range(4)]
+    lineup.extend(
+        [
+            ("raichu", 5),
+            ("charizard", 7),
+            ("blastoise", 6),
+            ("venusaur", 7),
+            ("articuno", 4),
+            ("mewtwo", 8),
+        ]
+    )
+    for n, (sid, slot) in enumerate(lineup):
+        skill = ux.BOOKS[sid][slot]
+        if sid in STARTERS:
+            profile = Growth.begin(None, sid)
+            profile.gain(
+                xp_for_level(max(START_LEVEL, skill.level)) - xp_for_level(START_LEVEL)
+            )
+        else:
+            profile = Growth()
+            profile.key, _ = profile.add_captured(
+                sid, max(36, skill.level), rng=Random(1)
+            )
+            profile.refresh()
+        assert profile.form == sid
+        g = arena(profile, tactical=True, settings=cfg)
+        g.audio = cue
+        g.pos = V(635, 433)
+        g.pet = V(767, 457)
+        g.foe = V(949, 479)
+        g._cam_pos = g._cam_target()
+        g.auto_attack = False
+        g.hidden = True
+        g.wait = g.herd.depart = 100
+        g.roll.seed(23)
+        g.hour = 14
+        g.primary_level = 7
+        g.primary_traits["shiny"] = False
+        g.companion.look(g.foe - g.pet)
+        art = icon(skill.move.vfx, 68)
+        frames = 76 if sid in STARTERS else 88
+        for j in range(frames):
+            if j == 14:
+                g.keydown(p.K_1 + slot)
+                assert g.active and g.move == skill.move, (sid, slot, g.note)
+            # Slow down the actual simulation around the four impact frames.
+            age = g.t - g.hit - skill.move.impact
+            g.step((0.46 if -0.11 < age < 0.46 else 1) / 30, V())
+            g.draw(False)
+            box = p.Rect(0, 0, 490, 294)
+            box.center = V(831, 423) - g.cam
+            crop = ui.subsurface(box).copy()
+            ui.blit(p.transform.scale(crop, ui.get_size()), (0, 0))
+            ux.card(ui, 24, 22, 350, 64, ux.INK, 20, 238)
+            ux.badge(ui, 58, 54, 16)
+            ux.label(ui, 90, 54, sid.capitalize(), 31, ux.PAPER, "midleft", True)
+            ux.label(ui, 350, 54, f"Nv. {profile.level}", 20, ux.JADE, "midright", True)
+            ux.card(ui, 816, 24, 258, 50, ux.INK, 16, 235)
+            ux.label(
+                ui,
+                945,
+                49,
+                "INICIAIS" if n < 16 else "BÔNUS DE KANTO",
+                19,
+                ux.GOLD,
+                title=True,
+            )
+            ux.card(ui, 116, 534, 868, 108, ux.INK, 24, 245)
+            ui.blit(art, (140, 553))
+            ux.label(ui, 230, 570, skill.name, 34, ux.PAPER, "midleft", True)
+            ux.label(
+                ui,
+                231,
+                610,
+                ux.TYPES[skill.move.element][0]
+                + "   •   "
+                + skill.summary.replace("Dano ", "Dano base "),
+                21,
+                ux.JADE,
+                "midleft",
+            )
+            if n < 16:
+                for m, a in enumerate(g.book):
+                    x = 691 + m * 69
+                    ux.card(ui, x, 556, 62, 62, ux.GOLD if m == slot else ux.SLATE, 12)
+                    ui.blit(icon(a.move.vfx, 52), (x + 5, 561))
+            else:
+                ux.label(ui, 948, 587, f"{n-15}  /  6", 30, ux.GOLD, "midright", True)
+            p.draw.rect(
+                ui,
+                ux.C(ux.GOLD),
+                (0, 654, round(1100 * (n + (j + 1) / frames) / len(lineup)), 6),
+            )
+            write_frame()
+
+
 def main(tmp):
+    starters = "--starters" in sys.argv
     ui = get_ui()
-    out = PREVIEWS_DIR / "kanto.mp4"
+    out = PREVIEWS_DIR / ("iniciais.mp4" if starters else "kanto.mp4")
     out.parent.mkdir(exist_ok=True)
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     pipe = subprocess.Popen(
-        "ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r 30 -i - -c:v libx264 -threads 5 -preset veryfast -crf 17 -maxrate 3800k -bufsize 6M -pix_fmt yuv420p".split()
+        "ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r 30 -i - -c:v libx264 -threads 5 -preset veryfast -crf 20 -maxrate 1800k -bufsize 3M -pix_fmt yuv420p".split()
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
-    total = 44100 * 25
+    total = 44100 * (70 if starters else 25)
     audio = np.zeros((total, 2), dtype=float)
     theme = np.resize(read(AUDIO_DIR / "cedros.wav")[1], (total, 2)).astype(float)
     ambience = np.resize(read(AUDIO_DIR / "morning.wav")[1], total).astype(float)
@@ -47,42 +160,45 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    path = tmp / "demo.json"
-    profile = Growth(path)
-    uid, _ = profile.add_captured("pikachu", 20)
-    profile.key = uid
-    profile.refresh()
-    g = arena(profile, tactical=True, settings=cfg)
-    g.audio = cue
-    g.cursor = V()
-    g.wait = g.herd.depart = 100
-    g.foe = V(949, 479)
-    g.auto_attack = False
-    g.roll.seed(23)
-    g.keydown(p.K_TAB)
-    for number, slot in [(25, 3), (6, 7), (9, 7), (94, 2), (150, 8), (151, 8)]:
-        if number != 25:
-            ux.dex_select(g, number - 1)
-        for i in range(79):
-            if i in (15, 24, 33, 42):
-                g.keydown(p.K_DOWN)
-            if i == 45:
-                g.cursor = V(530 + 235 * (slot // 5), 306 + 37 * (slot % 5))
-                g.click(g.cursor, 1)
-                assert g.dex_preview
-            if i == 75:
-                g.cursor = V()
+    if starters:
+        showcase(ui, cfg, cue, write_frame)
+    else:
+        path = tmp / "demo.json"
+        profile = Growth(path)
+        uid, _ = profile.add_captured("pikachu", 20)
+        profile.key = uid
+        profile.refresh()
+        g = arena(profile, tactical=True, settings=cfg)
+        g.audio = cue
+        g.cursor = V()
+        g.wait = g.herd.depart = 100
+        g.foe = V(949, 479)
+        g.auto_attack = False
+        g.roll.seed(23)
+        g.keydown(p.K_TAB)
+        for number, slot in [(25, 3), (6, 7), (9, 7), (94, 2), (150, 8), (151, 8)]:
+            if number != 25:
+                ux.dex_select(g, number - 1)
+            for i in range(79):
+                if i in (15, 24, 33, 42):
+                    g.keydown(p.K_DOWN)
+                if i == 45:
+                    g.cursor = V(530 + 235 * (slot // 5), 306 + 37 * (slot % 5))
+                    g.click(g.cursor, 1)
+                    assert g.dex_preview
+                if i == 75:
+                    g.cursor = V()
+                g.step(1 / 30, V())
+                g.draw()
+                write_frame()
+        g.keydown(p.K_TAB)
+        for i in range(145):
+            if i in (18, 74):
+                g.keydown(p.K_2 if i == 18 else p.K_4)
+                assert g.active
             g.step(1 / 30, V())
             g.draw()
             write_frame()
-    g.keydown(p.K_TAB)
-    for i in range(145):
-        if i in (18, 74):
-            g.keydown(p.K_2 if i == 18 else p.K_4)
-            assert g.active
-        g.step(1 / 30, V())
-        g.draw()
-        write_frame()
     pipe.stdin.close()
     assert pipe.wait() == 0
     n = frame * 1470

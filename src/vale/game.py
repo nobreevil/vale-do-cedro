@@ -953,7 +953,7 @@ class Game:
   elapsed=t-self.pulse-PSY.impact
   if (not self.tactical) and (not self.swapping) and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
   if self.active and not self.caught and self.hp and self.life:
-   if age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
+   if show_hud and age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
    if not self.swapping and not self.herd.selected and 0<t-self.pulse<PSY.duration:text(f.x,f.y+25,PSY.name,'ffc1ff',16)
   insect=butterfly(t) if 6<self.hour<19 and self.weather.rain<.15 else None
   if insect is not None:draw_butterfly(ui,insect-cam,t)

@@ -155,7 +155,7 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
 
 if __name__ == "__main__":
     with TemporaryDirectory() as d:
-        for starter in ("squirtle", "bulbasaur"):
+        for starter in ("pikachu", "charmander", "squirtle", "bulbasaur"):
             journey(
                 Game(Growth.begin(Path(d) / "first.json", starter), tactical=True),
                 tour=True,

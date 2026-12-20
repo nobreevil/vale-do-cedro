@@ -2,7 +2,7 @@
 
 ## Capítulo jogável · O estojo de Lia
 
-A praça é o ponto de partida e o lugar ao qual o jogador tem motivo para voltar. Kaio escolhe um parceiro no nível 5. Bulbasaur oferece recuperação com Síntese e Squirtle fortalece golpes de água com Dança da Chuva. Os dois podem completar o percurso independentemente do tipo escolhido.
+A praça é o ponto de partida e o lugar ao qual o jogador tem motivo para voltar. Kaio escolhe um parceiro no nível 5. Bulbasaur oferece recuperação com Síntese e Squirtle fortalece golpes de água com Dança da Chuva. Pikachu paralisa com Thunder Wave e Charmander pode causar queimadura com Ember. Os quatro podem completar o percurso independentemente do tipo escolhido.
 
 | Trecho | Decisão do jogador | Encontros |
 | --- | --- | --- |

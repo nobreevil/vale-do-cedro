@@ -27,6 +27,8 @@ class Line:
 
 
 _cat = get_catalog()
+STARTERS = ("pikachu", "charmander", "squirtle", "bulbasaur")
+START_LEVEL = 5
 KANTO_WATER = tuple(tuple(pair) for pair in _cat.evolution_chains['kanto_water'])
 LINES = {
     key: Line(
@@ -78,16 +80,16 @@ class Growth:
 
     @classmethod
     def begin(cls, path, starter):
-        if starter not in ("squirtle", "bulbasaur"):
+        if starter not in STARTERS:
             raise ValueError("Parceiro inicial inválido")
         g = cls()
         g.path = Path(path) if path else None
         g.starter = g.key = starter
-        xp = xp_for_level(5)
+        xp = xp_for_level(START_LEVEL)
         g.instances = {starter: PokemonInstance(starter, starter, xp, default_ivs(15),
                                                'Dócil', captured_at='Praça do Cedro')}
         g.party_uids = [starter]
-        g.total[starter] = xp
+        g.total = {starter: xp}
         g.refresh()
         g.save()
         return g
