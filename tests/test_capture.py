@@ -23,7 +23,7 @@ for rate in (24,30,60,120):
     seen=True
    assert a.age<7
   assert seen and rocks==events.count('rock')==2+success and g.caught==success
-  assert [sound for sound in events if sound!='herd']==['toss','beam','land']+['rock']*rocks+(['won','xp'] if success else ['lost','release'])
+  assert [sound for sound in events if sound!='herd']==['toss','open','dismiss','beam','land']+['rock']*rocks+(['won','xp'] if success else ['lost','release'])
   if not success:
    g.action(p.K_e);assert g.attempt and g.balls==7
 print('Captura OK')

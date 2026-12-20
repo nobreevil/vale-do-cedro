@@ -68,13 +68,13 @@ def transfer(g,put):
    if not ok:tell(g,info);return
    name=party.stats(g,key)[0].form.capitalize()
    dest_lbl='Com Kaio'
-  g.audio('clinic1' if put else 'clinic2')
+  g.audio('store' if put else 'withdraw')
   tell(g,f'{dest_lbl}   •   {name}' if not pr.error else 'Falha ao salvar o progresso')
  else:
   source,dest=(pr.pack,pr.vault) if put else (pr.vault,pr.pack)
   if not source[i]:tell(g,'Não há unidades disponíveis.');return
   source[i]-=1;dest[i]+=1;name=ITEMS[i]
-  pr.save();g.audio('clinic1' if put else 'clinic2')
+  pr.save();g.audio('store' if put else 'withdraw')
   tell(g,('No depósito   •   ' if put else 'Com Kaio   •   ')+name if not pr.error else 'Falha ao salvar o progresso')
 def click(g,q,button):
  if g.paused:ux.pause_click(g,q);return
@@ -118,7 +118,7 @@ def control(g,k):
   return
  if g.paused:return
  if g.menu=='depot':
-  if k==p.K_TAB:g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
+  if k==p.K_TAB:g.audio('page');g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
   elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;tell(g,f'Box {g.box_index+1} selecionada')
   elif k in (p.K_e,p.K_PAGEDOWN) and g.tab==0:g.box_index=(g.box_index+1)%4;tell(g,f'Box {g.box_index+1} selecionada')
   elif k in (p.K_UP,p.K_DOWN):
@@ -136,7 +136,7 @@ def control(g,k):
   change(g,None,0,0,2);g.pos=V(692,-387);g.pet=V(693,-504);g.companion.facing=2
   if hasattr(g,'_cam_target'):g._cam_pos=g._cam_target()
  elif here:
-  g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=g.page=0;g.audio('clinic0')
+  g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=g.page=0;g.audio('accept')
  else:tell(g,'Aproxime-se do balcão ou de uma saída.')
 def step(g,dt,d):
  g.clock+=dt

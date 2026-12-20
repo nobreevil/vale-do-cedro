@@ -136,11 +136,13 @@ def skill_art(name, element, size=42):
 
 
 def team_rects(g):
-    y = 16
+    slot = 0
     for key in party.roster(g):
-        h = 78 if key == g.progress.key else 45
-        yield key, p.Rect(16, y, 202 if h == 78 else 195, h)
-        y += h + 5
+        if key == g.progress.key:
+            yield key, p.Rect(16, 16, 202, 62)
+        else:
+            yield key, p.Rect(16 + slot * 44, 84, 41, 42)
+            slot += 1
 
 
 def partybar(g, s):
@@ -149,94 +151,53 @@ def partybar(g, s):
         inst = g.progress.instance(key)
         active = key == g.progress.key
         hover = r.collidepoint(g.cursor)
-        y = r.y
+        color = JADE if hp * 3 > pr.max_hp else RED
         card(
             s,
             *r,
             SLATE if hover else INK,
-            15,
-            239 if active else 220,
-            GOLD if hover else JADE if active else None,
+            18 if active else 15,
+            235 if active else 204,
+            GOLD if hover else None,
         )
-        x = 78 if active else 86
         im = party.portrait(pr.form)
-        if not active:
-            im = p.transform.smoothscale_by(im, 0.72)
-        s.blit(
-            im, im.get_rect(center=(47 if active else 60, y + 29 if active else y + 22))
-        )
-        label(
-            s,
-            x,
-            y + (18 if active else 14),
-            pr.form.capitalize(),
-            16 if active else 14,
-            GOLD if inst.shiny else PAPER,
-            "midleft",
-            True,
-        )
-        if inst.shiny:
-            star(s, V(x - 6, y + 6), 5, GOLD)
-        label(
-            s,
-            r.right - 11,
-            y + (18 if active else 14),
-            f"Nv.{pr.level}",
-            12,
-            MUTED,
-            "midright",
-        )
-        meter(
-            s,
-            x,
-            y + (32 if active else 28),
-            r.right - x - 12,
-            5,
-            hp / pr.max_hp,
-            JADE if hp * 3 > pr.max_hp else RED,
-        )
-        cd = (
-            max([g.cooldowns.get((key, k.move), 0) for k in BOOKS[pr.form]] + [ready])
-            - g.t
-        )
-        label(
-            s,
-            44 if active else 30,
-            r.bottom - 14 if active else r.centery,
-            "F" + str(i + 1),
-            13,
-            JADE if active else MUTED,
-            title=True,
-        )
         if active:
-            label(s, x, y + 49, f"{hp} / {pr.max_hp} HP", 13, PAPER, "midleft")
-            label(s, x, y + 65, "EXP", 11, "9acbff", "midleft", True)
-            meter(s, x + 28, y + 63, 100, 4, pr.xp / pr.need, "6faaff")
-        if not hp or active and cd > 0:
-            chip(
-                s,
-                r.right - 30,
-                y + 50 if active else r.bottom - 13,
-                ("%.1fs" % cd if hp else "KO"),
-                GOLD if hp else RED,
-            )
-        if hover and not g.paused:
-            xx = r.right + 9
-            y = max(y, 103) if g.target_locked or g.active else y
-            sheet(s, xx, y, 227, 91)
+            s.blit(im, im.get_rect(center=(46, 44)))
             label(
                 s,
-                xx + 16,
+                78,
+                35,
+                pr.form.capitalize(),
+                16,
+                GOLD if inst.shiny else PAPER,
+                "midleft",
+                True,
+            )
+            label(s, 205, 35, f"Nv.{pr.level}", 12, MUTED, "midright")
+            meter(s, 78, 51, 126, 6, hp / pr.max_hp, color)
+            meter(s, 78, 62, 126, 3, pr.xp / pr.need, "68b7ff")
+        else:
+            im = p.transform.smoothscale_by(im, 0.64)
+            s.blit(im, im.get_rect(center=(r.centerx, 102)))
+            meter(s, r.x + 7, 119, 27, 3, hp / pr.max_hp, color)
+            if inst.shiny:
+                star(s, V(r.right - 5, r.y + 6), 5, GOLD)
+        if hover and not g.paused:
+            x, y = 16, 135
+            sheet(s, x, y, 239, 112)
+            label(
+                s,
+                x + 16,
                 y + 21,
-                f"{inst.nature}   •   IV {inst.iv_pct}%",
-                15,
+                f"F{i+1}    {pr.form.capitalize()}   Nv. {pr.level}",
+                16,
                 JADE,
                 "midleft",
                 True,
             )
             label(
                 s,
-                xx + 16,
+                x + 16,
                 y + 45,
                 f"{hp}/{pr.max_hp} HP    {pr.xp}/{pr.need} EXP",
                 14,
@@ -245,19 +206,44 @@ def partybar(g, s):
             )
             label(
                 s,
-                xx + 16,
-                y + 68,
+                x + 16,
+                y + 67,
+                f"{inst.nature}    •    IV {inst.iv_pct}%",
+                14,
+                MUTED,
+                "midleft",
+            )
+            label(
+                s,
+                x + 16,
+                y + 89,
                 (
                     "Sem energia"
                     if not hp
                     else "Em campo" if active else "Clique para chamar"
                 ),
                 14,
-                MUTED,
+                GOLD,
                 "midleft",
             )
     if g.swap_ready > g.t:
-        chip(s, 99, r.bottom + 18, f"Troca em {g.swap_ready-g.t:.1f} s")
+        chip(
+            s,
+            110,
+            259 if any(r.collidepoint(g.cursor) for _, r in team_rects(g)) else 143,
+            f"Troca em {g.swap_ready-g.t:.1f} s",
+        )
+
+
+def expanded(g):
+    return bool(g.active or g.target_locked or g.bar_time > 0)
+
+
+def hover_actor(g, pt, actor):
+    return (
+        abs(pt.x - g.cursor.x) < 46
+        and pt.y - actor.rig.tag - 10 < g.cursor.y < pt.y + 10
+    )
 
 
 @lru_cache(1)
@@ -418,6 +404,10 @@ BL_X, BL_Y, BL_W, BL_PITCH = 913, 247, 171, 44
 BATTLE_TOGGLE = p.Rect(BL_X, BL_Y, BL_W, 32)
 
 
+def battle_button(g):
+    return p.Rect(1039, 202, 45, 34) if g.folded else BATTLE_TOGGLE
+
+
 def battle_rows(g):
     """Battle List rows (rect, entry), shared by drawing and click hit-testing."""
     if getattr(g, "legacy", False) or not hasattr(g, "spawns") or g.area or g.folded:
@@ -431,6 +421,20 @@ def battle_rows(g):
 def battle_list(g, s):
     rows = battle_rows(g)
     if getattr(g, "legacy", False):
+        return
+    if g.folded:
+        card(
+            s,
+            1039,
+            202,
+            45,
+            34,
+            SLATE if battle_button(g).collidepoint(g.cursor) else INK,
+            16,
+            223,
+        )
+        symbol(s, "crosshair", 1054, 219, 15, JADE)
+        label(s, 1071, 219, "B", 12, PAPER, title=True)
         return
     card(
         s,
@@ -612,9 +616,19 @@ def world(g, s, icon):
     partybar(g, s)
     compass(g, s)
     if not g.bag:
-        button(s, g, 920, 200, 164, 40, "Pokédex", True)
-        badge(s, 940, 220, 11)
-        label(s, 1063, 220, "Tab", 12, INK, title=True)
+        card(
+            s,
+            920,
+            202,
+            112,
+            34,
+            SLATE if p.Rect(920, 200, 112, 40).collidepoint(g.cursor) else INK,
+            16,
+            223,
+        )
+        badge(s, 941, 219, 10)
+        label(s, 955, 219, "Pokédex", 14, PAPER, "midleft", True)
+
     if not g.bag:
         battle_list(g, s)
     sp_name, sp_lv, cur_hp, max_hp, sp_shiny, _ = g.target_info()
@@ -636,7 +650,7 @@ def world(g, s, icon):
             chip(s, 550, 91, foe_eff.label, foe_eff.color)
         elif not engaged:
             chip(s, 550, 91, "Alvo travado   •   1 – 0 para atacar", GOLD)
-    else:
+    elif g.t < 2.6 or g.cursor.distance_to(V(1009, 91)) < 73:
         card(s, 443, 15, 214, 37, INK, 18, 225)
         symbol(s, "map-pin", 466, 33, 18, JADE)
         label(
@@ -648,7 +662,7 @@ def world(g, s, icon):
             PAPER,
             title=True,
         )
-    if getattr(g, "tactical", False) and not g.bag and not g.paused:
+    if getattr(g, "tactical", False) and expanded(g) and not g.bag and not g.paused:
         dq = max(0.0, g.dodge_ready - g.t)
         chip(
             s,
@@ -668,7 +682,16 @@ def world(g, s, icon):
             ),
             GOLD if g.auto_attack else MUTED,
         )
-    tip = hotbar(g, s, icon)
+    tip = None
+    if expanded(g) and not g.attempt and not g.bag:
+        tip = hotbar(g, s, icon)
+    elif not g.attempt and not g.bag:
+        # Compact exploration tray.
+        card(s, 429, 612, 242, 34, INK, 17, 213)
+        symbol(s, "swords", 453, 629, 15, JADE)
+        label(s, 526, 629, "Golpes   1 – 0", 14)
+        symbol(s, "backpack", 605, 629, 18)
+        symbol(s, "pause", 647, 629, 18)
     if not tip and g.growing is None:
         msg = ""
         if g.attempt:
@@ -988,19 +1011,21 @@ DEX = dex_table()
 
 
 def dex_select(g, index):
+    g.audio("dex" if g.dex is None else "page")
     g.dex = index % len(DEX)
     g.specimen = party.Motion(party.RIGS[tuple(DEX)[g.dex]], 1, seed=23)
     g.dex_time = 0
-    g.audio("clinic" + str(g.dex % 3))
 
 
 def dex_key(g, k):
     if k in (p.K_TAB, p.K_ESCAPE):
+        g.audio("dismiss")
         g.dex = None
         g.specimen = None
     elif k in (p.K_LEFT, p.K_RIGHT):
         dex_select(g, g.dex + (1 if k == p.K_RIGHT else -1))
     elif k in (p.K_UP, p.K_DOWN):
+        g.audio("tick")
         g.specimen.facing = (g.specimen.facing + (1 if k == p.K_UP else -1)) % 8
 
 
@@ -1036,22 +1061,40 @@ def dex_click(g, q):
         dex_key(g, p.K_UP)
 
 
-@lru_cache(18)
+@lru_cache(8)
 def habitat(element):
-    tint = C(TYPES[element][1])
-    a = blank(310, 342)
-    for y in range(342):
-        color = tint.lerp(C("ffffff"), 0.58 + 0.27 * y / 342)
-        p.draw.line(a, color, (0, y), (310, y))
-    mark = blank(310, 342)
-    p.draw.circle(mark, (255, 255, 255, 87), (155, 150), 129, 28)
-    p.draw.line(mark, (255, 255, 255, 87), (29, 150), (281, 150), 24)
-    p.draw.circle(mark, (255, 255, 255, 87), (155, 150), 58, 14)
-    a.blit(mark, (0, 0))
-    a.blit(
+    art = p.image.load(DIR / "vale.png").convert()
+    view = art.subsurface(
+        (437, 285, 620, 510) if element == "water" else (62, 298, 620, 510)
+    )
+    im = blank(310, 342)
+    im.fill(C("e5f1f1"))
+    im.blit(p.transform.smoothscale(view, (310, 255)), (0, 0))
+    for y in range(168, 255):
+        a = ((y - 168) / 87) ** 1.6
+        wash = blank(310, 1)
+        wash.fill((213, 237, 239, int(a * 255)))
+        im.blit(wash, (0, y))
+    im.blit(
         tile(310, 342, PAPER, 20, 255, None), (0, 0), special_flags=p.BLEND_RGBA_MULT
     )
-    return a
+    return im
+
+
+def diorama(s, g, element):
+    s.blit(habitat(element), (153, 136))
+    t = g.dex_time
+    for i in range(17):
+        x = 175 + (i * 73 + 13 * sin(t + i)) % 265
+        y = 198 + (i * 45 - t * 18) % 151
+        star(
+            s, V(x, y), 2.5 + 2 * sin(4 * t + i), PAPER if element == "water" else GOLD
+        )
+    for i in range(2):
+        u = (0.7 * t + 0.5 * i) % 1
+        rect = p.Rect(0, 0, 90 + 140 * u, 13 + 26 * u)
+        rect.center = (308, 361)
+        p.draw.ellipse(s, C("ffffff"), rect, 2)
 
 
 def pokedex(g, s):
@@ -1076,16 +1119,21 @@ def pokedex(g, s):
     )
     label(s, 850, 95, "Setas laterais    Trocar Pokémon", 15, MUTED, "midright")
     button(s, g, 880, 78, 65, 42, "Esc")
-    s.blit(habitat(element), (153, 136))
-    label(s, 174, 166, f"#{num:03}", 21, INK, "midleft", True)
+    diorama(s, g, element)
+    chip(s, 195, 166, f"#{num:03}")
     name, c = TYPES[element]
     card(s, 340, 151, 105, 32, INK, 16)
     label(s, 393, 167, name, 16, PAPER, title=True)
     im = g.specimen.pose(g.dex_time)[0]
     im = im.subsurface(im.get_bounding_rect())
     im = p.transform.scale_by(im, min(185 / im.get_height(), 248 / im.get_width()))
-    oval(s, "92b4c7", 308, 365, im.get_width() * 0.41, 10)
-    s.blit(im, im.get_rect(midbottom=(308, 370)))
+    shadow(s, 308, 365, round(im.get_width() * 0.41), 10)
+    s.blit(
+        im,
+        im.get_rect(
+            midbottom=(308, 370 - round(14 * sin(min(1, g.dex_time / 0.35) * m.pi)))
+        ),
+    )
     symbol(s, "rotate-cw", 232, 396, 17, INK)
     label(s, 320, 395, "Clique para girar", 15, INK)
     for x, key, v in [(230, "ALTURA", height), (385, "PESO", mass)]:

@@ -22,7 +22,7 @@ with TemporaryDirectory() as d:
  assert g.ready_in(g.book[1])==0
  g.keydown(p.K_F1);assert not g.swapping
  run(g,76)
- g.click(V(55,48),1)
+ g.click(V(dict(ux.team_rects(g))['blastoise'].center),1)
  run(g,36);assert g.life==70 and g.support_ready==22 and g.ready_in(g.book[7])>0
  g.life=0;g.keydown(p.K_p);run(g,36)
  assert g.progress.key=='squirtle' and g.life>0

@@ -166,6 +166,7 @@ class SpawnManager:
         elif self.selected is not None:
             self.release(g, mark_defeated=False)
         g.target_locked = True
+        g.audio("lock")
         if announce:
             sh = ' (Shiny)' if entry['shiny'] else ''
             g.msg(f"Alvo travado: {entry['species'].capitalize()}{sh} Nv. {entry['level']}")

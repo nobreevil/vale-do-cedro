@@ -113,3 +113,5 @@ O modo jogável (`main()`) roda com `Game(..., tactical=True)`, mantendo `tactic
 
 ## Etapa 6 • Interface do Vale
 A interface usa coordenadas lógicas de 1100 × 660, fontes locais e ícones em assets/ui. Reutilize design.py para painéis, textos e ações, com amarelo na ação principal e verde-água para energia e foco. Preserve o contexto Pokémon e a paisagem do Vale na abertura. Confira o painel recolhível com B, seis parceiros, cinco alvos, cura, PC e cada tipo de entrada no teclado e mouse. Teste com tests/run_all.py e grave tools/demos/etapa6_demo.py. Mantenha os saves de demonstração temporários e fora do projeto.
+
+Etapa 7. Preserve o campo livre por padrão. Não duplique a identificação dos atores no mapa e no HUD. Valide cliques nos modos compacto e expandido. Preserve o canal 3 para a trilha. Use sons próprios por ação, reservando clinic0 a clinic2 para o atendimento. A prévia atual usa tools/demos/etapa7_demo.py.

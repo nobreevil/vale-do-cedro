@@ -35,10 +35,12 @@ def run(root):
     g.keydown(p.K_ESCAPE)
     g.keydown(p.K_v)
     assert g.auto_attack and Settings(cfg.path).auto_attack
+    assert not ux.battle_rows(g)
+    g.keydown(p.K_b)
     initial = ux.battle_rows(g)
     g.keydown(p.K_b)
     assert initial and not ux.battle_rows(g)
-    g.click(V(ux.BATTLE_TOGGLE.center), 1)
+    g.click(V(ux.battle_button(g).center), 1)
     assert ux.battle_rows(g)
     for k in ("stantler", "squirtle", "wartortle", "stantler"):
         g.progress.add_captured(k, 19)
@@ -79,7 +81,7 @@ def check_viewports():
             pos = round(dst.left + x * dst.w / 1100), round(dst.top + y * dst.h / 660)
             g.click(logical_pointer(pos, dst), 1)
 
-        click(909, 612)
+        click(605, 629)
         assert g.bag
         click(1047, 230)
         assert not g.bag

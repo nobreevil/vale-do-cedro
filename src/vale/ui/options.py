@@ -9,7 +9,7 @@ from pygame import Vector2 as V
 from vale.ui import interface as ux
 
 ROWS = (
-    ("music", "Volume do ambiente", "slider"),
+    ("music", "Música e ambiente", "slider"),
     ("sfx", "Volume dos efeitos", "slider"),
     ("effects", "Tremor e efeitos de luz", "toggle"),
     ("auto_attack", "Auto-ataque em combate", "toggle"),
@@ -52,7 +52,7 @@ class OptionsMenu:
     # ----- behaviour ------------------------------------------------------
     def _changed(self, key):
         if self.audio:
-            self.audio("clinic1")
+            self.audio("tick")
         if self.on_change:
             self.on_change(key)
 

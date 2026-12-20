@@ -21,6 +21,7 @@ class TitleScreen:
         self.audio = audio or (lambda key: None)
         self.t = 0.0
         self.sel = 0
+        self.focus = 0.0
         self.result = None
         self.confirm = False
         self.options = None
@@ -57,7 +58,7 @@ class TitleScreen:
     def choose(self, i):
         self.sel = i
         item = self.items[i]
-        self.audio("clinic" + str(i % 3))
+        self.audio("accept")
         if item == "continue":
             self.result = "continue"
         elif item == "new":
@@ -84,8 +85,10 @@ class TitleScreen:
             return
         if k in (p.K_UP, p.K_w):
             self.sel = (self.sel - 1) % len(self.items)
+            self.audio("tick")
         elif k in (p.K_DOWN, p.K_s):
             self.sel = (self.sel + 1) % len(self.items)
+            self.audio("tick")
         elif k in (p.K_RETURN, p.K_SPACE):
             self.choose(self.sel)
         elif k == p.K_ESCAPE:
@@ -114,11 +117,14 @@ class TitleScreen:
             return
         for i in range(len(self.items)):
             if self.button_rect(i).collidepoint(cursor):
+                if self.sel != i:
+                    self.audio("tick")
                 self.sel = i
                 break
 
     def step(self, dt):
         self.t += dt
+        self.focus += (self.sel - self.focus) * min(1, dt * 19)
 
     def backdrop(self):
         if self._bg is None:
@@ -138,6 +144,32 @@ class TitleScreen:
         s.blit(
             bg, (-int((bg.get_width() - W) * (0.58 + 0.23 * sin(self.t * 0.075))), -22)
         )
+        # A flock crossing the distant peaks, at a slower speed than the foreground.
+        for i in range(7):
+            x = round((self.t * 44 + 644 - i * 21) % 1300 - 80)
+            y = round(107 + abs(i - 3) * 11 + 8 * sin(self.t + i))
+            wing = round(4 * sin(self.t * 9 + i * 1.4))
+            p.draw.lines(
+                s,
+                (33, 66, 94),
+                False,
+                [
+                    (x - 8, y + wing),
+                    (x - 3, y - 1),
+                    (x, y + 2),
+                    (x + 4, y - 1),
+                    (x + 8, y + wing),
+                ],
+                2,
+            )
+        for i in range(15):
+            x = round((i * 331 + self.t * 60 + 23 * sin(i + self.t * 2)) % 1160 - 30)
+            y = round((i * 157 + self.t * 47 + 27 * sin(i * 4 + self.t * 2)) % 735 - 30)
+            a = V(7 + i % 7, 0).rotate(115 * sin(i + self.t))
+            b = a.rotate(90) * (0.36 * sin(4 * self.t + i))
+            q = V(x, y)
+            p.draw.polygon(s, ux.C("97bd3e"), [q - a, q + b, q + a])
+            p.draw.polygon(s, ux.C("e5ed6a"), [q - a, q - b, q + a])
         s.blit(self._grade, (0, 0))
         for i in range(33):
             t = self.t
@@ -193,6 +225,9 @@ class TitleScreen:
                     24,
                     c,
                 )
+        cy = round(BTN_Y0 + BTN_H / 2 + BTN_PITCH * self.focus)
+        img = p.transform.rotozoom(ux.ball(28), -180 * self.focus, 0.51)
+        s.blit(img, img.get_rect(center=(42, cy)))
         for i, (key, txt) in enumerate([("W / S", "Escolher"), ("Enter", "Confirmar")]):
             x = 92 + i * 151
             ux.chip(s, x, 604, key)

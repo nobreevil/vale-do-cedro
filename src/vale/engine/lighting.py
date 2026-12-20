@@ -206,8 +206,11 @@ def mix_forest(hour,rain=0):
  if not p.mixer.get_init():return
  from vale.gameplay.combat import sound
  from vale.settings import VOLUME
- p.mixer.set_reserved(3)
+ p.mixer.set_reserved(4)
+ music=p.mixer.Channel(3)
+ if not music.get_busy():music.play(sound("cedros"),loops=-1)
+ music.set_volume(.51*VOLUME["music"])
  for slot,(name,level) in enumerate(zip(('morning','evening','rain'),soundscape(hour,rain))):
   channel=p.mixer.Channel(slot)
   if not channel.get_busy():channel.play(sound(name),loops=-1)
-  channel.set_volume(level*VOLUME['music'])
+  channel.set_volume(.26*level*VOLUME['music'])

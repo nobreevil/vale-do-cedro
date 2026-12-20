@@ -78,6 +78,7 @@ def test_title_screen():
 
 def test_battle_list_and_lock():
     g = Game(tactical=True, settings=Settings(None))
+    g.keydown(p.K_b)
     g.wait = 100
     g.herd.depart = 100
     g.pos = V(700, 440)

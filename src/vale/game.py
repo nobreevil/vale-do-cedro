@@ -193,7 +193,7 @@ class Game:
   self.settings=settings or Settings(None)
   self.options=None;self.fps=0.0;self.target_locked=False
   self.progress=progress or Growth()
-  self.dex=None;self.hidden=False;self.folded=False
+  self.dex=None;self.hidden=False;self.folded=True;self.bar_time=0.;self.menu_age=0.;self.last_overlay=None;self.hover_time=0.
   village.init(self)
   self.care=None
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
@@ -282,7 +282,7 @@ class Game:
    self.hidden=self.bag=False
    ux.dex_select(self,tuple(ux.DEX).index(self.progress.form));return
   if self.area:self.action(k);return
-  if k in KEYS:self.cast(KEYS.index(k))
+  if k in KEYS:self.bar_time=1.4;self.cast(KEYS.index(k))
   else:self.action(k)
  def cast(self,index):
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.caught or not self.life or not self.hp:return
@@ -415,15 +415,15 @@ class Game:
    return
   if self.area:village.click(self,q,button);return
   visible=self.book_mode and not self.hidden
-  if visible and not self.bag and p.Rect(920,200,164,40).collidepoint(q):
+  if visible and not self.bag and p.Rect(920,200,112,40).collidepoint(q):
    if button==1:self.keydown(p.K_TAB)
    return
   if visible and q.distance_to(V(1008,91))<73:return
-  if visible and self.tactical and not self.bag and button==1:
+  if visible and ux.expanded(self) and self.tactical and not self.bag and button==1:
    if p.Rect(108,543,140,22).collidepoint(q):self.action(p.K_SPACE);return
    if p.Rect(839,543,162,22).collidepoint(q):self.action(p.K_v);return
   if visible and not self.bag and button==1:
-   if ux.BATTLE_TOGGLE.collidepoint(q):self.action(p.K_b);return
+   if ux.battle_button(self).collidepoint(q):self.action(p.K_b);return
    for r,entry in ux.battle_rows(self):
     if r.collidepoint(q):self.spawns.lock(self,entry);return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
@@ -433,9 +433,14 @@ class Game:
      if button==1:party.choose(self,key)
      return
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
-   if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False
+   if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
    return
-  if visible and 575<=q.y<653 and 89<=q.x<1009:
+  if visible and not self.bag and not ux.expanded(self) and p.Rect(429,612,242,34).collidepoint(q):
+   if button==1 and q.x>=626:self.action(p.K_ESCAPE);return
+   if button==1 and q.x>=583:self.action(p.K_i);return
+   if button==1:self.bar_time=2.;self.audio("open")
+   return
+  if visible and not self.bag and 575<=q.y<653 and 89<=q.x<1009 and ux.expanded(self):
    if button!=1:return
    if ux.move_rect(-1).collidepoint(q):self.action(p.K_g);return
    for i in range(len(self.book)):
@@ -481,7 +486,7 @@ class Game:
   self.note=s;self.expire=self.t+1.6
  def action(self,k):
   if k==p.K_F8 and self.area:self.effects=not self.effects;self.settings.set('effects',self.effects);return
-  if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;return
+  if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;self.audio('dismiss');return
   if k==p.K_h and not self.area and not self.paused:self.hidden=not self.hidden;self.bag=False;return
   if self.area:
    if self.care is None or k==p.K_ESCAPE:village.control(self,k)
@@ -492,7 +497,11 @@ class Game:
    books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
   if k==p.K_ESCAPE:
    self.paused=not self.paused
-   if p.mixer.get_init():(p.mixer.pause if self.paused else p.mixer.unpause)()
+   if p.mixer.get_init():
+    for channel in range(4,p.mixer.get_num_channels()):
+     ch=p.mixer.Channel(channel)
+     (ch.pause if self.paused else ch.unpause)()
+   self.audio('open' if self.paused else 'dismiss')
    return
   if k==p.K_F8:
    self.effects=not self.effects;self.settings.set('effects',self.effects)
@@ -511,7 +520,7 @@ class Game:
    if i<len(team):party.choose(self,team[i])
    else:self.msg(f'Slot F{i+1} vazio   •   Capture mais Pokémon')
    return
-  if k==p.K_b and not self.legacy:self.folded=not self.folded;return
+  if k==p.K_b and not self.legacy:self.folded=not self.folded;self.audio('dismiss' if self.folded else 'open');return
   if k==p.K_t and not self.legacy:
    self.spawns.cycle_target(self);return
   if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
@@ -526,7 +535,7 @@ class Game:
    self.goal=None
    self.msg(f'{self.progress.form.capitalize()}   •   Nível {self.progress.level}')
    return
-  if k==p.K_i:self.hidden=False;self.bag=not self.bag;return
+  if k==p.K_i:self.hidden=False;self.bag=not self.bag;self.audio('bag' if self.bag else 'dismiss');return
   if k==p.K_f:self.goal=None;return
   if self.caught or not self.hp or not self.life:return
   if k not in hot[:6] and not (self.book_mode and k in KEYS):return
@@ -556,6 +565,11 @@ class Game:
   index=k-p.K_1
   self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
+  overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
+  self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
+  self.last_overlay=overlay
+  self.hover_time=self.hover_time+dt if self.cursor.y>=567 and 89<=self.cursor.x<=1009 and not p.Rect(425,606,250,48).collidepoint(self.cursor) and not self.bag and not self.paused else 0.
+  self.bar_time=.45 if self.hover_time>.24 or (self.bar_time>0 and self.cursor.y>=567) else max(0,self.bar_time-dt)
   if self.dex is not None:
    self.dex_time+=dt;self.specimen.react(dt);return
   if self.paused:return
@@ -795,21 +809,22 @@ class Game:
   label=b.copy()
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
    label.x=f.x+(-106 if b.x<=f.x else 106)
-  if not self.hidden:tag(h,self.hero.rig.tag,'Kaio',1);tag(label,self.companion.rig.tag,next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
+  if not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
+  if not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
-   if not self.hidden:tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
+   if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
    if mbr and mbr.state=='Alerta':text(pt.x,pt.y-184,'!','ffce5a',25)
    if mbr and mbr.state=='Investigando':text(pt.x,pt.y-184,'?','9aeaff',23)
   for actor,q,sp in self.spawns.visible():
    pt=q-cam
-   if not self.hidden and -100<pt.x<W+100 and -40<pt.y<H+140:
+   if not self.hidden and (ux.hover_actor(self,pt,actor) or sp.shiny or sp.hp<sp.max_hp):
     lbl=f'{sp.species.capitalize()}{" [S]" if sp.shiny else ""} Nv.{sp.level}'
     tag(pt,actor.rig.tag,lbl,sp.hp/max(1,sp.max_hp))
   if self.hp and not self.caught and not self.attempt:
    sp_name,sp_lv,cur_hp,max_hp,sp_shiny,_=self.target_info()
    lbl=f'{sp_name.capitalize()}{" [S]" if sp_shiny else ""} Nv.{sp_lv}' if not self.legacy else 'Stantler'
-   if not self.hidden:tag(f,self.wild.rig.tag,lbl,cur_hp/max(1,max_hp))
+   if not self.hidden and (self.active or self.target_locked or sp_shiny or ux.hover_actor(self,f,self.wild)):tag(f,self.wild.rig.tag,lbl,cur_hp/max(1,max_hp))
    if self.ai.state=='Alerta':text(f.x,f.y-self.wild.rig.tag-34,'!','ffdb56',28)
    elapsed=age-self.move.impact
    if (not self.tactical) and (not self.herd.selected) and 0<=elapsed<.78 and self.attack!=2 and (self.attack!=3 or self.last_hits):text(f.x+56,f.y-self.wild.rig.tag-elapsed*64,str(self.damage),'78eeff' if self.damage>self.move.power else 'ffbc46',24)
@@ -841,6 +856,8 @@ class Game:
    k=unit((t-pp.born)/pp.duration)
    pt=pp.pos-cam+V(0,-pp.rise*k)
    text(pt.x,pt.y,pp.text,pp.color,pp.size)
+  reveal=show_hud and self.menu_age<.18 and self.effects and (self.dex is not None or self.bag or self.paused)
+  if reveal:base=ui.copy()
   if show_hud and self.dex is not None:ux.pokedex(self,ui)
   elif show_hud and self.book_mode:ux.world(self,ui,icon)
   elif show_hud:hud(self)
@@ -864,6 +881,9 @@ class Game:
    ux.label(ui,550,325,'Equipe sem energia',28,ux.PAPER,title=True)
    ux.label(ui,550,364,'Retornando ao Centro Pokémon…',17,ux.MUTED)
   self.overlays(ui,show_hud)
+  if reveal:
+   base.set_alpha(int(175*(1-self.menu_age/.18)**3))
+   ui.blit(base,(0,0))
   return self.present()
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
@@ -932,7 +952,7 @@ def main(save_path=None):
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:g.options.drag_index=None
   g.cursor=logical_pointer(p.mouse.get_pos(),dst)
   g.fps=clock.get_fps()
-  if not g.paused:mix_forest(g.hour,g.weather.rain)
+  mix_forest(g.hour,g.weather.rain)
   keys=p.key.get_pressed()
   g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));dst=g.draw()
 
