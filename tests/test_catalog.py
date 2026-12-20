@@ -10,12 +10,12 @@ from vale.gameplay.skills import BOOKS
 from vale.ui import interface as ux
 
 summary = validate_catalog()
-assert summary == {'types': 18, 'moves': 25, 'species': 6, 'actors': 2, 'items': 5, 'maps': 5}, summary
+assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 5, 'maps': 5}, summary
 
 cat = get_catalog()
-assert list(ux.DEX.keys()) == ['squirtle', 'wartortle', 'blastoise', 'stantler', 'bulbasaur', 'geodude']
+assert [row[0] for row in ux.DEX.values()] == [*range(1,152),234]
 assert set(BOOKS.keys()) == set(cat.species.keys())
-assert set(LINES.keys()) == {'stantler', 'squirtle', 'blastoise', 'bulbasaur', 'geodude'}
+assert set(LINES) == set(BOOKS) - {'wartortle'}
 assert len(ux.TYPES) == 18
 assert ux.ITEMS == ('Pokébola', 'Poção', 'Éter', 'Fruta', 'Moeda')
 

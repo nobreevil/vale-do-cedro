@@ -90,7 +90,7 @@ def check_viewports():
         assert g.dex is not None
         g.draw()
         click(240, 540)
-        assert g.dex == 0
+        assert g.dex == 8
         click(904, 97)
         assert g.dex is None
 

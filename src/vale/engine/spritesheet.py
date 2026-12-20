@@ -53,6 +53,9 @@ def load_spritesheet(actor_id: str) -> tuple:
                 dx, dy = offsets[x]
                 canvas = pg.Surface((cw+16,ch+16), pg.SRCALPHA)
                 canvas.blit(sheet,(8+dx,8+dy),(x*cw,y*ch,cw,ch))
+                size = meta.get("display_size", cw)
+                if size != cw:
+                    canvas = pg.transform.scale(canvas,(size+16,size+16))
                 frames[view][name] = _field_outline(canvas)
         return meta, frames
     rows = meta['rows']
@@ -115,9 +118,22 @@ def _apply_crisp_offset(
     return out
 
 
+@lru_cache(512)
+def _contact_socket(image, anchor):
+    # Curved silhouettes may wrap around an empty center, especially Gyarados.
+    mask = pg.mask.from_surface(image,80)
+    cx, cy = image.get_bounding_rect().center
+    for radius in range(max(image.get_size())):
+        for y in range(max(0,cy-radius),min(image.get_height(),cy+radius+1)):
+            for x in range(max(0,cx-radius),min(image.get_width(),cx+radius+1)):
+                if mask.get_at((x,y)):
+                    return V(x-image.get_width()/2,y-anchor)
+    raise ValueError("Quadro sem pixels visíveis")
+
+
 def make_spritesheet_draw(actor_id: str):
     """Return a Motion/Rig-compatible draw function backed by true multi-frame sheets."""
-    meta, _ = load_spritesheet(actor_id)
+    meta = json.loads((sprite_dir(actor_id) / "meta.json").read_text())
     step = meta.get('pixel_step', 2)
     cardinal = meta.get('layout') == 'cardinal'
     rows = meta.get('rows', [])
@@ -168,6 +184,8 @@ def make_spritesheet_draw(actor_id: str):
         img = _apply_crisp_offset(base_img, dx, dy, step, flash=flash)
 
         raw_sockets = vec_sockets.get(view, [])
+        if cardinal and not raw_sockets:
+            raw_sockets = [_contact_socket(base_img,meta["anchor"])]
         snapped_dx = round(dx / step) * step
         snapped_dy = round(dy / step) * step
         if snapped_dx == 0 and snapped_dy == 0:

@@ -1,58 +1,23 @@
 {
   "id": "squirtle",
+  "layout": "cardinal",
   "cell_size": [
-    84,
-    92
+    64,
+    64
   ],
-  "anchor": 82,
+  "display_size": 60,
+  "anchor": 66,
   "pixel_step": 1,
+  "hovering": false,
   "views": [
-    "front",
-    "down",
-    "side",
-    "up",
-    "back"
+    "south",
+    "north",
+    "west",
+    "east"
   ],
-  "rows": [
+  "columns": [
     "idle",
-    "idle_b",
-    "walk0",
-    "walk1",
-    "walk2",
-    "walk3",
-    "attack",
-    "hurt"
-  ],
-  "muzzles": {
-    "front": [
-      [
-        0,
-        -34
-      ]
-    ],
-    "down": [
-      [
-        21,
-        -35
-      ]
-    ],
-    "side": [
-      [
-        24,
-        -34
-      ]
-    ],
-    "up": [
-      [
-        21,
-        -35
-      ]
-    ],
-    "back": [
-      [
-        0,
-        -34
-      ]
-    ]
-  }
+    "step_a",
+    "step_b"
+  ]
 }

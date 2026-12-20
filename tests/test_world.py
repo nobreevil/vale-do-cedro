@@ -78,10 +78,10 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         rock = g.spawns.selected
         assert rock and rock.species == "geodude"
         assert east.inside(g.pet)
-        for key, delay in ((p.K_7, 54), (p.K_1, 54), (p.K_1, 25)):
+        for key, delay in [(p.K_1, 54)] * 4 + [(p.K_1, 25)]:
             g.keydown(key)
             pause(delay)
-        assert 0 < g.hp <= rock.max_hp * 0.30, (g.hp, g.note)
+        assert 0 < g.hp <= rock.max_hp * 0.30, (g.hp, rock.max_hp, g.note,g.pet.distance_to(g.foe))
         g.roll.seed(1)
         g.keydown(p.K_e)
         pause(221)

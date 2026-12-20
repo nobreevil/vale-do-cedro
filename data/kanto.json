@@ -1,0 +1,8813 @@
+{
+  "species": {
+    "bulbasaur": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Bulbasaur",
+      "dex_number": 1,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "0,7 m",
+      "weight": "6,9 kg",
+      "base_stats": {
+        "hp": 45,
+        "atk": 49,
+        "def": 49,
+        "sp_atk": 65,
+        "sp_def": 65,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "vine_whip",
+          "level": 4,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "razor_leaf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "poison_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        }
+      ]
+    },
+    "ivysaur": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Ivysaur",
+      "dex_number": 2,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "1,0 m",
+      "weight": "13,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 62,
+        "def": 63,
+        "sp_atk": 80,
+        "sp_def": 80,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "vine_whip",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "razor_leaf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "poison_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sleep_powder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "absorb",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "venusaur": {
+      "field_size": 120,
+      "anchor": 123,
+      "name": "Venusaur",
+      "dex_number": 3,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "3/3",
+      "height": "2,0 m",
+      "weight": "100,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 82,
+        "def": 83,
+        "sp_atk": 100,
+        "sp_def": 100,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "vine_whip",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "razor_leaf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "poison_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sleep_powder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "absorb",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "solar_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "charmander": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Charmander",
+      "dex_number": 4,
+      "types": [
+        "fire"
+      ],
+      "stage": "1/3",
+      "height": "0,6 m",
+      "weight": "8,5 kg",
+      "base_stats": {
+        "hp": 39,
+        "atk": 52,
+        "def": 43,
+        "sp_atk": 60,
+        "sp_def": 50,
+        "speed": 65
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_fang",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "quick_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "charmeleon": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Charmeleon",
+      "dex_number": 5,
+      "types": [
+        "fire"
+      ],
+      "stage": "2/3",
+      "height": "1,1 m",
+      "weight": "19,0 kg",
+      "base_stats": {
+        "hp": 58,
+        "atk": 64,
+        "def": 58,
+        "sp_atk": 80,
+        "sp_def": 65,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_fang",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "slash",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "flamethrower",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "fire_spin",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "charizard": {
+      "field_size": 108,
+      "anchor": 112,
+      "name": "Charizard",
+      "dex_number": 6,
+      "types": [
+        "fire",
+        "flying"
+      ],
+      "stage": "3/3",
+      "height": "1,7 m",
+      "weight": "90,5 kg",
+      "base_stats": {
+        "hp": 78,
+        "atk": 84,
+        "def": 78,
+        "sp_atk": 109,
+        "sp_def": 85,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_fang",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "slash",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "flamethrower",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "wing_attack",
+          "level": 20,
+          "reach": 255,
+          "cooldown": 3.85
+        },
+        {
+          "move": "fire_spin",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "fire_blast",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "squirtle": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Squirtle",
+      "dex_number": 7,
+      "types": [
+        "water"
+      ],
+      "stage": "1/3",
+      "height": "0,5 m",
+      "weight": "9,0 kg",
+      "base_stats": {
+        "hp": 44,
+        "atk": 48,
+        "def": 65,
+        "sp_atk": 50,
+        "sp_def": 64,
+        "speed": 43
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_gun",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "headbutt",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "wartortle": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Wartortle",
+      "dex_number": 8,
+      "types": [
+        "water"
+      ],
+      "stage": "2/3",
+      "height": "1,0 m",
+      "weight": "22,5 kg",
+      "base_stats": {
+        "hp": 59,
+        "atk": 63,
+        "def": 80,
+        "sp_atk": 65,
+        "sp_def": 80,
+        "speed": 58
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_gun",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "bite",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "water_pulse",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "harden",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 6.85
+        }
+      ]
+    },
+    "blastoise": {
+      "field_size": 104,
+      "anchor": 108,
+      "name": "Blastoise",
+      "dex_number": 9,
+      "types": [
+        "water"
+      ],
+      "stage": "3/3",
+      "height": "1,6 m",
+      "weight": "85,5 kg",
+      "base_stats": {
+        "hp": 79,
+        "atk": 83,
+        "def": 100,
+        "sp_atk": 85,
+        "sp_def": 105,
+        "speed": 78
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_gun",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "water_pulse",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "harden",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "surf",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "ice_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "hydro_pump",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "caterpie": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Caterpie",
+      "dex_number": 10,
+      "types": [
+        "bug"
+      ],
+      "stage": "1/3",
+      "height": "0,3 m",
+      "weight": "2,9 kg",
+      "base_stats": {
+        "hp": 45,
+        "atk": 30,
+        "def": 35,
+        "sp_atk": 20,
+        "sp_def": 20,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "string_shot",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        }
+      ]
+    },
+    "metapod": {
+      "field_size": 68,
+      "anchor": 73,
+      "name": "Metapod",
+      "dex_number": 11,
+      "types": [
+        "bug"
+      ],
+      "stage": "2/3",
+      "height": "0,7 m",
+      "weight": "9,9 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 20,
+        "def": 55,
+        "sp_atk": 25,
+        "sp_def": 25,
+        "speed": 30
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        }
+      ]
+    },
+    "butterfree": {
+      "field_size": 84,
+      "anchor": 96,
+      "name": "Butterfree",
+      "dex_number": 12,
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "stage": "3/3",
+      "height": "1,1 m",
+      "weight": "32,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 45,
+        "def": 50,
+        "sp_atk": 90,
+        "sp_def": 80,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "string_shot",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "confusion",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "poison_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sleep_powder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "psybeam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "weedle": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Weedle",
+      "dex_number": 13,
+      "types": [
+        "bug",
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "0,3 m",
+      "weight": "3,2 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 35,
+        "def": 30,
+        "sp_atk": 20,
+        "sp_def": 20,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "string_shot",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        }
+      ]
+    },
+    "kakuna": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Kakuna",
+      "dex_number": 14,
+      "types": [
+        "bug",
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "0,6 m",
+      "weight": "10,0 kg",
+      "base_stats": {
+        "hp": 45,
+        "atk": 25,
+        "def": 50,
+        "sp_atk": 25,
+        "sp_def": 25,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        }
+      ]
+    },
+    "beedrill": {
+      "field_size": 80,
+      "anchor": 92,
+      "name": "Beedrill",
+      "dex_number": 15,
+      "types": [
+        "bug",
+        "poison"
+      ],
+      "stage": "3/3",
+      "height": "1,0 m",
+      "weight": "29,5 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 90,
+        "def": 40,
+        "sp_atk": 45,
+        "sp_def": 80,
+        "speed": 75
+      },
+      "learnset": [
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fury_swipes",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "pin_missile",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "quick_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "toxic_aura",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "pidgey": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Pidgey",
+      "dex_number": 16,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "1/3",
+      "height": "0,3 m",
+      "weight": "1,8 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 45,
+        "def": 40,
+        "sp_atk": 35,
+        "sp_def": 35,
+        "speed": 56
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "gust",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "pidgeotto": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Pidgeotto",
+      "dex_number": 17,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "2/3",
+      "height": "1,1 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 63,
+        "atk": 60,
+        "def": 55,
+        "sp_atk": 50,
+        "sp_def": 50,
+        "speed": 71
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "gust",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "quick_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "wing_attack",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "pidgeot": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Pidgeot",
+      "dex_number": 18,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "3/3",
+      "height": "1,5 m",
+      "weight": "39,5 kg",
+      "base_stats": {
+        "hp": 83,
+        "atk": 80,
+        "def": 75,
+        "sp_atk": 70,
+        "sp_def": 70,
+        "speed": 101
+      },
+      "learnset": [
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "wing_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "slash",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hurricane",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "rattata": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Rattata",
+      "dex_number": 19,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/2",
+      "height": "0,3 m",
+      "weight": "3,5 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 56,
+        "def": 35,
+        "sp_atk": 25,
+        "sp_def": 35,
+        "speed": 72
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bite",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "raticate": {
+      "field_size": 68,
+      "anchor": 73,
+      "name": "Raticate",
+      "dex_number": 20,
+      "types": [
+        "normal"
+      ],
+      "stage": "2/2",
+      "height": "0,7 m",
+      "weight": "18,5 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 81,
+        "def": 60,
+        "sp_atk": 50,
+        "sp_def": 70,
+        "speed": 97
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bite",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hyper_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "spearow": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Spearow",
+      "dex_number": 21,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "1/2",
+      "height": "0,3 m",
+      "weight": "2,0 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 60,
+        "def": 30,
+        "sp_atk": 31,
+        "sp_def": 31,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "wing_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "fearow": {
+      "field_size": 88,
+      "anchor": 99,
+      "name": "Fearow",
+      "dex_number": 22,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "2/2",
+      "height": "1,2 m",
+      "weight": "38,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 90,
+        "def": 65,
+        "sp_atk": 61,
+        "sp_def": 61,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "wing_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hurricane",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "ekans": {
+      "field_size": 120,
+      "anchor": 123,
+      "name": "Ekans",
+      "dex_number": 23,
+      "types": [
+        "poison"
+      ],
+      "stage": "1/2",
+      "height": "2,0 m",
+      "weight": "6,9 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 60,
+        "def": 44,
+        "sp_atk": 40,
+        "sp_def": 54,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "acid",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "headbutt",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "arbok": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Arbok",
+      "dex_number": 24,
+      "types": [
+        "poison"
+      ],
+      "stage": "2/2",
+      "height": "3,5 m",
+      "weight": "65,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 95,
+        "def": 69,
+        "sp_atk": 65,
+        "sp_def": 79,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "acid",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "toxic_aura",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "pikachu": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Pikachu",
+      "dex_number": 25,
+      "types": [
+        "electric"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "6,0 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 55,
+        "def": 40,
+        "sp_atk": 50,
+        "sp_def": 50,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "thunder_wave",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "thunderbolt",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "raichu": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Raichu",
+      "dex_number": 26,
+      "types": [
+        "electric"
+      ],
+      "stage": "2/2",
+      "height": "0,8 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 90,
+        "def": 55,
+        "sp_atk": 90,
+        "sp_def": 80,
+        "speed": 110
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "thunder_wave",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "thunderbolt",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "body_slam",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        },
+        {
+          "move": "thunder",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "sandshrew": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Sandshrew",
+      "dex_number": 27,
+      "types": [
+        "ground"
+      ],
+      "stage": "1/2",
+      "height": "0,6 m",
+      "weight": "12,0 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 75,
+        "def": 85,
+        "sp_atk": 20,
+        "sp_def": 30,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "poison_sting",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "dig",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "sandslash": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Sandslash",
+      "dex_number": 28,
+      "types": [
+        "ground"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "29,5 kg",
+      "base_stats": {
+        "hp": 75,
+        "atk": 100,
+        "def": 110,
+        "sp_atk": 45,
+        "sp_def": 55,
+        "speed": 65
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "slash",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "dig",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "nidoran-f": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Nidoran-F",
+      "dex_number": 29,
+      "types": [
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "0,4 m",
+      "weight": "7,0 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 47,
+        "def": 52,
+        "sp_atk": 40,
+        "sp_def": 40,
+        "speed": 41
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bite",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "nidorina": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Nidorina",
+      "dex_number": 30,
+      "types": [
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "0,8 m",
+      "weight": "20,0 kg",
+      "base_stats": {
+        "hp": 70,
+        "atk": 62,
+        "def": 67,
+        "sp_atk": 55,
+        "sp_def": 55,
+        "speed": 56
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bite",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "acid",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "nidoqueen": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Nidoqueen",
+      "dex_number": 31,
+      "types": [
+        "poison",
+        "ground"
+      ],
+      "stage": "3/3",
+      "height": "1,3 m",
+      "weight": "60,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 92,
+        "def": 87,
+        "sp_atk": 75,
+        "sp_def": 85,
+        "speed": 76
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "toxic_aura",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "nidoran-m": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Nidoran-M",
+      "dex_number": 32,
+      "types": [
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "0,5 m",
+      "weight": "9,0 kg",
+      "base_stats": {
+        "hp": 46,
+        "atk": 57,
+        "def": 40,
+        "sp_atk": 40,
+        "sp_def": 40,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "nidorino": {
+      "field_size": 76,
+      "anchor": 81,
+      "name": "Nidorino",
+      "dex_number": 33,
+      "types": [
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "0,9 m",
+      "weight": "19,5 kg",
+      "base_stats": {
+        "hp": 61,
+        "atk": 72,
+        "def": 57,
+        "sp_atk": 55,
+        "sp_def": 55,
+        "speed": 65
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "acid",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "nidoking": {
+      "field_size": 96,
+      "anchor": 100,
+      "name": "Nidoking",
+      "dex_number": 34,
+      "types": [
+        "poison",
+        "ground"
+      ],
+      "stage": "3/3",
+      "height": "1,4 m",
+      "weight": "62,0 kg",
+      "base_stats": {
+        "hp": 81,
+        "atk": 102,
+        "def": 77,
+        "sp_atk": 85,
+        "sp_def": 75,
+        "speed": 85
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "toxic_aura",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "clefairy": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Clefairy",
+      "dex_number": 35,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/2",
+      "height": "0,6 m",
+      "weight": "7,5 kg",
+      "base_stats": {
+        "hp": 70,
+        "atk": 45,
+        "def": 48,
+        "sp_atk": 60,
+        "sp_def": 65,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sing",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "soft_boiled",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "confusion",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "clefable": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Clefable",
+      "dex_number": 36,
+      "types": [
+        "normal"
+      ],
+      "stage": "2/2",
+      "height": "1,3 m",
+      "weight": "40,0 kg",
+      "base_stats": {
+        "hp": 95,
+        "atk": 70,
+        "def": 73,
+        "sp_atk": 95,
+        "sp_def": 90,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "sing",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "soft_boiled",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "barrier",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "psychic",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "body_slam",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "vulpix": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Vulpix",
+      "dex_number": 37,
+      "types": [
+        "fire"
+      ],
+      "stage": "1/2",
+      "height": "0,6 m",
+      "weight": "9,9 kg",
+      "base_stats": {
+        "hp": 38,
+        "atk": 41,
+        "def": 40,
+        "sp_atk": 50,
+        "sp_def": 65,
+        "speed": 65
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_spin",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "confusion",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "ninetales": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Ninetales",
+      "dex_number": 38,
+      "types": [
+        "fire"
+      ],
+      "stage": "2/2",
+      "height": "1,1 m",
+      "weight": "19,9 kg",
+      "base_stats": {
+        "hp": 73,
+        "atk": 76,
+        "def": 75,
+        "sp_atk": 81,
+        "sp_def": 100,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "flamethrower",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fire_spin",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "fire_blast",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "jigglypuff": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Jigglypuff",
+      "dex_number": 39,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/2",
+      "height": "0,5 m",
+      "weight": "5,5 kg",
+      "base_stats": {
+        "hp": 115,
+        "atk": 45,
+        "def": 20,
+        "sp_atk": 45,
+        "sp_def": 25,
+        "speed": 20
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sing",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "wigglytuff": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Wigglytuff",
+      "dex_number": 40,
+      "types": [
+        "normal"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "12,0 kg",
+      "base_stats": {
+        "hp": 140,
+        "atk": 70,
+        "def": 45,
+        "sp_atk": 85,
+        "sp_def": 50,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "sing",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "body_slam",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "soft_boiled",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "psychic",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hyper_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "zubat": {
+      "field_size": 72,
+      "anchor": 84,
+      "name": "Zubat",
+      "dex_number": 41,
+      "types": [
+        "poison",
+        "flying"
+      ],
+      "stage": "1/2",
+      "height": "0,8 m",
+      "weight": "7,5 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 45,
+        "def": 35,
+        "sp_atk": 30,
+        "sp_def": 40,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "gust",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "golbat": {
+      "field_size": 104,
+      "anchor": 115,
+      "name": "Golbat",
+      "dex_number": 42,
+      "types": [
+        "poison",
+        "flying"
+      ],
+      "stage": "2/2",
+      "height": "1,6 m",
+      "weight": "55,0 kg",
+      "base_stats": {
+        "hp": 75,
+        "atk": 80,
+        "def": 70,
+        "sp_atk": 65,
+        "sp_def": 75,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "wing_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hurricane",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "oddish": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Oddish",
+      "dex_number": 43,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "0,5 m",
+      "weight": "5,4 kg",
+      "base_stats": {
+        "hp": 45,
+        "atk": 50,
+        "def": 55,
+        "sp_atk": 75,
+        "sp_def": 65,
+        "speed": 30
+      },
+      "learnset": [
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_powder",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "acid",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "gloom": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Gloom",
+      "dex_number": 44,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "0,8 m",
+      "weight": "8,6 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 65,
+        "def": 70,
+        "sp_atk": 85,
+        "sp_def": 75,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_powder",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "sleep_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "acid",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "razor_leaf",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "vileplume": {
+      "field_size": 88,
+      "anchor": 92,
+      "name": "Vileplume",
+      "dex_number": 45,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "3/3",
+      "height": "1,2 m",
+      "weight": "18,6 kg",
+      "base_stats": {
+        "hp": 75,
+        "atk": 80,
+        "def": 85,
+        "sp_atk": 110,
+        "sp_def": 90,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_powder",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "sleep_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "razor_leaf",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "toxic_aura",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "solar_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "paras": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Paras",
+      "dex_number": 46,
+      "types": [
+        "bug",
+        "grass"
+      ],
+      "stage": "1/2",
+      "height": "0,3 m",
+      "weight": "5,4 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 70,
+        "def": 55,
+        "sp_atk": 45,
+        "sp_def": 55,
+        "speed": 25
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "poison_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "parasect": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Parasect",
+      "dex_number": 47,
+      "types": [
+        "bug",
+        "grass"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "29,5 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 95,
+        "def": 80,
+        "sp_atk": 60,
+        "sp_def": 80,
+        "speed": 30
+      },
+      "learnset": [
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "poison_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "sleep_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "solar_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "venonat": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Venonat",
+      "dex_number": 48,
+      "types": [
+        "bug",
+        "poison"
+      ],
+      "stage": "1/2",
+      "height": "1,0 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 55,
+        "def": 50,
+        "sp_atk": 40,
+        "sp_def": 55,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "poison_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "venomoth": {
+      "field_size": 100,
+      "anchor": 111,
+      "name": "Venomoth",
+      "dex_number": 49,
+      "types": [
+        "bug",
+        "poison"
+      ],
+      "stage": "2/2",
+      "height": "1,5 m",
+      "weight": "12,5 kg",
+      "base_stats": {
+        "hp": 70,
+        "atk": 65,
+        "def": 60,
+        "sp_atk": 90,
+        "sp_def": 75,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "sleep_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "psybeam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "diglett": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Diglett",
+      "dex_number": 50,
+      "types": [
+        "ground"
+      ],
+      "stage": "1/2",
+      "height": "0,2 m",
+      "weight": "0,8 kg",
+      "base_stats": {
+        "hp": 10,
+        "atk": 55,
+        "def": 25,
+        "sp_atk": 35,
+        "sp_def": 45,
+        "speed": 95
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "dig",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "dugtrio": {
+      "field_size": 68,
+      "anchor": 73,
+      "name": "Dugtrio",
+      "dex_number": 51,
+      "types": [
+        "ground"
+      ],
+      "stage": "2/2",
+      "height": "0,7 m",
+      "weight": "33,3 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 100,
+        "def": 50,
+        "sp_atk": 50,
+        "sp_def": 70,
+        "speed": 120
+      },
+      "learnset": [
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "mud_slap",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "dig",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "meowth": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Meowth",
+      "dex_number": 52,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "4,2 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 45,
+        "def": 35,
+        "sp_atk": 40,
+        "sp_def": 40,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "pay_day",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "persian": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Persian",
+      "dex_number": 53,
+      "types": [
+        "normal"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "32,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 70,
+        "def": 60,
+        "sp_atk": 65,
+        "sp_def": 65,
+        "speed": 115
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "pay_day",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "slash",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "psyduck": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Psyduck",
+      "dex_number": 54,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,8 m",
+      "weight": "19,6 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 52,
+        "def": 48,
+        "sp_atk": 65,
+        "sp_def": 50,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "confusion",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "golduck": {
+      "field_size": 108,
+      "anchor": 112,
+      "name": "Golduck",
+      "dex_number": 55,
+      "types": [
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,7 m",
+      "weight": "76,6 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 82,
+        "def": 78,
+        "sp_atk": 95,
+        "sp_def": 80,
+        "speed": 85
+      },
+      "learnset": [
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "confusion",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "psybeam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "surf",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "mankey": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Mankey",
+      "dex_number": 56,
+      "types": [
+        "fighting"
+      ],
+      "stage": "1/2",
+      "height": "0,5 m",
+      "weight": "28,0 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 80,
+        "def": 35,
+        "sp_atk": 35,
+        "sp_def": 45,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fury_swipes",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "primeape": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Primeape",
+      "dex_number": 57,
+      "types": [
+        "fighting"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "32,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 105,
+        "def": 60,
+        "sp_atk": 60,
+        "sp_def": 70,
+        "speed": 95
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fury_swipes",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "slash",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "body_slam",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "growlithe": {
+      "field_size": 68,
+      "anchor": 73,
+      "name": "Growlithe",
+      "dex_number": 58,
+      "types": [
+        "fire"
+      ],
+      "stage": "1/2",
+      "height": "0,7 m",
+      "weight": "19,0 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 70,
+        "def": 45,
+        "sp_atk": 70,
+        "sp_def": 50,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_fang",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "quick_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "arcanine": {
+      "field_size": 116,
+      "anchor": 119,
+      "name": "Arcanine",
+      "dex_number": 59,
+      "types": [
+        "fire"
+      ],
+      "stage": "2/2",
+      "height": "1,9 m",
+      "weight": "155,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 110,
+        "def": 80,
+        "sp_atk": 100,
+        "sp_def": 80,
+        "speed": 95
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fire_fang",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "flamethrower",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fire_spin",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "fire_blast",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "poliwag": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Poliwag",
+      "dex_number": 60,
+      "types": [
+        "water"
+      ],
+      "stage": "1/3",
+      "height": "0,6 m",
+      "weight": "12,4 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 50,
+        "def": 40,
+        "sp_atk": 40,
+        "sp_def": 40,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "hypnosis",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "poliwhirl": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Poliwhirl",
+      "dex_number": 61,
+      "types": [
+        "water"
+      ],
+      "stage": "2/3",
+      "height": "1,0 m",
+      "weight": "20,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 65,
+        "def": 65,
+        "sp_atk": 50,
+        "sp_def": 50,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "hypnosis",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "water_pulse",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "body_slam",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "poliwrath": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Poliwrath",
+      "dex_number": 62,
+      "types": [
+        "water",
+        "fighting"
+      ],
+      "stage": "3/3",
+      "height": "1,3 m",
+      "weight": "54,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 95,
+        "def": 95,
+        "sp_atk": 70,
+        "sp_def": 90,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "hypnosis",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "water_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "body_slam",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "ice_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "surf",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hydro_pump",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "abra": {
+      "field_size": 76,
+      "anchor": 88,
+      "name": "Abra",
+      "dex_number": 63,
+      "types": [
+        "psychic"
+      ],
+      "stage": "1/3",
+      "height": "0,9 m",
+      "weight": "19,5 kg",
+      "base_stats": {
+        "hp": 25,
+        "atk": 20,
+        "def": 15,
+        "sp_atk": 105,
+        "sp_def": 55,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "teleport",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        }
+      ]
+    },
+    "kadabra": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Kadabra",
+      "dex_number": 64,
+      "types": [
+        "psychic"
+      ],
+      "stage": "2/3",
+      "height": "1,3 m",
+      "weight": "56,5 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 35,
+        "def": 30,
+        "sp_atk": 120,
+        "sp_def": 70,
+        "speed": 105
+      },
+      "learnset": [
+        {
+          "move": "teleport",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "psybeam",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "barrier",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "hypnosis",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        }
+      ]
+    },
+    "alakazam": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Alakazam",
+      "dex_number": 65,
+      "types": [
+        "psychic"
+      ],
+      "stage": "3/3",
+      "height": "1,5 m",
+      "weight": "48,0 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 50,
+        "def": 45,
+        "sp_atk": 135,
+        "sp_def": 95,
+        "speed": 120
+      },
+      "learnset": [
+        {
+          "move": "teleport",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "psybeam",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "barrier",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "hypnosis",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "shadow_ball",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "hyper_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "machop": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Machop",
+      "dex_number": 66,
+      "types": [
+        "fighting"
+      ],
+      "stage": "1/3",
+      "height": "0,8 m",
+      "weight": "19,5 kg",
+      "base_stats": {
+        "hp": 70,
+        "atk": 80,
+        "def": 50,
+        "sp_atk": 35,
+        "sp_def": 35,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "machoke": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Machoke",
+      "dex_number": 67,
+      "types": [
+        "fighting"
+      ],
+      "stage": "2/3",
+      "height": "1,5 m",
+      "weight": "70,5 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 100,
+        "def": 70,
+        "sp_atk": 50,
+        "sp_def": 60,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "body_slam",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "slash",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_throw",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "dig",
+          "level": 16,
+          "reach": 255,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "machamp": {
+      "field_size": 104,
+      "anchor": 108,
+      "name": "Machamp",
+      "dex_number": 68,
+      "types": [
+        "fighting"
+      ],
+      "stage": "3/3",
+      "height": "1,6 m",
+      "weight": "130,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 130,
+        "def": 80,
+        "sp_atk": 65,
+        "sp_def": 85,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "body_slam",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "slash",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fury_swipes",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "rock_slide",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "bellsprout": {
+      "field_size": 68,
+      "anchor": 73,
+      "name": "Bellsprout",
+      "dex_number": 69,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "0,7 m",
+      "weight": "4,0 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 75,
+        "def": 35,
+        "sp_atk": 70,
+        "sp_def": 30,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "vine_whip",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "acid",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "poison_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "weepinbell": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Weepinbell",
+      "dex_number": 70,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "1,0 m",
+      "weight": "6,4 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 90,
+        "def": 50,
+        "sp_atk": 85,
+        "sp_def": 45,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "vine_whip",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "razor_leaf",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "acid",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "poison_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "sleep_powder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        }
+      ]
+    },
+    "victreebel": {
+      "field_size": 108,
+      "anchor": 112,
+      "name": "Victreebel",
+      "dex_number": 71,
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "stage": "3/3",
+      "height": "1,7 m",
+      "weight": "15,5 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 105,
+        "def": 65,
+        "sp_atk": 100,
+        "sp_def": 70,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "vine_whip",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "razor_leaf",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "acid",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "sleep_powder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "toxic_aura",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "solar_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "tentacool": {
+      "field_size": 76,
+      "anchor": 81,
+      "name": "Tentacool",
+      "dex_number": 72,
+      "types": [
+        "water",
+        "poison"
+      ],
+      "stage": "1/2",
+      "height": "0,9 m",
+      "weight": "45,5 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 40,
+        "def": 35,
+        "sp_atk": 50,
+        "sp_def": 100,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "acid",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "tentacruel": {
+      "field_size": 104,
+      "anchor": 108,
+      "name": "Tentacruel",
+      "dex_number": 73,
+      "types": [
+        "water",
+        "poison"
+      ],
+      "stage": "2/2",
+      "height": "1,6 m",
+      "weight": "55,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 70,
+        "def": 65,
+        "sp_atk": 80,
+        "sp_def": 120,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "poison_sting",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "toxic_aura",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "surf",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "geodude": {
+      "field_size": 64,
+      "anchor": 76,
+      "name": "Geodude",
+      "dex_number": 74,
+      "types": [
+        "rock",
+        "ground"
+      ],
+      "stage": "1/3",
+      "height": "0,4 m",
+      "weight": "20,0 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 80,
+        "def": 100,
+        "sp_atk": 30,
+        "sp_def": 30,
+        "speed": 20
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "rock_throw",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "graveler": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Graveler",
+      "dex_number": 75,
+      "types": [
+        "rock",
+        "ground"
+      ],
+      "stage": "2/3",
+      "height": "1,0 m",
+      "weight": "105,0 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 95,
+        "def": 115,
+        "sp_atk": 45,
+        "sp_def": 45,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "rock_throw",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "mud_slap",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_slide",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "self_destruct",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "golem": {
+      "field_size": 96,
+      "anchor": 100,
+      "name": "Golem",
+      "dex_number": 76,
+      "types": [
+        "rock",
+        "ground"
+      ],
+      "stage": "3/3",
+      "height": "1,4 m",
+      "weight": "300,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 120,
+        "def": 130,
+        "sp_atk": 55,
+        "sp_def": 65,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "rock_throw",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "dig",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "rock_slide",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "explosion",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "ponyta": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Ponyta",
+      "dex_number": 77,
+      "types": [
+        "fire"
+      ],
+      "stage": "1/2",
+      "height": "1,0 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 85,
+        "def": 55,
+        "sp_atk": 65,
+        "sp_def": 65,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_spin",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "rapidash": {
+      "field_size": 108,
+      "anchor": 112,
+      "name": "Rapidash",
+      "dex_number": 78,
+      "types": [
+        "fire"
+      ],
+      "stage": "2/2",
+      "height": "1,7 m",
+      "weight": "95,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 100,
+        "def": 70,
+        "sp_atk": 80,
+        "sp_def": 80,
+        "speed": 105
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "flamethrower",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fire_spin",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "fire_blast",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "slowpoke": {
+      "field_size": 88,
+      "anchor": 92,
+      "name": "Slowpoke",
+      "dex_number": 79,
+      "types": [
+        "water",
+        "psychic"
+      ],
+      "stage": "1/2",
+      "height": "1,2 m",
+      "weight": "36,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 65,
+        "def": 65,
+        "sp_atk": 40,
+        "sp_def": 40,
+        "speed": 15
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "confusion",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "slowbro": {
+      "field_size": 104,
+      "anchor": 108,
+      "name": "Slowbro",
+      "dex_number": 80,
+      "types": [
+        "water",
+        "psychic"
+      ],
+      "stage": "2/2",
+      "height": "1,6 m",
+      "weight": "78,5 kg",
+      "base_stats": {
+        "hp": 95,
+        "atk": 75,
+        "def": 110,
+        "sp_atk": 100,
+        "sp_def": 80,
+        "speed": 30
+      },
+      "learnset": [
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "confusion",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "psybeam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "psychic",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "surf",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "magnemite": {
+      "field_size": 56,
+      "anchor": 69,
+      "name": "Magnemite",
+      "dex_number": 81,
+      "types": [
+        "electric",
+        "steel"
+      ],
+      "stage": "1/2",
+      "height": "0,3 m",
+      "weight": "6,0 kg",
+      "base_stats": {
+        "hp": 25,
+        "atk": 35,
+        "def": 70,
+        "sp_atk": 95,
+        "sp_def": 55,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "thunder_wave",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "magneton": {
+      "field_size": 80,
+      "anchor": 92,
+      "name": "Magneton",
+      "dex_number": 82,
+      "types": [
+        "electric",
+        "steel"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "60,0 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 60,
+        "def": 95,
+        "sp_atk": 120,
+        "sp_def": 70,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_wave",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "thunderbolt",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "barrier",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "thunder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "farfetchd": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Farfetch'd",
+      "dex_number": 83,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "1/1",
+      "height": "0,8 m",
+      "weight": "15,0 kg",
+      "base_stats": {
+        "hp": 52,
+        "atk": 90,
+        "def": 55,
+        "sp_atk": 58,
+        "sp_def": 62,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sand_attack",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "slash",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "wing_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hurricane",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "doduo": {
+      "field_size": 96,
+      "anchor": 100,
+      "name": "Doduo",
+      "dex_number": 84,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "1/2",
+      "height": "1,4 m",
+      "weight": "39,2 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 85,
+        "def": 45,
+        "sp_atk": 35,
+        "sp_def": 35,
+        "speed": 75
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fury_swipes",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "dodrio": {
+      "field_size": 112,
+      "anchor": 116,
+      "name": "Dodrio",
+      "dex_number": 85,
+      "types": [
+        "normal",
+        "flying"
+      ],
+      "stage": "2/2",
+      "height": "1,8 m",
+      "weight": "85,2 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 110,
+        "def": 70,
+        "sp_atk": 60,
+        "sp_def": 60,
+        "speed": 110
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fury_swipes",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "wing_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "hurricane",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hyper_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "seel": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Seel",
+      "dex_number": 86,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "1,1 m",
+      "weight": "90,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 45,
+        "def": 55,
+        "sp_atk": 45,
+        "sp_def": 70,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "ice_beam",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "dewgong": {
+      "field_size": 108,
+      "anchor": 112,
+      "name": "Dewgong",
+      "dex_number": 87,
+      "types": [
+        "water",
+        "ice"
+      ],
+      "stage": "2/2",
+      "height": "1,7 m",
+      "weight": "120,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 70,
+        "def": 80,
+        "sp_atk": 70,
+        "sp_def": 95,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "surf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "blizzard",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "grimer": {
+      "field_size": 76,
+      "anchor": 81,
+      "name": "Grimer",
+      "dex_number": 88,
+      "types": [
+        "poison"
+      ],
+      "stage": "1/2",
+      "height": "0,9 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 80,
+        "def": 50,
+        "sp_atk": 40,
+        "sp_def": 50,
+        "speed": 25
+      },
+      "learnset": [
+        {
+          "move": "acid",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "mud_slap",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "toxic_aura",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "muk": {
+      "field_size": 88,
+      "anchor": 92,
+      "name": "Muk",
+      "dex_number": 89,
+      "types": [
+        "poison"
+      ],
+      "stage": "2/2",
+      "height": "1,2 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 105,
+        "atk": 105,
+        "def": 75,
+        "sp_atk": 65,
+        "sp_def": 100,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "acid",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "mud_slap",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "toxic_aura",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "self_destruct",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "shellder": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Shellder",
+      "dex_number": 90,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,3 m",
+      "weight": "4,0 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 65,
+        "def": 100,
+        "sp_atk": 45,
+        "sp_def": 25,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "harden",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "cloyster": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Cloyster",
+      "dex_number": 91,
+      "types": [
+        "water",
+        "ice"
+      ],
+      "stage": "2/2",
+      "height": "1,5 m",
+      "weight": "132,5 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 95,
+        "def": 180,
+        "sp_atk": 85,
+        "sp_def": 45,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "pin_missile",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "blizzard",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "gastly": {
+      "field_size": 92,
+      "anchor": 103,
+      "name": "Gastly",
+      "dex_number": 92,
+      "types": [
+        "ghost",
+        "poison"
+      ],
+      "stage": "1/3",
+      "height": "1,3 m",
+      "weight": "0,1 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 35,
+        "def": 30,
+        "sp_atk": 100,
+        "sp_def": 35,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "lick",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "hypnosis",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "night_shade",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "haunter": {
+      "field_size": 104,
+      "anchor": 115,
+      "name": "Haunter",
+      "dex_number": 93,
+      "types": [
+        "ghost",
+        "poison"
+      ],
+      "stage": "2/3",
+      "height": "1,6 m",
+      "weight": "0,1 kg",
+      "base_stats": {
+        "hp": 45,
+        "atk": 50,
+        "def": 45,
+        "sp_atk": 115,
+        "sp_def": 55,
+        "speed": 95
+      },
+      "learnset": [
+        {
+          "move": "lick",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "hypnosis",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "night_shade",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "toxic_aura",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "shadow_ball",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "gengar": {
+      "field_size": 100,
+      "anchor": 111,
+      "name": "Gengar",
+      "dex_number": 94,
+      "types": [
+        "ghost",
+        "poison"
+      ],
+      "stage": "3/3",
+      "height": "1,5 m",
+      "weight": "40,5 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 65,
+        "def": 60,
+        "sp_atk": 130,
+        "sp_def": 75,
+        "speed": 110
+      },
+      "learnset": [
+        {
+          "move": "lick",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "hypnosis",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "night_shade",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "shadow_ball",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "onix": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Onix",
+      "dex_number": 95,
+      "types": [
+        "rock",
+        "ground"
+      ],
+      "stage": "1/1",
+      "height": "8,8 m",
+      "weight": "210,0 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 45,
+        "def": 160,
+        "sp_atk": 30,
+        "sp_def": 45,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "rock_throw",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "dig",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "rock_slide",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "drowzee": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Drowzee",
+      "dex_number": 96,
+      "types": [
+        "psychic"
+      ],
+      "stage": "1/2",
+      "height": "1,0 m",
+      "weight": "32,4 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 48,
+        "def": 45,
+        "sp_atk": 43,
+        "sp_def": 90,
+        "speed": 42
+      },
+      "learnset": [
+        {
+          "move": "hypnosis",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "headbutt",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "hypno": {
+      "field_size": 104,
+      "anchor": 108,
+      "name": "Hypno",
+      "dex_number": 97,
+      "types": [
+        "psychic"
+      ],
+      "stage": "2/2",
+      "height": "1,6 m",
+      "weight": "75,6 kg",
+      "base_stats": {
+        "hp": 85,
+        "atk": 73,
+        "def": 70,
+        "sp_atk": 73,
+        "sp_def": 115,
+        "speed": 67
+      },
+      "learnset": [
+        {
+          "move": "hypnosis",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "psybeam",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "barrier",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "psychic",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "shadow_ball",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "krabby": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Krabby",
+      "dex_number": 98,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "6,5 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 105,
+        "def": 90,
+        "sp_atk": 25,
+        "sp_def": 25,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "harden",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "kingler": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Kingler",
+      "dex_number": 99,
+      "types": [
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,3 m",
+      "weight": "60,0 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 130,
+        "def": 115,
+        "sp_atk": 50,
+        "sp_def": 50,
+        "speed": 75
+      },
+      "learnset": [
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "harden",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "surf",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hydro_pump",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "voltorb": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Voltorb",
+      "dex_number": 100,
+      "types": [
+        "electric"
+      ],
+      "stage": "1/2",
+      "height": "0,5 m",
+      "weight": "10,4 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 30,
+        "def": 50,
+        "sp_atk": 55,
+        "sp_def": 55,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "self_destruct",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "electrode": {
+      "field_size": 88,
+      "anchor": 92,
+      "name": "Electrode",
+      "dex_number": 101,
+      "types": [
+        "electric"
+      ],
+      "stage": "2/2",
+      "height": "1,2 m",
+      "weight": "66,6 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 50,
+        "def": 70,
+        "sp_atk": 80,
+        "sp_def": 80,
+        "speed": 150
+      },
+      "learnset": [
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_wave",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "thunderbolt",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "thunder",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "explosion",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "exeggcute": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Exeggcute",
+      "dex_number": 102,
+      "types": [
+        "grass",
+        "psychic"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "2,5 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 40,
+        "def": 80,
+        "sp_atk": 60,
+        "sp_def": 45,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "poison_powder",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "sleep_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "exeggutor": {
+      "field_size": 120,
+      "anchor": 123,
+      "name": "Exeggutor",
+      "dex_number": 103,
+      "types": [
+        "grass",
+        "psychic"
+      ],
+      "stage": "2/2",
+      "height": "2,0 m",
+      "weight": "120,0 kg",
+      "base_stats": {
+        "hp": 95,
+        "atk": 95,
+        "def": 85,
+        "sp_atk": 125,
+        "sp_def": 75,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sleep_powder",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "razor_leaf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "psychic",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "solar_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "cubone": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Cubone",
+      "dex_number": 104,
+      "types": [
+        "ground"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "6,5 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 50,
+        "def": 95,
+        "sp_atk": 40,
+        "sp_def": 50,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "mud_slap",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bonemerang",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "marowak": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Marowak",
+      "dex_number": 105,
+      "types": [
+        "ground"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "45,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 80,
+        "def": 110,
+        "sp_atk": 50,
+        "sp_def": 80,
+        "speed": 45
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "mud_slap",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bonemerang",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "dig",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "rock_slide",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "earthquake",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "hitmonlee": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Hitmonlee",
+      "dex_number": 106,
+      "types": [
+        "fighting"
+      ],
+      "stage": "1/1",
+      "height": "1,5 m",
+      "weight": "49,8 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 120,
+        "def": 53,
+        "sp_atk": 35,
+        "sp_def": 110,
+        "speed": 87
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "slash",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "hitmonchan": {
+      "field_size": 96,
+      "anchor": 100,
+      "name": "Hitmonchan",
+      "dex_number": 107,
+      "types": [
+        "fighting"
+      ],
+      "stage": "1/1",
+      "height": "1,4 m",
+      "weight": "50,2 kg",
+      "base_stats": {
+        "hp": 50,
+        "atk": 105,
+        "def": 79,
+        "sp_atk": 35,
+        "sp_def": 110,
+        "speed": 76
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fury_swipes",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_fang",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "thunderbolt",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "ice_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "body_slam",
+          "level": 20,
+          "reach": 255,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "lickitung": {
+      "field_size": 88,
+      "anchor": 92,
+      "name": "Lickitung",
+      "dex_number": 108,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "1,2 m",
+      "weight": "65,5 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 55,
+        "def": 75,
+        "sp_atk": 60,
+        "sp_def": 75,
+        "speed": 30
+      },
+      "learnset": [
+        {
+          "move": "lick",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "flamethrower",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "surf",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "koffing": {
+      "field_size": 64,
+      "anchor": 76,
+      "name": "Koffing",
+      "dex_number": 109,
+      "types": [
+        "poison"
+      ],
+      "stage": "1/2",
+      "height": "0,6 m",
+      "weight": "1,0 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 65,
+        "def": 95,
+        "sp_atk": 60,
+        "sp_def": 45,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "toxic_aura",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "self_destruct",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "weezing": {
+      "field_size": 88,
+      "anchor": 99,
+      "name": "Weezing",
+      "dex_number": 110,
+      "types": [
+        "poison"
+      ],
+      "stage": "2/2",
+      "height": "1,2 m",
+      "weight": "9,5 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 90,
+        "def": 120,
+        "sp_atk": 85,
+        "sp_def": 70,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "toxic_aura",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "acid",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "sludge_bomb",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "flamethrower",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "explosion",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "rhyhorn": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Rhyhorn",
+      "dex_number": 111,
+      "types": [
+        "ground",
+        "rock"
+      ],
+      "stage": "1/2",
+      "height": "1,0 m",
+      "weight": "115,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 85,
+        "def": 95,
+        "sp_atk": 30,
+        "sp_def": 30,
+        "speed": 25
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "rock_throw",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "dig",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "rhydon": {
+      "field_size": 116,
+      "anchor": 119,
+      "name": "Rhydon",
+      "dex_number": 112,
+      "types": [
+        "ground",
+        "rock"
+      ],
+      "stage": "2/2",
+      "height": "1,9 m",
+      "weight": "120,0 kg",
+      "base_stats": {
+        "hp": 105,
+        "atk": 130,
+        "def": 120,
+        "sp_atk": 45,
+        "sp_def": 45,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "body_slam",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "dig",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_slide",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "chansey": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Chansey",
+      "dex_number": 113,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "1,1 m",
+      "weight": "34,6 kg",
+      "base_stats": {
+        "hp": 250,
+        "atk": 5,
+        "def": 5,
+        "sp_atk": 35,
+        "sp_def": 105,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "sing",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "soft_boiled",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "body_slam",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hyper_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "tangela": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Tangela",
+      "dex_number": 114,
+      "types": [
+        "grass"
+      ],
+      "stage": "1/1",
+      "height": "1,0 m",
+      "weight": "35,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 55,
+        "def": 115,
+        "sp_atk": 100,
+        "sp_def": 40,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "vine_whip",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "sleep_powder",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "razor_leaf",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "solar_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "kangaskhan": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Kangaskhan",
+      "dex_number": 115,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "2,2 m",
+      "weight": "80,0 kg",
+      "base_stats": {
+        "hp": 105,
+        "atk": 95,
+        "def": 80,
+        "sp_atk": 40,
+        "sp_def": 80,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fury_swipes",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_slide",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "horsea": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Horsea",
+      "dex_number": 116,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "8,0 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 40,
+        "def": 70,
+        "sp_atk": 70,
+        "sp_def": 25,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "seadra": {
+      "field_size": 88,
+      "anchor": 92,
+      "name": "Seadra",
+      "dex_number": 117,
+      "types": [
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,2 m",
+      "weight": "25,0 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 65,
+        "def": 95,
+        "sp_atk": 95,
+        "sp_def": 45,
+        "speed": 85
+      },
+      "learnset": [
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "dragon_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hydro_pump",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "goldeen": {
+      "field_size": 64,
+      "anchor": 69,
+      "name": "Goldeen",
+      "dex_number": 118,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,6 m",
+      "weight": "15,0 kg",
+      "base_stats": {
+        "hp": 45,
+        "atk": 67,
+        "def": 60,
+        "sp_atk": 35,
+        "sp_def": 50,
+        "speed": 63
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "bubble",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "seaking": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Seaking",
+      "dex_number": 119,
+      "types": [
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,3 m",
+      "weight": "39,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 92,
+        "def": 65,
+        "sp_atk": 65,
+        "sp_def": 80,
+        "speed": 68
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "surf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hydro_pump",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "staryu": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Staryu",
+      "dex_number": 120,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,8 m",
+      "weight": "34,5 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 45,
+        "def": 55,
+        "sp_atk": 70,
+        "sp_def": 55,
+        "speed": 85
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "harden",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "starmie": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Starmie",
+      "dex_number": 121,
+      "types": [
+        "water",
+        "psychic"
+      ],
+      "stage": "2/2",
+      "height": "1,1 m",
+      "weight": "80,0 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 75,
+        "def": 85,
+        "sp_atk": 100,
+        "sp_def": 85,
+        "speed": 115
+      },
+      "learnset": [
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "surf",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "psybeam",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "psychic",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "thunderbolt",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "mr-mime": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Mr. Mime",
+      "dex_number": 122,
+      "types": [
+        "psychic"
+      ],
+      "stage": "1/1",
+      "height": "1,3 m",
+      "weight": "54,5 kg",
+      "base_stats": {
+        "hp": 40,
+        "atk": 45,
+        "def": 65,
+        "sp_atk": 100,
+        "sp_def": 120,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "psybeam",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "barrier",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "hypnosis",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "teleport",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 6.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "scyther": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Scyther",
+      "dex_number": 123,
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "stage": "1/1",
+      "height": "1,5 m",
+      "weight": "56,0 kg",
+      "base_stats": {
+        "hp": 70,
+        "atk": 110,
+        "def": 80,
+        "sp_atk": 55,
+        "sp_def": 80,
+        "speed": 105
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fury_swipes",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "wing_attack",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "pin_missile",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "jynx": {
+      "field_size": 96,
+      "anchor": 100,
+      "name": "Jynx",
+      "dex_number": 124,
+      "types": [
+        "ice",
+        "psychic"
+      ],
+      "stage": "1/1",
+      "height": "1,4 m",
+      "weight": "40,6 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 50,
+        "def": 35,
+        "sp_atk": 115,
+        "sp_def": 95,
+        "speed": 95
+      },
+      "learnset": [
+        {
+          "move": "lick",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "psybeam",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "blizzard",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "electabuzz": {
+      "field_size": 84,
+      "anchor": 89,
+      "name": "Electabuzz",
+      "dex_number": 125,
+      "types": [
+        "electric"
+      ],
+      "stage": "1/1",
+      "height": "1,1 m",
+      "weight": "30,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 83,
+        "def": 57,
+        "sp_atk": 95,
+        "sp_def": 85,
+        "speed": 105
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "thunder_wave",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "thunderbolt",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "thunder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "magmar": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Magmar",
+      "dex_number": 126,
+      "types": [
+        "fire"
+      ],
+      "stage": "1/1",
+      "height": "1,3 m",
+      "weight": "44,5 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 95,
+        "def": 57,
+        "sp_atk": 100,
+        "sp_def": 85,
+        "speed": 93
+      },
+      "learnset": [
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "fire_fang",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "flamethrower",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fire_spin",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "fire_blast",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "pinsir": {
+      "field_size": 100,
+      "anchor": 104,
+      "name": "Pinsir",
+      "dex_number": 127,
+      "types": [
+        "bug"
+      ],
+      "stage": "1/1",
+      "height": "1,5 m",
+      "weight": "55,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 125,
+        "def": 100,
+        "sp_atk": 55,
+        "sp_def": 70,
+        "speed": 85
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "pin_missile",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "body_slam",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "tauros": {
+      "field_size": 96,
+      "anchor": 100,
+      "name": "Tauros",
+      "dex_number": 128,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "1,4 m",
+      "weight": "88,4 kg",
+      "base_stats": {
+        "hp": 75,
+        "atk": 100,
+        "def": 95,
+        "sp_atk": 40,
+        "sp_def": 70,
+        "speed": 110
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "quick_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "body_slam",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hyper_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "magikarp": {
+      "field_size": 76,
+      "anchor": 81,
+      "name": "Magikarp",
+      "dex_number": 129,
+      "types": [
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,9 m",
+      "weight": "10,0 kg",
+      "base_stats": {
+        "hp": 20,
+        "atk": 10,
+        "def": 55,
+        "sp_atk": 15,
+        "sp_def": 20,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "splash",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        }
+      ]
+    },
+    "gyarados": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Gyarados",
+      "dex_number": 130,
+      "types": [
+        "water",
+        "flying"
+      ],
+      "stage": "2/2",
+      "height": "6,5 m",
+      "weight": "235,0 kg",
+      "base_stats": {
+        "hp": 95,
+        "atk": 125,
+        "def": 79,
+        "sp_atk": 60,
+        "sp_def": 100,
+        "speed": 81
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "surf",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "dragon_rage",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "dragon_pulse",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hydro_pump",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "hyper_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "lapras": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Lapras",
+      "dex_number": 131,
+      "types": [
+        "water",
+        "ice"
+      ],
+      "stage": "1/1",
+      "height": "2,5 m",
+      "weight": "220,0 kg",
+      "base_stats": {
+        "hp": 130,
+        "atk": 85,
+        "def": 80,
+        "sp_atk": 85,
+        "sp_def": 95,
+        "speed": 60
+      },
+      "learnset": [
+        {
+          "move": "sing",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "body_slam",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "surf",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "ice_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "blizzard",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hydro_pump",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "ditto": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Ditto",
+      "dex_number": 132,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "0,3 m",
+      "weight": "4,0 kg",
+      "base_stats": {
+        "hp": 48,
+        "atk": 48,
+        "def": 48,
+        "sp_atk": 48,
+        "sp_def": 48,
+        "speed": 48
+      },
+      "learnset": [
+        {
+          "move": "transform",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        }
+      ]
+    },
+    "eevee": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Eevee",
+      "dex_number": 133,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/2",
+      "height": "0,3 m",
+      "weight": "6,5 kg",
+      "base_stats": {
+        "hp": 55,
+        "atk": 55,
+        "def": 50,
+        "sp_atk": 45,
+        "sp_def": 65,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "sand_attack",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "bite",
+          "level": 10,
+          "reach": 255,
+          "cooldown": 2.95
+        }
+      ]
+    },
+    "vaporeon": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Vaporeon",
+      "dex_number": 134,
+      "types": [
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "29,0 kg",
+      "base_stats": {
+        "hp": 130,
+        "atk": 65,
+        "def": 60,
+        "sp_atk": 110,
+        "sp_def": 95,
+        "speed": 65
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "surf",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "ice_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "jolteon": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Jolteon",
+      "dex_number": 135,
+      "types": [
+        "electric"
+      ],
+      "stage": "2/2",
+      "height": "0,8 m",
+      "weight": "24,5 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 65,
+        "def": 60,
+        "sp_atk": 110,
+        "sp_def": 95,
+        "speed": 130
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "thunder_wave",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "pin_missile",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "thunderbolt",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "thunder",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "flareon": {
+      "field_size": 76,
+      "anchor": 81,
+      "name": "Flareon",
+      "dex_number": 136,
+      "types": [
+        "fire"
+      ],
+      "stage": "2/2",
+      "height": "0,9 m",
+      "weight": "25,0 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 130,
+        "def": 60,
+        "sp_atk": 95,
+        "sp_def": 110,
+        "speed": 65
+      },
+      "learnset": [
+        {
+          "move": "quick_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "fire_fang",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "flamethrower",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "fire_spin",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "fire_blast",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "porygon": {
+      "field_size": 72,
+      "anchor": 77,
+      "name": "Porygon",
+      "dex_number": 137,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "0,8 m",
+      "weight": "36,5 kg",
+      "base_stats": {
+        "hp": 65,
+        "atk": 60,
+        "def": 70,
+        "sp_atk": 85,
+        "sp_def": 75,
+        "speed": 40
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "psybeam",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "barrier",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "thunderbolt",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "hyper_beam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "omanyte": {
+      "field_size": 56,
+      "anchor": 62,
+      "name": "Omanyte",
+      "dex_number": 138,
+      "types": [
+        "rock",
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,4 m",
+      "weight": "7,5 kg",
+      "base_stats": {
+        "hp": 35,
+        "atk": 40,
+        "def": 100,
+        "sp_atk": 90,
+        "sp_def": 55,
+        "speed": 35
+      },
+      "learnset": [
+        {
+          "move": "bubble",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "water_gun",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "harden",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "omastar": {
+      "field_size": 80,
+      "anchor": 85,
+      "name": "Omastar",
+      "dex_number": 139,
+      "types": [
+        "rock",
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,0 m",
+      "weight": "35,0 kg",
+      "base_stats": {
+        "hp": 70,
+        "atk": 60,
+        "def": 125,
+        "sp_atk": 115,
+        "sp_def": 70,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "harden",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "water_pulse",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "rock_throw",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_slide",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "surf",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "kabuto": {
+      "field_size": 60,
+      "anchor": 66,
+      "name": "Kabuto",
+      "dex_number": 140,
+      "types": [
+        "rock",
+        "water"
+      ],
+      "stage": "1/2",
+      "height": "0,5 m",
+      "weight": "11,5 kg",
+      "base_stats": {
+        "hp": 30,
+        "atk": 80,
+        "def": 90,
+        "sp_atk": 55,
+        "sp_def": 45,
+        "speed": 55
+      },
+      "learnset": [
+        {
+          "move": "scratch",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "harden",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        }
+      ]
+    },
+    "kabutops": {
+      "field_size": 92,
+      "anchor": 96,
+      "name": "Kabutops",
+      "dex_number": 141,
+      "types": [
+        "rock",
+        "water"
+      ],
+      "stage": "2/2",
+      "height": "1,3 m",
+      "weight": "40,5 kg",
+      "base_stats": {
+        "hp": 60,
+        "atk": 115,
+        "def": 105,
+        "sp_atk": 65,
+        "sp_def": 70,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "slash",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "absorb",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_slide",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "surf",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hydro_pump",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        }
+      ]
+    },
+    "aerodactyl": {
+      "field_size": 112,
+      "anchor": 116,
+      "name": "Aerodactyl",
+      "dex_number": 142,
+      "types": [
+        "rock",
+        "flying"
+      ],
+      "stage": "1/1",
+      "height": "1,8 m",
+      "weight": "59,0 kg",
+      "base_stats": {
+        "hp": 80,
+        "atk": 105,
+        "def": 65,
+        "sp_atk": 60,
+        "sp_def": 75,
+        "speed": 130
+      },
+      "learnset": [
+        {
+          "move": "bite",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "wing_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "rock_throw",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "rock_slide",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "earthquake",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hurricane",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "snorlax": {
+      "field_size": 124,
+      "anchor": 127,
+      "name": "Snorlax",
+      "dex_number": 143,
+      "types": [
+        "normal"
+      ],
+      "stage": "1/1",
+      "height": "2,1 m",
+      "weight": "460,0 kg",
+      "base_stats": {
+        "hp": 160,
+        "atk": 110,
+        "def": 65,
+        "sp_atk": 65,
+        "sp_def": 110,
+        "speed": 30
+      },
+      "learnset": [
+        {
+          "move": "headbutt",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "body_slam",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "soft_boiled",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "earthquake",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "rock_slide",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "shadow_ball",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hyper_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        }
+      ]
+    },
+    "articuno": {
+      "field_size": 108,
+      "anchor": 119,
+      "name": "Articuno",
+      "dex_number": 144,
+      "types": [
+        "ice",
+        "flying"
+      ],
+      "stage": "1/1",
+      "height": "1,7 m",
+      "weight": "55,4 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 85,
+        "def": 100,
+        "sp_atk": 95,
+        "sp_def": 125,
+        "speed": 85
+      },
+      "learnset": [
+        {
+          "move": "gust",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "wing_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "blizzard",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hurricane",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "barrier",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 7.3
+        },
+        {
+          "move": "hyper_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "zapdos": {
+      "field_size": 104,
+      "anchor": 115,
+      "name": "Zapdos",
+      "dex_number": 145,
+      "types": [
+        "electric",
+        "flying"
+      ],
+      "stage": "1/1",
+      "height": "1,6 m",
+      "weight": "52,6 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 90,
+        "def": 85,
+        "sp_atk": 125,
+        "sp_def": 90,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "thunder_shock",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_wave",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "wing_attack",
+          "level": 5,
+          "reach": 255,
+          "cooldown": 2.5
+        },
+        {
+          "move": "thunderbolt",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "thunder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hurricane",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "barrier",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 7.3
+        },
+        {
+          "move": "hyper_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "moltres": {
+      "field_size": 120,
+      "anchor": 130,
+      "name": "Moltres",
+      "dex_number": 146,
+      "types": [
+        "fire",
+        "flying"
+      ],
+      "stage": "1/1",
+      "height": "2,0 m",
+      "weight": "60,0 kg",
+      "base_stats": {
+        "hp": 90,
+        "atk": 100,
+        "def": 90,
+        "sp_atk": 125,
+        "sp_def": 85,
+        "speed": 90
+      },
+      "learnset": [
+        {
+          "move": "ember",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "wing_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 2.05
+        },
+        {
+          "move": "flamethrower",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "fire_spin",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "fire_blast",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "hurricane",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "solar_beam",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "hyper_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "dratini": {
+      "field_size": 112,
+      "anchor": 116,
+      "name": "Dratini",
+      "dex_number": 147,
+      "types": [
+        "dragon"
+      ],
+      "stage": "1/3",
+      "height": "1,8 m",
+      "weight": "3,3 kg",
+      "base_stats": {
+        "hp": 41,
+        "atk": 64,
+        "def": 45,
+        "sp_atk": 50,
+        "sp_def": 50,
+        "speed": 50
+      },
+      "learnset": [
+        {
+          "move": "tackle",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "thunder_wave",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "dragon_rage",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        }
+      ]
+    },
+    "dragonair": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Dragonair",
+      "dex_number": 148,
+      "types": [
+        "dragon"
+      ],
+      "stage": "2/3",
+      "height": "4,0 m",
+      "weight": "16,5 kg",
+      "base_stats": {
+        "hp": 61,
+        "atk": 84,
+        "def": 65,
+        "sp_atk": 70,
+        "sp_def": 70,
+        "speed": 70
+      },
+      "learnset": [
+        {
+          "move": "thunder_wave",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "dragon_rage",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "water_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "ice_beam",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "dragon_pulse",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        }
+      ]
+    },
+    "dragonite": {
+      "field_size": 128,
+      "anchor": 131,
+      "name": "Dragonite",
+      "dex_number": 149,
+      "types": [
+        "dragon",
+        "flying"
+      ],
+      "stage": "3/3",
+      "height": "2,2 m",
+      "weight": "210,0 kg",
+      "base_stats": {
+        "hp": 91,
+        "atk": 134,
+        "def": 95,
+        "sp_atk": 100,
+        "sp_def": 100,
+        "speed": 80
+      },
+      "learnset": [
+        {
+          "move": "wing_attack",
+          "level": 1,
+          "reach": 255,
+          "cooldown": 1.6
+        },
+        {
+          "move": "dragon_rage",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "dragon_pulse",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 2.5
+        },
+        {
+          "move": "flamethrower",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 2.95
+        },
+        {
+          "move": "thunder",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "ice_beam",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "hurricane",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "hyper_beam",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 4.75
+        }
+      ]
+    },
+    "mewtwo": {
+      "field_size": 120,
+      "anchor": 123,
+      "name": "Mewtwo",
+      "dex_number": 150,
+      "types": [
+        "psychic"
+      ],
+      "stage": "1/1",
+      "height": "2,0 m",
+      "weight": "122,0 kg",
+      "base_stats": {
+        "hp": 106,
+        "atk": 110,
+        "def": 90,
+        "sp_atk": 154,
+        "sp_def": 90,
+        "speed": 130
+      },
+      "learnset": [
+        {
+          "move": "confusion",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 1.6
+        },
+        {
+          "move": "psybeam",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 2.05
+        },
+        {
+          "move": "barrier",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "teleport",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "shadow_ball",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "soft_boiled",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 7.3
+        },
+        {
+          "move": "psychokinesis_aura",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 7.75
+        },
+        {
+          "move": "hyper_beam",
+          "level": 45,
+          "reach": 310,
+          "cooldown": 5.2
+        }
+      ]
+    },
+    "mew": {
+      "field_size": 56,
+      "anchor": 69,
+      "name": "Mew",
+      "dex_number": 151,
+      "types": [
+        "psychic"
+      ],
+      "stage": "1/1",
+      "height": "0,4 m",
+      "weight": "4,0 kg",
+      "base_stats": {
+        "hp": 100,
+        "atk": 100,
+        "def": 100,
+        "sp_atk": 100,
+        "sp_def": 100,
+        "speed": 100
+      },
+      "learnset": [
+        {
+          "move": "transform",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 4.6
+        },
+        {
+          "move": "teleport",
+          "level": 1,
+          "reach": 310,
+          "cooldown": 5.05
+        },
+        {
+          "move": "barrier",
+          "level": 5,
+          "reach": 310,
+          "cooldown": 5.5
+        },
+        {
+          "move": "soft_boiled",
+          "level": 10,
+          "reach": 310,
+          "cooldown": 5.95
+        },
+        {
+          "move": "psybeam",
+          "level": 16,
+          "reach": 310,
+          "cooldown": 3.4
+        },
+        {
+          "move": "psychic",
+          "level": 20,
+          "reach": 310,
+          "cooldown": 3.85
+        },
+        {
+          "move": "shadow_ball",
+          "level": 30,
+          "reach": 310,
+          "cooldown": 4.3
+        },
+        {
+          "move": "psychokinesis_aura",
+          "level": 36,
+          "reach": 310,
+          "cooldown": 7.75
+        },
+        {
+          "move": "solar_beam",
+          "level": 45,
+          "reach": 310,
+          "cooldown": 5.2
+        }
+      ]
+    }
+  },
+  "moves": {
+    "tackle": {
+      "name": "Tackle",
+      "power": 14,
+      "release": 0.14,
+      "impact": 0.38,
+      "sustain": 0.16,
+      "recovery": 0.39,
+      "sound": "m_tackle",
+      "element": "normal",
+      "category": "physical",
+      "contact": true,
+      "shape": "single",
+      "vfx": "tackle_impact",
+      "large": false
+    },
+    "vine_whip": {
+      "name": "Vine Whip",
+      "power": 15,
+      "release": 0.27,
+      "impact": 0.57,
+      "sustain": 0.2,
+      "recovery": 0.36,
+      "sound": "m_bite",
+      "element": "grass",
+      "category": "physical",
+      "contact": false,
+      "shape": "single",
+      "vfx": "vine_whip",
+      "large": false
+    },
+    "razor_leaf": {
+      "name": "Razor Leaf",
+      "power": 22,
+      "release": 0.27,
+      "impact": 0.57,
+      "sustain": 0.2,
+      "recovery": 0.36,
+      "sound": "m_rapid_spin",
+      "element": "grass",
+      "category": "physical",
+      "contact": false,
+      "shape": "single",
+      "vfx": "razor_leaf",
+      "large": true
+    },
+    "poison_powder": {
+      "element": "poison",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "bubbles",
+      "name": "Poison Powder",
+      "vfx": "poison_powder",
+      "large": false
+    },
+    "sleep_powder": {
+      "element": "grass",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_aqua_tail",
+      "name": "Sleep Powder",
+      "vfx": "sleep_powder",
+      "large": false
+    },
+    "absorb": {
+      "element": "grass",
+      "power": 11,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_aqua_tail",
+      "name": "Absorb",
+      "vfx": "absorb",
+      "large": false
+    },
+    "sludge_bomb": {
+      "element": "poison",
+      "power": 34,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "bubbles",
+      "name": "Sludge Bomb",
+      "vfx": "sludge_bomb",
+      "large": true
+    },
+    "solar_beam": {
+      "element": "grass",
+      "power": 43,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_aqua_tail",
+      "name": "Solar Beam",
+      "vfx": "solar_beam",
+      "large": true
+    },
+    "scratch": {
+      "element": "normal",
+      "power": 18,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Scratch",
+      "vfx": "scratch",
+      "large": false
+    },
+    "ember": {
+      "element": "fire",
+      "power": 18,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Ember",
+      "vfx": "ember",
+      "large": false
+    },
+    "fire_fang": {
+      "element": "fire",
+      "power": 26,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Fire Fang",
+      "vfx": "fire_fang",
+      "large": false
+    },
+    "quick_attack": {
+      "element": "normal",
+      "power": 18,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Quick Attack",
+      "vfx": "quick_attack",
+      "large": false
+    },
+    "slash": {
+      "element": "normal",
+      "power": 27,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Slash",
+      "vfx": "slash",
+      "large": false
+    },
+    "flamethrower": {
+      "element": "fire",
+      "power": 34,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Flamethrower",
+      "vfx": "flamethrower",
+      "large": false
+    },
+    "fire_spin": {
+      "element": "fire",
+      "power": 16,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Fire Spin",
+      "vfx": "fire_spin",
+      "large": true
+    },
+    "wing_attack": {
+      "element": "flying",
+      "power": 24,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_aqua_tail",
+      "name": "Wing Attack",
+      "vfx": "wing_attack",
+      "large": false
+    },
+    "fire_blast": {
+      "element": "fire",
+      "power": 40,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Fire Blast",
+      "vfx": "fire_blast",
+      "large": true
+    },
+    "bubble": {
+      "name": "Bubble",
+      "power": 16,
+      "release": 0.1,
+      "impact": 0.32,
+      "sustain": 0.34,
+      "recovery": 0.19,
+      "sound": "bubbles",
+      "element": "water",
+      "category": "special",
+      "contact": false,
+      "shape": "single",
+      "vfx": "bubble",
+      "large": false
+    },
+    "water_gun": {
+      "name": "Water Gun",
+      "power": 18,
+      "release": 0.22,
+      "impact": 0.45,
+      "sustain": 0.24,
+      "recovery": 0.33,
+      "sound": "watergun",
+      "element": "water",
+      "category": "special",
+      "contact": false,
+      "shape": "line",
+      "vfx": "water_gun",
+      "large": false
+    },
+    "headbutt": {
+      "element": "normal",
+      "power": 27,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Headbutt",
+      "vfx": "headbutt",
+      "large": false
+    },
+    "bite": {
+      "name": "Bite",
+      "power": 20,
+      "release": 0.21,
+      "impact": 0.45,
+      "sustain": 0.16,
+      "recovery": 0.39,
+      "sound": "m_bite",
+      "element": "dark",
+      "category": "physical",
+      "contact": true,
+      "shape": "single",
+      "vfx": "bite",
+      "large": false
+    },
+    "water_pulse": {
+      "name": "Water Pulse",
+      "power": 36,
+      "release": 0.42,
+      "impact": 0.87,
+      "sustain": 0.34,
+      "recovery": 0.6,
+      "sound": "surge",
+      "element": "water",
+      "category": "special",
+      "contact": false,
+      "shape": "single",
+      "vfx": "water_pulse",
+      "large": false
+    },
+    "harden": {
+      "element": "normal",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Harden",
+      "vfx": "harden_shield",
+      "large": false
+    },
+    "surf": {
+      "name": "Surf",
+      "power": 24,
+      "release": 0.46,
+      "impact": 1.02,
+      "sustain": 0.55,
+      "recovery": 0.57,
+      "sound": "wave",
+      "element": "water",
+      "category": "special",
+      "contact": false,
+      "shape": "area",
+      "vfx": "surf_wave",
+      "large": true
+    },
+    "ice_beam": {
+      "element": "ice",
+      "power": 34,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "beam",
+      "name": "Ice Beam",
+      "vfx": "ice_beam",
+      "large": true
+    },
+    "hydro_pump": {
+      "name": "Hydro Pump",
+      "power": 28,
+      "release": 0.46,
+      "impact": 0.66,
+      "sustain": 0.4,
+      "recovery": 0.44,
+      "sound": "water",
+      "element": "water",
+      "category": "special",
+      "contact": false,
+      "shape": "line",
+      "vfx": "hydro_pump",
+      "large": true
+    },
+    "string_shot": {
+      "element": "bug",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_megahorn",
+      "name": "String Shot",
+      "vfx": "string_shot",
+      "large": false
+    },
+    "gust": {
+      "element": "flying",
+      "power": 18,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_aqua_tail",
+      "name": "Gust",
+      "vfx": "gust",
+      "large": false
+    },
+    "confusion": {
+      "name": "Confusion",
+      "power": 22,
+      "release": 0.25,
+      "impact": 0.56,
+      "sustain": 0.16,
+      "recovery": 0.39,
+      "sound": "m_confusion",
+      "element": "psychic",
+      "category": "special",
+      "contact": false,
+      "shape": "single",
+      "vfx": "confusion",
+      "large": false
+    },
+    "psybeam": {
+      "name": "Psybeam",
+      "power": 27,
+      "release": 0.31,
+      "impact": 0.6,
+      "sustain": 0.16,
+      "recovery": 0.39,
+      "sound": "m_psybeam",
+      "element": "psychic",
+      "category": "special",
+      "contact": false,
+      "shape": "line",
+      "vfx": "psybeam",
+      "large": true
+    },
+    "poison_sting": {
+      "element": "poison",
+      "power": 10,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "bubbles",
+      "name": "Poison Sting",
+      "vfx": "poison_sting",
+      "large": false
+    },
+    "fury_swipes": {
+      "element": "normal",
+      "power": 11,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Fury Swipes",
+      "vfx": "fury_swipes",
+      "large": false
+    },
+    "pin_missile": {
+      "element": "bug",
+      "power": 13,
+      "category": "physical",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_megahorn",
+      "name": "Pin Missile",
+      "vfx": "pin_missile",
+      "large": false
+    },
+    "toxic_aura": {
+      "element": "poison",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "bubbles",
+      "name": "Toxic Aura",
+      "vfx": "toxic_aura",
+      "large": false
+    },
+    "sand_attack": {
+      "element": "ground",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_skull_bash",
+      "name": "Sand Attack",
+      "vfx": "sand_attack",
+      "large": false
+    },
+    "hurricane": {
+      "element": "flying",
+      "power": 40,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_aqua_tail",
+      "name": "Hurricane",
+      "vfx": "hurricane",
+      "large": true
+    },
+    "hyper_beam": {
+      "element": "normal",
+      "power": 46,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Hyper Beam",
+      "vfx": "hyper_beam",
+      "large": true
+    },
+    "acid": {
+      "element": "poison",
+      "power": 18,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "bubbles",
+      "name": "Acid",
+      "vfx": "acid",
+      "large": false
+    },
+    "thunder_shock": {
+      "element": "electric",
+      "power": 18,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "thunder",
+      "name": "Thunder Shock",
+      "vfx": "thunder_shock",
+      "large": false
+    },
+    "thunder_wave": {
+      "element": "electric",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "thunder",
+      "name": "Thunder Wave",
+      "vfx": "thunder_wave",
+      "large": false
+    },
+    "thunderbolt": {
+      "element": "electric",
+      "power": 34,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "thunder",
+      "name": "Thunderbolt",
+      "vfx": "thunderbolt",
+      "large": true
+    },
+    "body_slam": {
+      "element": "normal",
+      "power": 32,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Body Slam",
+      "vfx": "body_slam",
+      "large": true
+    },
+    "thunder": {
+      "element": "electric",
+      "power": 40,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "thunder",
+      "name": "Thunder",
+      "vfx": "thunder",
+      "large": true
+    },
+    "dig": {
+      "element": "ground",
+      "power": 31,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_skull_bash",
+      "name": "Dig",
+      "vfx": "dig",
+      "large": false
+    },
+    "earthquake": {
+      "element": "ground",
+      "power": 37,
+      "category": "physical",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_skull_bash",
+      "name": "Earthquake",
+      "vfx": "earthquake",
+      "large": true
+    },
+    "sing": {
+      "element": "normal",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Sing",
+      "vfx": "sing",
+      "large": false
+    },
+    "soft_boiled": {
+      "element": "normal",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Soft-Boiled",
+      "vfx": "soft_boiled_heal",
+      "large": false
+    },
+    "barrier": {
+      "element": "psychic",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_psybeam",
+      "name": "Barrier",
+      "vfx": "barrier_reflect",
+      "large": false
+    },
+    "psychic": {
+      "name": "Psychic",
+      "power": 36,
+      "release": 0.39,
+      "impact": 0.72,
+      "sustain": 0.16,
+      "recovery": 0.39,
+      "sound": "m_psychic",
+      "element": "psychic",
+      "category": "special",
+      "contact": false,
+      "shape": "area",
+      "vfx": "psychic",
+      "large": true
+    },
+    "mud_slap": {
+      "element": "ground",
+      "power": 11,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_skull_bash",
+      "name": "Mud-Slap",
+      "vfx": "mud_slap",
+      "large": false
+    },
+    "pay_day": {
+      "element": "normal",
+      "power": 18,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Pay Day",
+      "vfx": "pay_day",
+      "large": false
+    },
+    "hypnosis": {
+      "element": "psychic",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_psybeam",
+      "name": "Hypnosis",
+      "vfx": "hypnosis",
+      "large": false
+    },
+    "teleport": {
+      "element": "psychic",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_psybeam",
+      "name": "Teleport",
+      "vfx": "teleport",
+      "large": false
+    },
+    "shadow_ball": {
+      "element": "ghost",
+      "power": 31,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "psy",
+      "name": "Shadow Ball",
+      "vfx": "shadow_ball",
+      "large": true
+    },
+    "rock_throw": {
+      "name": "Rock Throw",
+      "power": 16,
+      "release": 0.27,
+      "impact": 0.57,
+      "sustain": 0.2,
+      "recovery": 0.36,
+      "sound": "m_stomp",
+      "element": "rock",
+      "category": "physical",
+      "contact": false,
+      "shape": "single",
+      "vfx": "rock_throw",
+      "large": false
+    },
+    "rock_slide": {
+      "element": "rock",
+      "power": 29,
+      "category": "physical",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_stomp",
+      "name": "Rock Slide",
+      "vfx": "rock_slide",
+      "large": true
+    },
+    "self_destruct": {
+      "element": "normal",
+      "power": 46,
+      "category": "physical",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Self-Destruct",
+      "vfx": "self_destruct_explosion",
+      "large": true
+    },
+    "explosion": {
+      "element": "normal",
+      "power": 46,
+      "category": "physical",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Explosion",
+      "vfx": "self_destruct_explosion",
+      "large": true
+    },
+    "blizzard": {
+      "element": "ice",
+      "power": 40,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "beam",
+      "name": "Blizzard",
+      "vfx": "blizzard",
+      "large": true
+    },
+    "lick": {
+      "element": "ghost",
+      "power": 15,
+      "category": "physical",
+      "contact": true,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "psy",
+      "name": "Lick",
+      "vfx": "lick",
+      "large": false
+    },
+    "night_shade": {
+      "element": "ghost",
+      "power": 26,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "psy",
+      "name": "Night Shade",
+      "vfx": "night_shade",
+      "large": true
+    },
+    "bonemerang": {
+      "element": "ground",
+      "power": 21,
+      "category": "physical",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_skull_bash",
+      "name": "Bonemerang",
+      "vfx": "bonemerang",
+      "large": false
+    },
+    "dragon_pulse": {
+      "element": "dragon",
+      "power": 32,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Dragon Pulse",
+      "vfx": "dragon_pulse",
+      "large": true
+    },
+    "splash": {
+      "element": "normal",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Splash",
+      "vfx": "splash",
+      "large": false
+    },
+    "dragon_rage": {
+      "element": "dragon",
+      "power": 26,
+      "category": "special",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_hydro_cannon",
+      "name": "Dragon Rage",
+      "vfx": "dragon_rage",
+      "large": true
+    },
+    "transform": {
+      "element": "normal",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_tackle",
+      "name": "Transform",
+      "vfx": "transform",
+      "large": false
+    },
+    "psychokinesis_aura": {
+      "element": "psychic",
+      "power": 0,
+      "category": "status",
+      "contact": false,
+      "release": 0.18,
+      "impact": 0.49,
+      "sustain": 0.24,
+      "recovery": 0.44,
+      "sound": "m_psybeam",
+      "name": "Psychokinesis Aura",
+      "vfx": "psychokinesis_legendary_aura",
+      "large": true
+    }
+  }
+}

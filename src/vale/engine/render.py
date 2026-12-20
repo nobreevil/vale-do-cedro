@@ -156,6 +156,14 @@ def render(s,g,h,b,f):
  if visible and g.active:
   psychic(s,[f+pt for pt in orbs],b-V(0,61),counter)
  end=aim+V(-12 if aim.x>b.x else 12,-61)
+ if move.vfx and g.active:
+  from vale.engine.kanto import effect
+  own=move.name in ("Harden","Barrier","Teleport","Soft-Boiled","Transform","Splash")
+  center=b-V(0,g.companion.rig.tag*.5) if own else aim-V(0,g.wild.rig.tag*.5)
+  if not own and move not in CONTACT and move not in (GUN,BEAM,HYDRO,WAVE) and move.release<=age<move.impact:
+   pos=(b+muzzles[0]).lerp(center,(age-move.release)/(move.impact-move.release))
+   effect(s,move,pos,0,48)
+  effect(s,move,center,(age-move.impact+.05)/.48,166 if move.large else 94)
  if g.active and (move in CONTACT or move in (CANNON,RAY,CONFUSE,MIND)):
   special(s,move,[b+pt for pt in muzzles],b-V(0,g.companion.rig.tag*.45),end,age,g.effects)
  if g.active and move==SURGE:pulse_attack(s,[b+pt for pt in muzzles],end,age,g.effects)

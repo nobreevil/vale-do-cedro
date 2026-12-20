@@ -1,7 +1,7 @@
 from vale.engine.motion import Rig
 from vale.engine.behavior import Temperament, Expression
 from vale.engine.forest import *
-from vale.catalog import rig_params
+from vale.catalog import rig_params, get_catalog
 # Palettes, dark to light
 edge='100f16'
 def pal(s):return s.split()
@@ -950,3 +950,6 @@ RIGS={
  'wartortle': _rig('wartortle', partial(turtle, adult=True)),
  'attendant': _rig('attendant', attendant),
 }
+
+for sid in get_catalog().species:
+ if sid not in RIGS:RIGS[sid]=_rig(sid,None)

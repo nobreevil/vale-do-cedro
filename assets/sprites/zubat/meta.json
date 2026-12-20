@@ -1,0 +1,23 @@
+{
+  "id": "zubat",
+  "layout": "cardinal",
+  "cell_size": [
+    64,
+    64
+  ],
+  "display_size": 72,
+  "anchor": 84,
+  "pixel_step": 1,
+  "hovering": true,
+  "views": [
+    "south",
+    "north",
+    "west",
+    "east"
+  ],
+  "columns": [
+    "idle",
+    "step_a",
+    "step_b"
+  ]
+}

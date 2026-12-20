@@ -16,6 +16,8 @@ class Move:
     recovery: float
     sound: str
     element: str = "neutral"
+    vfx: str = ""
+    large: bool = False
 
     @property
     def duration(self):
@@ -26,7 +28,7 @@ def _build_moves():
     return {
         mid: Move(
             m['name'], m['power'], m['release'], m['impact'],
-            m['sustain'], m['recovery'], m['sound'], m['element'],
+            m['sustain'], m['recovery'], m['sound'], m['element'], m.get('vfx',''), m.get('large',False),
         )
         for mid, m in cat.moves.items()
     }

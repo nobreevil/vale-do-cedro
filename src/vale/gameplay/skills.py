@@ -1,4 +1,4 @@
-"""Move books. Positions are stable through evolution, except Bubble Beam at M8."""
+"""Move books follow each supplied species-specific slot order."""
 from vale.gameplay.combat import *
 from vale.catalog import get_catalog, type_bar_colors
 
@@ -10,6 +10,18 @@ class Skill:
  cooldown:float
  @property
  def name(self):return self.move.name
+ @property
+ def summary(self):
+  return STATUS_HINTS.get(self.name,f"Dano {self.move.power}")
+
+STATUS_HINTS={
+ "Poison Powder":"Envenena", "Toxic Aura":"Envenena", "Thunder Wave":"Paralisa",
+ "Sing":"Induz sono", "Sleep Powder":"Induz sono", "Hypnosis":"Induz sono",
+ "Psychokinesis Aura":"Confunde", "Harden":"Defesa por 4 s", "Barrier":"Defesa por 4 s",
+ "Soft-Boiled":"Cura 50% da vida", "Teleport":"Esquiva por 2,5 s",
+ "Transform":"Copia golpes por 15 s", "Splash":"Sem dano",
+ "String Shot":"Atrasa ataque em 2 s", "Sand Attack":"Atrasa ataque em 2 s",
+}
 
 def attack(name,power,delay,travel,element='normal'):
  return Move(name,power,delay,delay+travel,.16,.39,'m_'+name.lower().replace(' ','_'),element)

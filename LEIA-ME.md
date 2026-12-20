@@ -35,7 +35,12 @@ Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberati
 .venv/bin/python tests/run_all.py
 .venv/bin/python tools/demos/etapa8_demo.py
 ```
-O jogo possui 6 espécies implementadas (`Squirtle`, `Wartortle`, `Blastoise`, `Stantler`, `Bulbasaur`, `Geodude`) e 18 tipos cadastrados em `data/types.json`. Ao adicionar espécies, golpes, itens ou mapas, atualize primeiro os JSONs em `data/` e valide com `tests/test_catalog.py`.
+## Kanto no Vale do Cedro
+O catálogo reúne os 151 Pokémon de Kanto e Stantler. Abra a Pokédex com Tab, digite o número da espécie, use Page Up ou Page Down e clique em um golpe para assistir ao efeito. A simulação fica pausada. A prévia usa um perfil temporário em tools/demos/kanto.py.
+
+As folhas, os ícones, os efeitos e a ordem dos 745 espaços de golpes vêm dos dois pacotes fornecidos. Há 67 golpes e 66 efeitos distintos. Explosion e Self-Destruct compartilham a arte. Os dados de altura, peso, atributos e referências de golpes vêm das [tabelas da PokéAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv). Para refazer a importação, execute `python tools/importers/kanto.py pack_kanto_skills_pxg.zip pack_kanto_pxg.zip pasta_csv` com pokemon.csv, pokemon_stats.csv e moves.csv. O jogo funciona offline.
+
+Os níveis de aprendizado, danos, tempos e alcances usam um balanceamento inicial. Os sons reutilizam o banco local. Transform copia o repertório por 15 s e Teleport concede esquiva. O catálogo não libera capturas nem cria cadeias evolutivas novas. O percurso e os iniciais continuam definidos em JORNADA.md.
 
 ## Interface do Vale • Etapa 6
 A arte da abertura, os ícones Lucide (ISC e MIT) e a fonte Outfit (SIL OFL) estão em `assets/ui` com as respectivas licenças. O jogo carrega tudo localmente. Use os controles de volume com clique ou arraste. A tecla V e o painel de ajustes compartilham a preferência de auto-ataque. Na Pokédex, clique na ilustração para girar, use as setas laterais para trocar de espécie e passe o mouse nos golpes para ver os atributos.
@@ -48,7 +53,7 @@ A música original e os efeitos são arquivos pré-renderizados. Para regenerá-
 ## Salto do Cedro
 Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Caminhe pela passagem até a Gruta de Cristal com seu parceiro. Use Enter ou clique perto do baú para abri-lo e volte pelo caminho ao sul. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
 
-## Sprites de Bulbasaur e Geodude
+## Sprites de Kanto
 O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Bulbasaur ou Squirtle no nível 5. A praça e a trilha ficam livres de encontros. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
 
 Na praça, suba os degraus do Centro Pokémon. Seu parceiro aguarda na praça. Use Enter no balcão para falar com Lia ou no terminal da direita para abrir o depósito. Desça pelo tapete para voltar à praça.

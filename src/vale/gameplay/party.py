@@ -26,6 +26,7 @@ def deploy(g,key):
  g.reserve[g.progress.key]=(g.life,g.support_ready)
  profile,hp,ready=stats(g,key)
  g.progress.key=key;g.progress.refresh();g.progress.save()
+ g.guard_until=g.copy_until=0;g.status_due=False;g.pending=0
  g.life=hp;g.support_ready=ready
  g.companion=Motion(RIGS[profile.form],g.companion.facing,seed=23)
  if g.active:g.companion.look(g.foe-g.pet)
@@ -85,7 +86,7 @@ def flash(s,g,h,b):
  star(s,point,22*energy,white)
 @lru_cache(None)
 def portrait(form):
- actor=Motion(RIGS[form],1,seed=23)
+ actor=Motion(RIGS[form],2,seed=23)
  img=actor.pose(0)[0]
  cut=img.subsurface(img.get_bounding_rect())
  return p.transform.smoothscale_by(cut,48/max(cut.get_size()))

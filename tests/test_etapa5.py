@@ -130,7 +130,7 @@ def test_pause_options_and_pokedex():
     # Open Pokédex and verify scalable owned counter + pagination helpers
     g.keydown(p.K_TAB)
     assert g.dex is not None
-    assert ux.dex_page(g) == 0
+    assert ux.dex_page(g) == 8
     owned = ux.dex_owned(g)
     assert 'blastoise' in owned and 'squirtle' in owned
     g.draw()

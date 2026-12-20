@@ -1,0 +1,23 @@
+{
+  "id": "hypno",
+  "layout": "cardinal",
+  "cell_size": [
+    64,
+    64
+  ],
+  "display_size": 104,
+  "anchor": 108,
+  "pixel_step": 1,
+  "hovering": false,
+  "views": [
+    "south",
+    "north",
+    "west",
+    "east"
+  ],
+  "columns": [
+    "idle",
+    "step_a",
+    "step_b"
+  ]
+}

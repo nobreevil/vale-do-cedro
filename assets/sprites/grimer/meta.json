@@ -1,0 +1,23 @@
+{
+  "id": "grimer",
+  "layout": "cardinal",
+  "cell_size": [
+    64,
+    64
+  ],
+  "display_size": 76,
+  "anchor": 81,
+  "pixel_step": 1,
+  "hovering": false,
+  "views": [
+    "south",
+    "north",
+    "west",
+    "east"
+  ],
+  "columns": [
+    "idle",
+    "step_a",
+    "step_b"
+  ]
+}

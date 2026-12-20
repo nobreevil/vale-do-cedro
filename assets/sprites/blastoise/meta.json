@@ -1,77 +1,56 @@
 {
   "id": "blastoise",
+  "layout": "cardinal",
   "cell_size": [
-    132,
-    124
+    64,
+    64
   ],
-  "anchor": 110,
+  "display_size": 104,
+  "anchor": 108,
   "pixel_step": 1,
+  "hovering": false,
   "views": [
-    "front",
-    "down",
-    "side",
-    "up",
-    "back"
+    "south",
+    "north",
+    "west",
+    "east"
   ],
-  "rows": [
+  "columns": [
     "idle",
-    "idle_b",
-    "walk0",
-    "walk1",
-    "walk2",
-    "walk3",
-    "attack",
-    "hurt"
+    "step_a",
+    "step_b"
   ],
   "muzzles": {
-    "front": [
-      [
-        -46,
-        -67
-      ],
-      [
-        44,
-        -67
-      ]
-    ],
-    "down": [
-      [
-        30,
-        -68
-      ],
+    "south": [
       [
         -34,
-        -64
-      ]
-    ],
-    "side": [
-      [
-        40,
-        -68
+        -73
       ],
       [
-        -19,
-        -64
+        34,
+        -73
       ]
     ],
-    "up": [
+    "north": [
       [
-        37,
-        -68
+        -33,
+        -78
       ],
       [
-        -34,
-        -64
+        33,
+        -78
       ]
     ],
-    "back": [
+    "west": [
       [
-        -37,
-        -67
-      ],
+        -22,
+        -87
+      ]
+    ],
+    "east": [
       [
-        35,
-        -67
+        22,
+        -87
       ]
     ]
   }

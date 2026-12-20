@@ -203,6 +203,7 @@ class Game:
   self.care=None
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
   self.support_ready=0;self.sleep_until=0;self.asleep=None;self.utility_at=-10
+  self.guard_until=0;self.copy_until=0;self.status_due=False
   self.cooldowns={};self.cast_move=None;self.book_mode=not legacy
   self.growing=None;self.reward=-10;self.award=0;self.old_level=0;self.learned=[]
   self.evolving=False
@@ -272,7 +273,9 @@ class Game:
   if self.cast_move:return self.cast_move
   return self.primary if self.attack==0 else MOVES[self.attack]
  @property
- def book(self):return BOOKS[self.progress.form]
+ def book(self):
+  if self.t<self.copy_until:return BOOKS[self.copy_form]
+  return BOOKS[self.progress.form]
  def primary_ai(self,pos):
   from vale.gameplay.wildlife import Territory
   return Wildlife(pos,Territory() if self.primary_spec['aggro'] else Territory(notice=0))
@@ -366,13 +369,37 @@ class Game:
    return self.progress.form,self.progress.level,inst.stat_block(self.progress.level,self.progress.form)
   tmp=PokemonInstance('_wild',sp_name if sp_name in ('squirtle','stantler') else 'squirtle',0,sp_traits.get('ivs',default_ivs(15)),sp_traits.get('nature','Dócil'),sp_shiny)
   return sp_name,sp_lv,tmp.stat_block(sp_lv,sp_name)
+ def status_move(self):
+  name=self.move.name
+  status={'Poison Powder':'poison','Toxic Aura':'poison','Thunder Wave':'paralysis',
+          'Sing':'sleep','Sleep Powder':'sleep','Hypnosis':'sleep','Psychokinesis Aura':'confusion'}
+  if name in status:
+   effect=self.statuses.apply('foe',status[name],self.t)
+   self.popup(self.foe-V(0,self.wild.rig.tag),effect.label,effect.color)
+   if effect.kind=='sleep':
+    self.asleep=self.wild;self.sleep_until=self.t+3.5
+    self.counter=False;self.pulse=-10;self.telegraphs.clear()
+  elif name in ('Harden','Barrier'):
+   self.guard_until=self.t+4
+  elif name=='Soft-Boiled':
+   self.life=min(self.progress.max_hp,self.life+round(.5*self.progress.max_hp))
+  elif name=='Teleport':
+   self.dodge_invuln=self.t+2.5
+  elif name=='Transform':
+   self.copy_form=self.target_info()[0];self.copy_until=self.t+15
+  elif name in ('String Shot','Sand Attack'):
+   self.next=max(self.next,self.t)+2
+  self.msg(name)
  def start_move(self,move,index):
+  self.status_due=bool(move.vfx and move.power==0)
   if not self.active:self.next=self.t+2.5
   self.impact_position=None
   self.active=True;self.attack=index;self.hit=self.t
   if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
   self.audio(move.sound)
-  if move==HEAL:
+  if self.status_due:
+   self.pending=self.damage=0;self.last_result=None
+  elif move==HEAL:
    self.life=min(self.progress.max_hp,self.life-move.power)
    self.last_result=None
    if self.tactical:self.popup(self.pet+V(0,-72),f'+{-move.power} HP','78ffaa',18)
@@ -514,6 +541,9 @@ class Game:
    if amount<=0:self.msg('Vida cheia');return
    self.life+=amount;self.support_ready=self.t+30
    self.audio('heal');self.msg(f'Síntese   •   +{amount} de vida')
+  elif self.progress.form not in ("squirtle","wartortle","blastoise"):
+   self.guard_until=self.t+4;self.support_ready=self.t+20
+   self.audio("tick");self.msg("Defesa   •   Dano reduzido por 4 s")
   else:
    self.weather.transition('Chuva',1.25)
    self.support_ready=self.t+45
@@ -524,6 +554,8 @@ class Game:
  def default_attack(self):
   if self.book_mode or self.progress.form=='stantler':
    index=2 if self.progress.form=='stantler' else 1
+   if index>=len(self.book) or not self.book[index].move.power:
+    index=next((i for i,s in enumerate(self.book) if s.move.power and self.progress.level>=s.level),0)
    self.cast(index if self.progress.level>=self.book[index].level else 0)
   else:self.action(p.K_1)
  def msg(self,s):
@@ -738,9 +770,13 @@ class Game:
     self.companion.look(aim-self.pet)
    if self.t-self.hit<.65:self.hero.look(self.foe-self.pos)
   if self.active and self.hp and self.life and not self.caught:
+   if self.status_due and self.t-self.hit>=self.move.impact:
+    self.status_due=False;self.status_move()
    if self.pending and self.t-self.hit>=self.move.impact:
     if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
     defeated=0
+    if self.move.name=='Absorb':
+     self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
     if self.herd.selected:
      alive=sum(m.hp>0 for m in self.herd.members)
      self.impact_position=self.foe.copy()
@@ -790,7 +826,7 @@ class Game:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
        elif not self.legacy:self.primary_respawn_at=self.t+18.0
-     elif self.t<self.dodge_invuln or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
+     elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
       self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
       self.audio('clinic2')
      else:
@@ -798,14 +834,16 @@ class Game:
       af,al,ast=self._tactical_stats(False)
       df,dl,dst=self._tactical_stats(True)
       res=compute_damage(PSY.power,PSY.element,'special',af,al,ast,df,dst,rng=self.roll)
-      self.life=max(0,self.life-res.amount)
-      self.popup(self.pet+V(-30,-self.companion.rig.tag-8),f'-{res.amount}','ff82c8',22)
+      damage=round(res.amount*.5) if self.t<self.guard_until else res.amount
+      self.life=max(0,self.life-damage)
+      self.popup(self.pet+V(-30,-self.companion.rig.tag-8),f'-{damage}','ff82c8',22)
       if self.effects:self.hitstop=0.04
       if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
        self.whiteout_age=0.0
        self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
     else:
-     self.life=max(0,self.life-(12 if self.progress.form=="stantler" else PSY.power))
+     damage=12 if self.progress.form=="stantler" else PSY.power
+     self.life=max(0,self.life-round(damage*(.5 if self.t<self.guard_until else 1)))
   # Status DoT ticks (burn / poison)
   if self.tactical and self.hp and self.life and not self.caught:
    for key,kind,dmg in self.statuses.step(self.t):
@@ -830,7 +868,7 @@ class Game:
     from vale.gameplay.tactics import AutoShot,compute_damage
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
-    elem='water' if af in ('squirtle','wartortle','blastoise') else 'grass' if af=='bulbasaur' else 'normal'
+    elem=get_catalog().species[af]['types'][0]
     res=compute_damage(8,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll)
     col='66ecff' if elem=='water' else '89e970' if elem=='grass' else 'ffe6a0'
     src=self.pet+V(0,-self.companion.rig.tag*0.55)

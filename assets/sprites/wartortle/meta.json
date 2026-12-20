@@ -1,58 +1,23 @@
 {
   "id": "wartortle",
+  "layout": "cardinal",
   "cell_size": [
-    104,
-    108
+    64,
+    64
   ],
-  "anchor": 96,
+  "display_size": 80,
+  "anchor": 85,
   "pixel_step": 1,
+  "hovering": false,
   "views": [
-    "front",
-    "down",
-    "side",
-    "up",
-    "back"
+    "south",
+    "north",
+    "west",
+    "east"
   ],
-  "rows": [
+  "columns": [
     "idle",
-    "idle_b",
-    "walk0",
-    "walk1",
-    "walk2",
-    "walk3",
-    "attack",
-    "hurt"
-  ],
-  "muzzles": {
-    "front": [
-      [
-        0,
-        -49
-      ]
-    ],
-    "down": [
-      [
-        32,
-        -49
-      ]
-    ],
-    "side": [
-      [
-        34,
-        -48
-      ]
-    ],
-    "up": [
-      [
-        29,
-        -48
-      ]
-    ],
-    "back": [
-      [
-        0,
-        -48
-      ]
-    ]
-  }
+    "step_a",
+    "step_b"
+  ]
 }

@@ -9,6 +9,7 @@ from vale.world import east
 from vale.gameplay.capture import shell
 from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
+from vale.engine import kanto
 from vale.ui.design import *
 
 ITEMS = get_catalog().item_names
@@ -110,6 +111,8 @@ MOVE_SYMBOLS = {
 
 @lru_cache(64)
 def skill_art(name, element, size=42):
+    if name in kanto.ICONS:
+        return kanto.icon(kanto.ICONS[name],size)
     c = TYPES.get(element, TYPES["normal"])[1]
     c = {
         "water": "2288de",
@@ -334,6 +337,9 @@ def hotbar(g, s, icon):
                 if deer
                 else "Água +25%   •   Torrent fortalece golpes com até 1/3 de HP"
             )
+            if not deer and g.progress.form not in ("squirtle","wartortle","blastoise"):
+                name,elem,cd="Defesa","normal",20
+                info="Reduz o dano recebido pela metade por 4 s"
             if g.progress.form=="bulbasaur":
                 name,elem,cd="Síntese","grass",30
                 info="Recupera 30% da vida   •   Recarga de 30 s"
@@ -344,7 +350,7 @@ def hotbar(g, s, icon):
             locked = g.progress.level < skill.level
             wait = g.ready_in(skill)
             cd = skill.cooldown
-            info = f"Nv. {skill.level}      Dano {skill.move.power}      Alcance {skill.reach}      Recarga {cd:g} s"
+            info = f"Nv. {skill.level}      {skill.summary}      Alcance {skill.reach}      Recarga {cd:g} s"
         hover = move_rect(i).collidepoint(g.cursor)
         current = i >= 0 and g.move == skill.move and g.t - g.hit < skill.move.duration
         y = 604 if hover else 608
@@ -1016,8 +1022,10 @@ DEX = dex_table()
 def dex_select(g, index):
     g.audio("dex" if g.dex is None else "page")
     g.dex = index % len(DEX)
-    g.specimen = party.Motion(party.RIGS[tuple(DEX)[g.dex]], 1, seed=23)
+    g.specimen = party.Motion(party.RIGS[tuple(DEX)[g.dex]], 2, seed=23)
     g.dex_time = 0
+    g.dex_digits = ""
+    g.dex_preview = None
 
 
 def dex_key(g, k):
@@ -1025,11 +1033,20 @@ def dex_key(g, k):
         g.audio("dismiss")
         g.dex = None
         g.specimen = None
+    elif p.K_0 <= k <= p.K_9:
+        digits = (g.dex_digits if g.dex_time < 1.5 else "") + str(k-p.K_0)
+        index = next((i for i, entry in enumerate(DEX.values()) if entry[0]==int(digits)),None)
+        if index is not None:
+            dex_select(g,index)
+        g.dex_digits = digits if len(digits)<3 else ""
+        g.dex_time = 0
+    elif k in (p.K_PAGEUP, p.K_PAGEDOWN):
+        dex_select(g,g.dex + (DEX_PAGE if k==p.K_PAGEDOWN else -DEX_PAGE))
     elif k in (p.K_LEFT, p.K_RIGHT):
         dex_select(g, g.dex + (1 if k == p.K_RIGHT else -1))
     elif k in (p.K_UP, p.K_DOWN):
         g.audio("tick")
-        g.specimen.facing = (g.specimen.facing + (1 if k == p.K_UP else -1)) % 8
+        g.specimen.facing = (g.specimen.facing + (1 if k == p.K_UP else -1) * (2 if g.specimen.rig.cardinal else 1)) % 8
 
 
 DEX_PAGE = 4
@@ -1047,6 +1064,11 @@ def dex_owned(g):
 
 
 def dex_click(g, q):
+    for i,skill in enumerate(BOOKS[tuple(DEX)[g.dex]]):
+        if skill.move.vfx and p.Rect(486+235*(i//5),289+37*(i%5),221,34).collidepoint(q):
+            g.dex_preview = skill.move, g.dex_time
+            g.audio(skill.move.sound)
+            return
     if p.Rect(880, 78, 65, 42).collidepoint(q):
         dex_key(g, p.K_ESCAPE)
         return
@@ -1120,7 +1142,7 @@ def pokedex(g, s):
         JADE,
         "midleft",
     )
-    label(s, 850, 95, "Setas laterais    Trocar Pokémon", 15, MUTED, "midright")
+    label(s, 850, 95, "← →   Trocar     •     Digite o número", 15, MUTED, "midright")
     button(s, g, 880, 78, 65, 42, "Esc")
     diorama(s, g, element)
     chip(s, 195, 166, f"#{num:03}")
@@ -1137,25 +1159,30 @@ def pokedex(g, s):
             midbottom=(308, 370 - round(14 * sin(min(1, g.dex_time / 0.35) * m.pi)))
         ),
     )
+    if g.dex_preview:
+        move, stamp = g.dex_preview
+        kanto.effect(s,move,(308,287),(g.dex_time-stamp)/.8,202)
     symbol(s, "rotate-cw", 232, 396, 17, INK)
     label(s, 320, 395, "Clique para girar", 15, INK)
     for x, key, v in [(230, "ALTURA", height), (385, "PESO", mass)]:
         label(s, x, 427, key, 11, "415773", title=True)
         label(s, x, 451, v, 19, INK, title=True)
-    label(s, 490, 157, form.capitalize(), 34, PAPER, "midleft", True)
+    label(s, 490, 157, get_catalog().species[form]["name"], 34, PAPER, "midleft", True)
     label(s, 490, 202, bio, 16, PAPER, "midleft")
     label(s, 490, 228, evo, 15, JADE, "midleft")
     label(s, 490, 269, "GOLPES", 14, MUTED, "midleft", True)
     detail = None
+    if any(s.move.vfx for s in BOOKS[form]):
+        label(s,940,269,"Clique em um golpe para ver o efeito",13,JADE,"midright")
     for i, skill in enumerate(BOOKS[form]):
         x = 490 + 235 * (i // 5)
         y = 306 + 37 * (i % 5)
         hot = p.Rect(x - 4, y - 17, 221, 34).collidepoint(g.cursor)
         if hot:
             card(s, x - 4, y - 17, 221, 34, SLATE, 8)
-            detail = f"{skill.name}    /    {TYPES[skill.move.element][0]}      •      Dano {skill.move.power}      •      Alcance {skill.reach}      •      Recarga {skill.cooldown:g} s"
+            detail = f"{skill.name}    /    {TYPES[skill.move.element][0]}      •      {skill.summary}      •      Alcance {skill.reach}      •      Recarga {skill.cooldown:g} s"
         s.blit(skill_art(skill.name, skill.move.element, 26), (x, y - 13))
-        label(s, x + 35, y, skill.name, 15, PAPER, "midleft")
+        label(s, x + 35, y, skill.name, 13 if len(skill.name)>15 else 15, PAPER, "midleft")
         label(
             s,
             x + 212,
@@ -1180,7 +1207,7 @@ def pokedex(g, s):
             s,
             x + 68,
             547,
-            k.capitalize(),
+            get_catalog().species[k]["name"],
             16,
             INK if active else PAPER,
             "midleft",

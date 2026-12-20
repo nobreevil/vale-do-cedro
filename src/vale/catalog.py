@@ -56,6 +56,24 @@ def get_catalog() -> Catalog:
         items=_load_json('items.json'),
         maps=_load_json('maps.json'),
     )
+    pack = _load_json("kanto.json")
+    cat.moves.update(pack["moves"])
+    for sid, entry in pack["species"].items():
+        size = entry.pop("field_size")
+        anchor = entry.pop("anchor")
+        if sid not in cat.species:
+            kinds = " / ".join(cat.types[t]["name"] for t in entry["types"])
+            cat.species[sid] = dict(
+                rig=dict(cat.species["bulbasaur"]["rig"]), habitats=[],
+                primary_move=entry["learnset"][0]["move"],
+                bio=f"Kanto   •   {kinds}", evolution_note=f"Estágio {entry['stage']}",
+                evolves_to=None, evolves_at=None, catch_rate=45,
+            )
+            cat.partner_lines[sid] = dict(start=1, forms=[[1,sid]], lessons=[])
+        sp = cat.species[sid]
+        sp.update(entry)
+        sp["rig"].update(anchor=anchor, shadow=[round(size*.36),round(size*.11)],tag=anchor-6)
+    cat.species_doc["species"] = dict(sorted(cat.species.items(), key=lambda kv: kv[1]["dex_number"]))
     validate_habitats(cat)
     return cat
 
