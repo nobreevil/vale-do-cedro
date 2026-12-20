@@ -5,6 +5,7 @@ from math import pi
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import ASSETS_DIR
+from vale.engine import detail
 from vale.catalog import get_catalog
 
 ROOT = ASSETS_DIR / "field"
@@ -61,9 +62,23 @@ def sheet(mode, sid):
     )
 
 
+@lru_cache(8)
+def detail_sheet(mode, sid):
+    path = ROOT / mode.lower() / (sid + ".png")
+    return detail.atlas(path, sheet(mode, sid)[0].get_parent().get_size())
+
+
 @lru_cache(384)
 def scaled(mode, sid, index, size):
-    return pg.transform.scale(sheet(mode, sid)[index], (size, size))
+    cell = sheet(mode, sid)[index]
+    if sid == "player":
+        return pg.transform.scale(cell, (size, size))
+    hd = detail_sheet(mode, sid)
+    if hd:
+        atlas, ratio = hd
+        x, y = cell.get_offset()
+        cell = atlas.subsurface((x * ratio, y * ratio, 64 * ratio, 64 * ratio))
+    return pg.transform.smoothscale(cell, (size, size))
 
 
 def cycle(actor, mode, t):

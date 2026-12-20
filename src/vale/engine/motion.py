@@ -5,6 +5,7 @@ from math import atan2, floor, pi, tau
 from pygame import Vector2 as V, transform
 
 DIRECTIONS = ('L','SE','S','SO','O','NO','N','NE')
+CARDINAL_VIEWS = ('east','east','south','west','west','west','north','east')
 VIEWS = ('side','down','front','down','side','up','back','up')
 
 _POSE_CACHE = {}
@@ -107,7 +108,7 @@ class Motion:
         # These sheets supply both profiles. Preserve the artist's asymmetry.
         view = VIEWS[self.facing]
         if self.rig.cardinal:
-            view = ('east','east','south','west','west','west','north','east')[self.facing]
+            view = CARDINAL_VIEWS[self.facing]
         img, sockets = self.rig.draw(t, self.phase, self.walking, view, mood=face, **action)
         if not self.rig.cardinal and self.facing in (3, 4, 5):
             img = transform.flip(img, True, False)

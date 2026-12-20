@@ -6,6 +6,7 @@ from math import tau
 import pygame as pg
 from pygame import Vector2 as V
 from vale.engine.behavior import Expression
+from vale.engine import detail
 from vale.paths import sprite_dir
 from vale.catalog import get_catalog
 
@@ -68,6 +69,11 @@ def load_spritesheet(actor_id: str) -> tuple:
         views, columns = meta["views"], meta["columns"]
         if sheet.get_size() != (cw * len(columns), ch * len(views)):
             raise ValueError(f"Folha de sprites inválida para {actor_id}")
+        hd = detail.atlas(d / "sheet.png", sheet.get_size())
+        if hd:
+            sheet, ratio = hd
+        else:
+            ratio = 1
         for y, view in enumerate(views):
             frames[view] = {}
             offsets = meta.get("offsets", {}).get(view, [(0, 0)] * len(columns))
@@ -77,10 +83,9 @@ def load_spritesheet(actor_id: str) -> tuple:
                 dx, dy = offsets[x]
                 factor = meta.get("factor", 1)
                 width, height = round(cw * factor), round(ch * factor)
-                src = sheet.subsurface((x * cw, y * ch, cw, ch))
-                image = pg.transform.scale(
-                    _field_outline(src) if factor > 1.45 else src, (width, height)
-                )
+                w, h = cw * ratio, ch * ratio
+                src = sheet.subsurface((x * w, y * h, w, h))
+                image = pg.transform.smoothscale(src, (width, height))
                 bottom = meta.get("bottoms", [ch] * len(views))[y]
                 baseline = meta["anchor"] - (9 if meta.get("hovering") else 0)
                 canvas = pg.Surface((width + 24, meta["anchor"] + 12), pg.SRCALPHA)
@@ -91,7 +96,7 @@ def load_spritesheet(actor_id: str) -> tuple:
                         baseline - round((bottom - dy) * height / ch),
                     ),
                 )
-                frames[view][name] = canvas if factor > 1.45 else _field_outline(canvas)
+                frames[view][name] = _field_outline(canvas)
         return meta, frames
     rows = meta["rows"]
     for col, view in enumerate(meta.get("views", VIEW_ORDER)):
@@ -100,7 +105,7 @@ def load_spritesheet(actor_id: str) -> tuple:
             rect = pg.Rect(col * cw, r_idx * ch, cw, ch)
             frame = sheet.subsurface(rect)
             frames[view][row_name] = (
-                pg.transform.scale_by(frame, meta["factor"])
+                pg.transform.smoothscale_by(frame, meta["factor"])
                 if "factor" in meta
                 else frame.copy()
             )
@@ -239,3 +244,28 @@ def make_spritesheet_draw(actor_id: str):
         return img, sockets
 
     return draw, meta
+
+
+@lru_cache(48)
+def gallery(actor_id, facing, max_width, max_height):
+    """Render UI art directly from the idle master, never a tiny map icon."""
+    meta = _metadata(actor_id)
+    if meta.get("layout") == "cardinal":
+        from vale.engine.motion import CARDINAL_VIEWS
+
+        path = sprite_dir(actor_id) / "sheet.png"
+        w, h = meta["cell_size"]
+        cols, rows = meta["columns"], meta["views"]
+        hd = detail.atlas(path, (w * len(cols), h * len(rows)))
+        sheet, ratio = hd if hd else (pg.image.load(path), 1)
+        x = cols.index("idle") * w * ratio
+        y = rows.index(CARDINAL_VIEWS[facing]) * h * ratio
+        img = sheet.subsurface((x, y, w * ratio, h * ratio))
+    else:
+        from vale.engine.motion import Motion
+        from vale.actors.actors import RIGS
+
+        img = Motion(RIGS[actor_id], facing, seed=23).pose(0)[0]
+    cut = img.subsurface(img.get_bounding_rect(min_alpha=64))
+    factor = min(max_width / cut.get_width(), max_height / cut.get_height())
+    return pg.transform.smoothscale_by(cut, factor)

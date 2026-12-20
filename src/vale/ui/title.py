@@ -184,8 +184,7 @@ class TitleScreen:
         return p.Rect(66 + 245 * i, 170, 233, 286)
 
     def draw_starters(self, s, cursor):
-        from vale.engine.motion import Motion
-        from vale.actors.actors import RIGS
+        from vale.engine.spritesheet import gallery
 
         ux.shade(s, 145)
         ux.card(s, 38, 43, 1024, 572, ux.INK, 30, 239, ux.EDGE)
@@ -234,12 +233,7 @@ class TitleScreen:
                 p.draw.ellipse(
                     s, color, (x - 90 + 18 * j, 323 + 3 * j, 180 - 36 * j, 26 - 6 * j)
                 )
-            actor = Motion(RIGS[species], 2, seed=23)
-            img = actor.pose(self.t)[0]
-            art = img.subsurface(img.get_bounding_rect())
-            art = p.transform.scale_by(
-                art, (115 if selected else 99) / art.get_height()
-            )
+            art = gallery(species, 2, 180, 115 if selected else 99)
             s.blit(
                 art, art.get_rect(midbottom=(x, 337 + round(2 * sin(self.t * 3 + i))))
             )

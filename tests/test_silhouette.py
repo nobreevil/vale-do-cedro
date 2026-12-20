@@ -3,6 +3,36 @@ import _bootstrap  # noqa: F401
 from vale.game import *
 from vale.engine.behavior import Expression
 from math import tau
+from vale.engine.motion import CARDINAL_VIEWS
+from vale.engine.spritesheet import _metadata
+from vale.paths import sprite_dir
+
+
+def check_source_effects(name, facing, n, state, parts):
+    """Allow only the original sparks and Haunter hands at their drawn positions."""
+    meta = _metadata(name)
+    view = CARDINAL_VIEWS[facing]
+    row = meta["views"].index(view)
+    col = (1,0,2,0)[n//4] if state == 1 else 0
+    src = p.image.load(sprite_dir(name)/"sheet.png").subsurface((64*col,64*row,64,64))
+    raw = p.mask.from_surface(src,80).connected_components()
+    scale = meta["factor"]
+    dx,dy = meta.get("offsets", {}).get(view, [(0,0)]*3)[col]
+    left = 12 + round(dx*scale)
+    top = meta["anchor"] - (9 if meta.get("hovering") else 0) - round((meta["bottoms"][row]-dy)*round(scale*64)/64)
+    remaining = sorted(raw,key=lambda a:-a.count())[1:]
+    for piece in sorted(parts,key=lambda a:-a.count())[1:]:
+        rect = piece.get_bounding_rects()[0]
+        for effect in remaining:
+            b = effect.get_bounding_rects()[0]
+            target = p.Rect(left+round(b.x*scale),top+round(b.y*scale),round(b.w*scale),round(b.h*scale))
+            if target.inflate(6,6).contains(rect) and rect.colliderect(target):
+                remaining.remove(effect)
+                break
+        else:
+            raise AssertionError((name,view,col,rect))
+
+
 def verify(name,rig):
  count=0
  for facing in range(8):
@@ -23,7 +53,10 @@ def verify(name,rig):
     limit={'magneton':14,'gastly':70,'koffing':59,'weezing':153,'lapras':82}.get(name,0)
     # Compare the area of detached effects in source pixels across field scales.
     if limit:limit *= get_catalog().species[name]['field']['factor']**2
-    assert parts and all(a.count()<=limit for a in sorted(parts,key=lambda a:-a.count())[1:]),(name,facing,n,state,[x.count() for x in parts])
+    if name in ("rapidash","zapdos","moltres","haunter") and len(parts)>1:
+     check_source_effects(name,facing,n,state,parts)
+    else:
+     assert parts and all(a.count()<=limit for a in sorted(parts,key=lambda a:-a.count())[1:]),(name,facing,n,state,[x.count() for x in parts])
     for point in sockets:
      x,y=point+V(img.get_width()/2,rig.anchor)
      assert any(mask.get_at((round(x)+dx,round(y)+dy)) for dx in range(-3,4) for dy in range(-3,4)),(name,facing,n,state,point)

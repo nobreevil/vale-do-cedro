@@ -86,10 +86,8 @@ def flash(s,g,h,b):
  star(s,point,22*energy,white)
 @lru_cache(None)
 def portrait(form):
- actor=Motion(RIGS[form],2,seed=23)
- img=actor.pose(0)[0]
- cut=img.subsurface(img.get_bounding_rect())
- return p.transform.smoothscale_by(cut,48/max(cut.get_size()))
+ from vale.engine.spritesheet import gallery
+ return gallery(form,2,48,48)
 def cards(g,s,font):
  def label(x,y,t,size,c):
   s.blit(font(size).render(t,True,C(c)),(x,y))

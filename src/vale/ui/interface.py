@@ -8,6 +8,7 @@ from vale.gameplay import party, clinic
 from vale.world import east
 from vale.gameplay.capture import shell
 from vale.engine import field_sheets as fs
+from vale.engine.spritesheet import gallery
 from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
 from vale.engine import kanto
@@ -1158,9 +1159,7 @@ def pokedex(g, s):
     if g.dex_field:
         im = fs.preview(g.dex_field, form, g.specimen.facing, g.dex_time)
     else:
-        im = g.specimen.pose(g.dex_time)[0]
-        im = im.subsurface(im.get_bounding_rect())
-        im = p.transform.scale_by(im, min(185 / im.get_height(), 248 / im.get_width()))
+        im = gallery(form, g.specimen.facing, 248, 185)
     shadow(s, 308, 365, round(im.get_width() * 0.41), 10)
     s.blit(
         im,
