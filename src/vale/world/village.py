@@ -12,6 +12,7 @@ ITEMS=get_catalog().item_names
 ACCEPT=(p.K_RETURN,p.K_c,p.K_SPACE,p.K_e)
 def init(g):
  g.area=None;g.menu=None;g.local=V();g.clock=0;g.message='';g.until=0;g.entered=-10
+ g.box_index=0;g.page=0
  g.nurse=Motion(RIGS['attendant'],2,seed=17)
 def change(g,area,x,y,facing):
  g.area=area;g.local=V(x,y);g.menu=None;g.goal=None;g.bag=False
@@ -35,27 +36,46 @@ def tell(g,message):
  g.message=message;g.until=g.clock+1.6
 def owned(g):
  return party.owned(g)
+def _depot_list(g):
+ return list(ITEMS) if g.tab else list(owned(g))
+def _sync_page(g):
+ total=len(_depot_list(g))
+ max_page=max(0,(total-1)//5)
+ g.page=max(0,min(max_page,g.page))
+ g.row=max(0,min(max(0,total-1),g.row))
+ g.page=g.row//5
 def transfer(g,put):
- pr=g.progress;i=g.row
+ pr=g.progress;items=_depot_list(g)
+ if not items:return
+ i=max(0,min(len(items)-1,g.row))
  if g.tab==0:
-  key=owned(g)[i]
-  if put==(key in pr.stored):tell(g,'Já está nesse local.');return
+  key=items[i]
+  inst=pr.instance(key)
   if put:
+   if key in pr.stored and inst.box==g.box_index:tell(g,'Já está nessa Box.');return
    others=[k for k in party.roster(g) if k!=key]
-   if not others:tell(g,'Mantenha um parceiro na equipe.');return
-   if key==pr.key:
+   if key not in pr.stored and not others:tell(g,'Mantenha um parceiro na equipe.');return
+   if key==pr.key and others:
     nextkey=max(others,key=lambda k:party.stats(g,k)[1])
     if not party.stats(g,nextkey)[1]:tell(g,'Cure a equipe antes de trocar.');return
     party.deploy(g,nextkey)
-   pr.stored.add(key)
-  else:pr.stored.remove(key)
-  name=party.stats(g,key)[0].form.capitalize()
+   ok,info=pr.store_to_box(key,g.box_index)
+   if not ok:tell(g,info);return
+   name=party.stats(g,key)[0].form.capitalize()
+   dest_lbl=f'Box {g.box_index+1}'
+  else:
+   ok,info=pr.withdraw_from_box(key)
+   if not ok:tell(g,info);return
+   name=party.stats(g,key)[0].form.capitalize()
+   dest_lbl='Com Kaio'
+  g.audio('clinic1' if put else 'clinic2')
+  tell(g,f'{dest_lbl}   •   {name}' if not pr.error else 'Falha ao salvar o progresso')
  else:
   source,dest=(pr.pack,pr.vault) if put else (pr.vault,pr.pack)
   if not source[i]:tell(g,'Não há unidades disponíveis.');return
   source[i]-=1;dest[i]+=1;name=ITEMS[i]
- pr.save();g.audio('clinic1' if put else 'clinic2')
- tell(g,('No depósito   •   ' if put else 'Com Kaio   •   ')+name if not pr.error else 'Falha ao salvar o progresso')
+  pr.save();g.audio('clinic1' if put else 'clinic2')
+  tell(g,('No depósito   •   ' if put else 'Com Kaio   •   ')+name if not pr.error else 'Falha ao salvar o progresso')
 def click(g,q,button):
  if g.paused:ux.pause_click(g,q);return
  if g.care is not None:return
@@ -64,11 +84,22 @@ def click(g,q,button):
  if g.menu=='depot':
   if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
   elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
-   g.tab=int(q.x>550);g.row=0;g.until=0
+   g.tab=int(q.x>550);g.row=0;g.page=0;g.until=0
+  elif g.tab==0 and 171<=q.y<197:
+   for b in range(4):
+    if p.Rect(204+b*116,171,110,25).collidepoint(q):
+     g.box_index=b;tell(g,f'Box {b+1} selecionada');return
+   total=len(owned(g));max_page=max(0,(total-1)//5)
+   if p.Rect(744,171,40,25).collidepoint(q) and g.page>0:
+    g.page-=1;g.row=g.page*5;g.until=0
+   elif p.Rect(855,171,40,25).collidepoint(q) and g.page<max_page:
+    g.page+=1;g.row=g.page*5;g.until=0
   elif 212<=q.y<497:
-   row=int((q.y-212)//57)
-   if row<(5 if g.tab else len(owned(g))) and 203<=q.x<=896:
-    g.row=row
+   vis=int((q.y-212)//57)
+   abs_row=(g.page*5 if g.tab==0 else 0)+vis
+   items=_depot_list(g)
+   if 0<=abs_row<len(items) and 203<=q.x<=896:
+    g.row=abs_row
     if q.x>518:transfer(g,q.x>713)
   elif 535<=q.y<575:
    if 648<=q.x<=866:control(g,p.K_TAB)
@@ -86,9 +117,15 @@ def control(g,k):
   return
  if g.paused:return
  if g.menu=='depot':
-  if k==p.K_TAB:g.tab=1-g.tab;g.row=0;g.until=0
-  if k in (p.K_UP,p.K_DOWN):g.row=(g.row+(1 if k==p.K_DOWN else -1))%(5 if g.tab else len(owned(g)));g.until=0
-  if k in (p.K_LEFT,p.K_RIGHT):transfer(g,k==p.K_RIGHT)
+  if k==p.K_TAB:g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
+  elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;tell(g,f'Box {g.box_index+1} selecionada')
+  elif k in (p.K_e,p.K_PAGEDOWN) and g.tab==0:g.box_index=(g.box_index+1)%4;tell(g,f'Box {g.box_index+1} selecionada')
+  elif k in (p.K_UP,p.K_DOWN):
+   n=len(_depot_list(g))
+   if n:
+    g.row=(g.row+(1 if k==p.K_DOWN else -1))%n
+    g.page=g.row//5;g.until=0
+  elif k in (p.K_LEFT,p.K_RIGHT):transfer(g,k==p.K_RIGHT)
   return
  if k not in ACCEPT:return
  if g.menu=='talk':clinic.begin(g);return
@@ -97,7 +134,7 @@ def control(g,k):
  if here=='exit':
   change(g,None,0,0,2);g.pos=V(692,-387);g.pet=V(693,-504);g.companion.facing=2
  elif here:
-  g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=0;g.audio('clinic0')
+  g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=g.page=0;g.audio('clinic0')
  else:tell(g,'Aproxime-se do balcão ou de uma saída.')
 def step(g,dt,d):
  g.clock+=dt
@@ -122,9 +159,12 @@ def draw(g,s,font,icon):
  ux.chip(s,167,138,'Guia');ux.chip(s,933,138,'Depósito')
  for x in (167,933):light(s,V(x,189),61,AQUA,.24+.1*sin(t*4))
  if g.care is not None:
-  for j,key in enumerate(party.roster(g)):
-   q=V(700+j*20,215)
-   k=fade(g.care,.95+j*.65,1.4+j*.65)
+  team=party.roster(g)
+  step=14 if len(team)>3 else 20
+  x0=688 if len(team)>3 else 700
+  for j,key in enumerate(team):
+   q=V(x0+j*step,215)
+   k=fade(g.care,.95+j*(1.95/max(1,len(team)-1) if len(team)>3 else .65),1.4+j*(1.95/max(1,len(team)-1) if len(team)>3 else .65))
    if k:
     light(s,q,43,(35,227,146),k)
     star(s,q,7+sin(t*10)*3,white)

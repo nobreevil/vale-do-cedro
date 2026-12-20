@@ -1,14 +1,30 @@
-"""Per-companion growth. Save only long-term progression, never a running battle."""
+"""Per-individual progression, 6-slot party and 4 PC Boxes.
+
+Supports both v2 individual-instance saves and legacy v1 saves transparently.
+"""
 from dataclasses import dataclass
 from pathlib import Path
+from random import Random
 import json
 from vale.catalog import get_catalog
+from vale.gameplay.pokemon import (
+    MAX_PARTY,
+    NUM_BOXES,
+    BOX_CAPACITY,
+    PokemonInstance,
+    default_ivs,
+    line_for_species,
+    roll_wild_traits,
+    xp_for_level,
+)
+
 
 @dataclass(frozen=True)
 class Line:
-    start:int
-    forms:tuple
-    lessons:tuple
+    start: int
+    forms: tuple
+    lessons: tuple
+
 
 _cat = get_catalog()
 KANTO_WATER = tuple(tuple(pair) for pair in _cat.evolution_chains['kanto_water'])
@@ -21,68 +37,306 @@ LINES = {
     for key, cfg in _cat.partner_lines.items()
 }
 
-def stage_for(level,forms=KANTO_WATER):
- if level<1:raise ValueError('Nível inválido')
- return next(name for minimum,name in reversed(forms) if minimum<=level)
+
+def stage_for(level, forms=KANTO_WATER):
+    if level < 1:
+        raise ValueError('Nível inválido')
+    return next(name for minimum, name in reversed(forms) if minimum <= level)
+
 
 class Growth:
- def __init__(self,path=None):
-  self.path=Path(path) if path else None
-  self.key='blastoise'
-  self.total=dict.fromkeys(LINES,0)
-  self.stored=set()
-  self.pack=get_catalog().starting_pack
-  self.vault=[0]*len(self.pack)
-  self.error=False;self.captured=False
-  if self.path and self.path.exists():
-   try:
-    data=json.loads(self.path.read_text())
-    if data['partner'] not in LINES:data['partner']='blastoise'
-    if not isinstance(data['xp'],dict) or data['partner'] not in data['xp']:raise ValueError
-    for key in LINES:
-     n=data['xp'].get(key,0)
-     if type(n)!=int or not 0<=n<=1000000:raise ValueError
-    self.captured=data.get("captured",False) or data["partner"]=="stantler"
-    self.key=data['partner']
-    self.stored=set(data.get('stored',[])) & set(LINES)-{self.key}
-    for field in ('pack','vault'):
-     items=data.get(field,getattr(self,field))
-     if len(items)!=5 or not all(type(v)==int and v>=0 for v in items):raise ValueError
-     setattr(self,field,items)
-    self.total.update({k:data['xp'].get(k,0) for k in LINES})
-   except (OSError,ValueError,KeyError,TypeError):
-    self.error=True
-  self.refresh()
+    def __init__(self, path=None):
+        self.path = Path(path) if path else None
+        self.key = 'blastoise'
+        self.instances: dict[str, PokemonInstance] = {
+            'blastoise': PokemonInstance('blastoise', 'blastoise', 0, default_ivs(18), 'Firme', False, None, None, 'Inicial'),
+            'squirtle': PokemonInstance('squirtle', 'squirtle', 0, default_ivs(15), 'Modesto', False, None, None, 'Inicial'),
+        }
+        self.party_uids: list[str] = ['blastoise', 'squirtle']
+        self.total = dict.fromkeys(LINES, 0)
+        self.stored: set[str] = set()
+        self.pack = get_catalog().starting_pack
+        self.vault = [0] * len(self.pack)
+        self.error = False
 
- def save(self):
-  if not self.path or self.error:return
-  try:
-   tmp=self.path.with_suffix('.tmp')
-   tmp.write_text(json.dumps(dict(partner=self.key,xp=self.total,captured=self.captured,stored=sorted(self.stored),pack=self.pack,vault=self.vault)))
-   tmp.replace(self.path)
-  except OSError:self.error=True
+        if self.path and self.path.exists():
+            try:
+                data = json.loads(self.path.read_text(encoding='utf-8'))
+                if data.get('version') == 2 and isinstance(data.get('instances'), list):
+                    self._load_v2(data)
+                else:
+                    self._load_v1(data)
+            except (OSError, ValueError, KeyError, TypeError):
+                self.error = True
+        self.refresh()
 
- def refresh(self):
-  line=LINES[self.key]
-  self.xp=self.total[self.key]
-  self.level=line.start
-  self.need=100
-  while self.xp>=self.need:
-   self.xp-=self.need
-   self.level+=1
-   self.need+=20
-  self.form=stage_for(self.level,line.forms)
-  self.skills={0,1,2,3}|{slot for level,slot in line.lessons if level<=self.level}
-  self.max_hp=66+min(36,self.level)+6*(self.level>=16)+12*(self.level>=36)+min(180,6*max(0,self.level-36))
+    def _load_v1(self, data: dict):
+        if data['partner'] not in LINES:
+            data['partner'] = 'blastoise'
+        if not isinstance(data['xp'], dict) or data['partner'] not in data['xp']:
+            raise ValueError('XP inválido')
+        for key in LINES:
+            n = data['xp'].get(key, 0)
+            if type(n) != int or not 0 <= n <= 1_000_000:
+                raise ValueError('Valor de XP inválido')
+        has_stantler = bool(data.get('captured', False) or data['partner'] == 'stantler')
+        self.total.update({k: data['xp'].get(k, 0) for k in LINES})
+        self.instances['blastoise'].xp_total = self.total['blastoise']
+        self.instances['squirtle'].xp_total = self.total['squirtle']
+        if has_stantler:
+            self.instances['stantler'] = PokemonInstance('stantler', 'stantler', self.total.get('stantler', 0), default_ivs(15), 'Alegre', False, None)
+            if 'stantler' not in self.party_uids:
+                self.party_uids.append('stantler')
+        self.key = data['partner']
+        raw_stored = set(data.get('stored', [])) & set(self.instances.keys()) - {self.key}
+        self.stored = set()
+        for uid in raw_stored:
+            self.instances[uid].box = 0
+            self.stored.add(uid)
+            if uid in self.party_uids:
+                self.party_uids.remove(uid)
+        for field in ('pack', 'vault'):
+            items = data.get(field, getattr(self, field))
+            if len(items) != 5 or not all(type(v) == int and v >= 0 for v in items):
+                raise ValueError('Inventário inválido')
+            setattr(self, field, list(items))
 
- def switch(self):
-  order=['blastoise','squirtle']+(['stantler'] if self.captured else [])
-  self.key=order[(order.index(self.key)+1)%len(order)]
-  self.refresh()
-  self.save()
+    def _load_v2(self, data: dict):
+        loaded: dict[str, PokemonInstance] = {}
+        for item in data['instances']:
+            inst = PokemonInstance.from_dict(item)
+            if inst.line in LINES:
+                loaded[inst.uid] = inst
+        if not loaded:
+            raise ValueError('Sem instâncias válidas')
+        self.instances = loaded
+        self.total = {uid: inst.xp_total for uid, inst in loaded.items()}
+        for k in LINES:
+            self.total.setdefault(k, 0)
+        party_raw = [uid for uid in data.get('party', []) if uid in self.instances][:MAX_PARTY]
+        self.stored = set()
+        for uid, inst in self.instances.items():
+            if inst.box is not None and uid not in party_raw:
+                self.stored.add(uid)
+            elif uid not in party_raw and len(party_raw) < MAX_PARTY:
+                inst.box = None
+                party_raw.append(uid)
+            elif uid not in party_raw:
+                inst.box = inst.box if inst.box is not None else 0
+                self.stored.add(uid)
+            else:
+                inst.box = None
+        if not party_raw:
+            first_uid = next(iter(self.instances))
+            self.instances[first_uid].box = None
+            self.stored.discard(first_uid)
+            party_raw = [first_uid]
+        self.party_uids = party_raw
+        partner = data.get('partner')
+        self.key = partner if partner in self.party_uids else self.party_uids[0]
+        for field in ('pack', 'vault'):
+            items = data.get(field, getattr(self, field))
+            if len(items) != 5 or not all(type(v) == int and v >= 0 for v in items):
+                raise ValueError('Inventário inválido')
+            setattr(self, field, list(items))
 
- def gain(self,amount):
-  before=self.form,self.level,self.skills,self.max_hp
-  self.total[self.key]=min(1000000,self.total[self.key]+amount)
-  self.refresh();self.save()
-  return before
+    @property
+    def captured(self) -> bool:
+        return any(inst.line == 'stantler' for inst in self.instances.values())
+
+    @captured.setter
+    def captured(self, val: bool):
+        if val:
+            if 'stantler' not in self.instances:
+                inst = PokemonInstance('stantler', 'stantler', self.total.get('stantler', 0), default_ivs(15), 'Alegre', False, None)
+                self.instances['stantler'] = inst
+                self.total.setdefault('stantler', inst.xp_total)
+                if len(self.party_uids) < MAX_PARTY and 'stantler' not in self.stored:
+                    self.party_uids.append('stantler')
+                else:
+                    box = self._first_open_box()
+                    inst.box = box
+                    self.stored.add('stantler')
+        else:
+            st_uids = [u for u, inst in self.instances.items() if inst.line == 'stantler']
+            for u in st_uids:
+                if u == self.key:
+                    continue
+                self.instances.pop(u, None)
+                self.stored.discard(u)
+                if u in self.party_uids:
+                    self.party_uids.remove(u)
+
+    def _first_open_box(self) -> int:
+        for b in range(NUM_BOXES):
+            if len(self.box_uids(b)) < BOX_CAPACITY:
+                return b
+        return 0
+
+    def _sync_storage(self):
+        # Honor direct mutations of self.stored made by legacy tests (e.g., pr.stored.add(key))
+        for uid in list(self.stored):
+            if uid not in self.instances:
+                self.stored.discard(uid)
+                continue
+            inst = self.instances[uid]
+            if inst.box is None:
+                inst.box = self._first_open_box()
+            if uid in self.party_uids:
+                self.party_uids.remove(uid)
+        for uid, inst in self.instances.items():
+            if uid not in self.stored and inst.box is not None:
+                inst.box = None
+            if uid not in self.stored and uid not in self.party_uids and len(self.party_uids) < MAX_PARTY:
+                self.party_uids.append(uid)
+        if not self.party_uids and self.instances:
+            first_uid = next(iter(self.instances))
+            self.instances[first_uid].box = None
+            self.stored.discard(first_uid)
+            self.party_uids.append(first_uid)
+        if self.key not in self.party_uids:
+            self.key = self.party_uids[0]
+
+    def owned_uids(self) -> list[str]:
+        return list(self.instances.keys())
+
+    def instance(self, uid: str | None = None) -> PokemonInstance:
+        return self.instances[uid or self.key]
+
+    def box_uids(self, box: int) -> list[str]:
+        return [uid for uid, inst in self.instances.items() if inst.box == box]
+
+    def _next_uid(self, species: str) -> str:
+        if species == 'stantler' and 'stantler' not in self.instances:
+            return 'stantler'
+        n = 2
+        while f'{species}#{n}' in self.instances:
+            n += 1
+        return f'{species}#{n}'
+
+    def add_captured(
+        self,
+        species: str,
+        level: int,
+        *,
+        ivs: dict[str, int] | None = None,
+        nature: str | None = None,
+        shiny: bool = False,
+        location: str = 'Trilha do Cedro',
+        rng: Random | None = None,
+    ) -> tuple[str, str]:
+        self._sync_storage()
+        uid = self._next_uid(species)
+        line = line_for_species(species)
+        traits = roll_wild_traits(rng, (level, level), shiny_chance=0.0)
+        xp_total = xp_for_level(level, LINES[line].start)
+        inst = PokemonInstance(
+            uid=uid,
+            line=line,
+            xp_total=xp_total,
+            ivs=dict(ivs) if ivs is not None else traits['ivs'],
+            nature=nature or traits['nature'],
+            shiny=bool(shiny),
+            box=None,
+            captured_at=location,
+        )
+        self.instances[uid] = inst
+        self.total[uid] = xp_total
+        if len(self.party_uids) < MAX_PARTY:
+            self.party_uids.append(uid)
+            dest = 'party'
+        else:
+            box = self._first_open_box()
+            inst.box = box
+            self.stored.add(uid)
+            dest = f'Box {box + 1}'
+        self.save()
+        return uid, dest
+
+    def store_to_box(self, uid: str, box: int = 0) -> tuple[bool, str]:
+        self._sync_storage()
+        if uid not in self.instances:
+            return False, 'Pokémon não encontrado.'
+        inst = self.instances[uid]
+        if inst.box == box and uid in self.stored:
+            return False, 'Já está nessa Box.'
+        if uid in self.party_uids and len(self.party_uids) <= 1:
+            return False, 'Mantenha um parceiro na equipe.'
+        if len(self.box_uids(box)) >= BOX_CAPACITY:
+            return False, f'Box {box + 1} cheia.'
+        if uid in self.party_uids:
+            self.party_uids.remove(uid)
+        inst.box = max(0, min(NUM_BOXES - 1, int(box)))
+        self.stored.add(uid)
+        self.save()
+        return True, f'Box {inst.box + 1}'
+
+    def withdraw_from_box(self, uid: str) -> tuple[bool, str]:
+        self._sync_storage()
+        if uid not in self.instances:
+            return False, 'Pokémon não encontrado.'
+        if uid not in self.stored:
+            return False, 'Já está na equipe.'
+        if len(self.party_uids) >= MAX_PARTY:
+            return False, 'Equipe cheia (6/6).'
+        inst = self.instances[uid]
+        inst.box = None
+        self.stored.discard(uid)
+        if uid not in self.party_uids:
+            self.party_uids.append(uid)
+        self.save()
+        return True, 'Equipe'
+
+    def save(self):
+        if not self.path or self.error:
+            return
+        try:
+            self._sync_storage()
+            # Keep total synced from instances before writing legacy xp dict
+            for uid, inst in self.instances.items():
+                self.total[uid] = inst.xp_total
+            payload = {
+                'version': 2,
+                'partner': self.key,
+                'party': list(self.party_uids),
+                'instances': [inst.to_dict() for inst in self.instances.values()],
+                'xp': {k: int(v) for k, v in self.total.items()},
+                'captured': self.captured,
+                'stored': sorted(self.stored),
+                'pack': list(self.pack),
+                'vault': list(self.vault),
+            }
+            tmp = self.path.with_suffix('.tmp')
+            tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+            tmp.replace(self.path)
+        except OSError:
+            self.error = True
+
+    def refresh(self):
+        self._sync_storage()
+        if self.key not in self.instances:
+            self.key = self.party_uids[0]
+        # Pull direct mutations of self.total[uid] made by tests into instance.xp_total
+        for uid, inst in self.instances.items():
+            if uid in self.total and self.total[uid] != inst.xp_total:
+                inst.xp_total = max(0, min(1_000_000, int(self.total[uid])))
+            else:
+                self.total[uid] = inst.xp_total
+        inst = self.instances[self.key]
+        self.level, self.xp, self.need, self.form, self.skills, self.max_hp = inst.compute(LINES)
+
+    def switch(self):
+        self._sync_storage()
+        order = list(self.party_uids)
+        self.key = order[(order.index(self.key) + 1) % len(order)]
+        self.refresh()
+        self.save()
+
+    def gain(self, amount):
+        before = self.form, self.level, self.skills, self.max_hp
+        inst = self.instances[self.key]
+        inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
+        self.total[self.key] = inst.xp_total
+        self.refresh()
+        self.save()
+        return before

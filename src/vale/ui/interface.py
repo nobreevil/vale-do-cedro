@@ -97,27 +97,38 @@ def move_icon(name,element):
   dot(s,c,48,48,9)
  return p.transform.smoothscale(s,(48,48))
 def partybar(g,s):
- for i,key in enumerate(party.roster(g)):
-  pr,hp,ready=party.stats(g,key);y=17+69*i
+ team=party.roster(g)
+ compact=len(team)>3
+ pitch=56 if compact else 69
+ ch=52 if compact else 65
+ pr_r=22 if compact else 28
+ for i,key in enumerate(team):
+  pr,hp,ready=party.stats(g,key);inst=g.progress.instance(key);y=17+pitch*i
   active=key==g.progress.key
-  hover=p.Rect(16,y,224,65).collidepoint(g.cursor)
-  panel(s,16,y,224,65,'on' if hover else 'green' if active else 'base')
-  badge(s,48,y+32,28)
-  im=party.portrait(pr.form);s.blit(im,im.get_rect(center=(49,y+32)))
-  chip(s,33,y+51,'F'+str(i+1))
-  label(s,82,y+18,pr.form.capitalize(),17,PAPER,'midleft',True)
-  label(s,224,y+18,'Nv. '+str(pr.level),13,GOLD,'midright')
-  meter(s,82,y+32,141,6,hp/pr.max_hp,JADE if hp*3>pr.max_hp else RED)
-  label(s,82,y+49,f'{hp} / {pr.max_hp}' if hp else 'Esgotado',13,MUTED,'midleft')
+  hover=p.Rect(16,y,224,ch).collidepoint(g.cursor)
+  panel(s,16,y,224,ch,'on' if hover else 'green' if active else 'base')
+  badge(s,48 if not compact else 44,y+ch//2,pr_r)
+  im=party.portrait(pr.form)
+  if compact:im=p.transform.smoothscale_by(im,0.82)
+  s.blit(im,im.get_rect(center=(48 if not compact else 44,y+ch//2)))
+  chip(s,32,y+ch-12,'F'+str(i+1))
+  shiny=inst.shiny
+  name_x=76 if compact else 82
+  label(s,name_x,y+(15 if compact else 18),pr.form.capitalize(),15 if compact else 17,'ffe680' if shiny else PAPER,'midleft',True)
+  if shiny:star(s,V(name_x+face(15 if compact else 17).size(pr.form.capitalize())[0]+10,y+(15 if compact else 18)),6,'ffe680')
+  label(s,226,y+(15 if compact else 18),'Nv. '+str(pr.level),12 if compact else 13,GOLD,'midright')
+  meter(s,name_x,y+(27 if compact else 32),226-name_x-2,5 if compact else 6,hp/pr.max_hp,JADE if hp*3>pr.max_hp else RED)
+  label(s,name_x,y+(40 if compact else 49),f'{hp}/{pr.max_hp}' if hp else 'Esgotado',12 if compact else 13,MUTED,'midleft')
   cds=[g.cooldowns.get((key,k.move),0) for k in BOOKS[pr.form]]+[ready]
   wait=max(cds)-g.t
-  label(s,224,y+49,('%.1f s'%wait if wait>0 else 'Ativo' if active else 'Reserva'),13,GOLD if wait>0 else JADE if active else MUTED,'midright')
+  label(s,226,y+(40 if compact else 49),('%.1fs'%wait if wait>0 else 'Ativo' if active else 'Reserva'),12 if compact else 13,GOLD if wait>0 else JADE if active else MUTED,'midright')
   if hover:
-   panel(s,246,y,235,67)
-   label(s,362,y+21,f'{pr.xp} / {pr.need} XP',15,JADE)
-   cds=[f'M{j+1}' if j<len(cds)-1 else 'G' for j,v in enumerate(cds) if v>g.t]
-   label(s,362,y+44,'Recarga  '+' '.join(cds) if cds else 'Clique para escolher',14)
- pr=g.progress;y=20+69*len(party.roster(g))
+   panel(s,246,y,252,72)
+   label(s,372,y+19,f'{pr.xp} / {pr.need} XP  •  {inst.nature}',14,JADE)
+   cds_lbl=[f'M{j+1}' if j<len(cds)-1 else 'G' for j,v in enumerate(cds) if v>g.t]
+   label(s,372,y+40,f'IVs {inst.iv_pct}%'+(('  •  Shiny') if shiny else ''),13,'ffe680' if shiny else GOLD)
+   label(s,372,y+58,'Recarga  '+' '.join(cds_lbl) if cds_lbl else 'Clique para escolher',12,MUTED)
+ pr=g.progress;y=20+pitch*len(team)
  panel(s,16,y,224,32)
  label(s,31,y+16,'XP',13,GOLD,'midleft');meter(s,56,y+14,93,5,pr.xp/pr.need,'62a7ed')
  label(s,226,y+16,f'{pr.xp}/{pr.need}',13,PAPER,'midright')
@@ -132,13 +143,17 @@ def compass(g,s):
  q=V(1009,91);dot(s,'100d0c',*q,72);dot(s,GOLD,*q,70);dot(s,'ed3249',*q,69)
  im=blank(130,130);im.fill(C('122127'));im.blit(chart(),V(65,65)-(g.pos+V(0,923))*.2)
  mask=blank(130,130);dot(mask,'ffffff',65,65,65);im.blit(mask,(0,0),special_flags=p.BLEND_RGBA_MULT);s.blit(im,q-V(65,65))
- for pos,c in [(clinic.DOOR,JADE),(g.foe,RED)]:
-  if pos==g.foe and (g.caught or not g.hp):continue
+ markers=[(clinic.DOOR,JADE,True)]
+ if not g.caught and g.hp:markers.append((g.foe,RED,False))
+ if hasattr(g,'spawns'):
+  for _,pos,sp in g.spawns.visible():
+   markers.append((pos,'ffe680' if sp.shiny else 'ff7c5e',False))
+ for pos,c,clamp in markers:
   d=(pos-g.pos)*.2
   if d.length()>58:
-   if c==RED:continue
+   if not clamp:continue
    d.scale_to_length(58)
-  x,y=map(round,q+d);badge(s,x,y,8) if c==JADE else gem(s,x,y,6,c)
+  x,y=map(round,q+d);badge(s,x,y,8) if clamp else gem(s,x,y,5,c)
  dot(s,'0e141a',*q,6);dot(s,PAPER,*q,4)
  chip(s,1009,21,'N')
  minute=int(g.hour*60)
@@ -186,9 +201,10 @@ def hotbar(g,s,icon):
 def pause(g,s):
  shade(s);panel(s,305,86,490,486)
  label(s,550,138,'Menu do treinador',34,GOLD,title=True);filigree(s,550,172,334)
- for i,(k,desc) in enumerate([('WASD','Mover Kaio'),('Enter','Conversar ou entrar'),('Tab','Alternar abas do depósito'),('Esc','Voltar')] if g.area else [('WASD','Mover Kaio'),('F1 – F3','Escolher parceiro'),('1 – 0   /   G','Golpes e suporte'),('E   /   I','Capturar e abrir mochila'),('Clique direito','Enviar parceiro'),('H','Mostrar ou ocultar interface')]):
-  label(s,350,204+i*33,k,16,GOLD,'midleft');label(s,750,204+i*33,desc,16,PAPER,'midright')
- button(s,g,346,412,408,48,'F8    Efeitos de luz e câmera   •   '+('Ligados' if g.effects else 'Desligados'))
+ rows=[('WASD','Mover Kaio'),('Enter','Conversar ou entrar'),('Tab','Alternar abas do PC'),('Q / E','Trocar Box'),('Esc','Voltar')] if g.area else [('WASD','Mover Kaio'),('F1 – F6','Escolher parceiro'),('T','Alternar alvo selvagem'),('1 – 0   /   G','Golpes e suporte'),('E   /   I','Capturar e abrir mochila'),('Clique direito','Enviar parceiro'),('H','Ocultar interface')]
+ for i,(k,desc) in enumerate(rows):
+  label(s,350,204+i*30,k,15,GOLD,'midleft');label(s,750,204+i*30,desc,15,PAPER,'midright')
+ button(s,g,346,418,408,46,'F8    Efeitos de luz e câmera   •   '+('Ligados' if g.effects else 'Desligados'))
  button(s,g,346,484,408,54,'Esc    Continuar',True)
 def world(g,s,icon):
  if g.hidden:
@@ -196,11 +212,14 @@ def world(g,s,icon):
   return
  partybar(g,s);compass(g,s)
  button(s,g,920,200,164,40,'Tab   Pokédex',True);badge(s,939,220,10)
- engaged=g.active and g.hp and not g.caught
+ sp_name,sp_lv,cur_hp,max_hp,sp_shiny,_=g.target_info()
+ engaged=g.active and cur_hp and not g.caught
  if engaged:
-  panel(s,409,13,282,66,'red')
-  label(s,428,34,'Stantler selvagem',20,PAPER,'midleft',True);label(s,675,35,f'{g.hp} / 100',15,PAPER,'midright')
-  meter(s,427,55,246,7,g.hp/100,'de6754')
+  panel(s,396,13,308,66,'red')
+  lbl=f'{sp_name.capitalize()} selvagem  Nv.{sp_lv}'
+  label(s,414,34,lbl,18,'ffe680' if sp_shiny else PAPER,'midleft',True);label(s,690,35,f'{cur_hp} / {max_hp}',14,PAPER,'midright')
+  if sp_shiny:star(s,V(414+face(18).size(lbl)[0]+10,34),6,'ffe680')
+  meter(s,414,55,274,7,cur_hp/max(1,max_hp),'de6754')
  else:
   panel(s,427,12,246,43);badge(s,451,33)
   label(s,563,33,'Praça do Cedro' if g.pos.y<0 else 'Trilha do Cedro',20,GOLD,title=True)
@@ -211,10 +230,10 @@ def world(g,s,icon):
    a=g.attempt
    msg='Captura em andamento' if a.age<a.result else 'Captura confirmada!' if a.success else 'Escapou!'
   elif not g.life and any(party.stats(g,k)[1] for k in party.roster(g)):msg='P    Escolher outro parceiro'
-  elif g.caught or not g.hp or not g.life:msg=('Stantler capturado' if g.caught else 'Fim do combate')+'     •     R   Reiniciar'
+  elif g.caught or not g.hp or not g.life:msg=(f'{sp_name.capitalize()} capturado' if g.caught else 'Fim do combate')+'     •     R   Reiniciar'
   elif g.expire>g.t:msg=g.note
   elif clinic.near(g):msg='Enter    Entrar no Centro Pokémon'
-  elif g.hp<=30:msg='E    Capturar Stantler'
+  elif cur_hp*100<=max_hp*30:msg=f'E    Capturar {sp_name.capitalize()}'
   if msg:toast(s,msg)
  if g.bag:
   panel(s,786,198,300,362)
@@ -230,37 +249,62 @@ def depot(s,g,icon):
  label(s,550,81,'PC de Kaio',31,GOLD,title=True)
  button(s,g,862,60,42,38,'×')
  for j,name in enumerate(('Pokémon','Itens')):button(s,g,204+j*349,118,342,47,name,g.tab==j)
- for x,txt in [(349,'Item' if g.tab else 'Parceiro'),(617,'Mochila' if g.tab else 'Equipe'),(799,'Depósito')]:label(s,x,192,txt,16,GOLD)
- for i,key in enumerate(ITEMS if g.tab else party.owned(g)):
+ if g.tab==0:
+  for b in range(4):
+   cnt=len(g.progress.box_uids(b))
+   button(s,g,204+b*116,171,110,25,f'Box {b+1} ({cnt})',g.box_index==b)
+  all_items=list(party.owned(g))
+  max_page=max(0,(len(all_items)-1)//5)
+  button(s,g,744,171,40,25,'<')
+  label(s,820,183,f'{g.page+1}/{max_page+1}',14,GOLD)
+  button(s,g,855,171,40,25,'>')
+  page_items=all_items[g.page*5:g.page*5+5]
+  label(s,349,204,'Parceiro',12,MUTED);label(s,617,204,'Equipe',12,MUTED);label(s,799,204,f'Box {g.box_index+1}',12,MUTED)
+ else:
+  for x,txt in [(349,'Item'),(617,'Mochila'),(799,'Depósito')]:label(s,x,192,txt,16,GOLD)
+  page_items=list(ITEMS)
+ for i,key in enumerate(page_items):
+  abs_i=(g.page*5+i) if g.tab==0 else i
   y=238+i*57
   hover=p.Rect(203,y-26,693,53).collidepoint(g.cursor)
-  panel(s,203,y-26,693,53,'green' if i==g.row else 'on' if hover else 'base')
+  panel(s,203,y-26,693,53,'green' if abs_i==g.row else 'on' if hover else 'base')
   if g.tab:
-   icon(241,y,ICONS[i]);a,b=g.progress.pack[i],g.progress.vault[i];name=key
+   icon(241,y,ICONS[i]);a,b=g.progress.pack[i],g.progress.vault[i];name=key;sub='';is_shiny=False
   else:
-   pr,hp,_=party.stats(g,key)
+   pr,hp,_=party.stats(g,key);inst=g.progress.instance(key)
    im=party.portrait(pr.form);s.blit(im,im.get_rect(center=(244,y)))
-   name=pr.form.capitalize()+f'    Nv. {pr.level}'
-   a,b=('Retirar','Guardado') if key in g.progress.stored else ('Em campo' if key==g.progress.key else 'Na equipe','Guardar')
-  label(s,285,y,name,17,PAPER,'midleft')
+   is_shiny=inst.shiny
+   name=f'{pr.form.capitalize()}   Nv. {pr.level}'
+   sub=f'{inst.nature} • IV {inst.iv_pct}%'+(' • Shiny' if is_shiny else '')
+   if key in g.progress.stored:
+    slot_txt=f'Box {inst.box+1}'
+    a,b=('Retirar',slot_txt if inst.box==g.box_index else 'Guardar')
+   else:
+    f_idx=party.roster(g).index(key)+1 if key in party.roster(g) else 0
+    a,b=('Em campo' if key==g.progress.key else f'Equipe F{f_idx}','Guardar')
+  label(s,285,y-(7 if sub else 0),name,16,'ffe680' if is_shiny else PAPER,'midleft')
+  if is_shiny:star(s,V(285+face(16).size(name)[0]+10,y-7),6,'ffe680')
+  if sub:label(s,285,y+11,sub,12,MUTED,'midleft')
   for x,v in [(617,a),(799,b)]:
    if v in ('Retirar','Guardar'):button(s,g,x-67,y-19,134,38,v)
-   else:label(s,x,y,v,17,JADE if g.tab else MUTED)
+   else:label(s,x,y,v,15,JADE if g.tab else MUTED)
  if not g.tab:
   portraits=party.roster(g)
-  label(s,550,423,'Equipe atual',17,GOLD,title=True)
+  label(s,280,515,f'Equipe ({len(portraits)}/6)',14,GOLD,'midleft',title=True)
   for i,key in enumerate(portraits):
-   im=party.portrait(party.stats(g,key)[0].form)
-   s.blit(im,im.get_rect(center=(550+(i-(len(portraits)-1)*.5)*74,466)))
- label(s,550,513,g.message if g.until>g.clock else 'Selecione uma linha ou clique na coluna de destino',15,JADE)
+   im=p.transform.smoothscale_by(party.portrait(party.stats(g,key)[0].form),0.50)
+   s.blit(im,im.get_rect(center=(415+i*44,515)))
+  label(s,790,515,g.message if g.until>g.clock else 'Q/E troca Box',12,JADE)
+ else:
+  label(s,550,513,g.message if g.until>g.clock else 'Selecione uma linha ou clique na coluna de destino',14,JADE)
  for x,w,t in [(233,195,'←   Retirar'),(452,169,'Guardar   →'),(648,218,'Tab   Trocar aba')]:button(s,g,x,535,w,39,t)
- label(s,550,594,'Esc   Fechar',15,MUTED)
+ label(s,550,594,'Esc   Fechar',14,MUTED)
 def hall(g,s,here,icon):
  if g.menu=='depot':depot(s,g,icon)
  elif g.menu=='guide':
   shade(s);panel(s,227,114,646,432)
   label(s,550,169,'Guia da Praça do Cedro',30,GOLD,title=True);filigree(s,550,206,425)
-  for j,(a,b) in enumerate([('Balcão','Recupere sua equipe com Lia.'),('Terminal direito','Guarde Pokémon e itens.'),('Ponte ao sul','Volte à trilha dos Stantler.'),('F1 a F3','Troque de parceiro na trilha.')]):
+  for j,(a,b) in enumerate([('Balcão','Recupere sua equipe com Lia.'),('Terminal direito','Guarde Pokémon e itens (Boxes).'),('Ponte ao sul','Volte à trilha dos Stantler.'),('F1 a F6','Troque de parceiro na trilha.')]):
    label(s,271,245+j*52,a,17,JADE,'midleft');label(s,821,245+j*52,b,17,PAPER,'midright')
   button(s,g,410,452,280,52,'Enter   Fechar',True)
  elif g.menu or g.care is not None:
@@ -270,11 +314,17 @@ def hall(g,s,here,icon):
   line(s,'57dfff',388,490,983,490)
   if g.care is not None:
    msg='Prontinho! Todos recuperados.' if g.care>=3.25 else 'Só um momento, Kaio. Vou cuidar deles.'
-   for i,key in enumerate(party.roster(g)):
-    pr,hp,_=party.stats(g,key);x=388+200*i
-    label(s,x,574,pr.form.capitalize(),15,PAPER,'midleft')
-    label(s,x+173,574,f'{hp}/{pr.max_hp}',14,JADE,'midright')
-    meter(s,x,593,174,6,hp/pr.max_hp,JADE if hp else RED)
+   team=party.roster(g)
+   two_rows=len(team)>3
+   for i,key in enumerate(team):
+    pr,hp,_=party.stats(g,key)
+    col_i=i%3 if two_rows else i
+    row_i=i//3 if two_rows else 0
+    x=388+200*col_i
+    yy=(556+44*row_i) if two_rows else 574
+    label(s,x,yy,pr.form.capitalize(),15,PAPER,'midleft')
+    label(s,x+173,yy,f'{hp}/{pr.max_hp}',14,JADE,'midright')
+    meter(s,x,yy+16,174,6,hp/pr.max_hp,JADE if hp else RED)
   else:
    msg={'talk':'Olá, Kaio! Quer que eu cuide dos seus Pokémon?','done':'Toda a equipe está com a vida cheia. Boa viagem!','healthy':'Seus Pokémon já estão com a vida cheia!'}[g.menu]
    button(s,g,388,559,288,54,'Enter    Curar equipe' if g.menu=='talk' else 'Enter    Obrigado!',True)
@@ -286,7 +336,7 @@ def hall(g,s,here,icon):
   toast(s,g.message if g.until>g.clock else 'Enter    '+hints[here] if here else 'WASD    Aproxime-se do balcão ou dos terminais',616)
  if g.paused:pause(g,s)
 def pause_click(g,q):
- if p.Rect(346,412,408,48).collidepoint(q):g.action(p.K_F8)
+ if p.Rect(346,418,408,46).collidepoint(q):g.action(p.K_F8)
  elif p.Rect(346,484,408,54).collidepoint(q):g.action(p.K_ESCAPE)
 
 DEX=dex_table()

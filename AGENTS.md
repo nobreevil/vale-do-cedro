@@ -86,4 +86,13 @@ Para eliminar o aspecto de "billboard / Ragnarok Online" preservando a arte pint
 3. **Harmonização de cor e textura ao mundo:** `UnsharpMask` apenas no RGB (mantendo alfa limpo), curva gamma adaptativa (`1.34` para sprites claros de estúdio, `1.04` para Kaio), leve roll-off de altas-luzes, saturação média `+6%`, balanço quente dourado (`R×1.04, G×1.01, B×0.89`) e AO mais profunda nos pés com bounce oliva da grama;
 4. **Sombras suaves orgânicas e luz interna:** `lighting.cast` e `atmosphere.shade` usam sombra oliva-âmbar `(14, 18, 9)` com `step=2` e `box_blur(2)` em cache (alpha diurno `58`), e `village.draw` aplica tint quente das lanternas `(248, 224, 192)` em Lia (`y=248`, chip `164`) e Kaio dentro do Centro Pokémon.
 
-Prévia atual: `previews/etapa2c-pxg-hd.mp4` (`tools/demos/etapa2c_pxg_demo.py`). Validado com `22/22` testes em `tests/run_all.py` e `9.02 ms/frame` (`110.9 FPS`) em chuva + noite.
+Prévia anterior: `previews/etapa2c-pxg-hd.mp4` (`tools/demos/etapa2c_pxg_demo.py`). Validado com `22/22` testes em `tests/run_all.py` e `9.02 ms/frame` (`110.9 FPS`) em chuva + noite.
+
+## Pokémon individuais, equipe de 6, PC em Boxes e spawns (Etapa 3)
+
+Cada Pokémon capturado ou inicial é uma instância individual `PokemonInstance` (`src/vale/gameplay/pokemon.py`) com `uid` único, `line`, `xp_total`, `ivs` (0–31 por atributo), `nature` (10 naturezas PT-BR com modificador ±10%), `shiny`, `box` (`None` na equipe, `0..3` nas Boxes 1–4) e `captured_at`. `Growth` (`src/vale/gameplay/progress.py`) persiste o formato v2 com migração automática de saves v1 e mantém compatibilidade com `total` e `stored`.
+
+- **Equipe de 6 (`F1`–`F6`):** `party.KEYS_PARTY` suporta até 6 slots (`MAX_PARTY = 6`). `interface.partybar` reduz automaticamente a altura dos cartões quando `len(team) > 3` para caber acima da hotbar sem sobreposição. O Centro Pokémon (`clinic.py`) cura todos os 6 membros em grade 2×3 com sinos espaçados (`clinic{i % 3}`).
+- **PC em Boxes:** `village.py` e `interface.depot` oferecem 4 Boxes (`BOX_CAPACITY = 20`), paginação de 5 linhas (`<`/`>`), atalhos `Q`/`E` para trocar Box, proteção de mínimo 1 na equipe e máximo 6/6, e envio automático da 7ª captura para a primeira Box com espaço.
+- **Mundo multi-inimigos e respawn:** `data/maps.json` (`extra_spawns`) registra `squirtle_nw`, `stantler_east` e `wartortle_south`, gerenciados por `src/vale/gameplay/spawns.py` (`SpawnManager`). O jogador alterna alvos via clique ou tecla `T`, visualiza marcadores no minimapa, captura por percentual (`<= 30%`) sem encerrar o mundo aberto, e os spawns retornam após `respawn` segundos com novos IVs/natureza/chance Shiny (`5%`). Validado por `tests/test_etapa3.py`. Prévia atual: `previews/etapa3-equipe-boxes-spawns.mp4` (`tools/demos/etapa3_demo.py`).
+

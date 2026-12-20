@@ -1,0 +1,150 @@
+"""Individual Pokémon instance model with IVs, natures, shiny flag, XP and PC Box slot."""
+from dataclasses import dataclass, field
+from random import Random
+from vale.catalog import get_catalog
+
+MAX_PARTY = 6
+NUM_BOXES = 4
+BOX_CAPACITY = 20
+
+STAT_KEYS = ('hp', 'atk', 'def', 'sp_atk', 'sp_def', 'speed')
+
+# Classic natures in PT-BR: name -> (boost_stat, drop_stat) or None for neutral
+NATURES = {
+    'Dócil': None,
+    'Firme': ('atk', 'sp_atk'),
+    'Bravo': ('atk', 'speed'),
+    'Audacioso': ('def', 'atk'),
+    'Modesto': ('sp_atk', 'atk'),
+    'Alegre': ('speed', 'sp_atk'),
+    'Tímido': ('speed', 'atk'),
+    'Calmo': ('sp_def', 'atk'),
+    'Sereno': ('sp_def', 'sp_atk'),
+    'Cauteloso': ('def', 'sp_atk'),
+}
+NATURE_NAMES = tuple(NATURES.keys())
+
+
+def line_for_species(species: str) -> str:
+    return 'stantler' if species == 'stantler' else 'squirtle'
+
+
+def xp_for_level(level: int, start_level: int = 1) -> int:
+    steps = max(0, int(level) - int(start_level))
+    return sum(100 + 20 * i for i in range(steps))
+
+
+def default_ivs(val: int = 15) -> dict[str, int]:
+    return {k: int(val) for k in STAT_KEYS}
+
+
+def roll_wild_traits(rng: Random | None = None, level_range: tuple[int, int] = (14, 18), shiny_chance: float = 0.05) -> dict:
+    r = rng or Random()
+    lo, hi = int(level_range[0]), int(level_range[1])
+    level = r.randint(lo, hi) if hi >= lo else lo
+    ivs = {k: r.randint(0, 31) for k in STAT_KEYS}
+    nature = r.choice(NATURE_NAMES)
+    shiny = r.random() < shiny_chance
+    return {'level': level, 'ivs': ivs, 'nature': nature, 'shiny': shiny}
+
+
+def _stage_for(level: int, forms: tuple) -> str:
+    if level < 1:
+        raise ValueError('Nível inválido')
+    return next(name for minimum, name in reversed(forms) if minimum <= level)
+
+
+@dataclass
+class PokemonInstance:
+    uid: str
+    line: str
+    xp_total: int = 0
+    ivs: dict[str, int] = field(default_factory=default_ivs)
+    nature: str = 'Dócil'
+    shiny: bool = False
+    box: int | None = None
+    nickname: str | None = None
+    captured_at: str = 'Trilha do Cedro'
+
+    @property
+    def iv_avg(self) -> int:
+        return round(sum(self.ivs.get(k, 0) for k in STAT_KEYS) / len(STAT_KEYS))
+
+    @property
+    def iv_pct(self) -> int:
+        return round(sum(self.ivs.get(k, 0) for k in STAT_KEYS) * 100 / (31 * len(STAT_KEYS)))
+
+    def compute(self, lines_map: dict) -> tuple[int, int, int, str, set[int], int]:
+        line_cfg = lines_map[self.line]
+        xp = max(0, int(self.xp_total))
+        level = line_cfg.start
+        need = 100
+        while xp >= need:
+            xp -= need
+            level += 1
+            need += 20
+        form = _stage_for(level, line_cfg.forms)
+        skills = {0, 1, 2, 3} | {slot for min_lv, slot in line_cfg.lessons if min_lv <= level}
+        max_hp = (
+            66
+            + min(36, level)
+            + 6 * (level >= 16)
+            + 12 * (level >= 36)
+            + min(180, 6 * max(0, level - 36))
+        )
+        return level, xp, need, form, skills, max_hp
+
+    def stat_block(self, level: int, form: str) -> dict[str, int]:
+        base = get_catalog().species[form]['base_stats']
+        mod = NATURES.get(self.nature)
+        out = {}
+        for k in STAT_KEYS:
+            iv = int(self.ivs.get(k, 15))
+            if k == 'hp':
+                out[k] = int(((2 * base[k] + iv) * level) / 100) + level + 10
+            else:
+                val = int(((2 * base[k] + iv) * level) / 100) + 5
+                if mod:
+                    if mod[0] == k:
+                        val = int(round(val * 1.1))
+                    elif mod[1] == k:
+                        val = int(round(val * 0.9))
+                out[k] = max(1, val)
+        return out
+
+    def to_dict(self) -> dict:
+        return {
+            'uid': self.uid,
+            'line': self.line,
+            'xp_total': int(self.xp_total),
+            'ivs': {k: int(self.ivs.get(k, 15)) for k in STAT_KEYS},
+            'nature': self.nature,
+            'shiny': bool(self.shiny),
+            'box': self.box,
+            'nickname': self.nickname,
+            'captured_at': self.captured_at,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> 'PokemonInstance':
+        raw_ivs = data.get('ivs') or {}
+        ivs = {k: max(0, min(31, int(raw_ivs.get(k, 15)))) for k in STAT_KEYS}
+        nature = data.get('nature', 'Dócil')
+        if nature not in NATURES:
+            nature = 'Dócil'
+        box = data.get('box')
+        if box is not None:
+            box = int(box)
+            if not 0 <= box < NUM_BOXES:
+                box = 0
+        return cls(
+            uid=str(data['uid']),
+            line=str(data['line']),
+            xp_total=max(0, min(1_000_000, int(data.get('xp_total', 0)))),
+            ivs=ivs,
+            nature=nature,
+            shiny=bool(data.get('shiny', False)),
+            box=box,
+            nickname=data.get('nickname'),
+            captured_at=str(data.get('captured_at', 'Trilha do Cedro')),
+        )

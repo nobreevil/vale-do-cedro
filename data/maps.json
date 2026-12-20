@@ -29,6 +29,11 @@
       [987, 407], [1012, 432], [1012, 489], [1005, 496]
     ],
     "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
+    "extra_spawns": [
+      {"id": "squirtle_nw", "species": "squirtle", "level_range": [5, 9], "route": [[375, 385], [425, 355], [450, 395], [355, 425]], "aggro": false, "respawn": 16.0},
+      {"id": "stantler_east", "species": "stantler", "level_range": [15, 19], "route": [[1220, 440], [1320, 440], [1255, 515], [1165, 575]], "aggro": true, "respawn": 18.0},
+      {"id": "wartortle_south", "species": "wartortle", "level_range": [17, 21], "route": [[770, 780], [860, 775], [820, 815], [715, 815]], "aggro": false, "respawn": 20.0}
+    ],
     "props": [
       {"image": "cedro_signpost.png", "pos": [1018, 314], "sort_y": 384},
       {"image": "cedro_stump.png", "pos": [1012, 590], "sort_y": 652},

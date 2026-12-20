@@ -82,6 +82,13 @@ def render(s,g,h,b,f):
     if 0<=stamp<1.55:extra.append(([pt+v for v in ports],stamp))
     if hit:light(s,pt-V(0,55),92,AQUA,hit)
    else:images.append((pt,actor.pose(t)[0],actor))
+ if hasattr(g,'spawns'):
+  for actor,q,sp in g.spawns.visible():
+   pt=q-g.cam
+   if -120<pt.x<s.get_width()+120 and -30<pt.y<s.get_height()+190:
+    images.append((pt,actor.pose(t)[0],actor))
+    if sp.shiny and g.effects:
+     star(s,pt+V(18*sin(t*3),-sp.actor.rig.tag*.55+8*cos(t*4)),5+2*sin(t*7),'ffe778')
  if visible:
   target,orbs=g.wild.pose(t,shock=shock,ram=ram)
   if g.attempt:

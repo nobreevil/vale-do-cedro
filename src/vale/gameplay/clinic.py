@@ -18,14 +18,17 @@ def begin(g):
 def advance(g,dt):
  old=g.care;g.care+=dt
  for actor in g.patients.values():actor.react(dt)
- for i,key in enumerate(party.roster(g)):
-  if old<.95+i*.65<=g.care:g.audio('clinic'+str(i))
+ team=party.roster(g)
+ step=1.95/max(1,len(team)-1) if len(team)>3 else .65
+ for i,key in enumerate(team):
+  chime_at=.95+i*step
+  if old<chime_at<=g.care:g.audio('clinic'+str(i%3))
  if old<3.25<=g.care:
   g.audio('clinic_ok')
   ended=not g.life or not g.hp or g.caught
   g.restore_encounter=ended
   g.life=g.progress.max_hp
-  for key in party.roster(g):
+  for key in team:
    if key!=g.progress.key:
     profile,hp,ready=party.stats(g,key)
     g.reserve[key]=(profile.max_hp,ready)
@@ -42,6 +45,7 @@ def advance(g,dt):
    g.foe=V(1005,496);g.wild=Motion(RIGS['stantler'],3,seed=47)
    g.ai=Wildlife(g.foe);g.waypoint=0;g.wait=g.t+2
    g.herd=Herd(RIGS['stantler'],[(470,568),(600,564),(545,598),(454,607)])
+   if hasattr(g,'spawns'):g.spawns.reset_all(g)
   g.msg('Equipe recuperada!')
 def mark(s,x,y,r):
  for z,c in [(r,'301c2b'),(r-2,'ffedc8'),(r-4,'de3938')]:dot(s,c,x,y,z)

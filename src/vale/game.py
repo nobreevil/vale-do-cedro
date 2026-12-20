@@ -184,6 +184,13 @@ class Game:
   self.evolving=False
   self.pos=V(635,433);self.pet=V(767,457);self.foe=V(*_MAP_TRAIL['wild_spawn'])
   self.attempt=None;self.roll=Random()
+  from vale.gameplay.pokemon import roll_wild_traits
+  from vale.gameplay.spawns import SpawnManager
+  self.legacy=legacy
+  self.primary_level=16;self.primary_max_hp=100
+  self.primary_traits=roll_wild_traits(self.roll,(14,18),shiny_chance=0.0)
+  self.primary_respawn_at=None
+  self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[]),self.roll)
   self.weather=Weather();self.damage=0
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
@@ -210,6 +217,14 @@ class Game:
   return self.primary if self.attack==0 else MOVES[self.attack]
  @property
  def book(self):return BOOKS[self.progress.form]
+ def target_info(self):
+  if hasattr(self,'spawns') and self.spawns.selected is not None:
+   sp=self.spawns.selected
+   return sp.species,sp.level,self.hp,sp.max_hp,sp.shiny,sp.traits
+  return 'stantler',self.primary_level,self.hp,self.primary_max_hp,self.primary_traits['shiny'],self.primary_traits
+ @property
+ def target_max_hp(self):
+  return self.target_info()[3]
  def ready_in(self,skill):
   return max(0,self.cooldowns.get((self.progress.key,skill.move),0)-self.t)
  @property
@@ -289,9 +304,11 @@ class Game:
    return
   if visible and q.distance_to(V(1008,91))<73:return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
-  if visible and button==1 and 16<=q.x<240 and 17<=q.y<224:
-   idx=int((q.y-17)//69)
-   if idx<len(party.roster(self)):
+  team_n=len(party.roster(self))
+  pitch=69 if team_n<=3 else 56
+  if visible and button==1 and 16<=q.x<240 and 17<=q.y<17+pitch*team_n:
+   idx=int((q.y-17)//pitch)
+   if idx<team_n:
     party.choose(self,party.roster(self)[idx]);return
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
    if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False
@@ -310,6 +327,7 @@ class Game:
    if walkable(pt) and pt.distance_to(self.pos)<335:self.goal=pt
    else:self.msg('Escolha um local livre mais próximo.')
   elif button==1 and self.herd.challenge(self,pt):return
+  elif button==1 and self.spawns.challenge(self,pt):return
   elif button==1 and pt.distance_to(self.foe-V(0,77))<81:self.default_attack()
  def support(self):
   if self.caught or not self.life or not self.hp or self.t<self.support_ready or self.t-self.hit<self.move.duration:return
@@ -360,9 +378,12 @@ class Game:
   if k==p.K_c or (k==p.K_RETURN and clinic.near(self)):village.cross(self);return
   if self.book_mode and k in party.KEYS_PARTY:
    i=party.KEYS_PARTY.index(k)
-   if i<len(party.roster(self)):party.choose(self,party.roster(self)[i])
-   else:self.msg('Capture um Stantler para liberar F3')
+   team=party.roster(self)
+   if i<len(team):party.choose(self,team[i])
+   else:self.msg(f'Slot F{i+1} vazio   •   Capture mais Pokémon')
    return
+  if k==p.K_t and not self.legacy:
+   self.spawns.cycle_target(self);return
   if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
   if k==p.K_g:self.support();return
   if k==p.K_p:
@@ -391,10 +412,12 @@ class Game:
     return
   if self.pet.distance_to(self.foe)>310 or self.pos.distance_to(self.foe)>405:self.msg('Chegue mais perto');return
   if k==p.K_e:
-   if self.hp>30:self.msg('Reduza a vida do Stantler para 30% ou menos');return
+   sp_name,_,cur_hp,max_hp,_,_=self.target_info()
+   hp_pct=cur_hp*100/max(1,max_hp)
+   if hp_pct>30:self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
    if not self.balls:self.msg('Sem Pokébolas');return
    self.bag=False;self.progress.pack[0]-=1;self.progress.save()
-   self.attempt=Attempt(self.roll.random()<.85-.01*self.hp)
+   self.attempt=Attempt(self.roll.random()<.85-.01*hp_pct)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
    self.audio('toss');return
@@ -419,15 +442,32 @@ class Game:
   self.hour=(self.hour+24*dt/self.day_seconds)%24
   self.wet=[item for item in self.wet if self.t-item[1]<4.5]
   self.herd.step(self,dt,walkable)
+  self.spawns.step(self,dt,walkable)
   if self.attempt:
    for actor in (self.hero,self.companion,self.wild):
     actor.walking=False
     actor.react(dt,True)
    if self.attempt.advance(dt,self.audio):
-    self.caught=self.attempt.success
+    success=self.attempt.success
     self.attempt=None
-    if self.caught:self.progress.captured=True;self.earn(75)
-    if not self.caught:
+    if success:
+     sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
+     uid,dest=self.progress.add_captured(
+      sp_name,sp_lv,ivs=sp_traits['ivs'],nature=sp_traits['nature'],shiny=sp_shiny,rng=self.roll
+     )
+     if self.spawns.selected is not None:
+      self.spawns.release(self,mark_defeated=True)
+      self.caught=False
+     else:
+      self.caught=True
+      if not self.legacy:self.primary_respawn_at=self.t+18.0
+     self.earn(75)
+     if dest=='party':
+      self.msg(f'{sp_name.capitalize()} Nv. {sp_lv} entrou na equipe (F{len(self.progress.party_uids)})!')
+     else:
+      self.msg(f'Equipe cheia (6/6) • {sp_name.capitalize()} foi para {dest}!')
+    else:
+     self.caught=False
      self.msg('Escapou da Pokébola!')
      self.next=self.t+1.2
    return
@@ -457,6 +497,12 @@ class Game:
     elif self.attack!=3 or inside_wave(self.foe,self.wave_center):
      self.hp=max(0,self.hp-self.pending);self.last_hits=1
      defeated=int(self.hp==0)
+     if self.spawns.selected is not None:
+      self.spawns.selected.hp=self.hp
+      if self.hp==0:
+       self.spawns.release(self,mark_defeated=True)
+     elif self.hp==0 and not self.legacy:
+      self.primary_respawn_at=self.t+18.0
     if defeated:self.earn(60*defeated)
     self.pending=0
     if self.attack==3:
@@ -466,7 +512,7 @@ class Game:
     self.life=max(0,self.life-(12 if self.progress.form=="stantler" else PSY.power));self.counter=False
   insect=butterfly(self.t) if 6<self.hour<19 and self.weather.rain<.15 else None
   engaged=bool(self.active and self.hp and self.life and not self.caught)
-  for actor,pos,hp in [(self.hero,self.pos,1),(self.companion,self.pet,self.life/self.progress.max_hp),(self.wild,self.foe,self.hp/100)]:
+  for actor,pos,hp in [(self.hero,self.pos,1),(self.companion,self.pet,self.life/self.progress.max_hp),(self.wild,self.foe,self.hp/max(1,self.target_max_hp))]:
    focus=None if insect is None else insect-pos+V(0,actor.rig.tag*.7)
    actor.react(dt,engaged,hp,focus)
  def draw(self,show_hud=True):
@@ -496,8 +542,15 @@ class Game:
    if not self.hidden:tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
    if mbr and mbr.state=='Alerta':text(pt.x,pt.y-184,'!','ffce5a',25)
    if mbr and mbr.state=='Investigando':text(pt.x,pt.y-184,'?','9aeaff',23)
+  for actor,q,sp in self.spawns.visible():
+   pt=q-cam
+   if not self.hidden and -100<pt.x<W+100 and -40<pt.y<H+140:
+    lbl=f'{sp.species.capitalize()}{" [S]" if sp.shiny else ""} Nv.{sp.level}'
+    tag(pt,actor.rig.tag,lbl,sp.hp/max(1,sp.max_hp))
   if self.hp and not self.caught and not self.attempt:
-   if not self.hidden:tag(f,self.wild.rig.tag,'Stantler',self.hp/100)
+   sp_name,sp_lv,cur_hp,max_hp,sp_shiny,_=self.target_info()
+   lbl=f'{sp_name.capitalize()}{" [S]" if sp_shiny else ""} Nv.{sp_lv}' if not self.legacy else 'Stantler'
+   if not self.hidden:tag(f,self.wild.rig.tag,lbl,cur_hp/max(1,max_hp))
    if self.ai.state=='Alerta':text(f.x,f.y-self.wild.rig.tag-34,'!','ffdb56',28)
    elapsed=age-self.move.impact
    if not self.herd.selected and 0<=elapsed<.78 and self.attack!=2 and (self.attack!=3 or self.last_hits):text(f.x+56,f.y-self.wild.rig.tag-elapsed*64,str(self.damage),'78eeff' if self.damage>self.move.power else 'ffbc46',24)

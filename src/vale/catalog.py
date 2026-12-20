@@ -161,6 +161,9 @@ def validate_catalog(cat: Catalog | None = None) -> dict:
         img = MAPS_DIR / mdata['image']
         if not img.exists():
             errors.append(f'Map {map_id} missing image file {img}')
+        for sp in mdata.get('extra_spawns', []):
+            if sp.get('species') not in cat.species:
+                errors.append(f"Map {map_id} extra_spawn {sp.get('id')} references unknown species {sp.get('species')}")
 
     if errors:
         raise ValueError('Catalog validation failed:\n- ' + '\n- '.join(errors))

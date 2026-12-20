@@ -6,15 +6,20 @@ from vale.engine.motion import Motion
 from vale.gameplay.combat import *
 from vale.gameplay.capture import shell
 from vale.gameplay.skills import BOOKS
-KEYS_PARTY=(p.K_F1,p.K_F2,p.K_F3)
+KEYS_PARTY=(p.K_F1,p.K_F2,p.K_F3,p.K_F4,p.K_F5,p.K_F6)
 def owned(g):
- return tuple(k for k in ('blastoise','squirtle','stantler') if k!='stantler' or g.progress.captured)
+ return tuple(g.progress.owned_uids())
 def roster(g):
- return tuple(k for k in owned(g) if k not in g.progress.stored)
+ g.progress._sync_storage()
+ return tuple(g.progress.party_uids)
 def stats(g,key):
- if key==g.progress.key:return g.progress,g.life,g.support_ready
+ if key==g.progress.key:
+  return g.progress,g.life,g.support_ready
  profile=copy(g.progress)
- profile.key=key;profile.refresh()
+ profile.key=key
+ inst=g.progress.instances[key]
+ from vale.gameplay.progress import LINES
+ profile.level,profile.xp,profile.need,profile.form,profile.skills,profile.max_hp=inst.compute(LINES)
  hp,ready=g.reserve.get(key,(profile.max_hp,0))
  return profile,hp,ready
 def deploy(g,key):
@@ -26,7 +31,8 @@ def deploy(g,key):
  if g.active:g.companion.look(g.foe-g.pet)
  g.cast_move=None;g.attack=0;g.hit=-10;g.goal=None;g.utility_at=-10
  g.impact_position=None;g.running=False
- g.msg(f'{profile.form.capitalize()}   •   Nível {profile.level}')
+ shiny=' (Shiny)' if g.progress.instance(key).shiny else ''
+ g.msg(f'{profile.form.capitalize()}{shiny}   •   Nível {profile.level}')
 def choose(g,key=None,quick=False):
  if g.swapping or g.attempt or g.paused or g.growing is not None or g.caught or not g.hp:return
  order=roster(g)
