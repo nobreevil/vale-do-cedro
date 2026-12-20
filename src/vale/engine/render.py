@@ -5,14 +5,19 @@ from vale.gameplay.combat import *
 from vale.gameplay.skills import *
 from vale.actors.actors import *
 from vale.engine.atmosphere import shade,glimmer
+from vale.world.depth import load_map_props
 def envelope(t,length):
  return sin(m.pi*t/length) if 0<t<length else 0
 
-def ground(s,q,w,h):
+@lru_cache(64)
+def _contact_shadow(w,h):
+ layer=blank(2*w,2*h)
  for j in range(3):
-  layer=blank(2*w,2*h)
   p.draw.ellipse(layer,(12,10,20,35+j*31),layer.get_rect().inflate(-w*j*.3,-h*j*.35))
-  s.blit(layer,(q.x-w,q.y-h-4))
+ return layer
+
+def ground(s,q,w,h):
+ s.blit(_contact_shadow(int(w),int(h)),(round(q.x-w),round(q.y-h-4)))
 def dust(s,q,phase,scale):
  for i in [-1,1]:
   k=(phase/(2*m.pi)+(i+1)*.25)%1
@@ -87,7 +92,13 @@ def render(s,g,h,b,f):
  if g.impact_position is not None and age<move.duration:aim=g.impact_position-g.cam
  scene.combat(g,b,f,muzzles,orbs if visible else [],aim)
  scene.ground(s)
- draw_group(s,images,scene)
+ props=[]
+ for map_id in ('trilha_cedro','praca_cedro'):
+  for pr in load_map_props(map_id):
+   pt=pr.pos-g.cam
+   if pt.x+pr.image.get_width()>-20 and pt.x<s.get_width()+20 and pt.y+pr.image.get_height()>-20 and pt.y<s.get_height()+20:
+    props.append((pr.image,pt,pr.sort_y-g.cam.y))
+ draw_group(s,images,scene,props)
  scene.apply(s)
  if g.swapping:
   party.flash(s,g,h,b)
@@ -123,15 +134,17 @@ def render(s,g,h,b,f):
      p.draw.circle(s,C('82f3ff'),pt,z,2)
      dot(s,white,pt.x-3,pt.y-3,2)
 
-def draw_group(s,images,scene=None):
- poses=[]
- for q,img,motion,*override in sorted(images,key=lambda row:row[0].y):
+def draw_group(s,images,scene=None,props=()):
+ drawables=[]
+ for q,img,motion,*override in images:
   anchor=override[0] if override else motion.rig.anchor
   if not override or anchor==motion.rig.anchor:ground(s,q,*motion.rig.shadow)
   if scene:scene.add(q-V(0,anchor*.4),135,(67,61,50),scene.night,casts=False)
   if motion.walking:dust(s,q,motion.phase,motion.rig.shadow[0]/71)
   if scene:scene.shadow(s,q,img,anchor)
   else:shade(s,q,img,anchor)
-  poses.append((q,img,anchor))
- for q,img,anchor in poses:
-  s.blit(img,(round(q.x-img.get_width()/2),round(q.y-anchor)))
+  drawables.append((q.y,img,(round(q.x-img.get_width()/2),round(q.y-anchor))))
+ for prop_img,prop_pos,sort_y in props:
+  drawables.append((sort_y,prop_img,(round(prop_pos.x),round(prop_pos.y))))
+ for _,img,dest in sorted(drawables,key=lambda item:item[0]):
+  s.blit(img,dest)

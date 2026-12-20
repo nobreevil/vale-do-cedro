@@ -905,11 +905,29 @@ def stantler(t,flinch=0,lunge=0):
 def get_deer():
  return stantler(1)
 
-def _rig(name, draw_fn):
+from functools import partial
+from vale.actors.turtles import turtle
+from vale.actors.nurse import attendant
+from vale.engine.spritesheet import has_spritesheet, make_spritesheet_draw
+
+def _rig(name, fallback_draw):
  cfg = rig_params(name)
  t = cfg['temperament']
+ if has_spritesheet(name):
+  draw_fn, meta = make_spritesheet_draw(name)
+  return Rig(
+   draw_fn,
+   cfg['speed'],
+   cfg['stride'],
+   meta['anchor'],
+   tuple(cfg['shadow']),
+   cfg['tag'],
+   Temperament(t['breaths'], t['first_rest'], t['duration'], t['curiosity'], t['blink']),
+   pixel_step=meta.get('pixel_step', cfg.get('pixel_step', 2)),
+   pre_finished=True,
+  )
  return Rig(
-  draw_fn,
+  fallback_draw,
   cfg['speed'],
   cfg['stride'],
   cfg['anchor'],
@@ -918,10 +936,6 @@ def _rig(name, draw_fn):
   Temperament(t['breaths'], t['first_rest'], t['duration'], t['curiosity'], t['blink']),
   pixel_step=cfg.get('pixel_step', 2),
  )
-
-from functools import partial
-from vale.actors.turtles import turtle
-from vale.actors.nurse import attendant
 
 RIGS={
  'trainer': _rig('trainer', walker),

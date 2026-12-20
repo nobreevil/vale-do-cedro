@@ -5,8 +5,10 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / 'data'
 ASSETS_DIR = ROOT / 'assets'
 MAPS_DIR = ASSETS_DIR / 'maps'
+MAP_PROPS_DIR = MAPS_DIR / 'props'
 PORTRAITS_DIR = ASSETS_DIR / 'portraits'
 AUDIO_DIR = ASSETS_DIR / 'audio'
+SPRITES_DIR = ASSETS_DIR / 'sprites'
 PREVIEWS_DIR = ROOT / 'previews'
 REFERENCIAS_DIR = ROOT / 'referencias'
 
@@ -19,9 +21,17 @@ def map_path(name: str) -> Path:
     return MAPS_DIR / name
 
 
+def map_prop_path(name: str) -> Path:
+    return MAP_PROPS_DIR / name
+
+
 def portrait_path(name: str) -> Path:
     return PORTRAITS_DIR / name
 
 
 def audio_path(key: str) -> Path:
     return AUDIO_DIR / f'{key}.wav'
+
+
+def sprite_dir(actor_id: str) -> Path:
+    return SPRITES_DIR / actor_id

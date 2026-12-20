@@ -70,26 +70,35 @@ class Weather:
 
  def ground(self,s,cam):
   if self.wet<.01:return
+  wb=round(self.wet*12)
+  alpha=round(255*self.wet)
+  rect_vp=s.get_rect().inflate(200,100)
   for i,(x,y,r) in enumerate(PONDS):
    q=V(x,y)-cam
-   if not s.get_rect().inflate(200,100).collidepoint(q):continue
-   pool=blank(180,82)
-   for j in range(12):
-    w=max(1,int(r*(.35+.65*self.wet)))
-    rect=(90-w//2+int(w*.53*sin(j*17+i)),34+int(w*.21*cos(j*5+i)),w,max(2,w//4))
-    p.draw.ellipse(pool,(37,62,83,180),rect)
-    p.draw.ellipse(pool,(96,149,178,144),p.Rect(rect).move(0,2))
-   for j in range(7):
-    u=90+int(w*.58*cos(j*73+i))
-    v=40+int(w*.18*sin(i+j*46))
-    p.draw.line(pool,(186,223,236,167),(u,v),(u+int(8+6*sin(self.t*2+i+j)),v))
-    a=(self.t*1.8+j*.381)%1
-    if self.rain>.09:p.draw.ellipse(pool,(210,237,255,int(245*(1-a))),(u-14*a,v-5*a,28*a,10*a),1)
-   pool.set_alpha(round(255*self.wet))
+   if not rect_vp.collidepoint(q):continue
+   pool=_pond_base(i,r,wb)
+   pool.set_alpha(alpha)
    s.blit(pool,q-V(90,41))
+   if self.rain>.09:
+    w=max(1,int(r*(.35+.65*(wb/12))))
+    for j in range(4):
+     u=q.x+int(w*.58*cos(j*73+i))
+     v=q.y+int(w*.18*sin(i+j*46))
+     a=(self.t*1.8+j*.381)%1
+     p.draw.ellipse(s,(210,237,255),(u-14*a,v-5*a,28*a,10*a),1)
+
+ def _get_overlay(self,size):
+  ov=getattr(self,'_overlay',None)
+  if ov is None or ov.get_size()!=size:
+   ov=blank(*size)
+   self._overlay=ov
+  ov.set_alpha(255)
+  ov.fill((0,0,0,0))
+  return ov
 
  def draw(self,s,cam,effects,night):
   t=self.t
+  sw,sh=s.get_size()
   if self.fog>.01:
    for j in range(2):
     cloud=mist(j)
@@ -98,26 +107,30 @@ class Weather:
     y=-int(cam.y*.8)
     s.blit(cloud,(x,y));s.blit(cloud,(x-cloud.get_width(),y))
   if self.rain>.01:
-   overlay=blank(*s.get_size())
+   overlay=self._get_overlay((sw,sh))
    wind=98+180*self.storm+44*sin(t*1.8)
-   for x,y,speed,z in DROPS[:int(1100*self.rain)]:
-    u=int((x-cam.x-t*(98+180*z)+23*cos(t*1.8))%1200-50)
-    v=int((y-cam.y+t*speed)%760-50)
+   cx,cy=cam.x,cam.y
+   drift_x=cx-23*cos(t*1.8)
+   for x,y,speed,z in DROPS[:int(750*self.rain)]:
+    u=int((x-drift_x-t*(98+180*z))%1200-50)
+    v=int((y-cy+t*speed)%760-50)
+    if u<-20 or u>sw+20 or v<-30 or v>sh+20:continue
     size=.011+.012*z+.006*self.storm
     p.draw.line(overlay,(182,221,255,int(52+90*z)),(u,v),(u-wind*size,v+speed*size),1+int(z>.94))
-   for x,y,f in SPLASH[:int(520*self.rain)]:
+   for x,y,f in SPLASH[:int(420*self.rain)]:
     k=(t*2.7+f)%1
     if k>.54:continue
-    x-=cam.x;y-=cam.y
-    p.draw.ellipse(overlay,(200,232,255,int(193*(1-k*1.8))),(x-9*k,y-3*k,18*k,6*k),1)
-    if k<.28:p.draw.line(overlay,(208,228,255,178),(x,y),(x-2,y-3))
+    sx=x-cx;sy=y-cy
+    if sx<-12 or sx>sw+12 or sy<-8 or sy>sh+8:continue
+    p.draw.ellipse(overlay,(200,232,255,int(193*(1-k*1.8))),(sx-9*k,sy-3*k,18*k,6*k),1)
+    if k<.28:p.draw.line(overlay,(208,228,255,178),(sx,sy),(sx-2,sy-3))
    s.blit(overlay,(0,0))
   if effects and self.flash:
    q=self.bolt_pos-cam
    glow=self.flash
    light(s,q,244,(117,154,220),glow)
    gen=Random(self.bolt_seed)
-   arcs=blank(*s.get_size())
+   arcs=self._get_overlay((sw,sh))
    pos=q
    for i in range(32):
     pt=pos+V(gen.randrange(-14,22),-12)
@@ -132,6 +145,21 @@ class Weather:
     pos=pt
    arcs.set_alpha(int(glow*255))
    s.blit(arcs,(0,0))
+
+@lru_cache(128)
+def _pond_base(i,r,wb):
+ wet=wb/12
+ pool=blank(180,82)
+ w=max(1,int(r*(.35+.65*wet)))
+ for j in range(12):
+  rect=(90-w//2+int(w*.53*sin(j*17+i)),34+int(w*.21*cos(j*5+i)),w,max(2,w//4))
+  p.draw.ellipse(pool,(37,62,83,180),rect)
+  p.draw.ellipse(pool,(96,149,178,144),p.Rect(rect).move(0,2))
+ for j in range(7):
+  u=90+int(w*.58*cos(j*73+i))
+  v=40+int(w*.18*sin(i+j*46))
+  p.draw.line(pool,(186,223,236,167),(u,v),(u+10,v))
+ return pool
 
 @lru_cache(2)
 def mist(seed):

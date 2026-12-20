@@ -49,20 +49,35 @@ def lantern():
 def post_sprite():
  return lantern()
 
+_CAST_CACHE = {}
+_CAST_CACHE_MAX = 512
+_LIGHTMAP_CACHE = {}
+
 def cast(s,q,img,anchor,vector,alpha):
- # Shear the pose around the feet. Overlapping scanlines avoid holes.
+ # Shear the pose around the feet with bounded projection cache for high FPS.
  if alpha<5:return
- w,h=img.get_size()
- black=p.mask.from_surface(img).to_surface(setcolor=(9,8,30,255),unsetcolor=(0,0,0,0))
  ax,ay=vector
- span=round(abs(ax)*h)+4
- layer=blank(w+span,round(abs(ay)*h)+5)
- ox=round((h-anchor)*ax) if ax>0 else round(-anchor*ax)
- oy=round((h-anchor)*ay) if ay>0 else round(-anchor*ay)
- for row in range(0,h,2):
-  layer.blit(black,(ox+round((anchor-row)*ax),oy+round((anchor-row)*ay)),(0,row,w,2))
+ aqx,aqy=round(ax*16),round(ay*16)
+ key=(id(img),anchor,aqx,aqy)
+ cached=_CAST_CACHE.get(key)
+ if cached is None:
+  w,h=img.get_size()
+  black=p.mask.from_surface(img).to_surface(setcolor=(9,8,30,255),unsetcolor=(0,0,0,0))
+  eax,eay=aqx/16,aqy/16
+  span=round(abs(eax)*h)+4
+  layer=blank(w+span,round(abs(eay)*h)+5)
+  ox=round((h-anchor)*eax) if eax>0 else round(-anchor*eax)
+  oy=round((h-anchor)*eay) if eay>0 else round(-anchor*eay)
+  step=4 if h>80 else 2
+  for row in range(0,h,step):
+   layer.blit(black,(ox+round((anchor-row)*eax),oy+round((anchor-row)*eay)),(0,row,w,step))
+  cached=(layer,w//2+ox,oy)
+  if len(_CAST_CACHE)>=_CAST_CACHE_MAX:
+   _CAST_CACHE.clear()
+  _CAST_CACHE[key]=cached
+ layer,offx,offy=cached
  layer.set_alpha(round(alpha))
- s.blit(layer,(q.x-w//2-ox,q.y-oy))
+ s.blit(layer,(round(q.x-offx),round(q.y-offy)))
 
 class Lighting:
  def __init__(self,g,s):
@@ -77,7 +92,12 @@ class Lighting:
   self.base=tuple(int(c*(1-self.cover*d)) for c,d in zip(self.base,(.61,.53,.23)))
   self.fog=tuple(int(c+self.cover*d) for c,d in zip(self.fog,(4,11,20)))
   self.sun=V(.72*cos((h-6)*m.pi/12),.18+.19*abs(cos((h-6)*m.pi/12)))
-  self.map=p.Surface((s.get_width()//4,s.get_height()//4))
+  msize=(s.get_width()//4,s.get_height()//4)
+  lmap=_LIGHTMAP_CACHE.get(msize)
+  if lmap is None:
+   lmap=p.Surface(msize)
+   _LIGHTMAP_CACHE[msize]=lmap
+  self.map=lmap
   self.map.fill(self.base)
   self.sources=[]
   self.lamps=[]

@@ -7,6 +7,14 @@ from pygame import Vector2 as V, transform
 DIRECTIONS = ('L','SE','S','SO','O','NO','N','NE')
 VIEWS = ('side','down','front','down','side','up','back','up')
 
+_POSE_CACHE = {}
+_POSE_CACHE_MAX = 2048
+
+
+def clear_pose_cache():
+    _POSE_CACHE.clear()
+
+
 @dataclass(frozen=True)
 class Rig:
     draw: object
@@ -17,6 +25,7 @@ class Rig:
     tag: int
     temperament: Temperament = Temperament()
     pixel_step: int = 2
+    pre_finished: bool = False
 
     def __post_init__(self):
         if min(self.speed,self.stride,self.anchor,self.tag,*self.shadow)<=0:
@@ -57,9 +66,49 @@ class Motion:
         return self.walking
 
     def pose(self, t, **action):
-        img, sockets=self.rig.draw(t,self.phase,self.walking,VIEWS[self.facing],mood=self.behavior.face,**action)
-        if self.facing in (3,4,5):
-            img=transform.flip(img,True,False)
-            sockets=[V(-p.x,p.y) for p in sockets]
-        from vale.engine.paint import finish
-        return finish(img,self.rig.pixel_step),sockets
+        face = self.behavior.face
+        if self.rig.pre_finished:
+            # Quantize tightly for crisp 60+ FPS caching on pre-baked pixel-art spritesheets
+            ph_b = int(((self.phase % tau) / tau) * 8) if self.walking else 0
+            mood_key = (
+                round(face.breath * 2),
+                bool(face.blink),
+                round(face.rest * 3),
+                round(face.tired * 2),
+                round(face.notice),
+                round(face.gaze),
+            )
+            act_key = tuple(sorted((k, round(float(v) * 6)) for k, v in action.items()))
+            t_b = 0  # idle spritesheet animation driven by quantized breath/phase
+            key = (id(self.rig), self.facing, self.walking, ph_b, mood_key, act_key, t_b)
+        else:
+            # Quantize procedural poses conservatively so tests & idle breathing stay accurate
+            ph_b = round((self.phase % tau) * 4) if self.walking else 0
+            mood_key = (
+                round(face.breath * 4),
+                bool(face.blink),
+                round(face.rest * 4),
+                round(face.tired * 4),
+                round(face.notice * 2),
+                round(face.gaze * 2),
+            )
+            act_key = tuple(sorted((k, round(float(v) * 8)) for k, v in action.items()))
+            t_b = int(t * 10)
+            key = (id(self.rig), self.facing, self.walking, ph_b, mood_key, act_key, t_b)
+
+        cached = _POSE_CACHE.get(key)
+        if cached is not None:
+            return cached
+
+        img, sockets = self.rig.draw(t, self.phase, self.walking, VIEWS[self.facing], mood=face, **action)
+        if self.facing in (3, 4, 5):
+            img = transform.flip(img, True, False)
+            sockets = [V(-pt.x, pt.y) for pt in sockets]
+        if not self.rig.pre_finished:
+            from vale.engine.paint import finish
+            img = finish(img, self.rig.pixel_step)
+        result = (img, sockets)
+        if len(_POSE_CACHE) >= _POSE_CACHE_MAX:
+            _POSE_CACHE.clear()
+        _POSE_CACHE[key] = result
+        return result

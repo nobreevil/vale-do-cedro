@@ -68,3 +68,10 @@ O código vive em `src/vale/` (`engine/`, `gameplay/`, `actors/`, `world/`, `ui/
 
 Não crie janela ou carregue superfícies dependentes de `display` no topo dos módulos. Use `ensure_display()` / `get_ui()` / `get_screen()` em `vale.game`. Execute a suíte completa com `.venv/bin/python tests/run_all.py` (incluindo `tests/test_catalog.py`) e gere prévias MP4 com `.venv/bin/python tools/demos/dex_demo.py`.
 
+## Spritesheets pixel art, profundidade 2.5D e performance (Etapa 2)
+
+Os personagens principais (`stantler`, `blastoise`, `wartortle`, `squirtle`, `trainer`, `attendant`) usam spritesheets 2D pixel art em `assets/sprites/<id>/` (`sheet.png` + `meta.json`), carregados por `src/vale/engine/spritesheet.py` e ligados automaticamente em `vale.actors.actors.RIGS` com `pre_finished=True`. Use `tools/art/extract_sheet.py` para recortar novas folhas de 5 vistas com silhueta única conectada, contorno escuro e `muzzles` válidos. O retrato em HD `assets/portraits/lia-centro.png` permanece exclusivo para o diálogo da Enfermeira Lia.
+
+Props de primeiro plano (`assets/maps/props/`, extraídos por `tools/art/extract_props.py` e listados em `data/maps.json`) são ordenados junto aos atores por `sort_y` em `vale.engine.render.draw_group` via `vale.world.depth.load_map_props`. Mantenha os caches de poses (`motion._POSE_CACHE`), sombras projetadas (`lighting._CAST_CACHE`), sombras de contato (`render._contact_shadow`) e poças (`weather._pond_base`) para garantir >70 FPS mesmo em chuva + noite. A validação fica em `tests/test_visual_pipeline.py` e a prévia em `previews/etapa2-visual-25d.mp4` (`tools/demos/etapa2_demo.py`).
+
+

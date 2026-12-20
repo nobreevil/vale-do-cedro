@@ -111,8 +111,8 @@ def draw(g,s,font,icon):
  s.blit(scenery(hall),(0,-27))
  for x,y in ((165,77),(424,77),(672,77),(936,77),(314,209),(785,209),(186,422),(909,422)):
   light(s,V(x,y),69,(218,112,25),.27+.055*sin(t*5+x))
- a=g.nurse.pose(t)[0];s.blit(a,(514,144),(0,0,72,71))
- ux.chip(s,550,130,'Lia')
+ a=g.nurse.pose(t)[0]
+ ux.chip(s,550,156,'Lia')
  ux.chip(s,167,138,'Guia');ux.chip(s,933,138,'Depósito')
  for x in (167,933):light(s,V(x,189),61,AQUA,.24+.1*sin(t*4))
  if g.care is not None:
@@ -126,7 +126,9 @@ def draw(g,s,font,icon):
    k=(t*.8+j*.13)%1
    star(s,V(720+37*sin(j*9),205-65*k),7*sin(k*m.pi),'86ffe5')
  from vale.engine.render import draw_group
- draw_group(s,[(g.local,g.hero.pose(t)[0],g.hero)])
+ from vale.world.depth import load_map_props
+ props=[(pr.image,pr.pos,pr.sort_y) for pr in load_map_props('centro_pokemon')]
+ draw_group(s,[(V(550,254),a,g.nurse),(g.local,g.hero.pose(t)[0],g.hero)],props=props)
  ux.hall(g,s,spot(g),icon)
  if t-g.entered<.28:
   layer=blank(1100,660);layer.fill((5,12,19,round(255*(1-fade(t-g.entered,0,.28)))));s.blit(layer,(0,0))

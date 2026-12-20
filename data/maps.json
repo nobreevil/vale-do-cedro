@@ -28,7 +28,12 @@
       [961, 496], [933, 468], [933, 428], [954, 407],
       [987, 407], [1012, 432], [1012, 489], [1005, 496]
     ],
-    "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]]
+    "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
+    "props": [
+      {"image": "cedro_signpost.png", "pos": [1018, 314], "sort_y": 384},
+      {"image": "cedro_stump.png", "pos": [1012, 590], "sort_y": 652},
+      {"image": "cedro_rock_se.png", "pos": [974, 756], "sort_y": 830}
+    ]
   },
   "praca_cedro": {
     "name": "Praça do Cedro",
@@ -38,6 +43,10 @@
     "lamps": [
       [490, 345], [1034, 345], [663, 357], [874, 357],
       [769, 122], [1302, 593], [767, 410]
+    ],
+    "props": [
+      {"image": "praca_fountain.png", "pos": [205, -373], "sort_y": -235},
+      {"image": "praca_lamp.png", "pos": [1191, -399], "sort_y": -215}
     ]
   },
   "centro_pokemon": {
@@ -49,6 +58,9 @@
       "depot": {"x_min": 794, "y_max": 412},
       "guide": {"x_max": 307, "y_max": 412},
       "talk": {"x_center": 548, "x_half": 104, "y_max": 408}
-    }
+    },
+    "props": [
+      {"image": "interno_counter.png", "pos": [280, 217], "sort_y": 321}
+    ]
   }
 }

@@ -1,0 +1,57 @@
+{
+  "id": "wartortle",
+  "cell_size": [
+    148,
+    160
+  ],
+  "anchor": 144,
+  "pixel_step": 2,
+  "views": [
+    "front",
+    "down",
+    "side",
+    "up",
+    "back"
+  ],
+  "rows": [
+    "idle",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3",
+    "attack",
+    "hurt"
+  ],
+  "muzzles": {
+    "front": [
+      [
+        0,
+        -70
+      ]
+    ],
+    "down": [
+      [
+        37,
+        -70
+      ]
+    ],
+    "side": [
+      [
+        39,
+        -69
+      ]
+    ],
+    "up": [
+      [
+        33,
+        -69
+      ]
+    ],
+    "back": [
+      [
+        0,
+        -69
+      ]
+    ]
+  }
+}
