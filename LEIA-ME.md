@@ -63,3 +63,23 @@ Na praça, suba os degraus do Centro Pokémon. Seu parceiro aguarda na praça. U
 O Kaio mede cerca de 67 pixels de frente. O porte vem da maior dimensão visível prevista em data/field_sizes.json. Pequenos ficam abaixo de 60 px, médios vão de 60 a 99 px, grandes de 100 a 159 px e gigantes começam em 160 px. A proporção é artística. O comprimento dos Pokémon serpentinos e a envergadura dos voadores também contam. As miniaturas continuam ajustadas ao espaço de cada menu.
 
 Para uma espécie nova, adicione seu identificador e o tamanho alvo em pixels como valor numérico em data/field_sizes.json. Ao trocar a arte, mantenha ou ajuste o campo span e execute `python tools/importers/measure.py`. A ferramenta mede todas as poses sem modificar os PNGs. Confira `python tests/test_field_sizes.py`, `python tests/test_silhouette.py` e a comparação `python tools/demos/kanto.py --sizes` com perfis temporários. Os grupos do vídeo não alteram os encontros da jornada.
+
+## Exploração com o parceiro
+
+Pressione **X** e escolha uma ação com o mouse ou os números de 1 a 9. O cadeado indica incompatibilidade com a forma atual. Consulte as ações na Pokédex. O menu não pausa o combate.
+
+| Tecla após X | Ação | Nível mínimo | Uso |
+|---|---|---|---|
+| 1 | Ride | 10 | Cavalgar em terra com Stantler e outros quadrúpedes ou Dodrio. |
+| 2 | Fly | 18 | Sobrevoar mata e água na faixa externa do vale. Pousar em chão livre. |
+| 3 | Surf | 16 | Usar as margens sinalizadas ao sul da ponte do Salto. |
+| 4 | Teleport | 20 | Voltar à Praça do Cedro depois de entregar o estojo à Lia. Recarga de 90 s. |
+| 5 | Cut | 8 | Cortar os espinhos no sudoeste da Trilha do Cedro e recolher uma fruta. |
+| 6 | Break | 10 | Quebrar rochas opcionais no sudeste da trilha e a oeste na gruta. Cada uma rende uma moeda. |
+| 7 | Blind | 12 | Fazer um inimigo em combate errar o próximo ataque em até 5 s. Alcance de 250 px e recarga de 24 s. |
+| 8 | Blink | 15 | Clicar em chão livre na mesma área a até 190 px. Esc cancela. Recarga de 12 s. |
+| 9 | Flash | 8 | Iluminar a área por 30 s. Recarga de 45 s. |
+
+Use WASD para se mover e X para descer. Surf exige proximidade da boia para desembarcar. Durante a montaria, ataques, trocas e captura ficam bloqueados. Blind é a única ação de exploração disponível durante o combate. Os pontos de coleta ficam registrados no progresso. As recargas são da sessão e compartilhadas entre parceiros.
+
+A autorização depende da forma atual em data/field_actions.json. O golpe Surf de batalha e a travessia são independentes. Squirtle e Pidgey não transportam o treinador. Wartortle e Pidgeotto viajam a 84% da velocidade de Blastoise e Pidgeot. A arte usa as folhas originais com movimentos e efeitos compostos pelo jogo. O vídeo de demonstração usa perfis temporários, inclusive espécies ainda indisponíveis na jornada. Para reproduzir, use `python tools/demos/kanto.py --field`.

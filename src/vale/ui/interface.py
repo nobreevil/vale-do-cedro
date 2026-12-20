@@ -1169,6 +1169,8 @@ def pokedex(g, s):
     label(s, 490, 202, bio, 16, PAPER, "midleft")
     label(s, 490, 228, evo, 15, JADE, "midleft")
     label(s, 490, 269, "GOLPES", 14, MUTED, "midleft", True)
+    from vale.gameplay.field import options
+    field_moves = options(form)
     detail = None
     if any(s.move.vfx for s in BOOKS[form]):
         label(s,940,269,"Clique em um golpe para ver o efeito",13,JADE,"midright")
@@ -1224,7 +1226,62 @@ def pokedex(g, s):
         s,
         550,
         593,
-        detail or "Passe o mouse sobre um golpe para ver os detalhes.",
+        detail or ("Exploração    •    " + "    /    ".join(field_moves) if field_moves else "Passe o mouse sobre um golpe para ver os detalhes."),
         15,
         JADE if detail else MUTED,
     )
+
+
+def field_panel(g, s):
+    from vale.gameplay.field import ACTIONS, row
+
+    f = g.field
+    if f.menu:
+        shade(s, 130)
+        card(s, 292, 50, 516, 557, INK, 24, 248, EDGE)
+        label(s, 320, 85, "Exploração", 26, PAPER, "midleft", True)
+        label(
+            s,
+            780,
+            85,
+            g.progress.form.capitalize() + "   •   Nv. " + str(g.progress.level),
+            18,
+            JADE,
+            "midright",
+        )
+        for i, (key, info) in enumerate(ACTIONS.items()):
+            r = row(i)
+            why = f.error(key)
+            valid = g.progress.form in info["species"]
+            color = GOLD if not why else JADE if valid else MUTED
+            card(s, *r, SLATE if r.collidepoint(g.cursor) else BASE, 10)
+            label(s, 330, r.centery, str(i + 1), 16, color, title=True)
+            symbol(s, info["icon"], 362, r.centery, 21, color)
+            label(s, 386, r.centery, key, 18, color, "midleft", True)
+            if not valid:
+                symbol(s, "lock-keyhole", 766, r.centery, 15, MUTED)
+            label(
+                s,
+                474,
+                r.centery,
+                (why or info["hint"]) if valid else info["hint"],
+                12,
+                PAPER if valid else MUTED,
+                "midleft",
+            )
+        label(
+            s,
+            550,
+            582,
+            "1 – 9   Usar     •     Cadeado   Espécie incompatível     •     X   Fechar",
+            15,
+            MUTED,
+        )
+    elif f.aim:
+        p.draw.circle(s, C(JADE), g.pos - g.cam, 190, 2)
+        p.draw.circle(s, C(GOLD), g.cursor, 13, 2)
+        toast(s, "Blink    •    Clique no destino    /    Esc para cancelar")
+    elif f.mode:
+        chip(s, 550, 96, f.mode + "    •    X   Descer", GOLD)
+    elif not f.casting and not expanded(g):
+        chip(s, 550, 568, "X    Exploração", JADE)

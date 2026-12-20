@@ -59,6 +59,7 @@ class Growth:
         self.stored: set[str] = set()
         self.pack = get_catalog().starting_pack
         self.vault = [0] * len(self.pack)
+        self.cleared = set()
         self.crystal_loot = False
         self.starter = None
         self.delivered = False
@@ -69,6 +70,7 @@ class Growth:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
                 if data.get('version') == 2 and isinstance(data.get('instances'), list):
                     self._load_v2(data)
+                    self.cleared = set(data.get("cleared", []))
                     self.starter = data.get("starter")
                     self.delivered = data.get("delivered") is True
                     self.crystal_loot = data.get("crystal_loot") is True
@@ -323,6 +325,7 @@ class Growth:
             payload = {
                 'version': 2,
                 'starter': self.starter, 'delivered': self.delivered,
+                'cleared': sorted(self.cleared),
                 'crystal_loot': self.crystal_loot,
                 'partner': self.key,
                 'party': list(self.party_uids),

@@ -199,6 +199,8 @@ class Game:
   self.progress=progress or Growth()
   self.dex=None;self.hidden=False;self.folded=True;self.bar_time=0.;self.menu_age=0.;self.last_overlay=None;self.hover_time=0.
   village.init(self)
+  from vale.gameplay.field import Field
+  self.field=Field(self)
   self.footsteps=[]
   self.care=None
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
@@ -306,6 +308,7 @@ class Game:
    return
   if self.paused and k==p.K_o:self.open_options();return
   if self.dex is not None:ux.dex_key(self,k);return
+  if self.field.key(k):return
   if k==p.K_TAB and not self.area and not self.paused and not self.attempt and not self.swapping and self.growing is None:
    self.hidden=self.bag=False
    ux.dex_select(self,tuple(ux.DEX).index(self.progress.form));return
@@ -313,6 +316,7 @@ class Game:
   if k in KEYS:self.bar_time=1.4;self.cast(KEYS.index(k))
   else:self.action(k)
  def cast(self,index):
+  if self.field.busy:return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.caught or not self.life or not self.hp:return
   if not 0<=index<len(self.book):return
   skill=self.book[index];move=skill.move
@@ -476,6 +480,7 @@ class Game:
   if self.paused:
    if button==1:ux.pause_click(self,q)
    return
+  if not self.area and self.field.click(q,button):return
   if self.area:village.click(self,q,button);return
   visible=self.book_mode and not self.hidden
   if visible and not self.bag and p.Rect(920,200,112,40).collidepoint(q):
@@ -561,6 +566,7 @@ class Game:
  def msg(self,s):
   self.note=s;self.expire=self.t+(4 if len(s)>42 else 1.6)
  def action(self,k):
+  if self.field.busy and k not in (p.K_ESCAPE,p.K_h,p.K_F8):return
   if k==p.K_F8 and self.area:self.effects=not self.effects;self.settings.set('effects',self.effects);return
   if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;self.audio('dismiss');return
   if k==p.K_h and not self.area and not self.paused:self.hidden=not self.hidden;self.bag=False;return
@@ -652,6 +658,8 @@ class Game:
    self.dex_time+=dt;self.specimen.react(dt);return
   if self.paused:return
   if self.whiteout_age is not None:
+   self.field.menu=self.field.aim=False
+   self.field.casting=None
    self.whiteout_age+=dt
    if self.whiteout_age>=1.6:
     self.whiteout_age=None
@@ -692,6 +700,7 @@ class Game:
   self.telegraphs=[tg for tg in self.telegraphs if not tg.resolved and self.t<=tg.impact+0.12]
   self.herd.step(self,dt,walkable)
   self.spawns.step(self,dt,walkable)
+  if self.field.step(dt,d):return
   if self.attempt:
    for actor in (self.hero,self.companion,self.wild):
     actor.walking=False
@@ -721,12 +730,13 @@ class Game:
      self.msg('Escapou da Pokébola!')
      self.next=self.t+1.2
    return
+  if self.field.menu or self.field.aim:d=V()
   previous=east.region(self)
   def permit(q):
    if village.threshold(q) or east.inside(q)!=east.inside(self.pos):
     if self.life and self.hp and not self.caught and (self.active or self.pending or self.herd.selected):
      self.msg('Afaste-se do combate para passar');return False
-   return walkable(q)
+   return walkable(q) if village.threshold(q) else self.field.free(q)
   self.hero.move(self.pos,d,dt,permit)
   if village.threshold(self.pos):
    self.companion.walking=False
@@ -819,7 +829,8 @@ class Game:
     if self.tactical:
      tg=self.telegraphs[-1] if self.telegraphs else None
      if tg:tg.resolved=True
-     if self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
+     if self.field.consume_blind():pass
+     elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
       self.hp=max(0,self.hp-10)
       self.popup(self.foe+V(0,-self.wild.rig.tag-10),'CONFUSO! -10','ffe070',17,1.0)
       if self.hp==0:
@@ -842,7 +853,7 @@ class Game:
        self.whiteout_age=0.0
        self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
     else:
-     damage=12 if self.progress.form=="stantler" else PSY.power
+     damage=0 if self.field.consume_blind() else 12 if self.progress.form=="stantler" else PSY.power
      self.life=max(0,self.life-round(damage*(.5 if self.t<self.guard_until else 1)))
   # Status DoT ticks (burn / poison)
   if self.tactical and self.hp and self.life and not self.caught:
@@ -924,8 +935,8 @@ class Game:
   label=b.copy()
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
    label.x=f.x+(-106 if b.x<=f.x else 106)
-  if not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
-  if not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
+  if not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
+  if not self.field.busy and not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
@@ -976,6 +987,7 @@ class Game:
   if show_hud and self.dex is not None:ux.pokedex(self,ui)
   elif show_hud and self.book_mode:ux.world(self,ui,icon)
   elif show_hud:hud(self)
+  if show_hud and self.book_mode and not (self.hidden or self.bag or self.paused or self.attempt or self.dex is not None or self.growing is not None):ux.field_panel(self,ui)
   if self.growing is not None and self.growing>=0:
    a=self.growing
    growth_fx(ui,b,a,self.evolving,self.effects)

@@ -1,4 +1,5 @@
 from vale.gameplay import party
+from vale.engine import field_fx
 from vale.gameplay.growth_fx import pulse_attack
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
@@ -82,12 +83,12 @@ def render(s,g,h,b,f):
     p.draw.ellipse(ghost,(102,246,255,round(125*k)),(4,4,36,16))
     s.blit(ghost,(round(sc.x-22),round(sc.y-16)))
  # Preserve the trainer's position when a tall companion walks in front.
- if b.y>h.y and g.companion.rig.tag>125:
+ if not g.field.busy and b.y>h.y and g.companion.rig.tag>125:
   head=h-V(0,g.hero.rig.tag*.65)
   x,y=round(head.x-b.x+turtle.get_width()/2),round(head.y-b.y+g.companion.rig.anchor)
   if turtle.get_rect().collidepoint(x,y) and turtle.get_at((x,y)).a>100:
    turtle=turtle.copy();turtle.set_alpha(155)
- images=[(h,human,g.hero),(b,turtle,g.companion)]
+ images=field_fx.actors(g,s,h,b,human,turtle)
  extra=[]
  for actor,q,member in g.herd.visible():
   pt=q-g.cam
@@ -123,8 +124,11 @@ def render(s,g,h,b,f):
    pt=pr.pos-g.cam
    if pt.x+pr.image.get_width()>-20 and pt.x<s.get_width()+20 and pt.y+pr.image.get_height()>-20 and pt.y<s.get_height()+20:
     props.append((pr.image,pt,pr.sort_y-g.cam.y))
+ field_fx.props(g,s,props)
+ if g.field.flash_until>t:scene.add(h,285,(213,187,116),.77*max(.1,scene.night),casts=False)
  draw_group(s,images,scene,props)
  scene.apply(s)
+ field_fx.overlay(g,s,h,b,f)
  if getattr(g,'auto_shots',None):
   for shot in g.auto_shots:
    k=unit((t-shot.born)/max(0.05,shot.duration))
@@ -201,8 +205,9 @@ def draw_group(s,images,scene=None,props=()):
   if not override or anchor==motion.rig.anchor:ground(s,q,*motion.rig.shadow)
   if scene:scene.add(q-V(0,anchor*.4),135,(67,61,50),scene.night,casts=False)
   if motion.walking and not motion.rig.hovering:dust(s,q,motion.phase,motion.rig.shadow[0]/71)
-  if scene:scene.shadow(s,q,img,anchor)
-  else:shade(s,q,img,anchor)
+  if not override:
+   if scene:scene.shadow(s,q,img,anchor)
+   else:shade(s,q,img,anchor)
   drawables.append((q.y,img,(round(q.x-img.get_width()/2),round(q.y-anchor))))
  for prop_img,prop_pos,sort_y in props:
   drawables.append((sort_y,prop_img,(round(prop_pos.x),round(prop_pos.y))))

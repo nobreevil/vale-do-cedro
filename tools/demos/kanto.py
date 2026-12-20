@@ -130,10 +130,13 @@ def showcase(ui, cfg, cue, write_frame):
 def main(tmp):
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
+    field = "--field" in sys.argv
     ui = get_ui()
     out = PREVIEWS_DIR / (
         "escala.mp4" if sizes else "iniciais.mp4" if starters else "kanto.mp4"
     )
+    if field:
+        out = PREVIEWS_DIR / "exploracao.mp4"
     out.parent.mkdir(exist_ok=True)
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
@@ -142,7 +145,7 @@ def main(tmp):
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
-    total = 44100 * (50 if sizes else 70 if starters else 25)
+    total = 44100 * (65 if field else 50 if sizes else 70 if starters else 25)
     audio = np.zeros((total, 2), dtype=float)
     theme = np.resize(read(AUDIO_DIR / "cedros.wav")[1], (total, 2)).astype(float)
     ambience = np.resize(read(AUDIO_DIR / "morning.wav")[1], total).astype(float)
@@ -163,7 +166,11 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    if sizes:
+    if field:
+        from exploration import tour
+
+        tour(ui, cue, write_frame)
+    elif sizes:
         from field_sizes import lineup
 
         lineup(ui, cue, write_frame)
