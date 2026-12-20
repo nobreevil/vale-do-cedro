@@ -108,13 +108,14 @@ class SpawnManager:
     def challenge(self, g, pt) -> bool:
         if g.attempt or g.caught or not g.life:
             return False
-        live = [sp for sp in self.spawns if sp.alive]
+        from vale.world.east import inside
+        live = [sp for sp in self.spawns if sp.alive and inside(sp.pos)==inside(g.pos)]
         if not live:
             return False
         sp = min(live, key=lambda s: pt.distance_to(s.pos - V(0, 48)))
         if pt.distance_to(sp.pos - V(0, 48)) > 68:
             return False
-        if g.pos.distance_to(sp.pos) > 405 or g.pet.distance_to(sp.pos) > 310:
+        if inside(g.pet)!=inside(sp.pos) or g.pos.distance_to(sp.pos) > 405 or g.pet.distance_to(sp.pos) > 310:
             g.msg('Chegue mais perto')
             return True
         if g.t - g.hit < g.move.duration and g.active:
@@ -153,7 +154,8 @@ class SpawnManager:
             out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
                         'selected': sp is self.selected, 'aggro': sp.aggro})
-        out = [e for e in out if e['dist'] <= radius or e['selected']]
+        from vale.world.east import inside
+        out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or e['selected'])]
         out.sort(key=lambda e: e['dist'])
         return out[:limit]
 

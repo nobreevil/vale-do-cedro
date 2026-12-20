@@ -46,7 +46,9 @@ A barra de golpes aparece durante o combate, ao travar um alvo, clicar em Golpes
 A música original e os efeitos são arquivos pré-renderizados. Para regenerá-los em Linux, use tools/audio/vale_score.py com NumPy, SciPy, pyFluidSynth, libfluidsynth e TimGM6mb. O jogo só precisa dos WAV. A prévia usa uma mixagem estéreo normalizada para celular.
 
 ## Salto do Cedro
-Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Pressione Enter para entrar na Gruta de Cristal, interagir com o baú e sair ao sul. O parceiro espera do lado de fora. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
+Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Caminhe pela passagem até a Gruta de Cristal com seu parceiro. Use Enter ou clique perto do baú para abri-lo e volte pelo caminho ao sul. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
 
 ## Sprites de Bulbasaur e Geodude
-O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Bulbasaur aparece nas clareiras e Geodude patrulha a Gruta de Cristal. O interior ainda tem entrada separada e a patrulha na gruta ainda não oferece combate ou captura.
+O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Bulbasaur aparece nas clareiras e Geodude patrulha a Gruta de Cristal. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
+
+Na praça, suba os degraus do Centro Pokémon. Seu parceiro aguarda na praça. Use Enter no balcão para falar com Lia ou no terminal da direita para abrir o depósito. Desça pelo tapete para voltar à praça.

@@ -7,7 +7,7 @@ def enter(g):
  walk(g,9,V(1,0));walk(g,171,V(0,-1))
  assert clinic.near(g),g.pos
  assert not g.area
- g.keydown(p.K_RETURN);assert g.area=='hall'
+ walk(g,13,V(0,-1));assert g.area=='hall'
  walk(g,41,V(0,-1));assert village.spot(g)=='talk'
 def setup(path=None):
  g=Game(Growth(path));g.progress.captured=True;g.life=37;g.reserve={'squirtle':(0,14),'stantler':(26,8)}
@@ -30,9 +30,9 @@ if __name__=='__main__':
   h=Game(Growth(path));assert h.balls==8 and h.progress.stored=={'squirtle'} and h.progress.vault[0]==1
   g.keydown(p.K_LEFT);assert g.balls==9
   g.keydown(p.K_TAB);g.keydown(p.K_DOWN);g.keydown(p.K_LEFT);assert len(party.roster(g))==3
-  g.keydown(p.K_ESCAPE);walk(g,51,V(-1,0));walk(g,40,V(0,1));confirm()
+  g.keydown(p.K_ESCAPE);walk(g,51,V(-1,0));walk(g,55,V(0,1))
   assert not g.area
-  walk(g,98,V(0,1))
+  walk(g,114,V(0,1))
   walk(g,55,V(0,1));walk(g,51,V(1,0));g.action(p.K_8);walk(g,35);assert g.hp==72,(g.pos,g.pet,g.foe,g.note)
  print('Rota, diálogo, cura, depósito, persistência e volta ao combate OK')
  g=Game();enter(g)
@@ -48,7 +48,7 @@ if __name__=='__main__':
   g.click(V(612,238+i*57),1);assert g.progress.pack[i]==count
  print('Depósito por mouse, parceiro ativo e proteção da equipe OK')
  g=Game();walk(g,9,V(1,0))
- for i in range(174):
+ for i in range(171):
   cam=g.cam
   walk(g,1,V(0,-1))
   assert (g.cam-cam).length()<10 and not g.area and walkable(g.pos)

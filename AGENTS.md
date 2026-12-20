@@ -120,3 +120,6 @@ Na expansão leste, `world/east.py` usa coordenadas locais de `data/maps.json` e
 
 ## Folhas originais de quatro direções
 Para material no formato de Bulbasaur e Geodude, mantenha o PNG RGBA do pacote intacto em `assets/sprites/<id>/sheet.png`. Use `layout` igual a `cardinal` no meta.json, com linhas sul, norte, oeste e leste e colunas de repouso e duas passadas. Use as duas laterais originais inclusive nas diagonais correspondentes. Preserve os contornos e confira os offsets de registro pelo tronco, sem separar membros. O jogador usa Motion com oito direções de deslocamento. Revise cada vista na escala do mapa e ampliada. Use tests/test_cardinal.py, tests/test_silhouette.py e tools/demos/sprites_demo.py. Valide a espécie e os pontos da rota contra o habitat em data/maps.json.
+
+## Percurso contínuo
+Use uma origem comum para colisões, câmera, minimapa e atores. Na gruta, converta as rotas locais uma vez com east.cave_specs e mantenha os encontros no SpawnManager do mundo. A entrada e a saída são feitas a pé. Preserve o parceiro no percurso e confirme a captura após recarregar o progresso. Execute tests/test_world.py e grave a jornada com tools/demos/etapa8_demo.py --battle.

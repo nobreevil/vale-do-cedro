@@ -18,19 +18,18 @@ def init(g):
 def change(g,area,x,y,facing):
  g.area=area;g.local=V(x,y);g.menu=None;g.goal=None;g.bag=False
  g.hero.facing=facing;g.hero.walking=False;g.entered=g.clock;g.until=0
+ if area=='hall':
+  g.pos=HALL+g.local;g._cam_pos=g._cam_target()
+  g.pet=clinic.DOOR+V(0,98);g.footsteps=[]
  g.audio('clinic_in')
-def cross(g):
- if not clinic.near(g):g.msg('Siga para o norte e atravesse a ponte');return
- if g.life and g.hp and not g.caught and (g.active or g.pending or g.herd.selected):
-  g.msg('Afaste-se do combate antes de atravessar');return
- change(g,'hall',550,598,6)
+HALL=clinic.DOOR-V(550,660)
+def threshold(q):
+ return abs(q.x-clinic.DOOR.x)<42 and q.y<=clinic.DOOR.y
 def allowed(area,q):
- if area=="grotto":return east.allowed("gruta",q)
  x,y=q
- return (249<x<850 and 332<y<614) or (111<x<967 and 299<y<354 and (x<260 or x>837))
+ return (508<x<592 and 590<y<670) or (249<x<850 and 332<y<614) or (111<x<967 and 299<y<354 and (x<260 or x>837))
 def spot(g):
  x,y=g.local
- if y>566 and abs(x-550)<98:return 'exit'
  if x>794 and y<412:return 'depot'
  if x<307 and y<412:return 'guide'
  if abs(x-548)<=104 and y<=408:return 'talk'
@@ -83,9 +82,6 @@ def click(g,q,button):
  if g.care is not None:return
  if button==3:control(g,p.K_ESCAPE);return
  if button!=1:return
- if g.area=="grotto":
-  if q.distance_to(east.CHEST)<60 or q.y>555:control(g,p.K_RETURN)
-  return
  if g.menu=='depot':
   if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
   elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
@@ -122,9 +118,6 @@ def control(g,k):
   else:g.paused=not g.paused
   return
  if g.paused:return
- if g.area=="grotto":
-  if k in ACCEPT:east.interact(g)
-  return
  if g.menu=='depot':
   if k==p.K_TAB:g.audio('page');g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
   elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;tell(g,f'Box {g.box_index+1} selecionada')
@@ -140,24 +133,27 @@ def control(g,k):
  if g.menu=='talk':clinic.begin(g);return
  if g.menu:g.menu=None;return
  here=spot(g)
- if here=='exit':
-  change(g,None,0,0,2);g.pos=V(692,-387);g.pet=V(693,-504);g.companion.facing=2
-  if hasattr(g,'_cam_target'):g._cam_pos=g._cam_target()
- elif here:
+ if here:
   g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=g.page=0;g.audio('accept')
  else:tell(g,'Aproxime-se do balcão ou de uma saída.')
 def step(g,dt,d):
  g.clock+=dt
- if g.area=="grotto":g.cave_spawns.patrol(g,dt,lambda q:allowed(g.area,q),g.clock)
+ g._cam_pos=g._cam_pos.lerp(g._cam_target(),min(1,dt*9.5))
  g.nurse.react(dt)
  if g.care is not None:clinic.advance(g,dt);return
  if not g.menu:
   g.hero.move(g.local,d,dt,lambda q:allowed(g.area,q))
   g.hero.react(dt)
-def draw(g,s,font,icon):
- if g.area=="grotto":return east.grotto(g,s)
- hall=g.area=='hall';t=g.clock
- s.blit(scenery(hall),(0,-27))
+  g.pos=HALL+g.local
+  if g.local.y>=660:
+   g.area=None;g.footsteps=[];g.audio('clinic_in')
+def draw(g,screen,font,icon):
+ hall=g.area=='hall'
+ alpha=1 if hall else fade(g.pos.distance_to(clinic.DOOR),128,42)
+ if not alpha:return
+ t=g.clock if hall else g.t
+ s=p.Surface((1100,660))
+ s.blit(scenery(True),(0,-27))
  for x,y in ((165,77),(424,77),(672,77),(936,77),(314,209),(785,209),(186,422),(909,422)):
   light(s,V(x,y),69,(218,112,25),.27+.055*sin(t*5+x))
  greeting=1.0 if (g.menu in ('talk','done','healthy') or g.care is not None) else 0.0
@@ -186,7 +182,10 @@ def draw(g,s,font,icon):
  from vale.engine.render import draw_group
  from vale.world.depth import load_map_props
  props=[(pr.image,pr.pos,pr.sort_y) for pr in load_map_props('centro_pokemon')]
- draw_group(s,[(V(550,248),a,g.nurse),(g.local,hero_img,g.hero)],props=props)
- ux.hall(g,s,spot(g),icon)
- if t-g.entered<.28:
-  layer=blank(1100,660);layer.fill((5,12,19,round(255*(1-fade(t-g.entered,0,.28)))));s.blit(layer,(0,0))
+ actors=[(V(550,248),a,g.nurse)]
+ if hall:actors.append((g.local,hero_img,g.hero))
+ draw_group(s,actors,props=props)
+ east.reveal(screen,s,HALL-g.cam,alpha)
+ if hall:
+  draw_group(screen,[(g.pet-g.cam,g.companion.pose(g.t+t)[0],g.companion)])
+  ux.hall(g,screen,spot(g),icon)

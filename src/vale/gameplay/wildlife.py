@@ -41,7 +41,7 @@ class Wildlife:
                 if q.distance_to(self.home)<3:
                     self.state='Patrulha'
                     self.trail=[self.home.copy()]
-                    g.hp=100
+                    g.hp=g.target_info()[3]
                     g.wait=t+1.5
                     g.waypoint=0
                 return

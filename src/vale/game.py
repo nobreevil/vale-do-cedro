@@ -71,6 +71,9 @@ def get_floor():
  return _floor
 
 def walkable(q):
+ if east.inside(q):return east.allowed("gruta",q-east.CAVE)
+ if abs(q.x-clinic.DOOR.x)<100 and q.y<=clinic.DOOR.y:return village.threshold(q) and q.y>clinic.DOOR.y-14
+ if abs(q.x-east.DOOR.x)<30 and east.LIP<=q.y<=250:return True
  if q.x>=east.SEAM:return east.allowed("queda",q-east.ORIGIN)
  if q.y<101:return plaza(q)
  floor=get_floor()
@@ -225,8 +228,7 @@ class Game:
   self.primary_level=16;self.primary_max_hp=100
   self.primary_traits=roll_wild_traits(self.roll,(14,18),shiny_chance=0.0)
   self.primary_respawn_at=None
-  self.cave_spawns=SpawnManager(get_catalog().maps['gruta']['extra_spawns'],Random(96))
-  self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[]),self.roll)
+  self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[])+east.cave_specs(),self.roll)
   self.weather=Weather();self.damage=0
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
@@ -363,14 +365,14 @@ class Game:
    intimidate=(df=='stantler' and move_category(move)=='physical')
    res=compute_damage(
     move.power,move.element,move_category(move),af,al,ast,df,dst,
-    weather_rain=self.weather.rain,torrent=torrent,intimidate=intimidate,
+    weather_rain=0 if east.inside(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
     attacker_burned=burned,rng=self.roll,
    )
    self.pending=res.amount
    self.damage=res.amount
    self.last_result=res
   else:
-   self.pending=self.weather.damage(move)
+   self.pending=move.power if east.inside(self.pos) else self.weather.damage(move)
    if move.element=='water' and self.life*3<=self.progress.max_hp:self.pending=round(self.pending*1.5)
    self.damage=self.pending
    self.last_result=None
@@ -403,6 +405,13 @@ class Game:
   y=max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)
+  if self.area:
+   return V(village.HALL.x,max(village.HALL.y,self.pos.y-428))
+  x+=(village.HALL.x-x)*fade(self.pos.distance_to(clinic.DOOR),150,44)
+  dist=east.approach(self.pos)
+  if dist<440:
+   x+=(east.CAVE.x-x)*fade(dist,440,40)
+   if east.inside(self.pos):y=max(east.CAVE.y,(self.pos.y-east.LIP)*1.34)
   return V(round(x),round(y))
  @property
  def cam(self):
@@ -458,6 +467,7 @@ class Game:
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
   pt=self.cam+q
+  if button==1 and east.spot(self) and pt.distance_to(east.CAVE+east.CHEST)<48:east.interact(self);return
   if button==3:
    if walkable(pt) and pt.distance_to(self.pos)<335:self.goal=pt
    else:self.msg('Escolha um local livre mais próximo.')
@@ -515,10 +525,8 @@ class Game:
    self.msg('Tremor e efeitos de luz '+('ativados' if self.effects else 'desativados'))
    return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
-  if k in (p.K_RETURN,p.K_c) and self.pos.distance_to(east.DOOR)<85:
-   if self.active and self.life and self.hp and not self.caught:self.msg('Termine o combate antes de entrar');return
-   village.change(self,'grotto',549,523,6);return
-  if k==p.K_c or (k==p.K_RETURN and clinic.near(self)):village.cross(self);return
+  if k==p.K_RETURN and east.spot(self):east.interact(self);return
+  if k==p.K_c:self.msg('Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
    self.dodge();return
   if k==p.K_v and self.tactical:
@@ -634,7 +642,7 @@ class Game:
     if success:
      sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
      uid,dest=self.progress.add_captured(
-      sp_name,sp_lv,ivs=sp_traits['ivs'],nature=sp_traits['nature'],shiny=sp_shiny,rng=self.roll
+      sp_name,sp_lv,ivs=sp_traits['ivs'],nature=sp_traits['nature'],shiny=sp_shiny,rng=self.roll,location=east.region(self)
      )
      self.statuses.clear('foe');self.telegraphs.clear()
      if self.spawns.selected is not None:
@@ -654,8 +662,21 @@ class Game:
      self.next=self.t+1.2
    return
   previous=east.region(self)
-  self.hero.move(self.pos,d,dt,walkable)
-  if previous!=east.region(self):self.region_until=self.t+2.4
+  def permit(q):
+   if village.threshold(q) or east.inside(q)!=east.inside(self.pos):
+    if self.life and self.hp and not self.caught and (self.active or self.pending or self.herd.selected):
+     self.msg('Afaste-se do combate para passar');return False
+   return walkable(q)
+  self.hero.move(self.pos,d,dt,permit)
+  if village.threshold(self.pos):
+   self.companion.walking=False
+   self.area='hall';self.local=self.pos-village.HALL;self.goal=None;self.bag=False;self.until=0
+   self.audio('clinic_in');return
+  if previous!=east.region(self):
+   self.region_until=self.t+2.4
+   if east.inside(self.foe)!=east.inside(self.pos):
+    if self.spawns.selected:self.spawns.release(self)
+    self.target_locked=False;self.goal=None
   if self.pos.distance_to(self.pet)>350:self.goal=None
   delta=(self.goal if self.goal is not None else self.pos)-self.pet
   remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
@@ -781,7 +802,7 @@ class Game:
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
     elem='water' if af in ('squirtle','wartortle','blastoise') else 'normal'
-    res=compute_damage(8,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=self.weather.rain,rng=self.roll)
+    res=compute_damage(8,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll)
     col='66ecff' if elem=='water' else 'ffe6a0'
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
@@ -811,10 +832,11 @@ class Game:
  def draw(self,show_hud=True):
   ui=get_ui();terrain=get_terrain()
   if self.area:
+   ui.fill((17,16,22));bank(ui,self.cam,self.t)
    village.draw(self,ui,font,icon)
    self.overlays(ui,show_hud)
    return self.present()
-  cam=self.cam;ui.blit(terrain,-cam);bank(ui,cam,self.t);east.draw(ui,cam,self.t)
+  cam=self.cam;ui.fill((17,16,22));ui.blit(terrain,-cam);bank(ui,cam,self.t);east.draw(ui,cam,self.t)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
@@ -823,12 +845,14 @@ class Game:
    p.draw.ellipse(ui,C('f5d844'),(x-20,y-7,40,14),2)
   self.weather.ground(ui,cam)
   woodland(ui,cam,t)
+  east.grotto(self,ui,cam)
+  village.draw(self,ui,font,icon)
 
   if self.book_mode and not self.hidden and not self.legacy and self.hp and not self.caught and not self.attempt and (self.target_locked or self.active):
    ux.lock_reticle(ui,f+V(0,2),t,max(30,min(58,self.wild.rig.tag*.42)),max(11,min(19,self.wild.rig.tag*.14)))
   render(ui,self,h,b,f)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
-  self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
+  if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
   b+=lunge(self,age)
   label=b.copy()
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
@@ -976,7 +1000,7 @@ def main(save_path=None):
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:g.options.drag_index=None
   g.cursor=logical_pointer(p.mouse.get_pos(),dst)
   g.fps=clock.get_fps()
-  mix_forest(g.hour,g.weather.rain,east.water_volume(g.pos) if not g.area else 0,g.area=="grotto")
+  mix_forest(g.hour,g.weather.rain,east.water_volume(g.pos) if not g.area else 0,east.inside(g.pos))
   keys=p.key.get_pressed()
   g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));dst=g.draw()
 

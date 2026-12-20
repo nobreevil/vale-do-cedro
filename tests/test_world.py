@@ -2,7 +2,11 @@ from test_clinic import *
 from vale.world import east
 
 
-def journey(g, frame=lambda: None):
+def journey(g, frame=lambda: None, battle=False):
+    if battle:
+        g.auto_attack = False
+        g.roll.seed(23)
+        next(sp for sp in g.spawns.spawns if sp.id == "cristais").spawn(g.roll)
     g.wait = g.herd.depart = 100
     g.weather = Weather(10)
     g.hour = 14
@@ -11,7 +15,9 @@ def journey(g, frame=lambda: None):
     g._cam_pos = g._cam_target()
 
     def tick(d=V()):
+        before = g._cam_pos.copy()
         g.step(1 / 30, d)
+        assert before.distance_to(g._cam_pos) < 12, (before, g._cam_pos, g.pos)
         frame()
 
     def pause(n):
@@ -39,37 +45,82 @@ def journey(g, frame=lambda: None):
     go(2751, 259)
     assert g.pet.distance_to(g.pos) < 160
     pause(44)
-    g.keydown(p.K_RETURN)
-    assert g.area == "grotto"
-    pause(35)
-    go(632, 393)
-    go(653, 303)
-    go(551, 236)
-    go(551, 160)
+    rock = next(sp for sp in g.spawns.spawns if sp.id == "cristais")
+    assert not g.spawns.challenge(g, rock.pos - V(0, 48))
+    assert not any(e["species"] == "geodude" for e in g.spawns.targets(g))
+    go(2760, 172)
+    assert east.inside(g.pos)
+
+    def cave(x, y):
+        go(*(east.CAVE + V(x, y)))
+
+    cave(548, 510)
+    cave(632, 393)
+    cave(653, 303)
+    if battle:
+        pause(18)
+        g.keydown(p.K_t)
+        rock = g.spawns.selected
+        assert rock and rock.species == "geodude"
+        assert east.inside(g.pet)
+        for key, delay in ((p.K_7, 54), (p.K_1, 54), (p.K_1, 25)):
+            g.keydown(key)
+            pause(delay)
+        assert 0 < g.hp <= rock.max_hp * 0.30, (g.hp, g.note)
+        g.roll.seed(1)
+        g.keydown(p.K_e)
+        pause(221)
+        saved = Growth(g.progress.path)
+        caught = saved.instance(saved.party_uids[-1])
+        assert caught.line == "geodude" and caught.captured_at == east.region(g), (
+            caught,
+            g.note,
+        )
+        assert caught.ivs == rock.traits["ivs"] and not rock.alive
+    cave(551, 236)
+    cave(551, 160)
     pause(20)
     old = g.balls
     g.keydown(p.K_RETURN)
     pause(66)
     assert g.balls == old + 3
     assert Growth(g.progress.path).crystal_loot
-    go(555, 293)
-    go(474, 367)
-    go(544, 498)
-    go(544, 576)
-    pause(30)
-    g.keydown(p.K_RETURN)
-    assert not g.area
-    pause(23)
+    cave(555, 293)
+    cave(474, 367)
+    cave(544, 498)
+    cave(544, 576)
+    go(2760, 260)
+    assert not east.inside(g.pos)
     go(2650, 342)
     go(2570, 472)
     go(2200, 472)
     pause(54)
+    if battle:
+        go(1800, 478)
+        go(1600, 445)
+        go(1390, 430)
+        go(693, 433)
+        go(693, -480)
+        for _ in range(55):
+            tick(V(0, -1))
+        assert g.area == "hall" and village.spot(g) == "talk", g.pos
+        g.keydown(p.K_RETURN)
+        pause(42)
+        g.keydown(p.K_RETURN)
+        pause(185)
+        assert g.menu == "done", g.menu
+        assert rock.alive and east.inside(rock.pos)
+        g.keydown(p.K_RETURN)
+        for _ in range(90):
+            tick(V(0, 1))
+        assert not g.area
+        pause(30)
 
 
 if __name__ == "__main__":
     with TemporaryDirectory() as d:
         g = Game(Growth(Path(d) / "test.json"), tactical=True)
-        journey(g)
+        journey(g, battle=True)
         assert not walkable(east.FALL)
         assert not walkable(east.ORIGIN + V(780, 540))
         assert walkable(east.ORIGIN + V(780, 480))
@@ -77,16 +128,16 @@ if __name__ == "__main__":
         assert g.progress.pack[1] == get_catalog().starting_pack[1] + 2
         g.pos = east.DOOR + V(0, 28)
         g.keydown(p.K_RETURN)
-        g.local = V(554, 150)
+        g.pos = east.CAVE + V(554, 150)
         g.draw()
         count = g.balls
         g.keydown(p.K_RETURN)
         assert g.balls == count
         g.keydown(p.K_ESCAPE)
-        before = g.clock
+        before = g.t
         walk(g, 12, V(0, 1))
         g.draw()
-        assert g.clock == before
+        assert g.t == before
         assert east.water_volume(east.FALL) > east.water_volume(V(1300, 430)) == 0
         for sp in get_catalog().maps["trilha_cedro"]["extra_spawns"][-2:]:
             assert all(walkable(V(pt)) for pt in sp["route"])

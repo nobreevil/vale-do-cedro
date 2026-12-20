@@ -94,6 +94,11 @@ class Lighting:
   self.base=tuple(int(c*(1-self.cover*d)) for c,d in zip(self.base,(.61,.53,.23)))
   self.fog=tuple(int(c+self.cover*d) for c,d in zip(self.fog,(4,11,20)))
   self.sun=V(.72*cos((h-6)*m.pi/12),.18+.19*abs(cos((h-6)*m.pi/12)))
+  shelter=fade(east.approach(g.pos),148,42)
+  if shelter:
+   self.base=tuple(round(c+(target-c)*shelter) for c,target in zip(self.base,(238,235,255)))
+   self.night*=1-shelter
+   self.sunset*=1-shelter
   msize=(s.get_width()//4,s.get_height()//4)
   lmap=_LIGHTMAP_CACHE.get(msize)
   if lmap is None:
@@ -104,7 +109,7 @@ class Lighting:
   self.sources=[]
   self.lamps=[]
   self.fx=g.effects
-  if self.fx and weather.flash:
+  if self.fx and weather.flash and not shelter:
    self.add(weather.bolt_pos-self.cam,620,(115,152,192),weather.flash)
   if self.cam.y<0:
    for x,y in PLAZA_LAMPS:

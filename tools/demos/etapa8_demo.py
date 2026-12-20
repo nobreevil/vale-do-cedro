@@ -15,9 +15,9 @@ from vale.paths import AUDIO_DIR, PREVIEWS_DIR
 from vale.ui import interface as ux
 
 
-def main(tmp):
+def main(tmp, battle=False):
     ui = get_ui()
-    out = PREVIEWS_DIR / "etapa8-mundo.mp4"
+    out = PREVIEWS_DIR / ("mundo-aberto.mp4" if battle else "etapa8-mundo.mp4")
     out.parent.mkdir(exist_ok=True)
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
@@ -26,7 +26,7 @@ def main(tmp):
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
-    total = 44100 * 75
+    total = 44100 * 90
     audio = np.zeros((total, 2), dtype=float)
     theme = np.resize(read(AUDIO_DIR / "cedros.wav")[1], (total, 2)).astype(float)
     ambience = np.resize(read(AUDIO_DIR / "morning.wav")[1], total).astype(float)
@@ -59,13 +59,13 @@ def main(tmp):
     def render_step():
         g.draw()
         sl = slice(frame * 1470, (frame + 1) * 1470)
-        if g.area:
+        if east.inside(g.pos):
             bed[sl] = 0.51 * theme[sl] + 0.055 * stream[sl, None]
         else:
             bed[sl] += east.water_volume(g.pos) * stream[sl, None]
         write_frame()
 
-    journey(g, render_step)
+    journey(g, render_step,battle=battle)
     pipe.stdin.close()
     assert pipe.wait() == 0
     n = frame * 1470
@@ -101,4 +101,4 @@ def main(tmp):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
-        main(Path(folder))
+        main(Path(folder), battle="--battle" in sys.argv)

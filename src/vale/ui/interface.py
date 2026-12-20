@@ -250,11 +250,12 @@ def hover_actor(g, pt, actor):
 @lru_cache(1)
 def chart():
     src = p.image.load(map_path(get_catalog().maps["trilha_cedro"]["image"])).convert()
-    a = p.Surface((int(east.ORIGIN.x)+1536, 1947))
+    a = p.Surface((int(east.CAVE.x)+1100, 1947))
     a.fill(C("152f33"))
     a.blit(src, (0, 923))
     a.blit(scenery(False), (-75, 0))
     a.blit(east.landscape("queda"), east.ORIGIN + V(0,923))
+    a.blit(east.landscape("gruta"),east.CAVE+V(0,923))
     return p.transform.smoothscale(a, (round(a.get_width()/5), 389))
 
 
@@ -552,7 +553,7 @@ def pause(g, s):
         "midright",
     )
     rows = (
-        [("WASD", "Caminhar"), ("Enter", "Abrir baú ou sair"), ("O", "Configurações"), ("Esc", "Voltar")] if g.area=="grotto" else [
+        [
             ("WASD", "Caminhar"),
             ("Enter", "Interagir"),
             ("Tab", "Alternar aba"),
@@ -720,10 +721,8 @@ def world(g, s, icon):
             ) + "     •     R   Reiniciar"
         elif g.expire > g.t:
             msg = g.note
-        elif g.pos.distance_to(east.DOOR)<85:
-            msg = "Enter    Entrar na Gruta de Cristal"
-        elif clinic.near(g):
-            msg = "Enter    Entrar no Centro Pokémon"
+        elif east.spot(g):
+            msg = "Baú vazio" if g.progress.crystal_loot else "Enter    Abrir baú"
         elif cur_hp * 100 <= max_hp * 30:
             msg = f"E    Capturar {sp_name.capitalize()}"
         if msg:
@@ -976,7 +975,6 @@ def hall(g, s, here, icon):
         badge(s, 42, 38, 13)
         label(s, 144, 38, "Centro Pokémon", 18, PAPER, title=True)
         hints = {
-            "exit": "Sair para a praça",
             "guide": "Ler o guia",
             "talk": "Falar com Lia",
             "depot": "Abrir depósito",

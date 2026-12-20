@@ -16,8 +16,27 @@ FALL = ORIGIN + V(782, 266)
 SEAM = ORIGIN.x + 40
 
 
+CAVE = V(MAPS["gruta"]["offset"])
+LIP = CAVE.y + 660
+
+
+def inside(q):
+    return q.x >= CAVE.x and q.y < LIP
+
+
+def cave_specs():
+    return [
+        dict(spec, route=[tuple(CAVE + V(pt)) for pt in spec["route"]])
+        for spec in MAPS["gruta"]["extra_spawns"]
+    ]
+
+
+def approach(q):
+    return 0 if inside(q) else q.distance_to(DOOR)
+
+
 def region(g):
-    if g.area == "grotto":
+    if inside(g.pos):
         return MAPS["gruta"]["name"]
     if g.area:
         return MAPS["centro_pokemon"]["name"]
@@ -67,6 +86,8 @@ def draw(s, cam, t):
     if base.x >= s.get_width():
         return
     s.blit(landscape("queda"), base)
+    if base.x + 1536 < s.get_width():
+        s.blit(ridge(), base + V(1536, 0))
     q = FALL - cam
     if not -200 < q.x < 1300:
         return
@@ -105,32 +126,31 @@ def draw(s, cam, t):
         p.draw.line(s, (155, 232, 249), pt, pt + V(9 * sin(pi * v), 0), 1)
 
 
+@lru_cache(1)
+def ridge():
+    return p.transform.flip(
+        landscape("queda").subsurface((1190, 0, 346, 1024)), True, False
+    )
+
+
 def spot(g):
-    if g.local.distance_to(CHEST) < 97:
-        return "chest"
-    if g.local.y >= 546:
-        return "exit"
+    return g.pos.distance_to(CAVE + CHEST) < 97
 
 
 def interact(g):
-    from vale.world.village import change, tell
-
-    if spot(g) == "exit":
-        change(g, None, 0, 0, 2)
-        g._cam_pos = g._cam_target()
-    elif spot(g) == "chest":
+    if spot(g):
         if g.progress.crystal_loot:
-            tell(g, "Baú vazio")
+            g.msg("Baú vazio")
             return
         g.progress.crystal_loot = True
         g.progress.pack[0] += 3
         g.progress.pack[1] += 2
         g.progress.save()
         g.audio("won")
-        tell(g, "+3 Pokébolas     •     +2 Poções")
-        g.loot_time = g.clock
+        g.msg("+3 Pokébolas     •     +2 Poções")
+        g.loot_time = g.t
         if g.progress.error:
-            tell(g, "Itens recebidos, mas não foi possível salvar")
+            g.msg("Itens recebidos, mas não foi possível salvar")
 
 
 def open_chest(s, age):
@@ -156,12 +176,38 @@ def open_chest(s, age):
         )
 
 
-def grotto(g, s):
-    from vale.engine.render import draw_group
-    from vale.ui import interface as ux
+@lru_cache(2)
+def sill(cave):
+    # Blend rock and foliage around the path. Keep the carpet edge straight.
+    band = p.Surface((1100, 64), p.SRCALPHA)
+    for x in range(1100):
+        width = fade(abs(x - 550), 48, 134)
+        depth = (
+            5 + width * (31 + 11 * sin(x * 0.04) + 8 * sin(x * 0.17))
+            if cave
+            else 3 + width * 7
+        )
+        for i in range(64):
+            band.set_at((x, 63 - i), (255, 255, 255, round(255 * fade(i, 0, depth))))
+    return band
 
-    t = g.clock
-    s.blit(landscape("gruta"), (0, 0))
+
+def reveal(screen, surface, origin, alpha, cave=False):
+    edge = surface.subsurface((0, 596, 1100, 64)).convert_alpha()
+    edge.blit(sill(cave), (0, 0), special_flags=p.BLEND_RGBA_MULT)
+    if alpha < 1:
+        for layer in (surface, edge):
+            layer.set_alpha(round(255 * alpha))
+    screen.blit(surface, origin, (0, 0, 1100, 596))
+    screen.blit(edge, origin + V(0, 596))
+
+
+def grotto(g, screen, cam):
+    alpha = fade(approach(g.pos), 148, 42)
+    if not alpha:
+        return
+    s = landscape("gruta").copy()
+    t = g.t
     for x, y in [
         (469, 65),
         (642, 65),
@@ -198,10 +244,6 @@ def grotto(g, s):
         ripple(
             s, V(117 + j * 34, 398 + (j * 37) % 115), 18 * sin(pi * k), "41bcce", 0.29
         )
-    # Returning to daylight through the curtain of water.
-    for i in range(2):
-        y = 607 + int(4 * sin(3 * t)) + i * 9
-        p.draw.lines(s, "#ffe3a2", False, [(537, y), (548, y + 6), (559, y)], 3)
     if g.progress.crystal_loot:
         open_chest(s, age)
     if not g.progress.crystal_loot:
@@ -215,24 +257,4 @@ def grotto(g, s):
                 6 * (1 - age),
                 "ffed94",
             )
-    actors = []
-    for actor, pt, _ in g.cave_spawns.visible():
-        image = actor.pose(t)[0].copy()
-        image.fill((244, 241, 255), special_flags=p.BLEND_RGB_MULT)
-        actors.append((pt, image, actor))
-    actors.append((g.local, g.hero.pose(t)[0], g.hero))
-    draw_group(s, actors)
-    if g.clock < g.until:
-        ux.toast(s, g.message)
-    elif spot(g) == "exit":
-        ux.toast(s, "Enter    Voltar ao Salto do Cedro")
-    elif spot(g) == "chest":
-        ux.toast(s, "Baú vazio" if g.progress.crystal_loot else "Enter    Abrir baú")
-    elif t - g.entered < 2.5:
-        ux.chip(s, 550, 38, region(g), ux.JADE)
-    if t - g.entered < 0.3:
-        veil = p.Surface(s.get_size())
-        veil.set_alpha(round(255 * (1 - fade(t - g.entered, 0, 0.3))))
-        s.blit(veil, (0, 0))
-    if g.paused and g.options is None:
-        ux.pause(g, s)
+    reveal(screen, s, CAVE - cam, alpha, True)

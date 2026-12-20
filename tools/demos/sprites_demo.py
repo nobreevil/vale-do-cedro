@@ -58,15 +58,17 @@ def main(tmp):
         g.pet = V(753, 450)
         g._cam_pos = g._cam_target()
         if cave:
-            village.change(g, "grotto", 524, 500, 6)
+            g.pos = east.CAVE + V(524,500)
+            g.pet = east.CAVE + V(444,423)
+            g._cam_pos=g._cam_target()
             g.clock = 3
         g.audio = cue
-        wild = (g.cave_spawns if cave else g.spawns).spawns[0]
+        wild = g.spawns.spawns[-1 if cave else 0]
         # Same rigs, scenery, sprite player and scene renderer used during play.
         # Direct a square patrol to show every supplied view.
-        mark = V(687, 347) if cave else V(418, 392)
+        mark = east.CAVE + V(687, 347) if cave else V(418, 392)
         origin = mark - V(42, 42)
-        allowed = (lambda q: east.allowed("gruta", q)) if cave else walkable
+        allowed = walkable
         for i in range(372):
             d = (V(0, -1) if cave else V(-1, 0)) if i < 16 else V()
             g.step(1 / 30, d)
@@ -90,7 +92,7 @@ def main(tmp):
             g.draw(show_hud=False)
             zoom = fade(i, 65, 135) * (1 - fade(i, 328, 370))
             if zoom > 0:
-                center = mark + V(0, -28) if cave else mark - g.cam + V(0, -28)
+                center = mark - g.cam + V(0, -28)
                 center = V(550, 330).lerp(center, zoom)
                 scale = 1 + 2.0 * zoom
                 area = p.Rect(0, 0, round(1100 / scale), round(660 / scale))

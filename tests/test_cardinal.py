@@ -28,8 +28,9 @@ for species in ("bulbasaur", "geodude"):
         assert len({p.image.tobytes(im, "RGBA") for im in frames[view].values()}) == 3
 
 g = Game()
-village.change(g, "grotto", 550, 485, 6)
-rock = g.cave_spawns.spawns[0]
+from vale.world import east
+g.pos = east.CAVE + V(550,485)
+rock = g.spawns.spawns[-1]
 assert rock.species == "geodude"
 start = rock.pos.copy()
 walk(g, 55)
