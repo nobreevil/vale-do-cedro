@@ -1,0 +1,131 @@
+import interface as ux
+"""North bridge, plaza, clinic and persistent depot."""
+from combat import *
+from village_art import scenery
+from motion import Motion
+from actors import RIGS
+from lighting import sky
+from capture import shell
+import party,clinic
+ITEMS=('Pokébola','Poção','Éter','Fruta','Moeda')
+ACCEPT=(p.K_RETURN,p.K_c,p.K_SPACE,p.K_e)
+def init(g):
+ g.area=None;g.menu=None;g.local=V();g.clock=0;g.message='';g.until=0;g.entered=-10
+ g.nurse=Motion(RIGS['attendant'],2,seed=17)
+def change(g,area,x,y,facing):
+ g.area=area;g.local=V(x,y);g.menu=None;g.goal=None;g.bag=False
+ g.hero.facing=facing;g.hero.walking=False;g.entered=g.clock;g.until=0
+ g.audio('clinic_in')
+def cross(g):
+ if not clinic.near(g):g.msg('Siga para o norte e atravesse a ponte');return
+ if g.life and g.hp and not g.caught and (g.active or g.pending or g.herd.selected):
+  g.msg('Afaste-se do combate antes de atravessar');return
+ change(g,'hall',550,598,6)
+def allowed(area,q):
+ x,y=q
+ return (249<x<850 and 332<y<614) or (111<x<967 and 299<y<354 and (x<260 or x>837))
+def spot(g):
+ x,y=g.local
+ if y>566 and abs(x-550)<98:return 'exit'
+ if x>794 and y<412:return 'depot'
+ if x<307 and y<412:return 'guide'
+ if abs(x-548)<=104 and y<=408:return 'talk'
+def tell(g,message):
+ g.message=message;g.until=g.clock+1.6
+def owned(g):
+ return party.owned(g)
+def transfer(g,put):
+ pr=g.progress;i=g.row
+ if g.tab==0:
+  key=owned(g)[i]
+  if put==(key in pr.stored):tell(g,'Já está nesse local.');return
+  if put:
+   others=[k for k in party.roster(g) if k!=key]
+   if not others:tell(g,'Mantenha um parceiro na equipe.');return
+   if key==pr.key:
+    nextkey=max(others,key=lambda k:party.stats(g,k)[1])
+    if not party.stats(g,nextkey)[1]:tell(g,'Cure a equipe antes de trocar.');return
+    party.deploy(g,nextkey)
+   pr.stored.add(key)
+  else:pr.stored.remove(key)
+  name=party.stats(g,key)[0].form.capitalize()
+ else:
+  source,dest=(pr.pack,pr.vault) if put else (pr.vault,pr.pack)
+  if not source[i]:tell(g,'Não há unidades disponíveis.');return
+  source[i]-=1;dest[i]+=1;name=ITEMS[i]
+ pr.save();g.audio('clinic1' if put else 'clinic2')
+ tell(g,('No depósito   •   ' if put else 'Com Kaio   •   ')+name if not pr.error else 'Falha ao salvar o progresso')
+def click(g,q,button):
+ if g.paused:ux.pause_click(g,q);return
+ if g.care is not None:return
+ if button==3:control(g,p.K_ESCAPE);return
+ if button!=1:return
+ if g.menu=='depot':
+  if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
+  elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
+   g.tab=int(q.x>550);g.row=0;g.until=0
+  elif 212<=q.y<497:
+   row=int((q.y-212)//57)
+   if row<(5 if g.tab else len(owned(g))) and 203<=q.x<=896:
+    g.row=row
+    if q.x>518:transfer(g,q.x>713)
+  elif 535<=q.y<575:
+   if 648<=q.x<=866:control(g,p.K_TAB)
+   elif 233<=q.x<=428:transfer(g,False)
+   elif 452<=q.x<=621:transfer(g,True)
+  elif 490<=q.x<=610 and 577<=q.y<=612:control(g,p.K_ESCAPE)
+ elif g.menu=='talk':
+  if p.Rect(702,559,271,54).collidepoint(q):control(g,p.K_ESCAPE)
+  elif p.Rect(388,559,288,54).collidepoint(q):control(g,p.K_RETURN)
+ else:control(g,p.K_RETURN)
+def control(g,k):
+ if k==p.K_ESCAPE:
+  if g.menu:g.menu=None;g.until=0
+  else:g.paused=not g.paused
+  return
+ if g.paused:return
+ if g.menu=='depot':
+  if k==p.K_TAB:g.tab=1-g.tab;g.row=0;g.until=0
+  if k in (p.K_UP,p.K_DOWN):g.row=(g.row+(1 if k==p.K_DOWN else -1))%(5 if g.tab else len(owned(g)));g.until=0
+  if k in (p.K_LEFT,p.K_RIGHT):transfer(g,k==p.K_RIGHT)
+  return
+ if k not in ACCEPT:return
+ if g.menu=='talk':clinic.begin(g);return
+ if g.menu:g.menu=None;return
+ here=spot(g)
+ if here=='exit':
+  change(g,None,0,0,2);g.pos=V(692,-387);g.pet=V(693,-504);g.companion.facing=2
+ elif here:
+  g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=0;g.audio('clinic0')
+ else:tell(g,'Aproxime-se do balcão ou de uma saída.')
+def step(g,dt,d):
+ g.clock+=dt
+ g.nurse.react(dt)
+ if g.care is not None:clinic.advance(g,dt);return
+ if not g.menu:
+  g.hero.move(g.local,d,dt,lambda q:allowed(g.area,q))
+  g.hero.react(dt)
+def draw(g,s,font,icon):
+ hall=g.area=='hall';t=g.clock
+ s.blit(scenery(hall),(0,-27))
+ for x,y in ((165,77),(424,77),(672,77),(936,77),(314,209),(785,209),(186,422),(909,422)):
+  light(s,V(x,y),69,(218,112,25),.27+.055*sin(t*5+x))
+ a=g.nurse.pose(t)[0];s.blit(a,(514,144),(0,0,72,71))
+ ux.chip(s,550,130,'Lia')
+ ux.chip(s,167,138,'Guia');ux.chip(s,933,138,'Depósito')
+ for x in (167,933):light(s,V(x,189),61,AQUA,.24+.1*sin(t*4))
+ if g.care is not None:
+  for j,key in enumerate(party.roster(g)):
+   q=V(700+j*20,215)
+   k=fade(g.care,.95+j*.65,1.4+j*.65)
+   if k:
+    light(s,q,43,(35,227,146),k)
+    star(s,q,7+sin(t*10)*3,white)
+  for j in range(16):
+   k=(t*.8+j*.13)%1
+   star(s,V(720+37*sin(j*9),205-65*k),7*sin(k*m.pi),'86ffe5')
+ from render import draw_group
+ draw_group(s,[(g.local,g.hero.pose(t)[0],g.hero)])
+ ux.hall(g,s,spot(g),icon)
+ if t-g.entered<.28:
+  layer=blank(1100,660);layer.fill((5,12,19,round(255*(1-fade(t-g.entered,0,.28)))));s.blit(layer,(0,0))

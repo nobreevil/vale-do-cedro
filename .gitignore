@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+progresso.json
+*.tmp
+dex.png
+hall.png
+dex.wav
+dex-raw.mp4

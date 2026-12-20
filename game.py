@@ -1,0 +1,567 @@
+import interface as ux
+from village_art import plaza,bank
+import village
+import clinic
+import party
+from progress import Growth
+from skills import *
+from growth_fx import growth_fx
+from herd import Herd
+from capture import Attempt, shell as ball_sprite
+from random import Random
+from wildlife import Wildlife
+from weather import Weather
+from lighting import DAY_SECONDS,LAMPS,mix_forest
+from atmosphere import draw_butterfly
+from behavior import butterfly
+from motion import Motion
+from render import *
+from atmosphere import woodland
+from pathlib import Path
+from functools import lru_cache
+W,H=1100,660
+screen=p.display.set_mode((W,H),p.RESIZABLE)
+p.display.set_caption('Vale do Cedro')
+ui=p.Surface((W,H))
+terrain=p.image.load(Path(__file__).with_name('cedro.png')).convert()
+floor=blank(*terrain.get_size())
+p.draw.polygon(floor,'white',[(620,59),(750,59),(774,244),(805,275),(828,335),(999,351),(1140,320),(1184,370),(1350,398),(1498,415),(1498,448),(1342,473),(1230,584),(1166,690),(1052,700),(976,773),(860,850),(760,831),(664,958),(566,959),(587,848),(499,785),(417,745),(177,861),(89,934),(53,924),(186,794),(241,735),(233,697),(180,559),(280,507),(289,422),(447,310),(558,282),(592,254)])
+for x,y,w,h in [(1048,364,40,48),(1058,633,56,48),(288,680,58,46),(1196,503,30,24),(502,471,30,23),(856,480,32,25)]:
+ oval(floor,'000000',x,y,w,h)
+for x,y in LAMPS:oval(floor,"000000",x,y,14,9)
+
+def walkable(q):
+ if q.y<101:return plaza(q)
+ 
+ return floor.get_rect().collidepoint(q) and floor.get_at(q).r==255
+def drift(q,d):
+ for v in (V(d.x,0),V(0,d.y)):
+  if walkable(q+v):q+=v
+def snap(v):return tuple(map(round,v))
+@lru_cache(None)
+def font(size):return p.font.SysFont('liberationsans,arial,dejavusans',size,bold=True)
+def text(x,y,s,c='ffffff',size=14,center=True):
+ f=font(size);x=int(x-f.size(s)[0]/2) if center else int(x);y=int(y)
+ b=f.render(s,True,'black')
+ for dx,dy in [(1,1),(-1,-1),(1,-1),(-1,1),(0,2)]:ui.blit(b,(x+dx,y+dy))
+ ui.blit(f.render(s,True,C(c)),(x,y))
+def tag(q,ht,name,pct):ux.tag(ui,q,ht,name,pct)
+def panel(x,y,w,h,rad):
+ surf=blank(w,h)
+ for i,c in enumerate([(8,6,5,220),(81,77,68,210),(14,13,12,220)]):
+  p.draw.rect(surf,c,(i,i,w-i*2,h-i*2),border_radius=rad)
+ ui.blit(surf,(x,y))
+def slot(x,y,w=38):
+ p.draw.rect(ui,C('625e54'),(x,y,w,w),border_radius=5)
+ p.draw.rect(ui,C('17191a'),(x+1,y+1,w-2,w-2),border_radius=5)
+def icon(x,y,i):
+ if i==0:
+  for j,c in enumerate(["16457e","2999c5","baf9ff"]):
+   for k in range(12):
+    u=x+k*2-11;v=y+9-k*2
+    dot(ui,c,u,v,6-j*2)
+ elif i==1:
+  for u,v,z in [(-6,5,7),(5,-5,8),(-8,-9,4),(9,8,4)]:
+   dot(ui,'96eefa',x+u,y+v,z);dot(ui,'2469ae',x+u,y+v,z-2);dot(ui,white,x+u-2,y+v-2,2)
+ elif i==2:
+  for j,c in enumerate(['194e32','52d763','c9ffb6']):
+   box(ui,c,x-12+j,y-5+j,24-j*2,10-j*2);box(ui,c,x-5+j,y-12+j,10-j*2,24-j*2)
+ elif i==11:
+  for r,c in [(13,'1d629b'),(10,'28c1e9'),(7,'7cffe0'),(4,'fffdd9')]:dot(ui,c,x,y,r)
+  star(ui,V(x+7,y-8),6,'fffce3')
+ elif i==10:
+  for j,c in enumerate(('1c72c3','54d5fd','e3ffff')):
+   p.draw.arc(ui,C(c),(x-13,y-9+j*5,27,12),.1,3.1,3)
+ elif i==3:ui.blit(ball_sprite(),(x-10,y-10))
+ elif i==4:
+  p.draw.polygon(ui,C('e3bd64'),[(x-8,y-13),(x+11,y+3),(x+2,y+4),(x-4,y+12)])
+  p.draw.circle(ui,C(white),(x,y),14,1)
+ elif i==5:
+  oval(ui,'6e381f',x,y,13,15);oval(ui,'be7c3a',x-1,y-2,11,12)
+  box(ui,'75421e',x-10,y,21,9);box(ui,'ffde84',x-3,y,5,6)
+ elif i in (6,7):
+  box(ui,'c5d3df',x-4,y-10,8,8);box(ui,'a87337',x-5,y-12,10,3)
+  dot(ui,'c5d3df',x,y+3,9);dot(ui,'d93744' if i==6 else '2985df',x,y+4,7)
+  dot(ui,white,x-4,y+1,2)
+ elif i==8:
+  for j in range(3):
+   oval(ui,'b2721c',x,y+6-j*4,10,5);oval(ui,'ffdc56',x,y+4-j*4,10,4)
+ else:
+  for u,v in [(0,-4),(6,4),(-5,5)]:
+   dot(ui,'982345',x+u,y+v,6);dot(ui,'ff5d68',x+u-1,y+v-2,3)
+  oval(ui,'6da53f',x+4,y-9,6,3)
+hot=[p.K_1,p.K_2,p.K_3,p.K_4,p.K_5,p.K_e,p.K_f,p.K_i]
+names=['Hydro Pump','Bolhas','Cura','Maré Alta',SURGE.name,'Capturar','Seguir','Inventário']
+def xp_panel(g,x=792,y=18):
+ prog=g.progress
+ panel(x,y,288,67,13)
+ text(x+14,y+9,prog.form.capitalize(),'fff4d4',18,False)
+ text(x+236,y+10,f'Nv. {prog.level}','ffdf75',17)
+ box(ui,'294552',x+14,y+36,260,7)
+ filled=int(260*prog.xp/prog.need)
+ if filled:box(ui,'59e9d3',x+14,y+36,filled,7)
+ text(x+14,y+46,f'{prog.xp} / {prog.need} XP','a6f4eb',14,False)
+ text(x+218,y+46,f'HP {g.life}/{prog.max_hp}','e5e3cd',13)
+ if prog.error:text(x+144,y+70,'Erro no arquivo de progresso','ff9473',15)
+
+def skillbar(g):
+ panel(151,589,798,67,13)
+ for i in range(13):
+  x=160+i*60;slot(x,596,52)
+  if i>=10:
+   icon(x+25,621,i-7);text(x+43,630,'EFI'[i-10],white,12)
+   if p.Rect(x,596,52,52).collidepoint(g.cursor):text(550,531,names[i-5])
+   continue
+  if i>=len(g.book):continue
+  s=g.book[i];locked=s.level>g.progress.level
+  color='8996a1' if locked else COLORS[s.move.element]
+  box(ui,color,x+5,600,42,3)
+  text(x+26,606,'M'+str(i+1),color,15)
+  wait=g.ready_in(s)
+  short=''.join(w[0] for w in s.name.split()) if ' ' in s.name else s.name[:4]
+  text(x+26,625,f'Nv.{s.level}' if locked else f'{wait:.1f}s' if wait else short,'ffd989' if wait else color,13)
+  if wait:box(ui,color,x+5,642,round(42*(1-wait/s.cooldown)),3)
+  if p.Rect(x,596,52,52).collidepoint(g.cursor):
+   panel(278,512,544,35,9)
+   text(550,520,f'{s.name}   •   Nv. {s.level}   •   Dano {s.move.power}   •   Alcance {s.reach}   •   {s.cooldown:g} s',color,15)
+ text(79,603,'G • '+('Hipnose' if g.progress.form=='stantler' else 'Dança da Chuva'),'a8eaff',14)
+ text(79,625,f'{g.support_ready-g.t:.1f} s' if g.support_ready>g.t else 'Pronta','95efcc',14)
+ text(1020,604,'Intimidate' if g.progress.form=='stantler' else 'Torrent','a8eaff',15)
+ text(1020,625,'−20% recebido' if g.progress.form=='stantler' else ('Água +50%' if g.life*3<=g.progress.max_hp else 'HP ≤ 1/3'),'ffe5a2',13)
+
+def hud(g):
+ xp_panel(g)
+ panel(20,18,120,41,13)
+ panel(145,18,195,41,13)
+ rain=g.weather.rain>=.32
+ text(242,28,g.weather.name+('  +25% água' if rain else ''),'a3e6ff' if rain else white,15)
+ minute=int(g.hour*60)
+ text(95,28,f'{minute//60:02d}:{minute%60:02d}',white,17)
+ if 6<=g.hour<19:
+  for i in range(8):p.draw.line(ui,C('ffda73'),V(46,38)+V(9,0).rotate(i*45),V(46,38)+V(12,0).rotate(i*45),2)
+  dot(ui,'ffda73',46,38,7)
+ else:
+  dot(ui,'cedbff',46,38,10);dot(ui,'151518',50,34,9)
+
+ if g.book_mode:
+  skillbar(g)
+  party.cards(g,ui.subsurface((20,81,256,222)),font)
+  if g.swap_ready>g.t:text(145,81+74*len(party.roster(g)),f'Troca em {g.swap_ready-g.t:.1f} s','ffe99b')
+ else:
+  panel(366,592,414,58,23)
+  for i,key in enumerate(['1','2','3','4','5','E','F','I']):
+   x=382+i*49;slot(x,600,42);icon(x+21,620,[0,1,2,10,11,3,4,5][i]);text(x+35,626,key,white,12)
+   if i==4 and i not in g.progress.skills:
+    slot(x,600,42);text(x+21,611,'?', 'ffdd83',19)
+   if i<5 and g.active and not g.caught:
+    k=unit((g.t-g.hit)/g.move.duration)
+    if k<1:box(ui,'80ebff',x,642,int(42*k),3)
+   if p.Rect(x,600,42,42).collidepoint(g.cursor):text(x+20,569,g.primary.name if i==0 else names[i])
+ if g.bag:
+  panel(876,375,198,153,6)
+  text(887,382,'Inventário','ece8d8',14,False);text(1059,381,'×','f3ebe5',16)
+  for i in range(15):
+   x=884+i%5*37;y=405+i//5*38;slot(x,y,35)
+   if i<5:
+    icon(x+17,y+17,[3,6,7,9,8][i]);text(x+26,y+21,str(g.progress.pack[i]),white,11)
+   elif i==5 and "stantler" in party.roster(g):ui.blit(p.transform.smoothscale(deer,(27,32)),(x+4,y+1))
+ if g.book_mode and not clinic.near(g):text(149,68,"Centro Pokémon   •   Ponte norte" if g.pos.y>0 else "Praça do Cedro","ffe5ac",13)
+ if g.paused:text(550,220,'Pausa   •   Esc para voltar',white,18)
+ elif g.growing is not None:pass
+ elif clinic.near(g) and g.expire<=g.t:text(550,554,"Enter   •   Centro Pokémon","ffdb88",18)
+ elif g.book_mode and not g.life and g.hp and any(party.stats(g,key)[1] for key in party.roster(g)):
+  text(550,550,'Escolha um parceiro com energia   •   P','ffc678',18)
+ elif g.caught or not g.hp or not g.life:
+  text(550,548,'Stantler capturado!' if g.caught else 'Fim do combate','ffda54',18)
+  text(550,571,'R para recomeçar')
+ elif g.attempt:
+  if g.attempt.age>=g.attempt.result:
+   text(550,556,'Captura confirmada!' if g.attempt.success else 'A captura falhou','68ffac' if g.attempt.success else 'ff8677',18)
+ elif g.expire>g.t:text(550,556,g.note)
+ elif not g.active and not g.herd.selected:text(550,556,'P para alternar   •   F1 a F3 para escolher','ffdf72',16)
+ elif g.hp<=30:text(550,556,'E para capturar','ffdf72',16)
+class Game:
+ def __init__(self,progress=None,*,legacy=False):
+  self.progress=progress or Growth()
+  self.dex=None;self.hidden=False
+  village.init(self)
+  self.care=None
+  self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
+  self.support_ready=0;self.sleep_until=0;self.asleep=None;self.utility_at=-10
+  self.cooldowns={};self.cast_move=None;self.book_mode=not legacy
+  self.growing=None;self.reward=-10;self.award=0;self.old_level=0;self.learned=[]
+  self.evolving=False
+  self.pos=V(635,433);self.pet=V(767,457);self.foe=V(1005,496)
+  self.attempt=None;self.roll=Random()
+  self.weather=Weather();self.damage=0
+  self.impact_position=None;self.wave_center=V();self.last_hits=0
+  self.pending=0;self.counter=False
+  self.hour=11.0;self.day_seconds=DAY_SECONDS
+  self.effects=True;self.wet=[];self.audio=play
+  self.hero=Motion(RIGS['trainer'],1,seed=11)
+  self.companion=Motion(RIGS[self.progress.form],1,seed=23)
+  self.wild=Motion(RIGS['stantler'],3,seed=47)
+  self.ai=Wildlife(self.foe)
+  self.herd=Herd(RIGS['stantler'],[(470,568),(600,564),(545,598),(454,607)])
+  self.route=[V(961,496),V(933,468),V(933,428),V(954,407),V(987,407),V(1012,432),V(1012,489),V(1005,496)]
+  self.initial_route=self.route.copy()
+  self.waypoint=0;self.wait=2
+  self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
+  self.goal=None;self.bag=False;self.north=False;self.running=False;self.cursor=V()
+ @property
+ def primary(self):
+  for form,move in PRIMARY.items():
+   if self.companion.rig is RIGS[form]:return move
+  return HYDRO
+ @property
+ def move(self):
+  if self.cast_move:return self.cast_move
+  return self.primary if self.attack==0 else MOVES[self.attack]
+ @property
+ def book(self):return BOOKS[self.progress.form]
+ def ready_in(self,skill):
+  return max(0,self.cooldowns.get((self.progress.key,skill.move),0)-self.t)
+ @property
+ def balls(self):return self.progress.pack[0]
+ def keydown(self,k):
+  if self.dex is not None:ux.dex_key(self,k);return
+  if k==p.K_TAB and not self.area and not self.paused and not self.attempt and not self.swapping and self.growing is None:
+   self.hidden=self.bag=False
+   ux.dex_select(self,tuple(ux.DEX).index(self.progress.form));return
+  if self.area:self.action(k);return
+  if k in KEYS:self.cast(KEYS.index(k))
+  else:self.action(k)
+ def cast(self,index):
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.caught or not self.life or not self.hp:return
+  if not 0<=index<len(self.book):return
+  skill=self.book[index];move=skill.move
+  if self.progress.level<skill.level:
+   self.msg(f'{skill.name}   •   Nível {skill.level}');return
+  if self.t-self.hit<self.move.duration:return
+  if self.ready_in(skill)>0:
+   self.msg(f'{skill.name}   •   {self.ready_in(skill):.1f} s');return
+  if self.pet.distance_to(self.foe)>skill.reach or self.pos.distance_to(self.foe)>405:
+   self.msg(f'Chegue mais perto   •   Alcance {skill.reach}');return
+  self.book_mode=True
+  self.cast_move=move
+  self.cooldowns[self.progress.key,move]=self.t+skill.cooldown
+  self.start_move(move,3 if move==WAVE else 0)
+ def start_move(self,move,index):
+  if not self.active:self.next=self.t+2.5
+  self.impact_position=None
+  self.active=True;self.attack=index;self.hit=self.t
+  if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
+  self.audio(move.sound)
+  if move==HEAL:self.life=min(self.progress.max_hp,self.life-move.power)
+  else:
+   self.pending=self.weather.damage(move)
+   if move.element=='water' and self.life*3<=self.progress.max_hp:self.pending=round(self.pending*1.5)
+   self.damage=self.pending
+ def earn(self,amount):
+  known={s.name for s in self.book if self.progress.level>=s.level}
+  old,self.old_level,skills,old_hp=self.progress.gain(amount)
+  self.learned=[MOVES[i].name for i in sorted(self.progress.skills-skills)]
+  if self.book_mode:self.learned=[s.name for s in self.book if self.progress.level>=s.level and s.name not in known]
+  self.reward=self.t;self.award=amount
+  self.evolving=old!=self.progress.form
+  self.audio('xp')
+  if self.progress.level>self.old_level:
+   self.life+=self.progress.max_hp-old_hp
+   self.growing=-.95
+
+ def grow(self,dt):
+  age=self.growing
+  self.growing+=dt
+  if age<0<=self.growing:
+   self.audio('evolve')
+   self.companion.walking=False
+   self.companion.facing=2
+  if self.growing>=0:self.companion.react(dt,True)
+  if age<2.2<=self.growing and self.evolving:
+   self.companion=Motion(RIGS[self.progress.form],2,seed=23)
+  if self.growing>=4.3:self.growing=None
+
+ @property
+ def cam(self):
+  return camera(self)+V(round(max(0,min(1461-W if self.pos.y<431 else 1536-W,self.pos.x-W/2))),round(max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))))
+ def click(self,q,button):
+  if self.dex is not None:
+   if button==1:ux.dex_click(self,q)
+   return
+  if self.paused:
+   if button==1:ux.pause_click(self,q)
+   return
+  if self.area:village.click(self,q,button);return
+  visible=self.book_mode and not self.hidden
+  if visible and not self.bag and p.Rect(920,200,164,40).collidepoint(q):
+   if button==1:self.keydown(p.K_TAB)
+   return
+  if visible and q.distance_to(V(1008,91))<73:return
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
+  if visible and button==1 and 16<=q.x<240 and 17<=q.y<224:
+   idx=int((q.y-17)//69)
+   if idx<len(party.roster(self)):
+    party.choose(self,party.roster(self)[idx]);return
+  if self.bag and p.Rect(786,198,300,362).collidepoint(q):
+   if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False
+   return
+  if button==1 and visible and 575<=q.y<653:
+   if 96<=q.x<151:self.action(p.K_g);return
+   if 945<=q.x<=1002:self.action(p.K_ESCAPE);return
+   idx=int((q.x-160)//60)
+   if 0<=idx<10:self.cast(idx)
+   elif 10<=idx<13:self.action(hot[idx-5])
+   return
+  if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
+   self.action(hot[int((q.x-382)//49)]);return
+  pt=self.cam+q
+  if button==3:
+   if walkable(pt) and pt.distance_to(self.pos)<335:self.goal=pt
+   else:self.msg('Escolha um local livre mais próximo.')
+  elif button==1 and self.herd.challenge(self,pt):return
+  elif button==1 and pt.distance_to(self.foe-V(0,77))<81:self.default_attack()
+ def support(self):
+  if self.caught or not self.life or not self.hp or self.t<self.support_ready or self.t-self.hit<self.move.duration:return
+  if self.progress.form=='stantler':
+   if self.pet.distance_to(self.foe)>300 or self.pos.distance_to(self.foe)>405:
+    self.msg('Chegue mais perto');return
+   self.asleep=self.wild
+   self.sleep_until=self.t+3.5
+   self.counter=False;self.pulse=-10
+   if self.herd.selected:
+    self.herd.selected.casting=False;self.herd.selected.cast=-10
+   if not self.active:self.next=self.sleep_until+.6
+   self.active=True
+   self.support_ready=self.t+14
+   self.audio('hypnosis');self.msg('Hipnose   •   3,5 s')
+  else:
+   self.weather.transition('Chuva',1.25)
+   self.support_ready=self.t+45
+   self.audio('dance');self.msg('Dança da Chuva   •   Água +25%')
+  self.utility_at=self.t
+ def sleeping(self,actor):
+  return self.t<self.sleep_until and self.asleep is actor
+ def default_attack(self):
+  if self.book_mode or self.progress.form=='stantler':self.cast(1 if self.progress.form!='stantler' else 2)
+  else:self.action(p.K_1)
+ def msg(self,s):
+  self.note=s;self.expire=self.t+1.6
+ def action(self,k):
+  if k==p.K_F8 and self.area:self.effects=not self.effects;return
+  if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;return
+  if k==p.K_h and not self.area and not self.paused:self.hidden=not self.hidden;self.bag=False;return
+  if self.area:
+   if self.care is None or k==p.K_ESCAPE:village.control(self,k)
+   return
+  if self.care is not None and k!=p.K_ESCAPE:return
+  if k==p.K_r and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
+   if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
+   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;self.__init__(self.progress);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
+  if k==p.K_ESCAPE:
+   self.paused=not self.paused
+   if p.mixer.get_init():(p.mixer.pause if self.paused else p.mixer.unpause)()
+   return
+  if k==p.K_F8:
+   self.effects=not self.effects
+   self.msg('Tremor e efeitos de luz '+('ativados' if self.effects else 'desativados'))
+   return
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
+  if k==p.K_c or (k==p.K_RETURN and clinic.near(self)):village.cross(self);return
+  if self.book_mode and k in party.KEYS_PARTY:
+   i=party.KEYS_PARTY.index(k)
+   if i<len(party.roster(self)):party.choose(self,party.roster(self)[i])
+   else:self.msg('Capture um Stantler para liberar F3')
+   return
+  if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
+  if k==p.K_g:self.support();return
+  if k==p.K_p:
+   if self.active or self.herd.selected or not self.life or self.caught or not self.hp:
+    self.msg('Troque de parceiro fora do combate')
+    return
+   self.progress.switch();self.cast_move=None;self.hit=-10
+   self.companion=Motion(RIGS[self.progress.form],self.companion.facing,seed=23)
+   self.life=self.progress.max_hp
+   self.goal=None
+   self.msg(f'{self.progress.form.capitalize()}   •   Nível {self.progress.level}')
+   return
+  if k==p.K_i:self.hidden=False;self.bag=not self.bag;return
+  if k==p.K_f:self.goal=None;return
+  if self.caught or not self.hp or not self.life:return
+  if k not in hot[:6] and not (self.book_mode and k in KEYS):return
+  if k in KEYS and self.book_mode:self.cast(KEYS.index(k));return
+  if k in hot[:5] and (self.book_mode or self.progress.form=="stantler"):self.cast(KEYS.index(k));return
+  if k==p.K_5 and 4 not in self.progress.skills:
+   self.msg('Pulso d’Água no nível 37');return
+  if k==p.K_4 and not self.active and not self.herd.selected:
+   choices=[m for m in self.herd.members if m.hp and m.pos.distance_to(self.pet)<=310 and m.pos.distance_to(self.pos)<=405]
+   if choices and (len(choices)>1 or self.pet.distance_to(self.foe)>310):
+    best=max(choices,key=lambda m:sum(inside_wave(n.pos,m.pos) for n in self.herd.members if n.hp))
+    self.herd.challenge(self,best.pos-V(0,70),p.K_4)
+    return
+  if self.pet.distance_to(self.foe)>310 or self.pos.distance_to(self.foe)>405:self.msg('Chegue mais perto');return
+  if k==p.K_e:
+   if self.hp>30:self.msg('Reduza a vida do Stantler para 30% ou menos');return
+   if not self.balls:self.msg('Sem Pokébolas');return
+   self.bag=False;self.progress.pack[0]-=1;self.progress.save()
+   self.attempt=Attempt(self.roll.random()<.85-.01*self.hp)
+   self.pending=0;self.counter=False;self.hit=self.pulse=-10
+   self.hero.look(self.foe-self.pos)
+   self.audio('toss');return
+  if self.t-self.hit<self.move.duration:return
+  self.cast_move=None
+  index=k-p.K_1
+  self.start_move(self.primary if not index else MOVES[index],index)
+ def step(self,dt,d):
+  if self.dex is not None:
+   self.dex_time+=dt;self.specimen.react(dt);return
+  if self.paused:return
+  if self.area:village.step(self,dt,d);return
+  if self.swapping:party.advance(self,dt);return
+  if self.growing is not None and self.growing>=0:
+   self.grow(dt)
+   return
+  if self.growing is not None:
+   self.grow(dt)
+   if self.growing>=0:return
+  self.t+=dt
+  self.weather.step(dt,self.audio,self.cam)
+  self.hour=(self.hour+24*dt/self.day_seconds)%24
+  self.wet=[item for item in self.wet if self.t-item[1]<4.5]
+  self.herd.step(self,dt,walkable)
+  if self.attempt:
+   for actor in (self.hero,self.companion,self.wild):
+    actor.walking=False
+    actor.react(dt,True)
+   if self.attempt.advance(dt,self.audio):
+    self.caught=self.attempt.success
+    self.attempt=None
+    if self.caught:self.progress.captured=True;self.earn(75)
+    if not self.caught:
+     self.msg('Escapou da Pokébola!')
+     self.next=self.t+1.2
+   return
+  self.hero.move(self.pos,d,dt,walkable)
+  if self.pos.distance_to(self.pet)>350:self.goal=None
+  delta=(self.goal if self.goal is not None else self.pos)-self.pet
+  remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
+  if remaining<.1 or (self.t-self.hit<self.move.duration-.18 and not self.caught):remaining=0
+  self.running=self.companion.move(self.pet,delta,dt,walkable,remaining)
+  if remaining and not self.running:self.goal=None
+  if self.sleeping(self.wild):self.wild.walking=False
+  elif not self.herd.selected:self.ai.step(self,dt,walkable)
+  if self.active and self.hp and self.life and not self.caught:
+   if not self.running:
+    aim=self.impact_position if self.impact_position is not None and self.t-self.hit<self.move.duration else self.foe
+    self.companion.look(aim-self.pet)
+   if self.t-self.hit<.65:self.hero.look(self.foe-self.pos)
+  if self.active and self.hp and self.life and not self.caught:
+   if self.pending and self.t-self.hit>=self.move.impact:
+    if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
+    defeated=0
+    if self.herd.selected:
+     alive=sum(m.hp>0 for m in self.herd.members)
+     self.impact_position=self.foe.copy()
+     self.herd.resolve(self)
+     defeated=alive-sum(m.hp>0 for m in self.herd.members)
+    elif self.attack!=3 or inside_wave(self.foe,self.wave_center):
+     self.hp=max(0,self.hp-self.pending);self.last_hits=1
+     defeated=int(self.hp==0)
+    if defeated:self.earn(60*defeated)
+    self.pending=0
+    if self.attack==3:
+     self.wet.append((self.wave_center.copy(),self.t))
+     self.msg(f'{self.move.name}  •  {self.last_hits} '+('alvo atingido' if self.last_hits==1 else 'alvos atingidos'))
+   if self.counter and self.t-self.pulse>=PSY.impact and self.hp:
+    self.life=max(0,self.life-(12 if self.progress.form=="stantler" else PSY.power));self.counter=False
+  insect=butterfly(self.t) if 6<self.hour<19 and self.weather.rain<.15 else None
+  engaged=bool(self.active and self.hp and self.life and not self.caught)
+  for actor,pos,hp in [(self.hero,self.pos,1),(self.companion,self.pet,self.life/self.progress.max_hp),(self.wild,self.foe,self.hp/100)]:
+   focus=None if insect is None else insect-pos+V(0,actor.rig.tag*.7)
+   actor.react(dt,engaged,hp,focus)
+ def draw(self,show_hud=True):
+  if self.area:
+   village.draw(self,ui,font,icon)
+   return self.present()
+  cam=self.cam;ui.blit(terrain,-cam);bank(ui,cam,self.t)
+  h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
+  t=self.t;age=t-self.hit
+  if self.goal and self.running:
+   x,y=self.goal-cam
+   p.draw.ellipse(ui,C('f5d844'),(x-20,y-7,40,14),2)
+  self.weather.ground(ui,cam)
+  woodland(ui,cam,t)
+
+  render(ui,self,h,b,f)
+  if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
+  self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
+  b+=lunge(self,age)
+  label=b.copy()
+  if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
+   label.x=f.x+(-106 if b.x<=f.x else 106)
+  if not self.hidden:tag(h,self.hero.rig.tag,'Kaio',1);tag(label,self.companion.rig.tag,next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
+  for actor,q,mbr in self.herd.visible():
+   pt=q-cam
+   if not self.hidden:tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
+   if mbr and mbr.state=='Alerta':text(pt.x,pt.y-184,'!','ffce5a',25)
+   if mbr and mbr.state=='Investigando':text(pt.x,pt.y-184,'?','9aeaff',23)
+  if self.hp and not self.caught and not self.attempt:
+   if not self.hidden:tag(f,self.wild.rig.tag,'Stantler',self.hp/100)
+   if self.ai.state=='Alerta':text(f.x,f.y-self.wild.rig.tag-34,'!','ffdb56',28)
+   elapsed=age-self.move.impact
+   if not self.herd.selected and 0<=elapsed<.78 and self.attack!=2 and (self.attack!=3 or self.last_hits):text(f.x+56,f.y-self.wild.rig.tag-elapsed*64,str(self.damage),'78eeff' if self.damage>self.move.power else 'ffbc46',24)
+  if self.herd.selected and not self.attempt and not self.caught:
+   for member in self.herd.members:
+    pt=member.pos-cam
+    elapsed=t-member.struck
+    if 0<=elapsed<.83:text(pt.x+45,pt.y-132-62*elapsed,str(member.damage),'88faff',25)
+    if member.hp and 0<t-member.cast<PSY.duration:text(pt.x,pt.y+24,PSY.name,'ffbcff',16)
+    elif member.hp and member.state in ('Protegendo','Recuo'):text(pt.x,pt.y+24,member.state,'ffe6a7',15)
+  elapsed=t-self.pulse-PSY.impact
+  if not self.swapping and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
+  if self.active and not self.caught and self.hp and self.life:
+   if age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
+   if not self.swapping and not self.herd.selected and 0<t-self.pulse<PSY.duration:text(f.x,f.y+25,PSY.name,'ffc1ff',16)
+  insect=butterfly(t) if 6<self.hour<19 and self.weather.rain<.15 else None
+  if insect is not None:draw_butterfly(ui,insect-cam,t)
+  if self.asleep and self.sleeping(self.asleep) and not self.attempt and not self.caught:
+   for actor,q in [(self.wild,f)]+[(m.actor,m.pos-cam) for m in self.herd.members if m.hp and m is not self.herd.selected]:
+    if actor is self.asleep and self.hp:
+     text(q.x+44,q.y-135+5*sin(t*5),'Z z z','ffc1ff',19)
+     for j in range(3):ripple(ui,q-V(0,97),18+32*((t+j/3)%1),'eeb4ff')
+  if 0<=t-self.utility_at<1 and self.progress.form!='stantler':
+   for j in range(12):
+    u=(t-self.utility_at+j/12)%1
+    star(ui,b+V(57*cos(j*3),-140*u),8*sin(m.pi*u),'99edff')
+  if show_hud and self.dex is not None:ux.pokedex(self,ui)
+  elif show_hud and self.book_mode:ux.world(self,ui,icon)
+  elif show_hud:hud(self)
+  if self.growing is not None and self.growing>=0:
+   a=self.growing
+   growth_fx(ui,b,a,self.evolving,self.effects)
+   if show_hud:ux.panel(ui,315,461,470,87)
+   title='Evoluindo…' if self.evolving and a<2.2 else self.progress.form.capitalize()+'   •   Nível '+str(self.progress.level)
+   if show_hud:ux.label(ui,550,487,title,24,ux.GOLD,title=True)
+   detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'+{self.award} XP   •   Vida máxima {self.progress.max_hp}'
+   if show_hud:ux.label(ui,550,522,detail,17,ux.JADE)
+  elif 0<=t-self.reward<.94:
+   text(b.x,b.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
+  return self.present()
+ def present(self):
+  dst=ui.get_rect().fit(screen.get_rect())
+  if dst.size==ui.get_size():screen.blit(ui,(0,0))
+  else:
+   screen.fill('black');screen.blit(p.transform.scale(ui,dst.size),dst)
+  p.display.flip()
+  return dst
+if __name__=='__main__':
+ g=Game(Growth(Path(__file__).with_name('progresso.json')));g.book_mode=True;clock=p.time.Clock();dst=g.draw()
+ while True:
+  dt=min(.05,clock.tick(60)/1000)
+  for e in p.event.get():
+   if e.type==p.QUIT:raise SystemExit
+   if e.type==p.KEYDOWN:g.keydown(e.key)
+   if e.type==p.MOUSEBUTTONDOWN:g.click((V(e.pos)-dst.topleft)*W/dst.width,e.button)
+  g.cursor=(V(p.mouse.get_pos())-dst.topleft)*W/dst.width
+  if not g.paused:mix_forest(g.hour,g.weather.rain)
+  keys=p.key.get_pressed()
+  g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));dst=g.draw()
