@@ -1,0 +1,182 @@
+{
+  "normal": {
+    "name": "Normal",
+    "badge_color": "807c90",
+    "bar_color": "ffce78",
+    "effectiveness": {
+      "super_effective": [],
+      "not_very_effective": ["rock", "steel"],
+      "no_effect": ["ghost"]
+    }
+  },
+  "fire": {
+    "name": "Fogo",
+    "badge_color": "e65529",
+    "bar_color": "ff905c",
+    "effectiveness": {
+      "super_effective": ["grass", "ice", "bug", "steel"],
+      "not_very_effective": ["fire", "water", "rock", "dragon"],
+      "no_effect": []
+    }
+  },
+  "water": {
+    "name": "Água",
+    "badge_color": "167bd6",
+    "bar_color": "60eaff",
+    "effectiveness": {
+      "super_effective": ["fire", "ground", "rock"],
+      "not_very_effective": ["water", "grass", "dragon"],
+      "no_effect": []
+    }
+  },
+  "electric": {
+    "name": "Elétrico",
+    "badge_color": "e0a912",
+    "bar_color": "ffe866",
+    "effectiveness": {
+      "super_effective": ["water", "flying"],
+      "not_very_effective": ["electric", "grass", "dragon"],
+      "no_effect": ["ground"]
+    }
+  },
+  "grass": {
+    "name": "Planta",
+    "badge_color": "3c9e38",
+    "bar_color": "86f07f",
+    "effectiveness": {
+      "super_effective": ["water", "ground", "rock"],
+      "not_very_effective": ["fire", "grass", "poison", "flying", "bug", "dragon", "steel"],
+      "no_effect": []
+    }
+  },
+  "ice": {
+    "name": "Gelo",
+    "badge_color": "45b7c4",
+    "bar_color": "a8f5ff",
+    "effectiveness": {
+      "super_effective": ["grass", "ground", "flying", "dragon"],
+      "not_very_effective": ["fire", "water", "ice", "steel"],
+      "no_effect": []
+    }
+  },
+  "fighting": {
+    "name": "Lutador",
+    "badge_color": "b83928",
+    "bar_color": "f28068",
+    "effectiveness": {
+      "super_effective": ["normal", "ice", "rock", "dark", "steel"],
+      "not_very_effective": ["poison", "flying", "psychic", "bug", "fairy"],
+      "no_effect": ["ghost"]
+    }
+  },
+  "poison": {
+    "name": "Venenoso",
+    "badge_color": "8c3ea3",
+    "bar_color": "d58cff",
+    "effectiveness": {
+      "super_effective": ["grass", "fairy"],
+      "not_very_effective": ["poison", "ground", "rock", "ghost"],
+      "no_effect": ["steel"]
+    }
+  },
+  "ground": {
+    "name": "Terra",
+    "badge_color": "b88b3a",
+    "bar_color": "ebd082",
+    "effectiveness": {
+      "super_effective": ["fire", "electric", "poison", "rock", "steel"],
+      "not_very_effective": ["grass", "bug"],
+      "no_effect": ["flying"]
+    }
+  },
+  "flying": {
+    "name": "Voador",
+    "badge_color": "6784cf",
+    "bar_color": "a8c2ff",
+    "effectiveness": {
+      "super_effective": ["grass", "fighting", "bug"],
+      "not_very_effective": ["electric", "rock", "steel"],
+      "no_effect": []
+    }
+  },
+  "psychic": {
+    "name": "Psíquico",
+    "badge_color": "d63588",
+    "bar_color": "f49aff",
+    "effectiveness": {
+      "super_effective": ["fighting", "poison"],
+      "not_very_effective": ["psychic", "steel"],
+      "no_effect": ["dark"]
+    }
+  },
+  "bug": {
+    "name": "Inseto",
+    "badge_color": "78a01b",
+    "bar_color": "b1ff83",
+    "effectiveness": {
+      "super_effective": ["grass", "psychic", "dark"],
+      "not_very_effective": ["fire", "fighting", "poison", "flying", "ghost", "steel", "fairy"],
+      "no_effect": []
+    }
+  },
+  "rock": {
+    "name": "Pedra",
+    "badge_color": "9c8646",
+    "bar_color": "d8c488",
+    "effectiveness": {
+      "super_effective": ["fire", "ice", "flying", "bug"],
+      "not_very_effective": ["fighting", "ground", "steel"],
+      "no_effect": []
+    }
+  },
+  "ghost": {
+    "name": "Fantasma",
+    "badge_color": "5c468c",
+    "bar_color": "a894e0",
+    "effectiveness": {
+      "super_effective": ["psychic", "ghost"],
+      "not_very_effective": ["dark"],
+      "no_effect": ["normal"]
+    }
+  },
+  "dragon": {
+    "name": "Dragão",
+    "badge_color": "5748d1",
+    "bar_color": "9ea0ff",
+    "effectiveness": {
+      "super_effective": ["dragon"],
+      "not_very_effective": ["steel"],
+      "no_effect": ["fairy"]
+    }
+  },
+  "dark": {
+    "name": "Sombrio",
+    "badge_color": "624969",
+    "bar_color": "ed90aa",
+    "effectiveness": {
+      "super_effective": ["psychic", "ghost"],
+      "not_very_effective": ["fighting", "dark", "fairy"],
+      "no_effect": []
+    }
+  },
+  "steel": {
+    "name": "Aço",
+    "badge_color": "7a8ca0",
+    "bar_color": "c4d6e8",
+    "effectiveness": {
+      "super_effective": ["ice", "rock", "fairy"],
+      "not_very_effective": ["fire", "water", "electric", "steel"],
+      "no_effect": []
+    }
+  },
+  "fairy": {
+    "name": "Fada",
+    "badge_color": "cf65a2",
+    "bar_color": "ffa8da",
+    "effectiveness": {
+      "super_effective": ["fighting", "dragon", "dark"],
+      "not_very_effective": ["fire", "poison", "steel"],
+      "no_effect": []
+    }
+  }
+}

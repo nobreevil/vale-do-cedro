@@ -1,0 +1,47 @@
+[
+  {
+    "id": "pokeball",
+    "name": "Pokébola",
+    "icon_id": 3,
+    "starting_qty": 9,
+    "category": "ball",
+    "price": 100,
+    "description": "Dispositivo padrão para capturar Pokémon selvagens."
+  },
+  {
+    "id": "potion",
+    "name": "Poção",
+    "icon_id": 6,
+    "starting_qty": 3,
+    "category": "medicine",
+    "price": 150,
+    "description": "Recupera parte da vida de um parceiro."
+  },
+  {
+    "id": "ether",
+    "name": "Éter",
+    "icon_id": 7,
+    "starting_qty": 2,
+    "category": "medicine",
+    "price": 200,
+    "description": "Acelera a recuperação dos golpes de um parceiro."
+  },
+  {
+    "id": "berry",
+    "name": "Fruta",
+    "icon_id": 9,
+    "starting_qty": 7,
+    "category": "berry",
+    "price": 60,
+    "description": "Alivia cansaço e auxilia na captura."
+  },
+  {
+    "id": "coin",
+    "name": "Moeda",
+    "icon_id": 8,
+    "starting_qty": 80,
+    "category": "currency",
+    "price": 1,
+    "description": "Moeda utilizada no Vale do Cedro."
+  }
+]

@@ -61,3 +61,10 @@ A praça é uma extensão contínua da floresta após a ponte norte. Use a escal
 Use interface.py para painéis, texto, ícones e botões no campo e em interiores. A Lia usa o retrato de lia-centro.png no balcão e no diálogo. Mantenha as áreas clicáveis sincronizadas com o desenho e ofereça atalhos de teclado. Confira textos, recargas, janelas sobrepostas e pausa em 1100 × 660. Rode test_ui.py e test_dex.py e gere a prévia com dex_demo.py.
 
 A identidade visual parte dos Pokémon, da tecnologia da Pokédex e dos terminais do Centro. Mantenha a paisagem detalhada da região. Nos controles use azul-marinho, branco, vermelho e ciano, retratos dos parceiros e símbolos dos golpes por tipo. Evite ornamentos de fantasia medieval. Cadastre novas formas em interface.DEX com dados coerentes com BOOKS e progress.LINES e confira as oito direções. Tab abre a Pokédex no campo e alterna abas dentro do PC.
+
+## Estrutura modular e dados centralizados (Etapa 1)
+
+O código vive em `src/vale/` (`engine/`, `gameplay/`, `actors/`, `world/`, `ui/`), com inicializador fino em `game.py`. Caminhos de arquivos e assets ficam em `src/vale/paths.py` (`assets/maps/`, `assets/portraits/`, `assets/audio/`, `previews/`). Espécies, atores, linhas evolutivas, golpes, tabela completa de 18 tipos, itens e metadados de mapa ficam centralizados em `data/` (`species.json`, `moves.json`, `types.json`, `items.json`, `maps.json`), carregados e validados por `src/vale/catalog.py`.
+
+Não crie janela ou carregue superfícies dependentes de `display` no topo dos módulos. Use `ensure_display()` / `get_ui()` / `get_screen()` em `vale.game`. Execute a suíte completa com `.venv/bin/python tests/run_all.py` (incluindo `tests/test_catalog.py`) e gere prévias MP4 com `.venv/bin/python tools/demos/dex_demo.py`.
+

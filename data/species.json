@@ -1,0 +1,184 @@
+{
+  "species": {
+    "squirtle": {
+      "dex_number": 7,
+      "name": "Squirtle",
+      "types": ["water"],
+      "height": "0,5 m",
+      "weight": "9,0 kg",
+      "bio": "Recolhe-se no casco para se proteger.",
+      "evolution_note": "Evolui para Wartortle no nível 16.",
+      "evolves_to": "wartortle",
+      "evolves_at": 16,
+      "base_stats": {"hp": 44, "atk": 48, "def": 65, "sp_atk": 50, "sp_def": 64, "speed": 43},
+      "catch_rate": 45,
+      "passive": "torrent",
+      "support_move": "rain_dance",
+      "primary_move": "water_gun",
+      "rig": {
+        "speed": 196,
+        "stride": 65,
+        "anchor": 144,
+        "shadow": [30, 10],
+        "tag": 82,
+        "pixel_step": 2,
+        "temperament": {"breaths": 21, "first_rest": 0.8, "duration": 1.6, "curiosity": 110, "blink": 3.3}
+      },
+      "learnset": [
+        {"move": "tackle", "level": 1, "reach": 255, "cooldown": 1.6},
+        {"move": "water_gun", "level": 1, "reach": 310, "cooldown": 2.2},
+        {"move": "bite", "level": 4, "reach": 195, "cooldown": 3.0},
+        {"move": "rapid_spin", "level": 7, "reach": 210, "cooldown": 4.0},
+        {"move": "water_pulse", "level": 10, "reach": 300, "cooldown": 5.0},
+        {"move": "aqua_tail", "level": 14, "reach": 220, "cooldown": 5.5}
+      ]
+    },
+    "wartortle": {
+      "dex_number": 8,
+      "name": "Wartortle",
+      "types": ["water"],
+      "height": "1,0 m",
+      "weight": "22,5 kg",
+      "bio": "Usa as orelhas e a cauda para se equilibrar na água.",
+      "evolution_note": "Evolui para Blastoise no nível 36.",
+      "evolves_to": "blastoise",
+      "evolves_at": 36,
+      "base_stats": {"hp": 59, "atk": 63, "def": 80, "sp_atk": 65, "sp_def": 80, "speed": 58},
+      "catch_rate": 45,
+      "passive": "torrent",
+      "support_move": "rain_dance",
+      "primary_move": "bubble_beam",
+      "rig": {
+        "speed": 196,
+        "stride": 85,
+        "anchor": 144,
+        "shadow": [39, 13],
+        "tag": 118,
+        "pixel_step": 2,
+        "temperament": {"breaths": 19, "first_rest": 1.0, "duration": 1.8, "curiosity": 110, "blink": 3.3}
+      },
+      "learnset": [
+        {"move": "tackle", "level": 1, "reach": 255, "cooldown": 1.6},
+        {"move": "water_gun", "level": 1, "reach": 310, "cooldown": 2.2},
+        {"move": "bite", "level": 4, "reach": 195, "cooldown": 3.0},
+        {"move": "rapid_spin", "level": 7, "reach": 210, "cooldown": 4.0},
+        {"move": "water_pulse", "level": 10, "reach": 300, "cooldown": 5.0},
+        {"move": "aqua_tail", "level": 14, "reach": 220, "cooldown": 5.5},
+        {"move": "skull_bash", "level": 20, "reach": 255, "cooldown": 6.0},
+        {"move": "bubble_beam", "level": 16, "reach": 310, "cooldown": 3.8}
+      ]
+    },
+    "blastoise": {
+      "dex_number": 9,
+      "name": "Blastoise",
+      "types": ["water"],
+      "height": "1,6 m",
+      "weight": "85,5 kg",
+      "bio": "Os canhões do casco disparam jatos de alta pressão.",
+      "evolution_note": "Evolução de Wartortle.",
+      "evolves_to": null,
+      "evolves_at": null,
+      "base_stats": {"hp": 79, "atk": 83, "def": 100, "sp_atk": 85, "sp_def": 105, "speed": 78},
+      "catch_rate": 45,
+      "passive": "torrent",
+      "support_move": "rain_dance",
+      "primary_move": "hydro_pump",
+      "rig": {
+        "speed": 196,
+        "stride": 112,
+        "anchor": 152,
+        "shadow": [71, 22],
+        "tag": 136,
+        "pixel_step": 2,
+        "temperament": {"breaths": 13, "first_rest": 1.7, "duration": 2.4, "curiosity": 105, "blink": 3.3}
+      },
+      "learnset": [
+        {"move": "tackle", "level": 1, "reach": 255, "cooldown": 1.6},
+        {"move": "water_gun", "level": 1, "reach": 310, "cooldown": 2.2},
+        {"move": "bite", "level": 4, "reach": 195, "cooldown": 3.0},
+        {"move": "rapid_spin", "level": 7, "reach": 210, "cooldown": 4.0},
+        {"move": "water_pulse", "level": 10, "reach": 300, "cooldown": 5.0},
+        {"move": "aqua_tail", "level": 14, "reach": 220, "cooldown": 5.5},
+        {"move": "skull_bash", "level": 20, "reach": 255, "cooldown": 6.0},
+        {"move": "hydro_pump", "level": 36, "reach": 310, "cooldown": 5.0},
+        {"move": "surf", "level": 38, "reach": 300, "cooldown": 8.0},
+        {"move": "hydro_cannon", "level": 42, "reach": 310, "cooldown": 12.0}
+      ]
+    },
+    "stantler": {
+      "dex_number": 234,
+      "name": "Stantler",
+      "types": ["normal"],
+      "height": "1,4 m",
+      "weight": "71,2 kg",
+      "bio": "As curvas dos chifres confundem os sentidos.",
+      "evolution_note": "Sem evolução disponível no Vale.",
+      "evolves_to": null,
+      "evolves_at": null,
+      "base_stats": {"hp": 73, "atk": 95, "def": 62, "sp_atk": 85, "sp_def": 65, "speed": 85},
+      "catch_rate": 45,
+      "passive": "intimidate",
+      "support_move": "hypnosis",
+      "primary_move": null,
+      "rig": {
+        "speed": 88,
+        "stride": 112,
+        "anchor": 172,
+        "shadow": [37, 11],
+        "tag": 147,
+        "pixel_step": 2,
+        "temperament": {"breaths": 23, "first_rest": 0.04, "duration": 1.9, "curiosity": 140, "blink": 3.3}
+      },
+      "learnset": [
+        {"move": "tackle", "level": 1, "reach": 255, "cooldown": 1.6},
+        {"move": "stomp", "level": 12, "reach": 220, "cooldown": 2.5},
+        {"move": "confusion", "level": 14, "reach": 300, "cooldown": 3.5},
+        {"move": "take_down", "level": 16, "reach": 260, "cooldown": 4.0},
+        {"move": "psybeam", "level": 18, "reach": 310, "cooldown": 4.5},
+        {"move": "zen_headbutt", "level": 21, "reach": 240, "cooldown": 5.0},
+        {"move": "psychic", "level": 24, "reach": 300, "cooldown": 7.0},
+        {"move": "megahorn", "level": 28, "reach": 255, "cooldown": 9.0}
+      ]
+    }
+  },
+  "actors": {
+    "trainer": {
+      "speed": 160,
+      "stride": 76,
+      "anchor": 98,
+      "shadow": [31, 10],
+      "tag": 84,
+      "pixel_step": 2,
+      "temperament": {"breaths": 17, "first_rest": 0.3, "duration": 1.7, "curiosity": 95, "blink": 3.3}
+    },
+    "attendant": {
+      "speed": 126,
+      "stride": 64,
+      "anchor": 90,
+      "shadow": [21, 7],
+      "tag": 87,
+      "pixel_step": 1,
+      "temperament": {"breaths": 16, "first_rest": 1.7, "duration": 1.8, "curiosity": 100, "blink": 3.3}
+    }
+  },
+  "evolution_chains": {
+    "kanto_water": [[1, "squirtle"], [16, "wartortle"], [36, "blastoise"]]
+  },
+  "partner_lines": {
+    "stantler": {
+      "start": 16,
+      "forms": [[1, "stantler"]],
+      "lessons": []
+    },
+    "squirtle": {
+      "start": 1,
+      "chain": "kanto_water",
+      "lessons": [[37, 4]]
+    },
+    "blastoise": {
+      "start": 36,
+      "chain": "kanto_water",
+      "lessons": [[37, 4]]
+    }
+  }
+}
