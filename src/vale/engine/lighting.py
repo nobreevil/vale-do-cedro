@@ -62,15 +62,16 @@ def cast(s,q,img,anchor,vector,alpha):
  cached=_CAST_CACHE.get(key)
  if cached is None:
   w,h=img.get_size()
-  black=p.mask.from_surface(img).to_surface(setcolor=(9,8,30,255),unsetcolor=(0,0,0,0))
+  black=p.mask.from_surface(img).to_surface(setcolor=(14,18,9,255),unsetcolor=(0,0,0,0))
   eax,eay=aqx/16,aqy/16
-  span=round(abs(eax)*h)+4
-  layer=blank(w+span,round(abs(eay)*h)+5)
-  ox=round((h-anchor)*eax) if eax>0 else round(-anchor*eax)
-  oy=round((h-anchor)*eay) if eay>0 else round(-anchor*eay)
-  step=4 if h>80 else 2
+  span=round(abs(eax)*h)+8
+  layer=blank(w+span,round(abs(eay)*h)+9)
+  ox=round((h-anchor)*eax)+2 if eax>0 else round(-anchor*eax)+2
+  oy=round((h-anchor)*eay)+2 if eay>0 else round(-anchor*eay)+2
+  step=2
   for row in range(0,h,step):
    layer.blit(black,(ox+round((anchor-row)*eax),oy+round((anchor-row)*eay)),(0,row,w,step))
+  layer=p.transform.box_blur(layer,2)
   cached=(layer,w//2+ox,oy)
   if len(_CAST_CACHE)>=_CAST_CACHE_MAX:
    _CAST_CACHE.clear()
@@ -140,12 +141,12 @@ class Lighting:
    if age>=move.impact:self.add(dst,270,c,1-fade(age,move.impact,move.duration))
 
  def shadow(self,s,q,img,anchor):
-  cast(s,q,img,anchor,self.sun,(102-65*self.night)*(1-.86*self.cover))
+  cast(s,q,img,anchor,self.sun,(58-34*self.night)*(1-.86*self.cover))
   for pt,r,k in self.sources:
    delta=q-pt;d=delta.length()
    if 4<d<r:
     direction=delta/d
-    cast(s,q,img,anchor,V(direction.x*.6,direction.y*.36),100*k*(1-d/r))
+    cast(s,q,img,anchor,V(direction.x*.6,direction.y*.36),72*k*(1-d/r))
 
  def ground(self,s):
   post=post_sprite()

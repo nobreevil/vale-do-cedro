@@ -22,12 +22,13 @@ def shade(s,q,img,anchor):
  # Project the current pose to the ground, lit from upper left.
  w,h=img.get_size()
  mask=p.mask.from_surface(img)
- black=mask.to_surface(setcolor=(9,10,23,87),unsetcolor=(0,0,0,0))
+ black=mask.to_surface(setcolor=(14,18,9,52),unsetcolor=(0,0,0,0))
  flat=p.transform.scale(black,(w,round(h*.28)))
- projected=blank(w+flat.get_height(),flat.get_height())
+ projected=blank(w+flat.get_height()+4,flat.get_height()+4)
  for y in range(flat.get_height()):
-  projected.blit(flat,(y,y),(0,flat.get_height()-1-y,w,1))
- s.blit(projected,(q.x-w//2,q.y-(h-anchor)*.28))
+  projected.blit(flat,(y+2,y+2),(0,flat.get_height()-1-y,w,1))
+ projected=p.transform.box_blur(projected,2)
+ s.blit(projected,(q.x-w//2-2,q.y-(h-anchor)*.28-2))
 
 def glimmer(s,pt,r,c):
  surf=blank(2*r,2*r)

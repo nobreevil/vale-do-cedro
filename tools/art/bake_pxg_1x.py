@@ -10,7 +10,7 @@ hand-painted Pokémon and trainer artistry:
 from pathlib import Path
 import json
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,32 +25,32 @@ ASPECT_Y = 0.87  # Subtle 45-degree oblique top-down compression
 
 SPECS = {
     'squirtle': {
-        'target_h': 62, 'cell': (96, 108), 'anchor': 96,
-        'shadow': [24, 9], 'tag': 72, 'stride': 38,
+        'target_h': 52, 'cell': (84, 92), 'anchor': 82,
+        'shadow': [20, 7], 'tag': 62, 'stride': 34,
         'idle': 'squirtle_sheet_raw_1797786217789.jpg',
         'flip_views': (),
     },
     'trainer': {
-        'target_h': 74, 'cell': (88, 96), 'anchor': 84,
-        'shadow': [20, 8], 'tag': 84, 'stride': 42,
+        'target_h': 66, 'cell': (80, 88), 'anchor': 78,
+        'shadow': [18, 7], 'tag': 76, 'stride': 38,
         'idle': 'kaio_sheet_raw_1797786241144.jpg',
         'flip_views': (),
     },
     'attendant': {
-        'target_h': 74, 'cell': (84, 96), 'anchor': 84,
-        'shadow': [18, 7], 'tag': 84, 'stride': 40,
+        'target_h': 66, 'cell': (76, 88), 'anchor': 78,
+        'shadow': [16, 6], 'tag': 76, 'stride': 36,
         'idle': 'lia_sheet_raw_1797786219312.jpg',
         'flip_views': (),
     },
     'wartortle': {
-        'target_h': 84, 'cell': (116, 120), 'anchor': 108,
-        'shadow': [30, 11], 'tag': 96, 'stride': 44,
+        'target_h': 72, 'cell': (104, 108), 'anchor': 96,
+        'shadow': [26, 9], 'tag': 84, 'stride': 40,
         'idle': 'wartortle_sheet_raw_1797786218303.jpg',
         'flip_views': ('side',),
     },
     'blastoise': {
-        'target_h': 108, 'cell': (148, 140), 'anchor': 124,
-        'shadow': [44, 15], 'tag': 122, 'stride': 52,
+        'target_h': 92, 'cell': (132, 124), 'anchor': 110,
+        'shadow': [38, 13], 'tag': 106, 'stride': 46,
         'idle': 'blastoise_sheet_raw_1797786214336.jpg',
         'walk0': 'blastoise_walk_a_1797787207706.jpg',
         'walk2': 'blastoise_walk_b_1797787219661.jpg',
@@ -58,8 +58,8 @@ SPECS = {
         'flip_views': (),
     },
     'stantler': {
-        'target_h': 114, 'cell': (144, 148), 'anchor': 132,
-        'shadow': [36, 12], 'tag': 128, 'stride': 58,
+        'target_h': 96, 'cell': (128, 132), 'anchor': 118,
+        'shadow': [31, 10], 'tag': 110, 'stride': 52,
         'idle': 'stantler_sheet_raw_1797786170202.jpg',
         'walk0': 'stantler_walk_a_1797787074573.jpg',
         'walk2': 'stantler_walk_b_v2_1797787119474.jpg',
@@ -183,7 +183,7 @@ def strip_raw_dark_outline(rgba: np.ndarray) -> np.ndarray:
     return out
 
 
-def downscale_oblique_1x(crop: np.ndarray, target_h: int, max_w: int, max_target_w: int | None = None) -> np.ndarray:
+def downscale_oblique_1x(crop: np.ndarray, target_h: int, max_w: int, actor_id: str = '', max_target_w: int | None = None) -> np.ndarray:
     """Downscale high-res painting straight to native 1x with subtle 45-degree oblique compression."""
     clean = strip_raw_dark_outline(crop)
     im = Image.fromarray(clean, mode='RGBA')
@@ -200,7 +200,12 @@ def downscale_oblique_1x(crop: np.ndarray, target_h: int, max_w: int, max_target
 
     # Premultiplied-alpha safe resize via PIL LANCZOS
     small = im.resize((new_w, new_h), resample=Image.Resampling.LANCZOS)
-    arr = np.array(small)
+    # Crisp painterly micro-contrast on RGB only (keeps alpha razor-clean!)
+    r, g, b, a = small.split()
+    rgb_sharp = Image.merge('RGB', (r, g, b)).filter(
+        ImageFilter.UnsharpMask(radius=1.1, percent=90, threshold=2)
+    )
+    arr = np.array(Image.merge('RGBA', (*rgb_sharp.split(), a)))
     fg = arr[:, :, 3] >= 120
 
     # Keep largest connected component
@@ -210,11 +215,11 @@ def downscale_oblique_1x(crop: np.ndarray, target_h: int, max_w: int, max_target
         fg = labeled == (int(np.argmax(sizes)) + 1)
     arr[~fg, 3] = 0
     arr[fg, 3] = 255
-    return apply_world_lighting(arr)
+    return apply_world_lighting(arr, actor_id=actor_id)
 
 
-def apply_world_lighting(arr: np.ndarray) -> np.ndarray:
-    """Integrate warm top-left sunlight bias and subtle bottom ground-contact ambient occlusion."""
+def apply_world_lighting(arr: np.ndarray, actor_id: str = '') -> np.ndarray:
+    """World-match luminance range, warm sunlight balance, saturation & grass-bounce foot AO."""
     out = arr.copy()
     fg = out[:, :, 3] > 120
     ys, _ = np.where(fg)
@@ -222,23 +227,40 @@ def apply_world_lighting(arr: np.ndarray) -> np.ndarray:
         return out
     y0, y1 = int(ys.min()), int(ys.max())
     span = max(1, y1 - y0)
-    rgb = out[:, :, :3].astype(np.float32)
+    rgb = out[:, :, :3].astype(np.float32) / 255.0
 
+    # 1. Adaptive painterly tone curve matching cedro.png / praca_norte.png / interno.png dynamic range
+    gamma = 1.04 if actor_id == 'trainer' else 1.34
+    rgb = np.power(np.clip(rgb, 0.0, 1.0), gamma)
+
+    # Gentle highlight roll-off so whites/creams become warm golden-ivory instead of neon studio white
+    if actor_id != 'trainer':
+        lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+        hi_knee = np.clip((lum - 0.62) / 0.38, 0.0, 1.0)
+        roll = 1.0 - 0.14 * hi_knee
+        rgb *= roll[:, :, None]
+        # Subtle midtone saturation lift (+6%) so colors stay rich and vivid after gamma deepening
+        lum2 = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2])[:, :, None]
+        rgb = np.clip(lum2 + (rgb - lum2) * 1.06, 0.0, 1.0)
+
+    # 2. Warm sunlit world white-balance (golden afternoon light matching cedro.png)
+    rgb[:, :, 0] *= 1.04
+    rgb[:, :, 1] *= 1.01
+    rgb[:, :, 2] *= 0.89
+
+    # 3. Directional top-left sunlit lift + deeper bottom ground-contact AO with subtle olive grass-bounce
     y_rel = (np.arange(out.shape[0], dtype=np.float32)[:, None] - y0) / span
-    # Warm sunlit top 35%
     top_t = np.clip((0.35 - y_rel) / 0.35, 0.0, 1.0)
-    rgb[:, :, 0] *= 1.0 + 0.055 * top_t
-    rgb[:, :, 1] *= 1.0 + 0.038 * top_t
-    rgb[:, :, 2] *= 1.0 - 0.012 * top_t
+    rgb[:, :, 0] *= 1.0 + 0.05 * top_t
+    rgb[:, :, 1] *= 1.0 + 0.035 * top_t
+    rgb[:, :, 2] *= 1.0 - 0.01 * top_t
 
-    # Ground-contact AO on bottom 15% (anchors feet/hooves softly into grass/dirt)
-    bot_t = np.clip((y_rel - 0.85) / 0.15, 0.0, 1.0)
-    ao = 1.0 - 0.14 * bot_t
-    rgb[:, :, 0] *= ao
-    rgb[:, :, 1] *= ao
-    rgb[:, :, 2] *= ao * 1.01
+    bot_t = np.clip((y_rel - 0.82) / 0.18, 0.0, 1.0)
+    rgb[:, :, 0] *= 1.0 - 0.24 * bot_t
+    rgb[:, :, 1] *= 1.0 - 0.20 * bot_t  # subtle warm-olive bounce from grass near feet
+    rgb[:, :, 2] *= 1.0 - 0.24 * bot_t
 
-    out[:, :, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    out[:, :, :3] = np.clip(rgb * 255.0, 0, 255).astype(np.uint8)
     return out
 
 
@@ -350,9 +372,9 @@ def apply_sel_out_and_place(body: np.ndarray, cell_w: int, cell_h: int, anchor: 
                 filled |= take
         oy, ox = np.where(outline)
         sel = adj[oy, ox]
-        canvas[oy, ox, 0] = np.clip(sel[:, 0] * 0.26 + 6.0, 12, 74).astype(np.uint8)
-        canvas[oy, ox, 1] = np.clip(sel[:, 1] * 0.24 + 4.0, 10, 64).astype(np.uint8)
-        canvas[oy, ox, 2] = np.clip(sel[:, 2] * 0.32 + 14.0, 16, 86).astype(np.uint8)
+        canvas[oy, ox, 0] = np.clip(sel[:, 0] * 0.20 + 4.0, 10, 56).astype(np.uint8)
+        canvas[oy, ox, 1] = np.clip(sel[:, 1] * 0.18 + 3.0, 9, 48).astype(np.uint8)
+        canvas[oy, ox, 2] = np.clip(sel[:, 2] * 0.22 + 7.0, 12, 62).astype(np.uint8)
         canvas[oy, ox, 3] = 255
 
     # Subtle warm sunlit 1px inner top rim for crisp figure-ground pop on grass & night
@@ -688,7 +710,7 @@ def bake_actor(actor_id: str, spec: dict):
 
     print(f'Baking {actor_id}: target_h={target_h}, cell={cw}x{ch}, anchor={anchor} (1x sel-out oblique)...')
     idle_crops = load_views(spec['idle'], flip_views)
-    idle_bodies = [downscale_oblique_1x(c, target_h, cw) for c in idle_crops]
+    idle_bodies = [downscale_oblique_1x(c, target_h, cw, actor_id=actor_id) for c in idle_crops]
     pal = build_locked_palette(idle_bodies, colors=48)
     idle_q = [quantize_body(b, pal) for b in idle_bodies]
 
@@ -705,22 +727,22 @@ def bake_actor(actor_id: str, spec: dict):
         w2_crops = load_views(spec['walk2'], flip_views)
         atk_crops = load_views(spec['attack'], flip_views) if spec['attack'] != spec['walk2'] else w2_crops
         walk0_q = [
-            quantize_body(downscale_oblique_1x(c, target_h, cw, max_target_w=min(cw - 10, int(round(iw * 1.16)))), pal)
+            quantize_body(downscale_oblique_1x(c, target_h, cw, actor_id=actor_id, max_target_w=min(cw - 10, int(round(iw * 1.16)))), pal)
             for c, iw in zip(w0_crops, idle_widths)
         ]
         walk2_q = [
-            quantize_body(downscale_oblique_1x(c, target_h, cw, max_target_w=min(cw - 10, int(round(iw * 1.16)))), pal)
+            quantize_body(downscale_oblique_1x(c, target_h, cw, actor_id=actor_id, max_target_w=min(cw - 10, int(round(iw * 1.16)))), pal)
             for c, iw in zip(w2_crops, idle_widths)
         ]
         if actor_id == 'stantler':
             # Charging antler pose is crouched lower; cap height slightly to preserve body mass
             atk_q = [
-                quantize_body(downscale_oblique_1x(c, int(round(target_h * 0.88)), cw, max_target_w=min(cw - 10, int(round(iw * 1.24)))), pal)
+                quantize_body(downscale_oblique_1x(c, int(round(target_h * 0.88)), cw, actor_id=actor_id, max_target_w=min(cw - 10, int(round(iw * 1.24)))), pal)
                 for c, iw in zip(atk_crops, idle_widths)
             ]
         else:
             atk_q = [
-                quantize_body(downscale_oblique_1x(c, target_h, cw, max_target_w=min(cw - 10, int(round(iw * 1.16)))), pal)
+                quantize_body(downscale_oblique_1x(c, target_h, cw, actor_id=actor_id, max_target_w=min(cw - 10, int(round(iw * 1.16)))), pal)
                 for c, iw in zip(atk_crops, idle_widths)
             ]
 
@@ -745,6 +767,9 @@ def bake_actor(actor_id: str, spec: dict):
             sheet.alpha_composite(cell_img, (vi * cw, ri * ch))
 
     sheet.save(out_dir / 'sheet.png')
+    sarr = np.array(sheet)
+    sfg = sarr[sarr[:, :, 3] > 200, :3].astype(np.float32)
+    slum = 0.299 * sfg[:, 0] + 0.587 * sfg[:, 1] + 0.114 * sfg[:, 2]
 
     # Scale old muzzle sockets proportionally to new compact 1x oblique dimensions and verify on silhouette
     scale_y = target_h / old_h
@@ -765,7 +790,7 @@ def bake_actor(actor_id: str, spec: dict):
         'muzzles': new_muzzles,
     }
     (out_dir / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
-    print(f'  -> saved {out_dir / "sheet.png"} ({sheet.size[0]}x{sheet.size[1]})')
+    print(f'  -> saved {out_dir / "sheet.png"} ({sheet.size[0]}x{sheet.size[1]}) lum p10={np.percentile(slum, 10):.1f} p50={np.percentile(slum, 50):.1f} p90={np.percentile(slum, 90):.1f}')
 
 
 def main():

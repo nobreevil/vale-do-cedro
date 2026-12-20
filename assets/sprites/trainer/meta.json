@@ -1,10 +1,10 @@
 {
   "id": "trainer",
   "cell_size": [
-    88,
-    96
+    80,
+    88
   ],
-  "anchor": 84,
+  "anchor": 78,
   "pixel_step": 1,
   "views": [
     "front",

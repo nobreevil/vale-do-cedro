@@ -37,7 +37,7 @@ for map_id, min_count in (('trilha_cedro', 3), ('praca_cedro', 2), ('centro_poke
     assert len(props) >= min_count, (map_id, len(props))
 
 counter = load_map_props('centro_pokemon')[0]
-assert 252 < counter.sort_y < 332, f'Counter sort_y={counter.sort_y} must sit between Lia (252) and Kaio (>332)'
+assert 248 < counter.sort_y < 332, f'Counter sort_y={counter.sort_y} must sit between Lia (248) and Kaio (>332)'
 
 fountain = load_map_props('praca_cedro')[0]
 assert -400 < fountain.sort_y < -150, f'Fountain sort_y={fountain.sort_y} unexpected'

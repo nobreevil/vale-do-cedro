@@ -81,16 +81,16 @@ def main():
             ui = get_ui()
             if i < 75:
                 facing, attacking, scroll_speed = 0, False, 120
-                cap = 'Etapa 2c   •   1× Sel-Out PXG HD   •   Perfil (L)'
-                sub = 'Mesma arte pintada à mão, agora em densidade nativa 1× com contorno colorido de 1px'
+                cap = 'Etapa 2c   •   Integração ao Mundo (1× Sel-Out)   •   Perfil (L)'
+                sub = 'Cor, contraste, nitidez e luz quente calibrados no mesmo tom do mapa cedro.png'
             elif i < 150:
                 facing, attacking, scroll_speed = 1, False, 120
-                cap = 'Etapa 2c   •   1× Sel-Out PXG HD   •   Diagonal (SE)'
-                sub = 'Escala top-down compacta + iluminação quente superior + oclusão nos pés'
+                cap = 'Etapa 2c   •   Integração ao Mundo (1× Sel-Out)   •   Diagonal (SE)'
+                sub = 'Escala proporcional aos marcos do cenário + AO nos pés + sombras suaves'
             elif i < 205:
                 facing, attacking, scroll_speed = 7, False, 80
-                cap = 'Etapa 2c   •   1× Sel-Out PXG HD   •   Costas (NE)'
-                sub = 'Mochila do Kaio, casco e canhões do Blastoise, chifres do Stantler em 8 direções'
+                cap = 'Etapa 2c   •   Integração ao Mundo (1× Sel-Out)   •   Costas (NE)'
+                sub = 'Contorno colorido de 1px fundido à cena — sem borda preta nem efeito adesivo'
             else:
                 facing, attacking, scroll_speed = 1, True, 0
                 cap = 'Etapa 2c   •   Poses de Ataque, Comando e Aceno (Zoom 1,6×)'
@@ -159,7 +159,7 @@ def main():
             g.draw()
             frame.fill(C('11213c'))
             frame.blit(g.ui, (0, 60))
-            make_label(frame, 'Trilha do Cedro   •   Escala real 1× integrada ao cenário e props 2.5D', 550, 29, 24)
+            make_label(frame, 'Trilha do Cedro   •   Sombras suaves oliva-âmbar e escala real dos marcos', 550, 29, 24)
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1
 
@@ -206,7 +206,7 @@ def main():
             g.draw()
             frame.fill(C('11213c'))
             frame.blit(g.ui, (0, 60))
-            make_label(frame, 'Praça do Cedro   •   Profundidade 2.5D e fonte central', 550, 29, 24)
+            make_label(frame, 'Praça do Cedro   •   Cor, pedra e fonte integradas na mesma luz', 550, 29, 24)
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1
 
@@ -226,7 +226,7 @@ def main():
             g.draw()
             frame.fill(C('11213c'))
             frame.blit(g.ui, (0, 60))
-            make_label(frame, 'Centro Pokémon   •   Enfermeira Lia e Kaio em escala 1× PXG', 550, 29, 24)
+            make_label(frame, 'Centro Pokémon   •   Luz quente das lanternas em Lia e Kaio', 550, 29, 24)
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1
 

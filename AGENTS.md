@@ -82,7 +82,8 @@ Todos os spritesheets em `assets/sprites/<id>/` usam 8 linhas: `idle`, `idle_b` 
 
 Para eliminar o aspecto de "billboard / Ragnarok Online" preservando a arte pintada à mão de alta qualidade, `tools/art/bake_pxg_1x.py` reprocessa as pinturas originais `1344×756` diretamente para **densidade nativa `1×` (`pixel_step=1`)** com:
 1. **Contorno seletivo colorido de 1px (`sel-out`)** derivado do pixel adjacente (azul-marinho para pele/jaqueta azul, âmbar-escuro para casco/pelagem, bordô para cachecol) no lugar de borda preta grossa de 2px;
-2. **Compressão oblíqua sutil (`aspect_y=0.87`) e escala compacta PXG** (`squirtle` 62px, `trainer`/`attendant` 74px, `wartortle` 84px, `blastoise` 108px, `stantler` 114px), paleta travada de 48 cores e rim light quente no topo;
-3. **Oclusão de contato nos pés (AO)** + sombra de contato quente em `render._contact_shadow`, mantendo `wartortle` (`side`) voltado para a direita e a Enfermeira Lia ancorada em `y=252` atrás do balcão.
+2. **Compressão oblíqua sutil (`aspect_y=0.87`) e escala compacta proporcional aos marcos** (`squirtle` 52px, `trainer`/`attendant` 66px, `wartortle` 72px, `blastoise` 92px, `stantler` 96px), paleta travada de 48 cores e rim light quente no topo;
+3. **Harmonização de cor e textura ao mundo:** `UnsharpMask` apenas no RGB (mantendo alfa limpo), curva gamma adaptativa (`1.34` para sprites claros de estúdio, `1.04` para Kaio), leve roll-off de altas-luzes, saturação média `+6%`, balanço quente dourado (`R×1.04, G×1.01, B×0.89`) e AO mais profunda nos pés com bounce oliva da grama;
+4. **Sombras suaves orgânicas e luz interna:** `lighting.cast` e `atmosphere.shade` usam sombra oliva-âmbar `(14, 18, 9)` com `step=2` e `box_blur(2)` em cache (alpha diurno `58`), e `village.draw` aplica tint quente das lanternas `(248, 224, 192)` em Lia (`y=248`, chip `164`) e Kaio dentro do Centro Pokémon.
 
-Prévia atual: `previews/etapa2c-pxg-hd.mp4` (`tools/demos/etapa2c_pxg_demo.py`). Validado com `22/22` testes em `tests/run_all.py` e `9.10 ms/frame` (`109.9 FPS`) em chuva + noite.
+Prévia atual: `previews/etapa2c-pxg-hd.mp4` (`tools/demos/etapa2c_pxg_demo.py`). Validado com `22/22` testes em `tests/run_all.py` e `9.02 ms/frame` (`110.9 FPS`) em chuva + noite.
