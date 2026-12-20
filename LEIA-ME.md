@@ -57,3 +57,9 @@ Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os doi
 O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. A praça e a trilha ficam livres de encontros. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
 
 Na praça, suba os degraus do Centro Pokémon. Seu parceiro aguarda na praça. Use Enter no balcão para falar com Lia ou no terminal da direita para abrir o depósito. Desça pelo tapete para voltar à praça.
+
+## Porte no mapa
+
+O Kaio mede cerca de 67 pixels de frente. O porte vem da maior dimensão visível prevista em data/field_sizes.json. Pequenos ficam abaixo de 60 px, médios vão de 60 a 99 px, grandes de 100 a 159 px e gigantes começam em 160 px. A proporção é artística. O comprimento dos Pokémon serpentinos e a envergadura dos voadores também contam. As miniaturas continuam ajustadas ao espaço de cada menu.
+
+Para uma espécie nova, adicione seu identificador e o tamanho alvo em pixels como valor numérico em data/field_sizes.json. Ao trocar a arte, mantenha ou ajuste o campo span e execute `python tools/importers/measure.py`. A ferramenta mede todas as poses sem modificar os PNGs. Confira `python tests/test_field_sizes.py`, `python tests/test_silhouette.py` e a comparação `python tools/demos/kanto.py --sizes` com perfis temporários. Os grupos do vídeo não alteram os encontros da jornada.

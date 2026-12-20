@@ -112,18 +112,16 @@ class SpawnManager:
         from vale.world.east import inside
         if self.saved is not None and self.primary_state(g)[0]:
             actor, pos = self.saved[:2]
-            if inside(pos)==inside(g.pos) and pt.distance_to(pos-V(0,actor.rig.tag*.45))<50:
+            if inside(pos)==inside(g.pos) and actor.rig.contains(pos,pt):
                 if g.active and g.t-g.hit<g.move.duration:
                     return True
                 self.release(g)
                 g.default_attack()
                 return True
-        live = [sp for sp in self.spawns if sp.alive and inside(sp.pos)==inside(g.pos)]
+        live = [sp for sp in self.spawns if sp.alive and inside(sp.pos)==inside(g.pos) and sp.actor.rig.contains(sp.pos,pt)]
         if not live:
             return False
         sp = min(live, key=lambda s: pt.distance_to(s.pos - V(0, 48)))
-        if pt.distance_to(sp.pos - V(0, 48)) > 68:
-            return False
         if inside(g.pet)!=inside(sp.pos) or g.pos.distance_to(sp.pos) > 405 or g.pet.distance_to(sp.pos) > 310:
             g.msg('Chegue mais perto')
             return True

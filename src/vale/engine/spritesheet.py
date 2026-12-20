@@ -1,4 +1,5 @@
 """Data-driven multi-frame 2D pixel-art spritesheet player (zero sticker squash/stretch)."""
+
 from functools import lru_cache
 import json
 from math import tau
@@ -6,8 +7,9 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.engine.behavior import Expression
 from vale.paths import sprite_dir
+from vale.catalog import get_catalog
 
-VIEW_ORDER = ('front', 'down', 'side', 'up', 'back')
+VIEW_ORDER = ("front", "down", "side", "up", "back")
 
 
 def _field_outline(image):
@@ -23,14 +25,35 @@ def _field_outline(image):
 
 def has_spritesheet(actor_id: str) -> bool:
     d = sprite_dir(actor_id)
-    return (d / 'meta.json').exists() and (d / 'sheet.png').exists()
+    return (d / "meta.json").exists() and (d / "sheet.png").exists()
+
+
+@lru_cache(None)
+def _metadata(actor_id):
+    meta = json.loads((sprite_dir(actor_id) / "meta.json").read_text(encoding="utf-8"))
+    field = get_catalog().species.get(actor_id, {}).get("field")
+    if field:
+        factor = field["factor"]
+        meta["factor"] = factor
+        if meta.get("layout") == "cardinal":
+            # Existing muzzle positions use the original padded field coordinates.
+            ratio = factor * (meta["cell_size"][0] + 16) / (meta["display_size"] + 16)
+            meta["bottoms"] = field["bottoms"]
+        else:
+            ratio = factor
+        meta["anchor"] = field["anchor"]
+        meta["muzzles"] = {
+            view: [[round(x * ratio), round(y * ratio)] for x, y in pts]
+            for view, pts in meta.get("muzzles", {}).items()
+        }
+    return meta
 
 
 @lru_cache(32)
 def load_spritesheet(actor_id: str) -> tuple:
     d = sprite_dir(actor_id)
-    meta = json.loads((d / 'meta.json').read_text(encoding='utf-8'))
-    sheet = pg.image.load(str(d / 'sheet.png'))
+    meta = _metadata(actor_id)
+    sheet = pg.image.load(str(d / "sheet.png"))
     if pg.display.get_surface() is not None:
         sheet = sheet.convert_alpha()
     elif sheet.get_bitsize() < 24:
@@ -39,31 +62,48 @@ def load_spritesheet(actor_id: str) -> tuple:
         rgba = pg.Surface(sheet.get_size(), pg.SRCALPHA, 32)
         rgba.blit(sheet, (0, 0))
         sheet = rgba
-    cw, ch = meta['cell_size']
+    cw, ch = meta["cell_size"]
     frames = {}
-    if meta.get('layout') == 'cardinal':
-        views, columns = meta['views'], meta['columns']
-        if sheet.get_size() != (cw*len(columns), ch*len(views)):
+    if meta.get("layout") == "cardinal":
+        views, columns = meta["views"], meta["columns"]
+        if sheet.get_size() != (cw * len(columns), ch * len(views)):
             raise ValueError(f"Folha de sprites inválida para {actor_id}")
         for y, view in enumerate(views):
             frames[view] = {}
-            offsets = meta.get('offsets', {}).get(view, [(0,0)] * len(columns))
+            offsets = meta.get("offsets", {}).get(view, [(0, 0)] * len(columns))
             for x, name in enumerate(columns):
-                # Leave room for registration and recoil without resampling the PNG.
+                # One scale for all poses. Register the whole row to the ground
+                # so a raised foot never changes the size or moves the torso.
                 dx, dy = offsets[x]
-                canvas = pg.Surface((cw+16,ch+16), pg.SRCALPHA)
-                canvas.blit(sheet,(8+dx,8+dy),(x*cw,y*ch,cw,ch))
-                size = meta.get("display_size", cw)
-                if size != cw:
-                    canvas = pg.transform.scale(canvas,(size+16,size+16))
-                frames[view][name] = _field_outline(canvas)
+                factor = meta.get("factor", 1)
+                width, height = round(cw * factor), round(ch * factor)
+                src = sheet.subsurface((x * cw, y * ch, cw, ch))
+                image = pg.transform.scale(
+                    _field_outline(src) if factor > 1.45 else src, (width, height)
+                )
+                bottom = meta.get("bottoms", [ch] * len(views))[y]
+                baseline = meta["anchor"] - (9 if meta.get("hovering") else 0)
+                canvas = pg.Surface((width + 24, meta["anchor"] + 12), pg.SRCALPHA)
+                canvas.blit(
+                    image,
+                    (
+                        12 + round(dx * factor),
+                        baseline - round((bottom - dy) * height / ch),
+                    ),
+                )
+                frames[view][name] = canvas if factor > 1.45 else _field_outline(canvas)
         return meta, frames
-    rows = meta['rows']
-    for col, view in enumerate(meta.get('views', VIEW_ORDER)):
+    rows = meta["rows"]
+    for col, view in enumerate(meta.get("views", VIEW_ORDER)):
         frames[view] = {}
         for r_idx, row_name in enumerate(rows):
             rect = pg.Rect(col * cw, r_idx * ch, cw, ch)
-            frames[view][row_name] = sheet.subsurface(rect).copy()
+            frame = sheet.subsurface(rect)
+            frames[view][row_name] = (
+                pg.transform.scale_by(frame, meta["factor"])
+                if "factor" in meta
+                else frame.copy()
+            )
     return meta, frames
 
 
@@ -75,18 +115,18 @@ def _pick_frame_name(
     hurt_val: float,
     breath_val: float,
 ) -> str:
-    if hurt_val > 0.35 and 'hurt' in rows:
-        return 'hurt'
-    if attack_val > 0.25 and 'attack' in rows:
-        return 'attack'
+    if hurt_val > 0.35 and "hurt" in rows:
+        return "hurt"
+    if attack_val > 0.25 and "attack" in rows:
+        return "attack"
     if walking:
         idx = int(((phase % tau) / tau) * 4) % 4
-        name = f'walk{idx}'
+        name = f"walk{idx}"
         if name in rows:
             return name
-    if breath_val > 0.25 and 'idle_b' in rows:
-        return 'idle_b'
-    return 'idle'
+    if breath_val > 0.25 and "idle_b" in rows:
+        return "idle_b"
+    return "idle"
 
 
 def _apply_crisp_offset(
@@ -121,55 +161,58 @@ def _apply_crisp_offset(
 @lru_cache(512)
 def _contact_socket(image, anchor):
     # Curved silhouettes may wrap around an empty center, especially Gyarados.
-    mask = pg.mask.from_surface(image,80)
+    mask = pg.mask.from_surface(image, 80)
     cx, cy = image.get_bounding_rect().center
     for radius in range(max(image.get_size())):
-        for y in range(max(0,cy-radius),min(image.get_height(),cy+radius+1)):
-            for x in range(max(0,cx-radius),min(image.get_width(),cx+radius+1)):
-                if mask.get_at((x,y)):
-                    return V(x-image.get_width()/2,y-anchor)
+        for y in range(max(0, cy - radius), min(image.get_height(), cy + radius + 1)):
+            for x in range(
+                max(0, cx - radius), min(image.get_width(), cx + radius + 1)
+            ):
+                if mask.get_at((x, y)):
+                    return V(x - image.get_width() / 2, y - anchor)
     raise ValueError("Quadro sem pixels visíveis")
 
 
 def make_spritesheet_draw(actor_id: str):
     """Return a Motion/Rig-compatible draw function backed by true multi-frame sheets."""
-    meta = json.loads((sprite_dir(actor_id) / "meta.json").read_text())
-    step = meta.get('pixel_step', 2)
-    cardinal = meta.get('layout') == 'cardinal'
-    rows = meta.get('rows', [])
-    sockets_map = meta.get('muzzles', {})
+    meta = _metadata(actor_id)
+    step = meta.get("pixel_step", 2)
+    cardinal = meta.get("layout") == "cardinal"
+    rows = meta.get("rows", [])
+    sockets_map = meta.get("muzzles", {})
     vec_sockets = {
-        view: [V(pt[0], pt[1]) for pt in pts]
-        for view, pts in sockets_map.items()
+        view: [V(pt[0], pt[1]) for pt in pts] for view, pts in sockets_map.items()
     }
-    lean_map = {'front': 0.0, 'down': 0.7, 'side': 1.0, 'up': 0.7, 'back': 0.0}
+    lean_map = {"front": 0.0, "down": 0.7, "side": 1.0, "up": 0.7, "back": 0.0}
 
     def draw(t, phase, walking, view, mood=None, **action):
         _, frames = load_spritesheet(actor_id)
         e = mood or Expression()
-        brace = float(action.get('brace', 0.0))
-        kick = float(action.get('kick', 0.0))
-        ram = float(action.get('ram', 0.0))
-        hurt = float(action.get('hurt', 0.0))
-        shock = float(action.get('shock', 0.0))
-        order = float(action.get('order', 0.0))
+        brace = float(action.get("brace", 0.0))
+        kick = float(action.get("kick", 0.0))
+        ram = float(action.get("ram", 0.0))
+        hurt = float(action.get("hurt", 0.0))
+        shock = float(action.get("shock", 0.0))
+        order = float(action.get("order", 0.0))
 
         attack_val = max(brace, kick * 0.8, ram, order)
         hurt_val = max(hurt, shock)
 
         if cardinal:
-            frame_name = 'idle'
-            if hurt_val <= .35:
-                if attack_val > .25:
-                    frame_name = 'step_a'
+            frame_name = "idle"
+            if hurt_val <= 0.35:
+                if attack_val > 0.25:
+                    frame_name = "step_a"
                 elif walking:
-                    cycle = ('step_a', 'idle', 'step_b', 'idle')
+                    cycle = ("step_a", "idle", "step_b", "idle")
                     frame_name = cycle[int(phase % tau * 4 / tau) % 4]
         else:
-            frame_name = _pick_frame_name(rows, phase, walking, attack_val, hurt_val, e.breath)
+            frame_name = _pick_frame_name(
+                rows, phase, walking, attack_val, hurt_val, e.breath
+            )
         base_img = frames[view][frame_name]
 
-        f = lean_map.get(view, {'east':1, 'west':-1}.get(view,0))
+        f = lean_map.get(view, {"east": 1, "west": -1}.get(view, 0))
         # No artificial walk bob or squash-stretch: the drawn multi-frame strip drives the motion!
         dx = 0
         dy = 0
@@ -185,7 +228,7 @@ def make_spritesheet_draw(actor_id: str):
 
         raw_sockets = vec_sockets.get(view, [])
         if cardinal and not raw_sockets:
-            raw_sockets = [_contact_socket(base_img,meta["anchor"])]
+            raw_sockets = [_contact_socket(base_img, meta["anchor"])]
         snapped_dx = round(dx / step) * step
         snapped_dy = round(dy / step) * step
         if snapped_dx == 0 and snapped_dy == 0:

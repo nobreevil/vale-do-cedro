@@ -81,11 +81,17 @@ def render(s,g,h,b,f):
     ghost=blank(44,24)
     p.draw.ellipse(ghost,(102,246,255,round(125*k)),(4,4,36,16))
     s.blit(ghost,(round(sc.x-22),round(sc.y-16)))
+ # Preserve the trainer's position when a tall companion walks in front.
+ if b.y>h.y and g.companion.rig.tag>125:
+  head=h-V(0,g.hero.rig.tag*.65)
+  x,y=round(head.x-b.x+turtle.get_width()/2),round(head.y-b.y+g.companion.rig.anchor)
+  if turtle.get_rect().collidepoint(x,y) and turtle.get_at((x,y)).a>100:
+   turtle=turtle.copy();turtle.set_alpha(155)
  images=[(h,human,g.hero),(b,turtle,g.companion)]
  extra=[]
  for actor,q,member in g.herd.visible():
   pt=q-g.cam
-  if -120<pt.x<s.get_width()+120 and -30<pt.y<s.get_height()+190:
+  if -150<pt.x<s.get_width()+150 and -30<pt.y<s.get_height()+actor.rig.tag+16:
    if member and g.herd.selected:
     hit=pulse(t-member.struck,.43)
     stamp=t-member.cast
@@ -97,7 +103,7 @@ def render(s,g,h,b,f):
  if hasattr(g,'spawns'):
   for actor,q,sp in g.spawns.visible(g):
    pt=q-g.cam
-   if -120<pt.x<s.get_width()+120 and -30<pt.y<s.get_height()+190:
+   if -150<pt.x<s.get_width()+150 and -30<pt.y<s.get_height()+actor.rig.tag+16:
     images.append((pt,actor.pose(t)[0],actor))
     if sp.shiny and g.effects:
      star(s,pt+V(18*sin(t*3),-sp.actor.rig.tag*.55+8*cos(t*4)),5+2*sin(t*7),'ffe778')

@@ -520,7 +520,7 @@ class Game:
    else:self.msg('Escolha um local livre mais próximo.')
   elif button==1 and self.herd.challenge(self,pt):return
   elif button==1 and self.spawns.challenge(self,pt):return
-  elif button==1 and pt.distance_to(self.foe-V(0,77))<81:self.default_attack()
+  elif button==1 and self.wild.rig.contains(self.foe,pt):self.default_attack()
  def support(self):
   if self.caught or not self.life or not self.hp or self.t<self.support_ready or self.t-self.hit<self.move.duration:return
   if self.progress.form=='stantler':

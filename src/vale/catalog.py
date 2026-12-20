@@ -59,8 +59,8 @@ def get_catalog() -> Catalog:
     pack = _load_json("kanto.json")
     cat.moves.update(pack["moves"])
     for sid, entry in pack["species"].items():
-        size = entry.pop("field_size")
-        anchor = entry.pop("anchor")
+        entry.pop("field_size", None)
+        entry.pop("anchor", None)
         if sid not in cat.species:
             kinds = " / ".join(cat.types[t]["name"] for t in entry["types"])
             cat.species[sid] = dict(
@@ -72,7 +72,17 @@ def get_catalog() -> Catalog:
             cat.partner_lines[sid] = dict(start=1, forms=[[1,sid]], lessons=[])
         sp = cat.species[sid]
         sp.update(entry)
-        sp["rig"].update(anchor=anchor, shadow=[round(size*.36),round(size*.11)],tag=anchor-6)
+    for sid, metrics in _load_json("field_sizes.json").items():
+        sp = cat.species[sid]
+        span = metrics["span"]
+        factor = span / max(metrics["width"],metrics["height"])
+        w,h = (round(metrics[key]*factor) for key in ("width","height"))
+        sp["size_class"] = ("pequeno" if span<60 else "médio" if span<100 else
+                            "grande" if span<160 else "gigante")
+        sp["field"] = dict(metrics, factor=factor)
+        footprint = min(w,round(h*1.45))
+        sp["rig"].update(shadow=[max(10,round(footprint*.37)),max(4,round(footprint*.105))],
+                         anchor=metrics["anchor"],tag=metrics["anchor"])
     cat.species_doc["species"] = dict(sorted(cat.species.items(), key=lambda kv: kv[1]["dex_number"]))
     validate_habitats(cat)
     return cat

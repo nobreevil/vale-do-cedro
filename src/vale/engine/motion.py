@@ -29,6 +29,10 @@ class Rig:
     hovering: bool = False
     cardinal: bool = False
 
+    def contains(self, origin, point):
+        return (abs(point.x-origin.x) <= max(26,self.shadow[0]*1.4)
+                and origin.y-self.tag-6 <= point.y <= origin.y+10)
+
     def __post_init__(self):
         if min(self.speed,self.stride,self.anchor,self.tag,*self.shadow)<=0:
             raise ValueError('Invalid actor dimensions or gait')

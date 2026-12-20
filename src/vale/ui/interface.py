@@ -244,10 +244,7 @@ def expanded(g):
 
 
 def hover_actor(g, pt, actor):
-    return (
-        abs(pt.x - g.cursor.x) < 46
-        and pt.y - actor.rig.tag - 10 < g.cursor.y < pt.y + 10
-    )
+    return actor.rig.contains(pt,g.cursor)
 
 
 @lru_cache(1)
@@ -1168,6 +1165,7 @@ def pokedex(g, s):
         label(s, x, 427, key, 11, "415773", title=True)
         label(s, x, 451, v, 19, INK, title=True)
     label(s, 490, 157, get_catalog().species[form]["name"], 34, PAPER, "midleft", True)
+    chip(s,879,157,"Porte "+get_catalog().species[form]["size_class"],JADE)
     label(s, 490, 202, bio, 16, PAPER, "midleft")
     label(s, 490, 228, evo, 15, JADE, "midleft")
     label(s, 490, 269, "GOLPES", 14, MUTED, "midleft", True)

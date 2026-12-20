@@ -21,6 +21,8 @@ def verify(name,rig):
     parts=mask.connected_components(10)
     # Detached gas clouds, water droplets and a small magnet tip in the source sheets.
     limit={'magneton':14,'gastly':70,'koffing':59,'weezing':153,'lapras':82}.get(name,0)
+    # Compare the area of detached effects in source pixels across field scales.
+    if limit:limit *= get_catalog().species[name]['field']['factor']**2
     assert parts and all(a.count()<=limit for a in sorted(parts,key=lambda a:-a.count())[1:]),(name,facing,n,state,[x.count() for x in parts])
     for point in sockets:
      x,y=point+V(img.get_width()/2,rig.anchor)
