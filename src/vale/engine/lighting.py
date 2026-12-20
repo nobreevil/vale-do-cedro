@@ -2,6 +2,7 @@
 from vale.engine.forest import *
 from vale.gameplay.combat import fade,unit,light,HYDRO,PSY,MOVES,HEAL
 from vale.catalog import get_catalog
+from vale.world import east
 from functools import lru_cache
 
 DAY_SECONDS=1440
@@ -109,6 +110,9 @@ class Lighting:
    for x,y in PLAZA_LAMPS:
     q=V(x-75,y-923)-self.cam
     self.add(q,196,(246,147,51),self.night*(.91+.06*sin(self.t*5+x)),casts=False)
+  if self.cam.x>1350:
+   for pt in east.MAPS['queda']['lamps']:
+    self.add(east.ORIGIN+V(pt)-self.cam,176,(255,151,46),self.night*(.92+.06*sin(self.t*5+pt[0])))
   for x,y in LAMPS:
    q=V(x,y)-self.cam
    if not s.get_rect().inflate(500,500).collidepoint(q):continue
@@ -202,15 +206,18 @@ def forest_audio(hour):
 def soundscape(hour,rain):
  return (*(v*(1-rain) for v in forest_audio(hour)),rain)
 
-def mix_forest(hour,rain=0):
+def mix_forest(hour,rain=0,water=0,underground=False):
  if not p.mixer.get_init():return
  from vale.gameplay.combat import sound
  from vale.settings import VOLUME
- p.mixer.set_reserved(4)
+ p.mixer.set_reserved(5)
+ stream=p.mixer.Channel(4)
+ if not stream.get_busy():stream.play(sound("cascata"),loops=-1)
+ stream.set_volume((.055 if underground else water)*VOLUME["music"])
  music=p.mixer.Channel(3)
  if not music.get_busy():music.play(sound("cedros"),loops=-1)
  music.set_volume(.51*VOLUME["music"])
  for slot,(name,level) in enumerate(zip(('morning','evening','rain'),soundscape(hour,rain))):
   channel=p.mixer.Channel(slot)
   if not channel.get_busy():channel.play(sound(name),loops=-1)
-  channel.set_volume(.26*level*VOLUME['music'])
+  channel.set_volume(0 if underground else .26*level*VOLUME['music'])

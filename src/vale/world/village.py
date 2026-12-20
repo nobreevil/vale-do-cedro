@@ -1,4 +1,5 @@
 from vale.ui import interface as ux
+from vale.world import east
 """North bridge, plaza, clinic and persistent depot."""
 from vale.gameplay.combat import *
 from vale.world.village_art import scenery
@@ -24,6 +25,7 @@ def cross(g):
   g.msg('Afaste-se do combate antes de atravessar');return
  change(g,'hall',550,598,6)
 def allowed(area,q):
+ if area=="grotto":return east.allowed("gruta",q)
  x,y=q
  return (249<x<850 and 332<y<614) or (111<x<967 and 299<y<354 and (x<260 or x>837))
 def spot(g):
@@ -81,6 +83,9 @@ def click(g,q,button):
  if g.care is not None:return
  if button==3:control(g,p.K_ESCAPE);return
  if button!=1:return
+ if g.area=="grotto":
+  if q.distance_to(east.CHEST)<60 or q.y>555:control(g,p.K_RETURN)
+  return
  if g.menu=='depot':
   if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
   elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
@@ -117,6 +122,9 @@ def control(g,k):
   else:g.paused=not g.paused
   return
  if g.paused:return
+ if g.area=="grotto":
+  if k in ACCEPT:east.interact(g)
+  return
  if g.menu=='depot':
   if k==p.K_TAB:g.audio('page');g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
   elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;tell(g,f'Box {g.box_index+1} selecionada')
@@ -146,6 +154,7 @@ def step(g,dt,d):
   g.hero.move(g.local,d,dt,lambda q:allowed(g.area,q))
   g.hero.react(dt)
 def draw(g,s,font,icon):
+ if g.area=="grotto":return east.grotto(g,s)
  hall=g.area=='hall';t=g.clock
  s.blit(scenery(hall),(0,-27))
  for x,y in ((165,77),(424,77),(672,77),(936,77),(314,209),(785,209),(186,422),(909,422)):

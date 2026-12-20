@@ -10,7 +10,7 @@ from vale.gameplay.skills import BOOKS
 from vale.ui import interface as ux
 
 summary = validate_catalog()
-assert summary == {'types': 18, 'moves': 21, 'species': 4, 'actors': 2, 'items': 5, 'maps': 3}, summary
+assert summary == {'types': 18, 'moves': 21, 'species': 4, 'actors': 2, 'items': 5, 'maps': 5}, summary
 
 cat = get_catalog()
 assert list(ux.DEX.keys()) == ['squirtle', 'wartortle', 'blastoise', 'stantler']

@@ -1,5 +1,5 @@
 # Vale do Cedro
-Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa7-vale.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
+Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa8-mundo.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
 - `game.py` — inicializador fino na raiz (`python game.py`)
@@ -11,12 +11,12 @@ Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Lei
   - `engine/` — `forest`, `paint`, `motion`, `spritesheet`, `behavior`, `lighting`, `weather`, `atmosphere`, `render`
   - `gameplay/` — `tactics`, `pokemon`, `spawns`, `combat`, `skills`, `capture`, `progress`, `party`, `wildlife`, `herd`, `clinic`, `growth_fx`
   - `actors/` — `actors`, `turtles`, `nurse`
-  - `world/` — `village`, `village_art`, `depth`
+  - `world/` — `village`, `village_art`, `east`, `depth`
   - `ui/` — `design`, `interface`, `title`, `options`
 - `data/` — fonte única da verdade em JSON (`types.json`, `moves.json`, `species.json`, `items.json`, `maps.json`)
 - `assets/` — mapas (`maps/` + `maps/props/`), spritesheets (`sprites/`), retratos (`portraits/`) e áudios (`audio/`)
-- `tests/` — suíte automatizada (`tests/run_all.py` roda os 27 testes isolados)
-- `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa7_demo.py`), `inspect/` e `archive/`
+- `tests/` — suíte automatizada (`tests/run_all.py` roda os 28 testes isolados)
+- `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa8_demo.py`), `inspect/` e `archive/`
 - `previews/` — vídeos MP4 de validação
 - `referencias/` — catálogo visual importado (não são espécies jogáveis automaticamente)
 
@@ -33,7 +33,7 @@ O progresso local fica em `progresso.json` e as preferências em `configuracoes.
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):
 ```bash
 .venv/bin/python tests/run_all.py
-.venv/bin/python tools/demos/etapa7_demo.py
+.venv/bin/python tools/demos/etapa8_demo.py
 ```
 O jogo possui 4 espécies implementadas (`Squirtle`, `Wartortle`, `Blastoise`, `Stantler`) e 18 tipos cadastrados em `data/types.json`. Ao adicionar espécies, golpes, itens ou mapas, atualize primeiro os JSONs em `data/` e valide com `tests/test_catalog.py`.
 
@@ -44,3 +44,6 @@ A arte da abertura, os ícones Lucide (ISC e MIT) e a fonte Outfit (SIL OFL) est
 A barra de golpes aparece durante o combate, ao travar um alvo, clicar em Golpes ou manter o mouse na região inferior ao lado dos atalhos. Use B para revelar os selvagens. Passe o mouse nos retratos e nos Pokémon no campo para ver detalhes.
 
 A música original e os efeitos são arquivos pré-renderizados. Para regenerá-los em Linux, use tools/audio/vale_score.py com NumPy, SciPy, pyFluidSynth, libfluidsynth e TimGM6mb. O jogo só precisa dos WAV. A prévia usa uma mixagem estéreo normalizada para celular.
+
+## Salto do Cedro
+Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Pressione Enter para entrar na Gruta de Cristal, interagir com o baú e sair ao sul. O parceiro espera do lado de fora. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.

@@ -5,6 +5,7 @@ from vale.gameplay.skills import BOOKS
 from vale.world.village_art import scenery
 from vale.actors.nurse import portrait
 from vale.gameplay import party, clinic
+from vale.world import east
 from vale.gameplay.capture import shell
 from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
@@ -249,11 +250,12 @@ def hover_actor(g, pt, actor):
 @lru_cache(1)
 def chart():
     src = p.image.load(map_path(get_catalog().maps["trilha_cedro"]["image"])).convert()
-    a = p.Surface((1536, 1947))
+    a = p.Surface((int(east.ORIGIN.x)+1536, 1947))
     a.fill(C("152f33"))
     a.blit(src, (0, 923))
     a.blit(scenery(False), (-75, 0))
-    return p.transform.smoothscale(a, (307, 389))
+    a.blit(east.landscape("queda"), east.ORIGIN + V(0,923))
+    return p.transform.smoothscale(a, (round(a.get_width()/5), 389))
 
 
 def compass(g, s):
@@ -268,7 +270,7 @@ def compass(g, s):
     dot(mask, "ffffff", 65, 65, 65)
     im.blit(mask, (0, 0), special_flags=p.BLEND_RGBA_MULT)
     s.blit(im, q - V(65, 65))
-    markers = [(clinic.DOOR, JADE, True)]
+    markers = [(clinic.DOOR, JADE, True), (east.DOOR, GOLD, False)]
     if not g.caught and g.hp:
         markers.append((g.foe, RED, False))
     if hasattr(g, "spawns"):
@@ -550,7 +552,7 @@ def pause(g, s):
         "midright",
     )
     rows = (
-        [
+        [("WASD", "Caminhar"), ("Enter", "Abrir baú ou sair"), ("O", "Configurações"), ("Esc", "Voltar")] if g.area=="grotto" else [
             ("WASD", "Caminhar"),
             ("Enter", "Interagir"),
             ("Tab", "Alternar aba"),
@@ -598,11 +600,7 @@ def pause(g, s):
         s,
         550,
         566,
-        (
-            "Centro Pokémon"
-            if g.area
-            else "Praça do Cedro" if g.pos.y < 0 else "Trilha do Cedro"
-        ),
+        east.region(g),
         15,
         MUTED,
     )
@@ -650,14 +648,14 @@ def world(g, s, icon):
             chip(s, 550, 91, foe_eff.label, foe_eff.color)
         elif not engaged:
             chip(s, 550, 91, "Alvo travado   •   1 – 0 para atacar", GOLD)
-    elif g.t < 2.6 or g.cursor.distance_to(V(1009, 91)) < 73:
+    elif g.t < getattr(g,"region_until",2.6) or g.cursor.distance_to(V(1009, 91)) < 73:
         card(s, 443, 15, 214, 37, INK, 18, 225)
         symbol(s, "map-pin", 466, 33, 18, JADE)
         label(
             s,
             563,
             33,
-            "Praça do Cedro" if g.pos.y < 0 else "Trilha do Cedro",
+            east.region(g),
             17,
             PAPER,
             title=True,
@@ -722,6 +720,8 @@ def world(g, s, icon):
             ) + "     •     R   Reiniciar"
         elif g.expire > g.t:
             msg = g.note
+        elif g.pos.distance_to(east.DOOR)<85:
+            msg = "Enter    Entrar na Gruta de Cristal"
         elif clinic.near(g):
             msg = "Enter    Entrar no Centro Pokémon"
         elif cur_hp * 100 <= max_hp * 30:

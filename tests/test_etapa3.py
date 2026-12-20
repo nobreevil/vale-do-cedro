@@ -99,9 +99,9 @@ with TemporaryDirectory() as tmp:
 # 2. Multi-enemy world spawns, target cycling ('T'), open-world capture & respawn
 g = Game()
 g.audio = lambda _: None
-assert len(g.spawns.spawns) == 3
+assert len(g.spawns.spawns) == 5
 ids = {sp.id for sp in g.spawns.spawns}
-assert ids == {'squirtle_nw', 'stantler_east', 'wartortle_south'}
+assert ids == {'squirtle_nw', 'stantler_east', 'wartortle_south', 'queda_oeste', 'queda_leste'}
 
 # Cycle target via 'T' to select an extra spawn
 g.keydown(p.K_t)

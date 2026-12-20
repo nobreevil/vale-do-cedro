@@ -1,6 +1,6 @@
 from vale.ui import interface as ux
 from vale.world.village_art import plaza,bank
-from vale.world import village
+from vale.world import village,east
 from vale.gameplay import clinic, party
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
@@ -71,6 +71,7 @@ def get_floor():
  return _floor
 
 def walkable(q):
+ if q.x>=east.SEAM:return east.allowed("queda",q-east.ORIGIN)
  if q.y<101:return plaza(q)
  floor=get_floor()
  return floor.get_rect().collidepoint(q) and floor.get_at(q).r==255
@@ -195,6 +196,7 @@ class Game:
   self.progress=progress or Growth()
   self.dex=None;self.hidden=False;self.folded=True;self.bar_time=0.;self.menu_age=0.;self.last_overlay=None;self.hover_time=0.
   village.init(self)
+  self.footsteps=[]
   self.care=None
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
   self.support_ready=0;self.sleep_until=0;self.asleep=None;self.utility_at=-10
@@ -396,7 +398,11 @@ class Game:
   if self.growing>=4.3:self.growing=None
 
  def _cam_target(self):
-  return V(round(max(0,min(1461-W if self.pos.y<431 else 1536-W,self.pos.x-W/2))),round(max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))))
+  x=max(0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
+  y=max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
+  if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
+  if x>1461-W:y=max(0,y)
+  return V(round(x),round(y))
  @property
  def cam(self):
   base=self._cam_pos if self.tactical else self._cam_target()
@@ -508,6 +514,9 @@ class Game:
    self.msg('Tremor e efeitos de luz '+('ativados' if self.effects else 'desativados'))
    return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
+  if k in (p.K_RETURN,p.K_c) and self.pos.distance_to(east.DOOR)<85:
+   if self.active and self.life and self.hp and not self.caught:self.msg('Termine o combate antes de entrar');return
+   village.change(self,'grotto',549,523,6);return
   if k==p.K_c or (k==p.K_RETURN and clinic.near(self)):village.cross(self);return
   if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
    self.dodge();return
@@ -643,11 +652,25 @@ class Game:
      self.msg('Escapou da Pokébola!')
      self.next=self.t+1.2
    return
+  previous=east.region(self)
   self.hero.move(self.pos,d,dt,walkable)
+  if previous!=east.region(self):self.region_until=self.t+2.4
   if self.pos.distance_to(self.pet)>350:self.goal=None
   delta=(self.goal if self.goal is not None else self.pos)-self.pet
   remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
   if remaining<.1 or (self.t-self.hit<self.move.duration-.18 and not self.caught):remaining=0
+  # Keep a short history of safe steps for bends, bridge entrances and rocks.
+  if not self.footsteps or self.footsteps[-1].distance_to(self.pos)>12:
+   self.footsteps.append(self.pos.copy())
+   self.footsteps=self.footsteps[-64:]
+  if remaining and self.goal is None and self.pos.x>east.SEAM-200:
+   for point in reversed(self.footsteps):
+    if point.distance_to(self.pet)<8:continue
+    n=int(point.distance_to(self.pet)/6)+1
+    if all(walkable(self.pet.lerp(point,i/n)) for i in range(1,n+1)):
+     delta=point-self.pet
+     remaining=min(remaining,delta.length())
+     break
   self.running=self.companion.move(self.pet,delta,dt,walkable,remaining)
   if remaining and not self.running:self.goal=None
   prev_counter=self.counter
@@ -790,7 +813,7 @@ class Game:
    village.draw(self,ui,font,icon)
    self.overlays(ui,show_hud)
    return self.present()
-  cam=self.cam;ui.blit(terrain,-cam);bank(ui,cam,self.t)
+  cam=self.cam;ui.blit(terrain,-cam);bank(ui,cam,self.t);east.draw(ui,cam,self.t)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
@@ -952,7 +975,7 @@ def main(save_path=None):
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:g.options.drag_index=None
   g.cursor=logical_pointer(p.mouse.get_pos(),dst)
   g.fps=clock.get_fps()
-  mix_forest(g.hour,g.weather.rain)
+  mix_forest(g.hour,g.weather.rain,east.water_volume(g.pos) if not g.area else 0,g.area=="grotto")
   keys=p.key.get_pressed()
   g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));dst=g.draw()
 

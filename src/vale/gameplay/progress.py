@@ -57,6 +57,7 @@ class Growth:
         self.stored: set[str] = set()
         self.pack = get_catalog().starting_pack
         self.vault = [0] * len(self.pack)
+        self.crystal_loot = False
         self.error = False
 
         if self.path and self.path.exists():
@@ -64,6 +65,7 @@ class Growth:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
                 if data.get('version') == 2 and isinstance(data.get('instances'), list):
                     self._load_v2(data)
+                    self.crystal_loot = data.get("crystal_loot") is True
                 else:
                     self._load_v1(data)
             except (OSError, ValueError, KeyError, TypeError):
@@ -297,6 +299,7 @@ class Growth:
                 self.total[uid] = inst.xp_total
             payload = {
                 'version': 2,
+                'crystal_loot': self.crystal_loot,
                 'partner': self.key,
                 'party': list(self.party_uids),
                 'instances': [inst.to_dict() for inst in self.instances.values()],
