@@ -50,7 +50,10 @@ def sound(key):
     return p.mixer.Sound(str(audio_path(key)))
 
 def play(key):
-    if p.mixer.get_init():sound(key).play()
+    if p.mixer.get_init():
+        from vale.settings import VOLUME
+        if VOLUME['sfx']<=0:return
+        snd=sound(key);snd.set_volume(VOLUME['sfx']);snd.play()
 
 def unit(x):
     return max(0,min(1,x))

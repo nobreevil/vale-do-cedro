@@ -198,13 +198,61 @@ def hotbar(g,s,icon):
   panel(s,313,493,474,75)
   label(s,550,516,tip[0],21,GOLD,title=True);label(s,550,545,tip[1],15)
  return tip
+BL_X,BL_Y,BL_W,BL_PITCH=920,248,164,46
+def battle_rows(g):
+ """Battle List rows (rect, entry), shared by drawing and click hit-testing."""
+ if getattr(g,'legacy',False) or not hasattr(g,'spawns') or g.area:return []
+ return [(p.Rect(BL_X,BL_Y+32+BL_PITCH*i,BL_W,42),e) for i,e in enumerate(g.spawns.targets(g))]
+def battle_list(g,s):
+ rows=battle_rows(g)
+ if getattr(g,'legacy',False):return
+ panel(s,BL_X,BL_Y,BL_W,28)
+ label(s,BL_X+14,BL_Y+14,'Batalha',14,GOLD,'midleft',True)
+ label(s,BL_X+BL_W-14,BL_Y+14,f'{len(rows)} por perto' if rows else 'Nenhum',12,MUTED,'midright')
+ for r,e in rows:
+  locked=e['selected'] and (getattr(g,'target_locked',False) or g.active)
+  hover=r.collidepoint(g.cursor)
+  panel(s,r.x,r.y,r.w,r.h,'red' if locked else 'on' if hover else 'base')
+  im=p.transform.smoothscale_by(party.portrait(e['species']),.5)
+  s.blit(im,im.get_rect(center=(r.x+21,r.y+21)))
+  name=e['species'].capitalize()
+  label(s,r.x+40,r.y+13,name,13,'ffe680' if e['shiny'] else PAPER,'midleft')
+  if e['shiny']:star(s,V(r.x+40+face(13).size(name)[0]+8,r.y+13),5,'ffe680')
+  label(s,r.right-8,r.y+13,f"Nv.{e['level']}",12,GOLD,'midright')
+  k=e['hp']/max(1,e['max_hp'])
+  meter(s,r.x+40,r.y+26,r.w-62,5,k,JADE if k>.5 else GOLD if k>.3 else RED)
+  if locked:gem(s,r.right-11,r.y+29,5,'ff4d5e')
+  elif e['aggro']:gem(s,r.right-11,r.y+29,4,'ffb347')
+ if rows and not g.active:
+  label(s,BL_X+BL_W//2,rows[-1][0].bottom+12,'Clique ou T para travar',11,MUTED)
+def hud_rects(g):
+ """Screen rects covered by field HUD panels (used to hide world tags beneath them)."""
+ n=len(party.roster(g));pitch=56 if n>3 else 69
+ rows=0 if g.bag else len(battle_rows(g))
+ out=[p.Rect(10,8,238,20+pitch*n+40),p.Rect(912,8,184,248+(32+BL_PITCH*rows+18 if not g.bag else 0)),p.Rect(80,568,944,92),p.Rect(372,8,356,92)]
+ if g.bag:out.append(p.Rect(780,192,312,374))
+ return out
+def lock_reticle(s,pt,t,rx=46,ry=15,c='ff4d5e'):
+ """Rotating 2.5D target-lock brackets drawn on the ground under the locked Pokémon."""
+ rect=p.Rect(0,0,2*rx,2*ry);rect.center=(round(pt.x),round(pt.y))
+ glow=blank(rect.w+8,rect.h+6);p.draw.ellipse(glow,(255,60,80,46+round(18*sin(t*5))),glow.get_rect())
+ s.blit(glow,glow.get_rect(center=rect.center))
+ p.draw.ellipse(s,C('3a0910'),rect.inflate(4,2),1)
+ for j in range(4):
+  a=t*1.9+j*m.pi/2
+  p.draw.arc(s,C(c),rect,a,a+.85,3)
+ for j in range(4):
+  a=-t*1.9+j*m.pi/2+.4
+  q=V(pt.x+(rx+7)*cos(a),pt.y+(ry+4)*sin(a))
+  gem(s,round(q.x),round(q.y),3,'ffd6da')
 def pause(g,s):
  shade(s);panel(s,305,86,490,486)
  label(s,550,138,'Menu do treinador',34,GOLD,title=True);filigree(s,550,172,334)
- rows=[('WASD','Mover Kaio'),('Enter','Conversar ou entrar'),('Tab','Alternar abas do PC'),('Q / E','Trocar Box'),('Esc','Voltar')] if g.area else [('WASD','Mover Kaio'),('F1 – F6','Escolher parceiro'),('T','Alternar alvo selvagem'),('Espaço / Shift','Esquiva tática'),('V','Auto-ataque ON/OFF'),('1 – 0 / G','Golpes e suporte'),('E / I','Capturar e mochila')]
+ rows=[('WASD','Mover Kaio'),('Enter','Conversar ou entrar'),('Tab','Alternar abas do PC'),('Q / E','Trocar Box'),('Esc','Voltar')] if g.area else [('WASD','Mover Kaio'),('F1 – F6','Escolher parceiro'),('T / Batalha','Travar alvo selvagem'),('Espaço / Shift','Esquiva tática'),('V','Auto-ataque ON/OFF'),('1 – 0 / G','Golpes e suporte'),('E / I','Capturar e mochila')]
  for i,(k,desc) in enumerate(rows):
   label(s,350,204+i*30,k,15,GOLD,'midleft');label(s,750,204+i*30,desc,15,PAPER,'midright')
- button(s,g,346,418,408,46,'F8    Efeitos de luz e câmera   •   '+('Ligados' if g.effects else 'Desligados'))
+ button(s,g,346,418,200,46,'F8   Efeitos: '+('ON' if g.effects else 'OFF'))
+ button(s,g,554,418,200,46,'O   Configurações')
  button(s,g,346,484,408,54,'Esc    Continuar',True)
 def world(g,s,icon):
  if g.hidden:
@@ -212,9 +260,11 @@ def world(g,s,icon):
   return
  partybar(g,s);compass(g,s)
  button(s,g,920,200,164,40,'Tab   Pokédex',True);badge(s,939,220,10)
+ if not g.bag:battle_list(g,s)
  sp_name,sp_lv,cur_hp,max_hp,sp_shiny,_=g.target_info()
  engaged=g.active and cur_hp and not g.caught
- if engaged:
+ locked=getattr(g,'target_locked',False) and cur_hp and not g.caught and not g.legacy
+ if engaged or locked:
   panel(s,378,13,344,66,'red')
   lbl=f'{sp_name.capitalize()} selvagem  Nv.{sp_lv}'
   label(s,396,34,lbl,17,'ffe680' if sp_shiny else PAPER,'midleft',True);label(s,708,35,f'{cur_hp} / {max_hp}',14,PAPER,'midright')
@@ -223,6 +273,8 @@ def world(g,s,icon):
   foe_eff=g.statuses.get('foe',g.t) if getattr(g,'tactical',False) else None
   if foe_eff is not None:
    chip(s,550,91,foe_eff.label,foe_eff.color)
+  elif not engaged:
+   chip(s,550,91,'Alvo travado   •   1 – 0 para atacar',GOLD)
  else:
   panel(s,427,12,246,43);badge(s,451,33)
   label(s,563,33,'Praça do Cedro' if g.pos.y<0 else 'Trilha do Cedro',20,GOLD,title=True)
@@ -343,7 +395,8 @@ def hall(g,s,here,icon):
   toast(s,g.message if g.until>g.clock else 'Enter    '+hints[here] if here else 'WASD    Aproxime-se do balcão ou dos terminais',616)
  if g.paused:pause(g,s)
 def pause_click(g,q):
- if p.Rect(346,418,408,46).collidepoint(q):g.action(p.K_F8)
+ if p.Rect(346,418,200,46).collidepoint(q):g.action(p.K_F8)
+ elif p.Rect(554,418,200,46).collidepoint(q) and hasattr(g,'open_options'):g.open_options()
  elif p.Rect(346,484,408,54).collidepoint(q):g.action(p.K_ESCAPE)
 
 DEX=dex_table()
@@ -356,10 +409,19 @@ def dex_key(g,k):
  if k in (p.K_TAB,p.K_ESCAPE):g.dex=None;g.specimen=None
  elif k in (p.K_LEFT,p.K_RIGHT):dex_select(g,g.dex+(1 if k==p.K_RIGHT else -1))
  elif k in (p.K_UP,p.K_DOWN):g.specimen.facing=(g.specimen.facing+(1 if k==p.K_UP else -1))%8
+DEX_PAGE=4
+def dex_page(g):return (g.dex//DEX_PAGE)*DEX_PAGE
+def dex_owned(g):
+ try:return {party.stats(g,k)[0].form for k in party.owned(g)}
+ except Exception:return set()
 def dex_click(g,q):
- if p.Rect(880,78,65,42).collidepoint(q):dex_key(g,p.K_ESCAPE)
- for i in range(len(DEX)):
-  if p.Rect(163+195*i,502,186,70).collidepoint(q):dex_select(g,i)
+ if p.Rect(880,78,65,42).collidepoint(q):dex_key(g,p.K_ESCAPE);return
+ start=dex_page(g)
+ for i in range(min(DEX_PAGE,len(DEX)-start)):
+  if p.Rect(163+195*i,502,186,70).collidepoint(q):dex_select(g,start+i);return
+ if len(DEX)>DEX_PAGE:
+  if p.Rect(143,519,18,36).collidepoint(q):dex_select(g,max(0,start-DEX_PAGE))
+  elif p.Rect(941,519,18,36).collidepoint(q):dex_select(g,min(len(DEX)-1,start+DEX_PAGE))
  if p.Rect(173,144,283,266).collidepoint(q):dex_key(g,p.K_UP)
 def pokedex(g,s):
  shade(s,175)
@@ -393,9 +455,17 @@ def pokedex(g,s):
   x=476+225*(i//5);y=311+32*(i%5)
   s.blit(p.transform.smoothscale(move_icon(skill.name,skill.move.element),(25,25)),(x,y-12))
   label(s,x+32,y,skill.name,16,PAPER,'midleft');label(s,x+204,y,'Nv. '+str(skill.level),14,GOLD,'midright')
- for i,k in enumerate(DEX):
-  x=163+195*i
-  panel(s,x,502,186,70,'on' if i==g.dex else 'base')
+ start=dex_page(g);keys=tuple(DEX);owned=dex_owned(g)
+ pages=(len(keys)+DEX_PAGE-1)//DEX_PAGE
+ for i,k in enumerate(keys[start:start+DEX_PAGE]):
+  x=163+195*i;idx=start+i
+  panel(s,x,502,186,70,'on' if idx==g.dex else 'base')
   im=party.portrait(k);s.blit(im,im.get_rect(center=(x+34,537)))
   label(s,x+68,524,f'#{DEX[k][0]:03}',14,GOLD,'midleft')
   label(s,x+68,547,k.capitalize(),17,PAPER,'midleft')
+  if k in owned:badge(s,x+168,520,7)
+ if pages>1:
+  for bx,txt,on in ((143,'<',start>0),(941,'>',start+DEX_PAGE<len(keys))):
+   p.draw.rect(s,C('8f1730' if on else 'a83a50'),(bx,519,18,36),border_radius=6)
+   label(s,bx+9,537,txt,16,PAPER if on else MUTED)
+ label(s,393,106,f'Capturados {len(owned & set(keys))}/{len(keys)}'+(f'   •   Pág. {start//DEX_PAGE+1}/{pages}' if pages>1 else ''),15,'ffe680','midleft')

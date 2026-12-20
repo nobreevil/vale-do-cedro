@@ -1,21 +1,22 @@
 # Vale do Cedro
-Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa4-combate-tatico.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
+Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa5-ui-polida.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
 - `game.py` — inicializador fino na raiz (`python game.py`)
 - `src/vale/` — código-fonte modularizado:
   - `paths.py` — caminhos centrais de dados, assets e prévias
   - `catalog.py` — carregador e validador único de `data/*.json`
-  - `game.py` — loop principal e `Game` (sem efeitos colaterais de janela no import)
+  - `settings.py` — configurações persistentes (áudio, efeitos, auto-ataque, tela cheia, FPS)
+  - `game.py` — loop principal, tela inicial e `Game` (sem efeitos colaterais de janela no import)
   - `engine/` — `forest`, `paint`, `motion`, `spritesheet`, `behavior`, `lighting`, `weather`, `atmosphere`, `render`
   - `gameplay/` — `tactics`, `pokemon`, `spawns`, `combat`, `skills`, `capture`, `progress`, `party`, `wildlife`, `herd`, `clinic`, `growth_fx`
   - `actors/` — `actors`, `turtles`, `nurse`
   - `world/` — `village`, `village_art`, `depth`
-  - `ui/` — `interface`
+  - `ui/` — `interface`, `title`, `options`
 - `data/` — fonte única da verdade em JSON (`types.json`, `moves.json`, `species.json`, `items.json`, `maps.json`)
 - `assets/` — mapas (`maps/` + `maps/props/`), spritesheets (`sprites/`), retratos (`portraits/`) e áudios (`audio/`)
-- `tests/` — suíte automatizada (`tests/run_all.py` roda os 24 testes isolados)
-- `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa4_demo.py`), `inspect/` e `archive/`
+- `tests/` — suíte automatizada (`tests/run_all.py` roda os 25 testes isolados)
+- `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa5_demo.py`), `inspect/` e `archive/`
 - `previews/` — vídeos MP4 de validação
 - `referencias/` — catálogo visual importado (não são espécies jogáveis automaticamente)
 
@@ -26,7 +27,7 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python game.py
 ```
-O progresso local fica em `progresso.json` (ignorado pelo Git, compatível com saves v1 e v2). `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` alterna alvo selvagem, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC e `Esc` volta.
+O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Batalha** travam o alvo selvagem, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
 
 ## Desenvolvimento e Testes
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):

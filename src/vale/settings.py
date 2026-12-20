@@ -1,0 +1,73 @@
+"""Persistent player settings (audio, effects, display) for Vale do Cedro.
+
+Settings(None) keeps everything in memory (used by tests); main() passes
+ROOT/'configuracoes.json' so choices survive between sessions.
+"""
+from pathlib import Path
+import json
+
+DEFAULTS = {
+    'music': 0.7,        # forest ambience / background loops
+    'sfx': 0.85,         # moves, UI chimes, capture, clinic
+    'effects': True,     # camera shake, hitstop and lighting FX
+    'auto_attack': True, # PXG-style auto-attack when a battle starts
+    'fullscreen': False,
+    'show_fps': False,
+}
+
+# Shared live volume table read by combat.play() and lighting.mix_forest().
+VOLUME = {'music': DEFAULTS['music'], 'sfx': DEFAULTS['sfx']}
+
+
+def _clamp01(v):
+    return max(0.0, min(1.0, round(float(v), 2)))
+
+
+class Settings:
+    def __init__(self, path=None):
+        self.path = Path(path) if path else None
+        self.data = dict(DEFAULTS)
+        if self.path and self.path.exists():
+            try:
+                raw = json.loads(self.path.read_text(encoding='utf-8'))
+                for k, default in DEFAULTS.items():
+                    v = raw.get(k)
+                    if isinstance(default, bool):
+                        if isinstance(v, bool):
+                            self.data[k] = v
+                    elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                        self.data[k] = _clamp01(v)
+            except (OSError, ValueError, TypeError):
+                pass
+        self.apply_volume()
+
+    def __getattr__(self, name):
+        data = self.__dict__.get('data')
+        if data is not None and name in data:
+            return data[name]
+        raise AttributeError(name)
+
+    def set(self, key, value):
+        if key not in DEFAULTS:
+            raise KeyError(key)
+        self.data[key] = _clamp01(value) if isinstance(DEFAULTS[key], float) else bool(value)
+        self.apply_volume()
+        self.save()
+
+    def toggle(self, key):
+        self.set(key, not self.data[key])
+
+    def nudge(self, key, step):
+        self.set(key, self.data[key] + step)
+
+    def apply_volume(self):
+        VOLUME['music'] = self.data['music']
+        VOLUME['sfx'] = self.data['sfx']
+
+    def save(self):
+        if not self.path:
+            return
+        try:
+            self.path.write_text(json.dumps(self.data, indent=1), encoding='utf-8')
+        except OSError:
+            pass

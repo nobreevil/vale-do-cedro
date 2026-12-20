@@ -92,6 +92,7 @@ class SpawnManager:
         else:
             self._sync_selected_back(g)
         self.selected = None
+        g.target_locked = False
         if self.saved is not None:
             (
                 g.wild, g.foe, g.hp, g.ai, g.route, g.waypoint, g.wait,
@@ -125,32 +126,63 @@ class SpawnManager:
         g.default_attack()
         return True
 
+    def primary_state(self, g):
+        """(alive, pos, hp, level, max_hp, shiny) of the primary trail Stantler."""
+        if self.selected is not None and self.saved is not None:
+            pos, hp, lv, mx, traits = self.saved[1], self.saved[2], self.saved[7], self.saved[8], self.saved[9]
+            caught = False
+        else:
+            pos, hp, lv, mx, traits = g.foe, g.hp, g.primary_level, g.primary_max_hp, g.primary_traits
+            caught = g.caught
+        alive = hp > 0 and not caught and getattr(g, 'primary_respawn_at', None) is None and not g.herd.selected
+        return alive, pos, hp, lv, mx, bool(traits.get('shiny')) if isinstance(traits, dict) else False
+
+    def targets(self, g, radius: float = 640.0, limit: int = 5) -> list[dict]:
+        """Battle List entries (nearest first): wild Pokémon around Kaio that can be locked."""
+        out = []
+        alive, pos, hp, lv, mx, shiny = self.primary_state(g)
+        if alive:
+            out.append({'kind': 'primary', 'obj': None, 'species': 'stantler', 'level': lv, 'hp': hp,
+                        'max_hp': mx, 'shiny': shiny, 'pos': pos, 'dist': pos.distance_to(g.pos),
+                        'selected': self.selected is None, 'aggro': True})
+        for sp in self.spawns:
+            if not sp.alive:
+                continue
+            cur = g.hp if sp is self.selected else sp.hp
+            spos = g.foe if sp is self.selected else sp.pos
+            out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
+                        'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
+                        'selected': sp is self.selected, 'aggro': sp.aggro})
+        out = [e for e in out if e['dist'] <= radius or e['selected']]
+        out.sort(key=lambda e: e['dist'])
+        return out[:limit]
+
+    def lock(self, g, entry: dict, announce: bool = True) -> bool:
+        if g.attempt or not g.life:
+            return False
+        if entry['kind'] == 'spawn':
+            if self.selected is not entry['obj']:
+                self.focus(g, entry['obj'])
+        elif self.selected is not None:
+            self.release(g, mark_defeated=False)
+        g.target_locked = True
+        if announce:
+            sh = ' (Shiny)' if entry['shiny'] else ''
+            g.msg(f"Alvo travado: {entry['species'].capitalize()}{sh} Nv. {entry['level']}")
+        return True
+
     def cycle_target(self, g) -> bool:
         if g.attempt or g.caught or not g.life:
             return False
-        # Build ordered list of live candidate targets near player
-        cands: list[tuple[str, object, float]] = []
-        primary_hp = self.saved[2] if (self.selected and self.saved) else g.hp
-        primary_pos = self.saved[1] if (self.selected and self.saved) else g.foe
-        if (not g.herd.selected) and primary_hp > 0:
-            cands.append(('primary', None, primary_pos.distance_to(g.pos)))
-        for sp in self.spawns:
-            if sp.alive:
-                cands.append(('spawn', sp, sp.pos.distance_to(g.pos)))
+        cands = self.targets(g, radius=1e9, limit=99)
         if not cands:
             return False
-        cands.sort(key=lambda item: item[2])
-        cur_id = ('spawn', self.selected) if self.selected else ('primary', None)
-        ids = [(k, obj) for k, obj, _ in cands]
-        idx = ids.index(cur_id) if cur_id in ids else -1
-        kind, obj = ids[(idx + 1) % len(ids)]
-        if kind == 'spawn':
-            self.focus(g, obj)
-            sh = ' (Shiny)' if obj.shiny else ''
-            g.msg(f'Alvo: {obj.species.capitalize()}{sh} Nv. {obj.level}')
-        else:
-            self.release(g, mark_defeated=False)
-            g.msg(f'Alvo: Stantler Nv. {g.primary_level}')
+        idx = next((i for i, e in enumerate(cands) if e['selected']), -1)
+        entry = cands[(idx + 1) % len(cands)]
+        self.lock(g, entry, announce=False)
+        g.target_locked = True
+        sh = ' (Shiny)' if entry['shiny'] else ''
+        g.msg(f"Alvo: {entry['species'].capitalize()}{sh} Nv. {entry['level']}")
         return True
 
     def step(self, g, dt: float, allowed):

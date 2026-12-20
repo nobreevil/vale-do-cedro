@@ -36,6 +36,16 @@ def ensure_display():
   _ui = p.Surface((W,H))
  return _screen, _ui
 
+def set_fullscreen(on):
+ """Switch between a resizable window and desktop fullscreen (present() letterboxes)."""
+ global _screen
+ ensure_display()
+ try:
+  _screen = p.display.set_mode((0,0), p.FULLSCREEN) if on else p.display.set_mode((W,H), p.RESIZABLE)
+ except p.error:
+  _screen = p.display.set_mode((W,H), p.RESIZABLE)
+ return _screen
+
 def get_screen():
  return ensure_display()[0]
 
@@ -76,7 +86,13 @@ def text(x,y,s,c='ffffff',size=14,center=True):
  b=f.render(s,True,'black')
  for dx,dy in [(1,1),(-1,-1),(1,-1),(-1,1),(0,2)]:ui.blit(b,(x+dx,y+dy))
  ui.blit(f.render(s,True,C(c)),(x,y))
-def tag(q,ht,name,pct):ux.tag(get_ui(),q,ht,name,pct)
+_HUD_RECTS=[]
+def tag(q,ht,name,pct):
+ # Skip world name tags that would slide underneath HUD panels (party bar, Battle List, hotbar).
+ if _HUD_RECTS:
+  r=p.Rect(0,0,max(60,9*len(name)),30);r.midbottom=(round(q.x),round(q.y-ht-2))
+  if r.collidelist(_HUD_RECTS)!=-1:return
+ ux.tag(get_ui(),q,ht,name,pct)
 def panel(x,y,w,h,rad):
  ui=get_ui()
  surf=blank(w,h)
@@ -171,8 +187,11 @@ def hud(g):
  elif not g.active and not g.herd.selected:text(550,556,'P para alternar   •   F1 a F3 para escolher','ffdf72',16)
  elif g.hp<=30:text(550,556,'E para capturar','ffdf72',16)
 class Game:
- def __init__(self,progress=None,*,legacy=False,tactical=False):
+ def __init__(self,progress=None,*,legacy=False,tactical=False,settings=None):
+  from vale.settings import Settings
   self.screen, self.ui = ensure_display()
+  self.settings=settings or Settings(None)
+  self.options=None;self.fps=0.0;self.target_locked=False
   self.progress=progress or Growth()
   self.dex=None;self.hidden=False
   village.init(self)
@@ -192,7 +211,7 @@ class Game:
   self.statuses=StatusTracker()
   self.telegraphs=[]
   self.popups=[]
-  self.auto_attack=True
+  self.auto_attack=bool(self.settings.auto_attack)
   self.auto_ready=0.0
   self.auto_shots=[]
   self.dodge_ready=0.0
@@ -209,7 +228,7 @@ class Game:
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
   self.hour=11.0;self.day_seconds=DAY_SECONDS
-  self.effects=True;self.wet=[];self.audio=play
+  self.effects=bool(self.settings.effects);self.wet=[];self.audio=play
   self.hero=Motion(RIGS['trainer'],1,seed=11)
   self.companion=Motion(RIGS[self.progress.form],1,seed=23)
   self.wild=Motion(RIGS['stantler'],3,seed=47)
@@ -244,7 +263,19 @@ class Game:
   return max(0,self.cooldowns.get((self.progress.key,skill.move),0)-self.t)
  @property
  def balls(self):return self.progress.pack[0]
+ def open_options(self):
+  from vale.ui.options import OptionsMenu
+  self.options=OptionsMenu(self.settings,self.apply_setting,self.audio)
+ def apply_setting(self,key):
+  if key=='effects':self.effects=bool(self.settings.effects)
+  elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
+  elif key=='music':mix_forest(self.hour,self.weather.rain)
  def keydown(self,k):
+  if self.options is not None:
+   self.options.key(k)
+   if self.options.closed:self.options=None
+   return
+  if self.paused and k==p.K_o:self.open_options();return
   if self.dex is not None:ux.dex_key(self,k);return
   if k==p.K_TAB and not self.area and not self.paused and not self.attempt and not self.swapping and self.growing is None:
    self.hidden=self.bag=False
@@ -370,6 +401,11 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.options is not None:
+   if button==1:
+    self.options.click(q)
+    if self.options.closed:self.options=None
+   return
   if self.dex is not None:
    if button==1:ux.dex_click(self,q)
    return
@@ -382,6 +418,9 @@ class Game:
    if button==1:self.keydown(p.K_TAB)
    return
   if visible and q.distance_to(V(1008,91))<73:return
+  if visible and not self.bag and button==1:
+   for r,entry in ux.battle_rows(self):
+    if r.collidepoint(q):self.spawns.lock(self,entry);return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
   team_n=len(party.roster(self))
   pitch=69 if team_n<=3 else 56
@@ -436,7 +475,7 @@ class Game:
  def msg(self,s):
   self.note=s;self.expire=self.t+1.6
  def action(self,k):
-  if k==p.K_F8 and self.area:self.effects=not self.effects;return
+  if k==p.K_F8 and self.area:self.effects=not self.effects;self.settings.set('effects',self.effects);return
   if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;return
   if k==p.K_h and not self.area and not self.paused:self.hidden=not self.hidden;self.bag=False;return
   if self.area:
@@ -445,13 +484,13 @@ class Game:
   if self.care is not None and k!=p.K_ESCAPE:return
   if k==p.K_r and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
    if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
-   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,tactical=tact);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
+   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
   if k==p.K_ESCAPE:
    self.paused=not self.paused
    if p.mixer.get_init():(p.mixer.pause if self.paused else p.mixer.unpause)()
    return
   if k==p.K_F8:
-   self.effects=not self.effects
+   self.effects=not self.effects;self.settings.set('effects',self.effects)
    self.msg('Tremor e efeitos de luz '+('ativados' if self.effects else 'desativados'))
    return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
@@ -729,8 +768,10 @@ class Game:
   ui=get_ui();terrain=get_terrain()
   if self.area:
    village.draw(self,ui,font,icon)
+   self.overlays(ui,show_hud)
    return self.present()
   cam=self.cam;ui.blit(terrain,-cam);bank(ui,cam,self.t)
+  _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
   if self.goal and self.running:
@@ -739,6 +780,8 @@ class Game:
   self.weather.ground(ui,cam)
   woodland(ui,cam,t)
 
+  if self.book_mode and not self.hidden and not self.legacy and self.hp and not self.caught and not self.attempt and (self.target_locked or self.active):
+   ux.lock_reticle(ui,f+V(0,2),t,max(30,min(58,self.wild.rig.tag*.42)),max(11,min(19,self.wild.rig.tag*.14)))
   render(ui,self,h,b,f)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
@@ -810,7 +853,12 @@ class Game:
    curtain=blank(W,H);curtain.fill((8,10,18,fade_a));ui.blit(curtain,(0,0))
    ux.label(ui,550,315,'Equipe sem energia...',28,ux.RED,title=True)
    ux.label(ui,550,352,'Retornando ao Centro Pokémon da Enfermeira Lia',17,ux.PAPER)
+  self.overlays(ui,show_hud)
   return self.present()
+ def overlays(self,ui,show_hud=True):
+  if not show_hud:return
+  if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
+  if self.options is not None:self.options.draw(ui,self.cursor)
  def present(self):
   screen,ui=ensure_display()
   dst=ui.get_rect().fit(screen.get_rect())
@@ -820,8 +868,42 @@ class Game:
   p.display.flip()
   return dst
 
+def run_title(save_path,settings,clock):
+ """Start screen loop. Returns 'continue', 'new' or raises SystemExit on quit."""
+ from vale.ui.title import TitleScreen
+ ui=get_ui()
+ def on_change(key):
+  if key=='fullscreen':set_fullscreen(settings.fullscreen)
+ title=TitleScreen(save_path,settings,on_change,play)
+ dst=ui.get_rect()
+ while title.result is None:
+  dt=min(.05,clock.tick(60)/1000)
+  cursor=(V(p.mouse.get_pos())-dst.topleft)*W/max(1,dst.width)
+  for e in p.event.get():
+   if e.type==p.QUIT:raise SystemExit
+   if e.type==p.KEYDOWN:title.key(e.key)
+   if e.type==p.MOUSEBUTTONDOWN and e.button==1:title.click(cursor)
+  mix_forest(16.5,0)
+  title.step(dt);title.draw(ui,cursor)
+  if settings.show_fps:ux.chip(ui,1040,21,f'{clock.get_fps():.0f} FPS',ux.JADE)
+  screen=get_screen();dst=ui.get_rect().fit(screen.get_rect())
+  if dst.size==ui.get_size():screen.blit(ui,(0,0))
+  else:screen.fill('black');screen.blit(p.transform.scale(ui,dst.size),dst)
+  p.display.flip()
+ if title.result=='quit':raise SystemExit
+ return title.result
+
 def main(save_path=None):
- g=Game(Growth(save_path or (ROOT/'progresso.json')),tactical=True);g.book_mode=True;clock=p.time.Clock();dst=g.draw()
+ from vale.settings import Settings
+ save_path=Path(save_path or (ROOT/'progresso.json'))
+ settings=Settings(ROOT/'configuracoes.json')
+ ensure_display()
+ if settings.fullscreen:set_fullscreen(True)
+ clock=p.time.Clock()
+ choice=run_title(save_path,settings,clock)
+ if choice=='new' and save_path.exists():save_path.unlink()
+ g=Game(Growth(save_path),tactical=True,settings=settings);g.book_mode=True;dst=g.draw()
+ if choice=='new':g.msg('Bem-vindo ao Vale do Cedro!   •   Esc abre o menu')
  while True:
   dt=min(.05,clock.tick(60)/1000)
   for e in p.event.get():
@@ -829,6 +911,7 @@ def main(save_path=None):
    if e.type==p.KEYDOWN:g.keydown(e.key)
    if e.type==p.MOUSEBUTTONDOWN:g.click((V(e.pos)-dst.topleft)*W/dst.width,e.button)
   g.cursor=(V(p.mouse.get_pos())-dst.topleft)*W/dst.width
+  g.fps=clock.get_fps()
   if not g.paused:mix_forest(g.hour,g.weather.rain)
   keys=p.key.get_pressed()
   g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));dst=g.draw()
