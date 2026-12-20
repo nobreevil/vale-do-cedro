@@ -1,0 +1,19 @@
+{
+  "id": "geodude",
+  "layout": "cardinal",
+  "cell_size": [64,64],
+  "anchor": 70,
+  "pixel_step": 1,
+  "hovering": true,
+  "views": ["south","north","west","east"],
+  "columns": ["idle","step_a","step_b"],
+  "offsets": {
+    "north": [[0,0],[0,3],[1,3]],
+    "west": [[-1,0],[-5,0],[-3,0]],
+    "east": [[1,0],[4,0],[2,0]]
+  },
+  "muzzles": {
+    "south": [[0,-27]], "north": [[0,-34]],
+    "west": [[-8,-30]], "east": [[8,-30]]
+  }
+}

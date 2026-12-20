@@ -9,7 +9,7 @@ def verify(name,rig):
   actor=Motion(rig,facing,seed=11)
   for n in range(16):
    actor.phase=n*tau/16
-   actions={'turtle':[dict(brace=1,kick=1.35),dict(hurt=1)],'blastoise':[dict(brace=1,kick=1.35),dict(hurt=1)],'stantler':[dict(shock=1),dict(ram=1)],'trainer':[dict(order=1)]}
+   actions={'bulbasaur':[dict(brace=1),dict(hurt=1)],'geodude':[dict(ram=1),dict(shock=1)],'turtle':[dict(brace=1,kick=1.35),dict(hurt=1)],'blastoise':[dict(brace=1,kick=1.35),dict(hurt=1)],'stantler':[dict(shock=1),dict(ram=1)],'trainer':[dict(order=1)]}
    base=next((key for key,r in RIGS.items() if r.draw==getattr(rig.draw,"func",rig.draw)),getattr(getattr(rig.draw,'func',None),'__name__',name))
    for state,kwargs in enumerate([{}, {}, {},*actions.get(base,[])]):
     actor.walking=state==1

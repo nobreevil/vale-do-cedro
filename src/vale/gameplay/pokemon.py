@@ -26,7 +26,7 @@ NATURE_NAMES = tuple(NATURES.keys())
 
 
 def line_for_species(species: str) -> str:
-    return 'stantler' if species == 'stantler' else 'squirtle'
+    return 'squirtle' if species in ('wartortle','blastoise') else species
 
 
 def xp_for_level(level: int, start_level: int = 1) -> int:

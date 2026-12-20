@@ -6,7 +6,7 @@ from vale.game import *
 from vale.engine.spritesheet import has_spritesheet
 from vale.world.depth import load_map_props
 
-EXPECTED_SHEETS = ('trainer', 'attendant', 'squirtle', 'wartortle', 'blastoise', 'stantler')
+EXPECTED_SHEETS = tuple(RIGS)
 for actor_id in EXPECTED_SHEETS:
     assert has_spritesheet(actor_id), f'Missing spritesheet for {actor_id}'
     rig = RIGS[actor_id]

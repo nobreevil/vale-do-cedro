@@ -225,6 +225,7 @@ class Game:
   self.primary_level=16;self.primary_max_hp=100
   self.primary_traits=roll_wild_traits(self.roll,(14,18),shiny_chance=0.0)
   self.primary_respawn_at=None
+  self.cave_spawns=SpawnManager(get_catalog().maps['gruta']['extra_spawns'],Random(96))
   self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[]),self.roll)
   self.weather=Weather();self.damage=0
   self.impact_position=None;self.wave_center=V();self.last_hits=0

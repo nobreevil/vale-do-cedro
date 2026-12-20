@@ -1,5 +1,5 @@
 # Vale do Cedro
-Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia atual é `previews/etapa8-mundo.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
+Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia de sprites é `previews/sprites-originais.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
 - `game.py` — inicializador fino na raiz (`python game.py`)
@@ -15,7 +15,7 @@ Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Lei
   - `ui/` — `design`, `interface`, `title`, `options`
 - `data/` — fonte única da verdade em JSON (`types.json`, `moves.json`, `species.json`, `items.json`, `maps.json`)
 - `assets/` — mapas (`maps/` + `maps/props/`), spritesheets (`sprites/`), retratos (`portraits/`) e áudios (`audio/`)
-- `tests/` — suíte automatizada (`tests/run_all.py` roda os 28 testes isolados)
+- `tests/` — suíte automatizada (`tests/run_all.py` roda os 29 testes isolados)
 - `tools/` — `art/` (`bake_pxg_1x.py`, `extract_sheet.py`, `extract_props.py`), `audio/`, `demos/` (`etapa8_demo.py`), `inspect/` e `archive/`
 - `previews/` — vídeos MP4 de validação
 - `referencias/` — catálogo visual importado (não são espécies jogáveis automaticamente)
@@ -47,3 +47,6 @@ A música original e os efeitos são arquivos pré-renderizados. Para regenerá-
 
 ## Salto do Cedro
 Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Pressione Enter para entrar na Gruta de Cristal, interagir com o baú e sair ao sul. O parceiro espera do lado de fora. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
+
+## Sprites de Bulbasaur e Geodude
+O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Bulbasaur aparece nas clareiras e Geodude patrulha a Gruta de Cristal. O interior ainda tem entrada separada e a patrulha na gruta ainda não oferece combate ou captura.

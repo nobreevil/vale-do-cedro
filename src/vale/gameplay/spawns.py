@@ -186,11 +186,11 @@ class SpawnManager:
         g.msg(f"Alvo: {entry['species'].capitalize()}{sh} Nv. {entry['level']}")
         return True
 
-    def step(self, g, dt: float, allowed):
+    def patrol(self, g, dt, allowed, now):
         for sp in self.spawns:
             if not sp.alive:
-                if sp.respawn_at is not None and g.t >= sp.respawn_at:
-                    sp.spawn(self.rng, g.t)
+                if sp.respawn_at is not None and now >= sp.respawn_at:
+                    sp.spawn(self.rng, now)
                 continue
             if sp is self.selected:
                 # Active spawn is driven by g.ai in game.py; sync back hp/pos
@@ -201,14 +201,16 @@ class SpawnManager:
                 sp.actor.react(dt, False, sp.hp / sp.max_hp)
                 continue
             sp.actor.walking = False
-            if g.t >= sp.wait and sp.route:
+            if now >= sp.wait and sp.route:
                 dest = sp.route[sp.waypoint]
                 if not sp.actor.move(sp.pos, dest - sp.pos, dt, allowed, max(0.0, sp.pos.distance_to(dest))) or sp.pos.distance_to(dest) < 1.0:
                     sp.waypoint = (sp.waypoint + 1) % len(sp.route)
                     if sp.waypoint == 0:
-                        sp.wait = g.t + 4.5
+                        sp.wait = now + 4.5
             sp.actor.react(dt, False, sp.hp / sp.max_hp)
 
+    def step(self, g, dt: float, allowed):
+        self.patrol(g, dt, allowed, g.t)
         # Open-world respawn for primary Stantler (only outside legacy test mode)
         if (not g.legacy) and getattr(g, 'primary_respawn_at', None) is not None and g.t >= g.primary_respawn_at:
             self.respawn_primary(g)

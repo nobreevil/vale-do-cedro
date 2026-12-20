@@ -10,6 +10,17 @@ from vale.paths import sprite_dir
 VIEW_ORDER = ('front', 'down', 'side', 'up', 'back')
 
 
+def _field_outline(image):
+    """Cache a one-pixel contact edge beneath the original transparent pixels."""
+    mask = pg.mask.from_surface(image, 125)
+    edge = mask.to_surface(setcolor=(22, 15, 27, 210), unsetcolor=(0, 0, 0, 0))
+    result = pg.Surface(image.get_size(), pg.SRCALPHA)
+    for delta in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        result.blit(edge, delta)
+    result.blit(image, (0, 0))
+    return result
+
+
 def has_spritesheet(actor_id: str) -> bool:
     d = sprite_dir(actor_id)
     return (d / 'meta.json').exists() and (d / 'sheet.png').exists()
@@ -22,9 +33,29 @@ def load_spritesheet(actor_id: str) -> tuple:
     sheet = pg.image.load(str(d / 'sheet.png'))
     if pg.display.get_surface() is not None:
         sheet = sheet.convert_alpha()
+    elif sheet.get_bitsize() < 24:
+        # Indexed PNGs can be cached before the display exists. Preserve alpha
+        # and allow smoothscale for the party bar and Pokédex portraits.
+        rgba = pg.Surface(sheet.get_size(), pg.SRCALPHA, 32)
+        rgba.blit(sheet, (0, 0))
+        sheet = rgba
     cw, ch = meta['cell_size']
-    rows = meta['rows']
     frames = {}
+    if meta.get('layout') == 'cardinal':
+        views, columns = meta['views'], meta['columns']
+        if sheet.get_size() != (cw*len(columns), ch*len(views)):
+            raise ValueError(f"Folha de sprites inválida para {actor_id}")
+        for y, view in enumerate(views):
+            frames[view] = {}
+            offsets = meta.get('offsets', {}).get(view, [(0,0)] * len(columns))
+            for x, name in enumerate(columns):
+                # Leave room for registration and recoil without resampling the PNG.
+                dx, dy = offsets[x]
+                canvas = pg.Surface((cw+16,ch+16), pg.SRCALPHA)
+                canvas.blit(sheet,(8+dx,8+dy),(x*cw,y*ch,cw,ch))
+                frames[view][name] = _field_outline(canvas)
+        return meta, frames
+    rows = meta['rows']
     for col, view in enumerate(meta.get('views', VIEW_ORDER)):
         frames[view] = {}
         for r_idx, row_name in enumerate(rows):
@@ -88,7 +119,8 @@ def make_spritesheet_draw(actor_id: str):
     """Return a Motion/Rig-compatible draw function backed by true multi-frame sheets."""
     meta, _ = load_spritesheet(actor_id)
     step = meta.get('pixel_step', 2)
-    rows = meta['rows']
+    cardinal = meta.get('layout') == 'cardinal'
+    rows = meta.get('rows', [])
     sockets_map = meta.get('muzzles', {})
     vec_sockets = {
         view: [V(pt[0], pt[1]) for pt in pts]
@@ -109,10 +141,19 @@ def make_spritesheet_draw(actor_id: str):
         attack_val = max(brace, kick * 0.8, ram, order)
         hurt_val = max(hurt, shock)
 
-        frame_name = _pick_frame_name(rows, phase, walking, attack_val, hurt_val, e.breath)
+        if cardinal:
+            frame_name = 'idle'
+            if hurt_val <= .35:
+                if attack_val > .25:
+                    frame_name = 'step_a'
+                elif walking:
+                    cycle = ('step_a', 'idle', 'step_b', 'idle')
+                    frame_name = cycle[int(phase % tau * 4 / tau) % 4]
+        else:
+            frame_name = _pick_frame_name(rows, phase, walking, attack_val, hurt_val, e.breath)
         base_img = frames[view][frame_name]
 
-        f = lean_map.get(view, 0.0)
+        f = lean_map.get(view, {'east':1, 'west':-1}.get(view,0))
         # No artificial walk bob or squash-stretch: the drawn multi-frame strip drives the motion!
         dx = 0
         dy = 0

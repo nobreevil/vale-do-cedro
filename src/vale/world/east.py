@@ -215,7 +215,13 @@ def grotto(g, s):
                 6 * (1 - age),
                 "ffed94",
             )
-    draw_group(s, [(g.local, g.hero.pose(t)[0], g.hero)])
+    actors = []
+    for actor, pt, _ in g.cave_spawns.visible():
+        image = actor.pose(t)[0].copy()
+        image.fill((244, 241, 255), special_flags=p.BLEND_RGB_MULT)
+        actors.append((pt, image, actor))
+    actors.append((g.local, g.hero.pose(t)[0], g.hero))
+    draw_group(s, actors)
     if g.clock < g.until:
         ux.toast(s, g.message)
     elif spot(g) == "exit":

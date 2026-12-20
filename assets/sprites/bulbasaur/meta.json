@@ -1,0 +1,17 @@
+{
+  "id": "bulbasaur",
+  "layout": "cardinal",
+  "cell_size": [64,64],
+  "anchor": 70,
+  "pixel_step": 1,
+  "views": ["south","north","west","east"],
+  "columns": ["idle","step_a","step_b"],
+  "offsets": {
+    "south": [[0,0],[0,0],[1,0]],
+    "west": [[0,0],[-1,0],[0,0]]
+  },
+  "muzzles": {
+    "south": [[0,-13]], "north": [[0,-38]],
+    "west": [[-20,-17]], "east": [[20,-17]]
+  }
+}

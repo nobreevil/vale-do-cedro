@@ -186,7 +186,7 @@ def draw_group(s,images,scene=None,props=()):
   anchor=override[0] if override else motion.rig.anchor
   if not override or anchor==motion.rig.anchor:ground(s,q,*motion.rig.shadow)
   if scene:scene.add(q-V(0,anchor*.4),135,(67,61,50),scene.night,casts=False)
-  if motion.walking:dust(s,q,motion.phase,motion.rig.shadow[0]/71)
+  if motion.walking and not motion.rig.hovering:dust(s,q,motion.phase,motion.rig.shadow[0]/71)
   if scene:scene.shadow(s,q,img,anchor)
   else:shade(s,q,img,anchor)
   drawables.append((q.y,img,(round(q.x-img.get_width()/2),round(q.y-anchor))))

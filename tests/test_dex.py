@@ -1,7 +1,7 @@
 import tempfile
 from test_clinic import *
 g=setup();g.click(V(950,224),1);assert g.dex==2
-for i in (3,0,1,2):
+for i in (3,4,5,0,1,2):
  g.keydown(p.K_RIGHT);assert g.dex==i
  for j in range(8):
   g.keydown(p.K_UP);walk(g,3);g.draw()

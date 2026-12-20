@@ -925,7 +925,10 @@ def _rig(name, fallback_draw):
    Temperament(t['breaths'], t['first_rest'], t['duration'], t['curiosity'], t['blink']),
    pixel_step=meta.get('pixel_step', cfg.get('pixel_step', 2)),
    pre_finished=True,
+   hovering=meta.get("hovering", False),
+   cardinal=meta.get("layout")=="cardinal",
   )
+ if fallback_draw is None:raise FileNotFoundError(f"Sprites obrigatórios para {name}")
  return Rig(
   fallback_draw,
   cfg['speed'],
@@ -938,6 +941,8 @@ def _rig(name, fallback_draw):
  )
 
 RIGS={
+ 'bulbasaur': _rig('bulbasaur',None),
+ 'geodude': _rig('geodude',None),
  'trainer': _rig('trainer', walker),
  'blastoise': _rig('blastoise', tank),
  'stantler': _rig('stantler', stag),

@@ -101,21 +101,21 @@ g = Game()
 g.audio = lambda _: None
 assert len(g.spawns.spawns) == 5
 ids = {sp.id for sp in g.spawns.spawns}
-assert ids == {'squirtle_nw', 'stantler_east', 'wartortle_south', 'queda_oeste', 'queda_leste'}
+assert ids == {'clareira_norte', 'stantler_east', 'clareira_sul', 'queda_oeste', 'queda_leste'}
 
 # Cycle target via 'T' to select an extra spawn
 g.keydown(p.K_t)
 g.draw()
 prev_selected = g.spawns.selected
 for _ in range(4):
-    if g.spawns.selected and g.spawns.selected.id == 'squirtle_nw':
+    if g.spawns.selected and g.spawns.selected.id == 'clareira_norte':
         break
     g.keydown(p.K_t)
-assert g.spawns.selected is not None and g.spawns.selected.id == 'squirtle_nw'
+assert g.spawns.selected is not None and g.spawns.selected.id == 'clareira_norte'
 sq_sp = g.spawns.selected
-assert g.target_info()[0] == 'squirtle'
+assert g.target_info()[0] == 'bulbasaur'
 
-# Move next to wild Squirtle, weaken <= 30%, capture into open party slot, verify respawn timer
+# Move next to wild Bulbasaur, weaken <= 30%, capture into open party slot, verify respawn timer
 g.pos = sq_sp.pos + V(-70, 20)
 g.pet = sq_sp.pos + V(-35, 35)
 g.hp = max(1, int(sq_sp.max_hp * 0.2))
@@ -129,7 +129,7 @@ assert len(g.progress.instances) == before_count + 1
 assert not sq_sp.alive and sq_sp.respawn_at is not None
 assert not g.caught, 'Capturing extra spawn must keep open world active'
 
-# Advance time past respawn delay -> Squirtle respawns alive with fresh stats
+# Advance time past respawn delay -> Bulbasaur respawns alive with fresh stats
 respawn_steps = int((sq_sp.respawn_delay + 1.0) * 30)
 for _ in range(respawn_steps):
     g.step(1 / 30, V())

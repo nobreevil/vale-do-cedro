@@ -49,13 +49,28 @@ def _load_json(filename: str):
 
 @lru_cache(1)
 def get_catalog() -> Catalog:
-    return Catalog(
+    cat = Catalog(
         types=_load_json('types.json'),
         moves=_load_json('moves.json'),
         species_doc=_load_json('species.json'),
         items=_load_json('items.json'),
         maps=_load_json('maps.json'),
     )
+    validate_habitats(cat)
+    return cat
+
+
+def validate_habitats(cat):
+    for m in cat.maps.values():
+        for sp in m.get("extra_spawns", []):
+            zone = m.get("habitats", {}).get(sp.get("habitat"))
+            accepted = cat.species.get(sp["species"], {}).get("habitats", [])
+            if not zone or zone["kind"] not in accepted:
+                raise ValueError(f"Habitat incompatível em {sp['id']}")
+            x0, y0, x1, y1 = zone["bounds"]
+            if not sp["route"] or any(not (x0 <= x <= x1 and y0 <= y <= y1)
+                                      for x,y in sp["route"]):
+                raise ValueError(f"Rota fora do habitat em {sp['id']}")
 
 
 def type_ui_table() -> dict:

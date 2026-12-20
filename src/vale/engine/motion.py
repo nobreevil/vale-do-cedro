@@ -26,6 +26,8 @@ class Rig:
     temperament: Temperament = Temperament()
     pixel_step: int = 2
     pre_finished: bool = False
+    hovering: bool = False
+    cardinal: bool = False
 
     def __post_init__(self):
         if min(self.speed,self.stride,self.anchor,self.tag,*self.shadow)<=0:
@@ -98,8 +100,12 @@ class Motion:
         if cached is not None:
             return cached
 
-        img, sockets = self.rig.draw(t, self.phase, self.walking, VIEWS[self.facing], mood=face, **action)
-        if self.facing in (3, 4, 5):
+        # These sheets supply both profiles. Preserve the artist's asymmetry.
+        view = VIEWS[self.facing]
+        if self.rig.cardinal:
+            view = ('east','east','south','west','west','west','north','east')[self.facing]
+        img, sockets = self.rig.draw(t, self.phase, self.walking, view, mood=face, **action)
+        if not self.rig.cardinal and self.facing in (3, 4, 5):
             img = transform.flip(img, True, False)
             sockets = [V(-pt.x, pt.y) for pt in sockets]
         if not self.rig.pre_finished:

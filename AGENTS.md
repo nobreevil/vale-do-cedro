@@ -76,7 +76,7 @@ Props de primeiro plano (`assets/maps/props/`, extraídos por `tools/art/extract
 
 ## Animações multi-frame reais (Etapa 2b)
 
-Todos os spritesheets em `assets/sprites/<id>/` usam 8 linhas: `idle`, `idle_b` (respiração com pés fixos no chão), `walk0`..`walk3`, `attack` e `hurt`, sem squash/stretch artificial em `spritesheet.py`. `stantler` e `blastoise` usam quadros de caminhada (e ataque de `stantler`) desenhados por IA com paleta travada via `tools/art/assemble_anim_sheet.py`; `blastoise` (postura de ataque), `wartortle`, `squirtle`, `trainer` (Kaio, com cachecol ondulando) e `attendant` (Lia, acenando no diálogo) usam articulação limpa na grade pixel nativa via `tools/art/articulate_sprite.py`. Prévia anterior: `previews/etapa2b-animacoes.mp4` (`tools/demos/etapa2b_anim_demo.py`).
+As folhas de cinco vistas em `assets/sprites/<id>/` usam 8 linhas: `idle`, `idle_b` (respiração com pés fixos no chão), `walk0`..`walk3`, `attack` e `hurt`, sem squash/stretch artificial em `spritesheet.py`. `stantler` e `blastoise` usam quadros de caminhada (e ataque de `stantler`) desenhados por IA com paleta travada via `tools/art/assemble_anim_sheet.py`; `blastoise` (postura de ataque), `wartortle`, `squirtle`, `trainer` (Kaio, com cachecol ondulando) e `attendant` (Lia, acenando no diálogo) usam articulação limpa na grade pixel nativa via `tools/art/articulate_sprite.py`. Prévia anterior: `previews/etapa2b-animacoes.mp4` (`tools/demos/etapa2b_anim_demo.py`).
 
 ## Padrão PokeXGames HD 1× Sel-Out (Etapa 2c)
 
@@ -117,3 +117,6 @@ A interface usa coordenadas lógicas de 1100 × 660, fontes locais e ícones em 
 Etapa 7. Preserve o campo livre por padrão. Não duplique a identificação dos atores no mapa e no HUD. Valide cliques nos modos compacto e expandido. Preserve o canal 3 para a trilha. Use sons próprios por ação, reservando clinic0 a clinic2 para o atendimento. A prévia atual usa tools/demos/etapa7_demo.py.
 
 Na expansão leste, `world/east.py` usa coordenadas locais de `data/maps.json` e a mesma origem no cenário, no minimapa e nas colisões. Os trajetos de selvagens são globais. Teste a travessia nos dois sentidos com o parceiro, as margens bloqueadas e a persistência do baú em `tests/test_world.py`. O canal 4 do mixer fica reservado à cachoeira gerada por `tools/audio/cascata.py`. Grave com `tools/demos/etapa8_demo.py`.
+
+## Folhas originais de quatro direções
+Para material no formato de Bulbasaur e Geodude, mantenha o PNG RGBA do pacote intacto em `assets/sprites/<id>/sheet.png`. Use `layout` igual a `cardinal` no meta.json, com linhas sul, norte, oeste e leste e colunas de repouso e duas passadas. Use as duas laterais originais inclusive nas diagonais correspondentes. Preserve os contornos e confira os offsets de registro pelo tronco, sem separar membros. O jogador usa Motion com oito direções de deslocamento. Revise cada vista na escala do mapa e ampliada. Use tests/test_cardinal.py, tests/test_silhouette.py e tools/demos/sprites_demo.py. Valide a espécie e os pontos da rota contra o habitat em data/maps.json.

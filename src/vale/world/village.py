@@ -148,6 +148,7 @@ def control(g,k):
  else:tell(g,'Aproxime-se do balcão ou de uma saída.')
 def step(g,dt,d):
  g.clock+=dt
+ if g.area=="grotto":g.cave_spawns.patrol(g,dt,lambda q:allowed(g.area,q),g.clock)
  g.nurse.react(dt)
  if g.care is not None:clinic.advance(g,dt);return
  if not g.menu:
