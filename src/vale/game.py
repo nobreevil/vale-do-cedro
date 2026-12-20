@@ -171,7 +171,7 @@ def hud(g):
  elif not g.active and not g.herd.selected:text(550,556,'P para alternar   •   F1 a F3 para escolher','ffdf72',16)
  elif g.hp<=30:text(550,556,'E para capturar','ffdf72',16)
 class Game:
- def __init__(self,progress=None,*,legacy=False):
+ def __init__(self,progress=None,*,legacy=False,tactical=False):
   self.screen, self.ui = ensure_display()
   self.progress=progress or Growth()
   self.dex=None;self.hidden=False
@@ -186,7 +186,21 @@ class Game:
   self.attempt=None;self.roll=Random()
   from vale.gameplay.pokemon import roll_wild_traits
   from vale.gameplay.spawns import SpawnManager
+  from vale.gameplay.tactics import StatusTracker
   self.legacy=legacy
+  self.tactical=bool(tactical)
+  self.statuses=StatusTracker()
+  self.telegraphs=[]
+  self.popups=[]
+  self.auto_attack=True
+  self.auto_ready=0.0
+  self.auto_shots=[]
+  self.dodge_ready=0.0
+  self.dodge_invuln=0.0
+  self.dodge_trail=[]
+  self.hitstop=0.0
+  self.whiteout_age=None
+  self.last_result=None
   self.primary_level=16;self.primary_max_hp=100
   self.primary_traits=roll_wild_traits(self.roll,(14,18),shiny_chance=0.0)
   self.primary_respawn_at=None
@@ -206,6 +220,7 @@ class Game:
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
   self.goal=None;self.bag=False;self.north=False;self.running=False;self.cursor=V()
+  self._cam_pos=self._cam_target()
  @property
  def primary(self):
   for form,move in PRIMARY.items():
@@ -252,17 +267,78 @@ class Game:
   self.cast_move=move
   self.cooldowns[self.progress.key,move]=self.t+skill.cooldown
   self.start_move(move,3 if move==WAVE else 0)
+ def popup(self,pos,txt,color='ffffff',size=19,duration=0.95):
+  from vale.gameplay.tactics import CombatPopup
+  self.popups.append(CombatPopup(V(pos),str(txt),color,self.t,duration,size))
+ def dodge(self):
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None:return False
+  if self.t<self.dodge_ready:
+   self.msg(f'Esquiva em {self.dodge_ready-self.t:.1f} s');return False
+  if self.telegraphs:
+   tg=self.telegraphs[-1]
+   away=self.pet-tg.center
+   if away.length()<1:away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)
+  else:
+   away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)
+  dir_v=away.normalize() if away.length()>1e-4 else V(-1,0)
+  start=self.pet.copy()
+  step_len=115.0
+  # Try primary escape vector and angled fallbacks so dodge stays on walkable ground
+  best_dir=dir_v
+  for ang in (0,45,-45,90,-90,135,-135,180):
+   cand=dir_v.rotate(ang)
+   if walkable(start+cand*40):
+    best_dir=cand;break
+  for _ in range(23):
+   nxt=self.pet+best_dir*(step_len/23)
+   if walkable(nxt):self.pet=nxt
+   else:break
+  self.dodge_trail=[(start.lerp(self.pet,k/4),self.t+0.38) for k in range(4)]
+  self.dodge_invuln=self.t+0.34
+  self.dodge_ready=self.t+2.8
+  self.goal=None
+  self.companion.look(best_dir)
+  self.audio('bubbles')
+  self.popup(self.pet+V(0,-66),'ESQUIVA!','66f6ff',17,0.75)
+  return True
+ def _tactical_stats(self,is_player=True):
+  from vale.gameplay.pokemon import PokemonInstance,default_ivs
+  sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
+  if is_player:
+   inst=self.progress.instance()
+   return self.progress.form,self.progress.level,inst.stat_block(self.progress.level,self.progress.form)
+  tmp=PokemonInstance('_wild',sp_name if sp_name in ('squirtle','stantler') else 'squirtle',0,sp_traits.get('ivs',default_ivs(15)),sp_traits.get('nature','Dócil'),sp_shiny)
+  return sp_name,sp_lv,tmp.stat_block(sp_lv,sp_name)
  def start_move(self,move,index):
   if not self.active:self.next=self.t+2.5
   self.impact_position=None
   self.active=True;self.attack=index;self.hit=self.t
   if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
   self.audio(move.sound)
-  if move==HEAL:self.life=min(self.progress.max_hp,self.life-move.power)
+  if move==HEAL:
+   self.life=min(self.progress.max_hp,self.life-move.power)
+   self.last_result=None
+   if self.tactical:self.popup(self.pet+V(0,-72),f'+{-move.power} HP','78ffaa',18)
+  elif self.tactical:
+   from vale.gameplay.tactics import compute_damage,move_category
+   af,al,ast=self._tactical_stats(True)
+   df,dl,dst=self._tactical_stats(False)
+   burned=self.statuses.has('pet','burn',self.t)
+   torrent=(move.element=='water' and self.life*3<=self.progress.max_hp)
+   intimidate=(df=='stantler' and move_category(move)=='physical')
+   res=compute_damage(
+    move.power,move.element,move_category(move),af,al,ast,df,dst,
+    weather_rain=self.weather.rain,torrent=torrent,intimidate=intimidate,
+    attacker_burned=burned,rng=self.roll,
+   )
+   self.pending=res.amount
+   self.damage=res.amount
+   self.last_result=res
   else:
    self.pending=self.weather.damage(move)
    if move.element=='water' and self.life*3<=self.progress.max_hp:self.pending=round(self.pending*1.5)
    self.damage=self.pending
+   self.last_result=None
  def earn(self,amount):
   known={s.name for s in self.book if self.progress.level>=s.level}
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
@@ -287,9 +363,12 @@ class Game:
    self.companion=Motion(RIGS[self.progress.form],2,seed=23)
   if self.growing>=4.3:self.growing=None
 
+ def _cam_target(self):
+  return V(round(max(0,min(1461-W if self.pos.y<431 else 1536-W,self.pos.x-W/2))),round(max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))))
  @property
  def cam(self):
-  return camera(self)+V(round(max(0,min(1461-W if self.pos.y<431 else 1536-W,self.pos.x-W/2))),round(max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))))
+  base=self._cam_pos if self.tactical else self._cam_target()
+  return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
   if self.dex is not None:
    if button==1:ux.dex_click(self,q)
@@ -336,6 +415,7 @@ class Game:
     self.msg('Chegue mais perto');return
    self.asleep=self.wild
    self.sleep_until=self.t+3.5
+   if self.tactical:self.statuses.apply('foe','sleep',self.t,3.5)
    self.counter=False;self.pulse=-10
    if self.herd.selected:
     self.herd.selected.casting=False;self.herd.selected.cast=-10
@@ -365,7 +445,7 @@ class Game:
   if self.care is not None and k!=p.K_ESCAPE:return
   if k==p.K_r and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
    if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
-   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;self.__init__(self.progress);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
+   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,tactical=tact);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
   if k==p.K_ESCAPE:
    self.paused=not self.paused
    if p.mixer.get_init():(p.mixer.pause if self.paused else p.mixer.unpause)()
@@ -374,8 +454,13 @@ class Game:
    self.effects=not self.effects
    self.msg('Tremor e efeitos de luz '+('ativados' if self.effects else 'desativados'))
    return
-  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None:return
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
   if k==p.K_c or (k==p.K_RETURN and clinic.near(self)):village.cross(self);return
+  if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
+   self.dodge();return
+  if k==p.K_v and self.tactical:
+   self.auto_attack=not self.auto_attack
+   self.msg('Auto-ataque ligado' if self.auto_attack else 'Auto-ataque desligado');return
   if self.book_mode and k in party.KEYS_PARTY:
    i=party.KEYS_PARTY.index(k)
    team=party.roster(self)
@@ -429,8 +514,28 @@ class Game:
   if self.dex is not None:
    self.dex_time+=dt;self.specimen.react(dt);return
   if self.paused:return
+  if self.whiteout_age is not None:
+   self.whiteout_age+=dt
+   if self.whiteout_age>=1.6:
+    self.whiteout_age=None
+    self.statuses.clear_all()
+    self.telegraphs.clear();self.auto_shots.clear();self.dodge_trail.clear();self.popups.clear()
+    self.active=self.caught=self.counter=False;self.pending=0;self.hit=self.pulse=-10
+    village.change(self,'hall',548,390,6)
+    self.menu='done'
+    for k in party.roster(self):
+     pr,_,ready=party.stats(self,k)
+     if k==self.progress.key:self.life=pr.max_hp
+     else:self.reserve[k]=(pr.max_hp,ready)
+    self.hp=self.primary_max_hp
+    self.audio('clinic_ok')
+    self.msg('Enfermeira Lia recuperou toda a sua equipe!')
+   return
   if self.area:village.step(self,dt,d);return
   if self.swapping:party.advance(self,dt);return
+  if self.hitstop>0:
+   self.hitstop=max(0.0,self.hitstop-dt)
+   return
   if self.growing is not None and self.growing>=0:
    self.grow(dt)
    return
@@ -438,9 +543,16 @@ class Game:
    self.grow(dt)
    if self.growing>=0:return
   self.t+=dt
+  if self.tactical:
+   self._cam_pos=self._cam_pos.lerp(self._cam_target(),min(1.0,dt*9.5))
+  else:
+   self._cam_pos=self._cam_target()
   self.weather.step(dt,self.audio,self.cam)
   self.hour=(self.hour+24*dt/self.day_seconds)%24
   self.wet=[item for item in self.wet if self.t-item[1]<4.5]
+  self.popups=[pp for pp in self.popups if self.t-pp.born<pp.duration]
+  self.dodge_trail=[(pt,exp) for pt,exp in self.dodge_trail if self.t<exp]
+  self.telegraphs=[tg for tg in self.telegraphs if not tg.resolved and self.t<=tg.impact+0.12]
   self.herd.step(self,dt,walkable)
   self.spawns.step(self,dt,walkable)
   if self.attempt:
@@ -455,6 +567,7 @@ class Game:
      uid,dest=self.progress.add_captured(
       sp_name,sp_lv,ivs=sp_traits['ivs'],nature=sp_traits['nature'],shiny=sp_shiny,rng=self.roll
      )
+     self.statuses.clear('foe');self.telegraphs.clear()
      if self.spawns.selected is not None:
       self.spawns.release(self,mark_defeated=True)
       self.caught=False
@@ -478,8 +591,14 @@ class Game:
   if remaining<.1 or (self.t-self.hit<self.move.duration-.18 and not self.caught):remaining=0
   self.running=self.companion.move(self.pet,delta,dt,walkable,remaining)
   if remaining and not self.running:self.goal=None
-  if self.sleeping(self.wild):self.wild.walking=False
-  elif not self.herd.selected:self.ai.step(self,dt,walkable)
+  prev_counter=self.counter
+  if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)):
+   self.wild.walking=False
+  elif not self.herd.selected:
+   self.ai.step(self,dt,walkable)
+  if self.tactical and (not prev_counter) and self.counter and self.pulse==self.t:
+   from vale.gameplay.tactics import Telegraph
+   self.telegraphs.append(Telegraph(self.pet.copy(),74.0,self.t,self.t+PSY.impact,PSY.name))
   if self.active and self.hp and self.life and not self.caught:
    if not self.running:
     aim=self.impact_position if self.impact_position is not None and self.t-self.hit<self.move.duration else self.foe
@@ -497,11 +616,29 @@ class Game:
     elif self.attack!=3 or inside_wave(self.foe,self.wave_center):
      self.hp=max(0,self.hp-self.pending);self.last_hits=1
      defeated=int(self.hp==0)
+     if self.tactical and self.last_result is not None:
+      from vale.gameplay.tactics import effectiveness_label,move_status_chance,STATUS_META
+      res=self.last_result
+      p_col='ffe259' if res.crit else ('7aff92' if res.effectiveness>=1.5 else '78eeff')
+      self.popup(self.foe+V(34,-self.wild.rig.tag-6),str(res.amount),p_col,24 if res.crit else 21)
+      if res.crit:
+       self.popup(self.foe+V(0,-self.wild.rig.tag-28),'CRITICO!','ffe259',17,1.0)
+      eff_lbl=effectiveness_label(res.effectiveness)
+      if eff_lbl:
+       self.popup(self.foe+V(0,-self.wild.rig.tag-(48 if res.crit else 28)),eff_lbl[0],eff_lbl[1],15,1.05)
+      if res.crit or res.effectiveness>=1.5 or res.amount>=30:
+       self.hitstop=0.055 if self.effects else 0.0
+      st_info=move_status_chance(self.move.name)
+      if st_info and self.hp>0 and self.roll.random()<st_info[1]:
+       eff=self.statuses.apply('foe',st_info[0],self.t)
+       self.popup(self.foe+V(-28,-self.wild.rig.tag-44),STATUS_META[eff.kind][0],eff.color,15,1.1)
      if self.spawns.selected is not None:
       self.spawns.selected.hp=self.hp
       if self.hp==0:
+       self.statuses.clear('foe');self.telegraphs.clear()
        self.spawns.release(self,mark_defeated=True)
      elif self.hp==0 and not self.legacy:
+      self.statuses.clear('foe');self.telegraphs.clear()
       self.primary_respawn_at=self.t+18.0
     if defeated:self.earn(60*defeated)
     self.pending=0
@@ -509,7 +646,80 @@ class Game:
      self.wet.append((self.wave_center.copy(),self.t))
      self.msg(f'{self.move.name}  •  {self.last_hits} '+('alvo atingido' if self.last_hits==1 else 'alvos atingidos'))
    if self.counter and self.t-self.pulse>=PSY.impact and self.hp:
-    self.life=max(0,self.life-(12 if self.progress.form=="stantler" else PSY.power));self.counter=False
+    self.counter=False
+    if self.tactical:
+     tg=self.telegraphs[-1] if self.telegraphs else None
+     if tg:tg.resolved=True
+     if self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
+      self.hp=max(0,self.hp-10)
+      self.popup(self.foe+V(0,-self.wild.rig.tag-10),'CONFUSO! -10','ffe070',17,1.0)
+      if self.hp==0:
+       self.statuses.clear('foe');self.telegraphs.clear()
+       if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
+       elif not self.legacy:self.primary_respawn_at=self.t+18.0
+     elif self.t<self.dodge_invuln or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
+      self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
+      self.audio('clinic2')
+     else:
+      from vale.gameplay.tactics import compute_damage
+      af,al,ast=self._tactical_stats(False)
+      df,dl,dst=self._tactical_stats(True)
+      res=compute_damage(PSY.power,PSY.element,'special',af,al,ast,df,dst,rng=self.roll)
+      self.life=max(0,self.life-res.amount)
+      self.popup(self.pet+V(-30,-self.companion.rig.tag-8),f'-{res.amount}','ff82c8',22)
+      if self.effects:self.hitstop=0.04
+      if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
+       self.whiteout_age=0.0
+       self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
+    else:
+     self.life=max(0,self.life-(12 if self.progress.form=="stantler" else PSY.power))
+  # Status DoT ticks (burn / poison)
+  if self.tactical and self.hp and self.life and not self.caught:
+   for key,kind,dmg in self.statuses.step(self.t):
+    col='ff7e4a' if kind=='burn' else 'c86eff'
+    if key=='foe':
+     self.hp=max(0,self.hp-dmg)
+     self.popup(self.foe+V(-16,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
+     if self.hp==0:
+      self.statuses.clear('foe');self.telegraphs.clear()
+      if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
+      elif not self.legacy:self.primary_respawn_at=self.t+18.0
+      self.earn(60)
+    elif key=='pet':
+     self.life=max(0,self.life-dmg)
+     self.popup(self.pet+V(-16,-self.companion.rig.tag-6),f'-{dmg}',col,15,0.85)
+     if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
+      self.whiteout_age=0.0
+      self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
+  # PXG-style auto-attack bolts when engaged and idle between active skills
+  if self.tactical and self.auto_attack and self.active and self.hp and self.life and not self.caught:
+   if self.t>=self.auto_ready and self.t-self.hit>=self.move.duration-0.1 and self.pet.distance_to(self.foe)<=250 and not self.statuses.has('pet','sleep',self.t):
+    from vale.gameplay.tactics import AutoShot,compute_damage
+    af,al,ast=self._tactical_stats(True)
+    df,dl,dst=self._tactical_stats(False)
+    elem='water' if af in ('squirtle','wartortle','blastoise') else 'normal'
+    res=compute_damage(8,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=self.weather.rain,rng=self.roll)
+    col='66ecff' if elem=='water' else 'ffe6a0'
+    src=self.pet+V(0,-self.companion.rig.tag*0.55)
+    dst=self.foe+V(0,-self.wild.rig.tag*0.55)
+    self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res))
+    self.auto_ready=self.t+1.75
+  if self.auto_shots:
+   remaining_shots=[]
+   for shot in self.auto_shots:
+    if not shot.resolved and self.t-shot.born>=shot.duration:
+     shot.resolved=True
+     if self.hp and not self.caught and self.active:
+      self.hp=max(0,self.hp-shot.dmg)
+      self.popup(self.foe+V(22,-self.wild.rig.tag+10),str(shot.dmg),shot.color,15,0.65)
+      if self.hp==0:
+       self.statuses.clear('foe');self.telegraphs.clear()
+       if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
+       elif not self.legacy:self.primary_respawn_at=self.t+18.0
+       self.earn(60)
+    else:
+     remaining_shots.append(shot)
+   self.auto_shots=remaining_shots
   insect=butterfly(self.t) if 6<self.hour<19 and self.weather.rain<.15 else None
   engaged=bool(self.active and self.hp and self.life and not self.caught)
   for actor,pos,hp in [(self.hero,self.pos,1),(self.companion,self.pet,self.life/self.progress.max_hp),(self.wild,self.foe,self.hp/max(1,self.target_max_hp))]:
@@ -553,7 +763,7 @@ class Game:
    if not self.hidden:tag(f,self.wild.rig.tag,lbl,cur_hp/max(1,max_hp))
    if self.ai.state=='Alerta':text(f.x,f.y-self.wild.rig.tag-34,'!','ffdb56',28)
    elapsed=age-self.move.impact
-   if not self.herd.selected and 0<=elapsed<.78 and self.attack!=2 and (self.attack!=3 or self.last_hits):text(f.x+56,f.y-self.wild.rig.tag-elapsed*64,str(self.damage),'78eeff' if self.damage>self.move.power else 'ffbc46',24)
+   if (not self.tactical) and (not self.herd.selected) and 0<=elapsed<.78 and self.attack!=2 and (self.attack!=3 or self.last_hits):text(f.x+56,f.y-self.wild.rig.tag-elapsed*64,str(self.damage),'78eeff' if self.damage>self.move.power else 'ffbc46',24)
   if self.herd.selected and not self.attempt and not self.caught:
    for member in self.herd.members:
     pt=member.pos-cam
@@ -562,7 +772,7 @@ class Game:
     if member.hp and 0<t-member.cast<PSY.duration:text(pt.x,pt.y+24,PSY.name,'ffbcff',16)
     elif member.hp and member.state in ('Protegendo','Recuo'):text(pt.x,pt.y+24,member.state,'ffe6a7',15)
   elapsed=t-self.pulse-PSY.impact
-  if not self.swapping and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
+  if (not self.tactical) and (not self.swapping) and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
   if self.active and not self.caught and self.hp and self.life:
    if age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
    if not self.swapping and not self.herd.selected and 0<t-self.pulse<PSY.duration:text(f.x,f.y+25,PSY.name,'ffc1ff',16)
@@ -577,6 +787,11 @@ class Game:
    for j in range(12):
     u=(t-self.utility_at+j/12)%1
     star(ui,b+V(57*cos(j*3),-140*u),8*sin(m.pi*u),'99edff')
+  # Tactical floating combat popups (numbers, CRITICO!, SUPER EFETIVO!, ESQUIVOU!, status)
+  for pp in self.popups:
+   k=unit((t-pp.born)/pp.duration)
+   pt=pp.pos-cam+V(0,-pp.rise*k)
+   text(pt.x,pt.y,pp.text,pp.color,pp.size)
   if show_hud and self.dex is not None:ux.pokedex(self,ui)
   elif show_hud and self.book_mode:ux.world(self,ui,icon)
   elif show_hud:hud(self)
@@ -590,6 +805,11 @@ class Game:
    if show_hud:ux.label(ui,550,522,detail,17,ux.JADE)
   elif 0<=t-self.reward<.94:
    text(b.x,b.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
+  if self.whiteout_age is not None:
+   fade_a=round(255*unit(self.whiteout_age/1.3))
+   curtain=blank(W,H);curtain.fill((8,10,18,fade_a));ui.blit(curtain,(0,0))
+   ux.label(ui,550,315,'Equipe sem energia...',28,ux.RED,title=True)
+   ux.label(ui,550,352,'Retornando ao Centro Pokémon da Enfermeira Lia',17,ux.PAPER)
   return self.present()
  def present(self):
   screen,ui=ensure_display()
@@ -601,7 +821,7 @@ class Game:
   return dst
 
 def main(save_path=None):
- g=Game(Growth(save_path or (ROOT/'progresso.json')));g.book_mode=True;clock=p.time.Clock();dst=g.draw()
+ g=Game(Growth(save_path or (ROOT/'progresso.json')),tactical=True);g.book_mode=True;clock=p.time.Clock();dst=g.draw()
  while True:
   dt=min(.05,clock.tick(60)/1000)
   for e in p.event.get():

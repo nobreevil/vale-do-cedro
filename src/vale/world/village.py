@@ -133,6 +133,7 @@ def control(g,k):
  here=spot(g)
  if here=='exit':
   change(g,None,0,0,2);g.pos=V(692,-387);g.pet=V(693,-504);g.companion.facing=2
+  if hasattr(g,'_cam_target'):g._cam_pos=g._cam_target()
  elif here:
   g.menu=here;g.hero.facing=6;g.hero.walking=False;g.row=g.tab=g.page=0;g.audio('clinic0')
  else:tell(g,'Aproxime-se do balcão ou de uma saída.')

@@ -66,9 +66,21 @@ def render(s,g,h,b,f):
  for pt,when in g.wet:puddle(s,pt-g.cam,t-when)
  if g.active and move==WAVE:tide_floor(s,g.wave_center-g.cam,age)
  if visible:
-  if g.active and not g.attempt:
+  if g.active and not g.attempt and not g.telegraphs:
    for w,c in [(49,'612711'),(47,'ff5026'),(45,'ffb440')]:ring(s,f-V(0,6),w,17,c)
   f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)
+ if getattr(g,'telegraphs',None):
+  from vale.gameplay.tactics import draw_telegraph
+  for tg in g.telegraphs:
+   if not tg.resolved:draw_telegraph(s,tg,g.cam,t)
+ if getattr(g,'dodge_trail',None):
+  for pt_w,exp in g.dodge_trail:
+   k=unit((exp-t)/0.38)
+   if k>0.05:
+    sc=pt_w-g.cam
+    ghost=blank(44,24)
+    p.draw.ellipse(ghost,(102,246,255,round(125*k)),(4,4,36,16))
+    s.blit(ghost,(round(sc.x-22),round(sc.y-16)))
  images=[(h,human,g.hero),(b,turtle,g.companion)]
  extra=[]
  for actor,q,member in g.herd.visible():
@@ -107,6 +119,33 @@ def render(s,g,h,b,f):
     props.append((pr.image,pt,pr.sort_y-g.cam.y))
  draw_group(s,images,scene,props)
  scene.apply(s)
+ if getattr(g,'auto_shots',None):
+  for shot in g.auto_shots:
+   k=unit((t-shot.born)/max(0.05,shot.duration))
+   pt=shot.src.lerp(shot.dst,k)-g.cam
+   dot(s,shot.color,pt.x,pt.y,6);dot(s,white,pt.x,pt.y,3)
+   if g.effects:light(s,pt,26,C(shot.color)[:3],0.55)
+ if getattr(g,'tactical',False) and hasattr(g,'statuses'):
+  for key,pos_sc,ht in (('foe',f,g.wild.rig.tag),('pet',b,g.companion.rig.tag)):
+   if key=='foe' and not visible:continue
+   eff=g.statuses.get(key,t)
+   if eff is None:continue
+   if eff.kind=='confusion':
+    for j in range(3):
+     ang=t*5.0+j*2.094
+     star(s,pos_sc+V(22*cos(ang),-ht+4+6*sin(ang)),5,'ffe070')
+   elif eff.kind=='burn':
+    for j in range(3):
+     u=(t*1.8+j*0.33)%1.0
+     dot(s,'ff7e4a' if j%2 else 'ffcf5c',pos_sc.x+16*sin(j*2+t*4),pos_sc.y-20-ht*0.65*u,3)
+   elif eff.kind=='paralysis':
+    for j in range(2):
+     ang=t*14+j*3.14
+     p.draw.line(s,C('66ecff'),pos_sc+V(18*cos(ang),-ht*0.5+12*sin(ang)),pos_sc+V(26*cos(ang+0.3),-ht*0.5+16*sin(ang+0.3)),2)
+   elif eff.kind=='poison':
+    for j in range(3):
+     u=(t*1.4+j*0.33)%1.0
+     dot(s,'c86eff',pos_sc.x-14+14*j,pos_sc.y-ht*0.3-42*u,4-int(2*u))
  if g.swapping:
   party.flash(s,g,h,b)
   return

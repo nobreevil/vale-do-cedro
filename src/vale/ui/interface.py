@@ -201,7 +201,7 @@ def hotbar(g,s,icon):
 def pause(g,s):
  shade(s);panel(s,305,86,490,486)
  label(s,550,138,'Menu do treinador',34,GOLD,title=True);filigree(s,550,172,334)
- rows=[('WASD','Mover Kaio'),('Enter','Conversar ou entrar'),('Tab','Alternar abas do PC'),('Q / E','Trocar Box'),('Esc','Voltar')] if g.area else [('WASD','Mover Kaio'),('F1 – F6','Escolher parceiro'),('T','Alternar alvo selvagem'),('1 – 0   /   G','Golpes e suporte'),('E   /   I','Capturar e abrir mochila'),('Clique direito','Enviar parceiro'),('H','Ocultar interface')]
+ rows=[('WASD','Mover Kaio'),('Enter','Conversar ou entrar'),('Tab','Alternar abas do PC'),('Q / E','Trocar Box'),('Esc','Voltar')] if g.area else [('WASD','Mover Kaio'),('F1 – F6','Escolher parceiro'),('T','Alternar alvo selvagem'),('Espaço / Shift','Esquiva tática'),('V','Auto-ataque ON/OFF'),('1 – 0 / G','Golpes e suporte'),('E / I','Capturar e mochila')]
  for i,(k,desc) in enumerate(rows):
   label(s,350,204+i*30,k,15,GOLD,'midleft');label(s,750,204+i*30,desc,15,PAPER,'midright')
  button(s,g,346,418,408,46,'F8    Efeitos de luz e câmera   •   '+('Ligados' if g.effects else 'Desligados'))
@@ -215,14 +215,21 @@ def world(g,s,icon):
  sp_name,sp_lv,cur_hp,max_hp,sp_shiny,_=g.target_info()
  engaged=g.active and cur_hp and not g.caught
  if engaged:
-  panel(s,396,13,308,66,'red')
+  panel(s,378,13,344,66,'red')
   lbl=f'{sp_name.capitalize()} selvagem  Nv.{sp_lv}'
-  label(s,414,34,lbl,18,'ffe680' if sp_shiny else PAPER,'midleft',True);label(s,690,35,f'{cur_hp} / {max_hp}',14,PAPER,'midright')
-  if sp_shiny:star(s,V(414+face(18).size(lbl)[0]+10,34),6,'ffe680')
-  meter(s,414,55,274,7,cur_hp/max(1,max_hp),'de6754')
+  label(s,396,34,lbl,17,'ffe680' if sp_shiny else PAPER,'midleft',True);label(s,708,35,f'{cur_hp} / {max_hp}',14,PAPER,'midright')
+  if sp_shiny:star(s,V(396+face(17).size(lbl)[0]+10,34),6,'ffe680')
+  meter(s,396,55,310,7,cur_hp/max(1,max_hp),'de6754')
+  foe_eff=g.statuses.get('foe',g.t) if getattr(g,'tactical',False) else None
+  if foe_eff is not None:
+   chip(s,550,91,foe_eff.label,foe_eff.color)
  else:
   panel(s,427,12,246,43);badge(s,451,33)
   label(s,563,33,'Praça do Cedro' if g.pos.y<0 else 'Trilha do Cedro',20,GOLD,title=True)
+ if getattr(g,'tactical',False) and not g.bag and not g.paused:
+  dq=max(0.0,g.dodge_ready-g.t)
+  chip(s,178,554,'Espaço: Esquiva' if dq<=0 else f'Esquiva: {dq:.1f}s',JADE if dq<=0 else MUTED)
+  chip(s,920,554,'V: Auto ON' if g.auto_attack else 'V: Auto OFF',GOLD if g.auto_attack else MUTED)
  tip=hotbar(g,s,icon)
  if not tip:
   msg=''
