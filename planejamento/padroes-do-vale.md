@@ -25,6 +25,13 @@ Registrar cada nova aprovação aqui. Indicar o que foi aprovado, em que situaç
 
 Reproduzir os três pontos com `python tools/demos/pallet_walk.py --moradores record` e validar o percurso com `python tests/test_vale.py`.
 
+### Revisão e19f3bd aprovada
+
+- Usar os cinco moradores de `assets/maps/vale/moradores.png` como referência para NPCs novos e revisados. Preservar os detalhes do rosto, das roupas e dos acessórios em repouso e nas oito direções. O corpo acompanha a direção dos passos e as ferramentas deixam o rosto visível. Esta caminhada resolve a ressalva da revisão 4e77a01.
+- Seguir o exemplo das estátuas de Pewter em todo pedestal de pedra. A sombra acompanha as duas faces inferiores até a quina, sem espaço entre a base e o chão.
+
+Comparar com `previews/Moradores-do-Vale.mp4` da revisão e19f3bd e executar `python tests/test_residents.py` para conferir a caminhada e o contato dos pedestais com o piso.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
