@@ -13,6 +13,7 @@ ROOT = MAPS_DIR / "vale"
 ORIGIN = V(-16000, 5120)
 SIZE = 64
 WRECK = 201
+QUARTZ = 218
 MILL, TOWER, HERBS, COTTAGE = 202, 203, 204, 205
 # Fachadas do atlas do projeto. A última coluna indica o desvio da porta.
 FACADES = {
@@ -95,8 +96,10 @@ SPECIAL = dict(
     leader=(81.5, -26.35, "Líder do ginásio"),
     guide=(12.8, 14.9, "Guia de Pallet"),
     ranger=(51, 15, "Treinador da rota"),
-    scout=(45.1, -12.55, "Caçador de insetos"),
-    miner=(13, -58, "Mineiro"),
+    scout=(45.1, -13.32, "Caçador de insetos"),
+    gardener=(40.8, -13.32, "Jardineira de Viridian"),
+    geologist=(9.8, -58, "Pesquisadora do museu"),
+    miner=(14.65, -58, "Mineiro"),
     courier=(6.55, 14.9, "Aprendiz de Pallet"),
     angler=(9.53, 33, "Pescador"),
     cave_in=(57, 9, "Entrar na gruta"),
@@ -177,8 +180,10 @@ def arrive(g, pos):
 # Posto inicial, destino da ronda e tempo de observação nas paradas.
 ROUNDS = {
     "guide": ((10.35, 14.9), 1.5),
-    "scout": ((43.4, -12.55), 0.8),
-    "miner": ((15.2, -58), 1.25),
+    "scout": ((43.4, -13.32), 0.8),
+    "miner": ((13, -58), 1.25),
+    "geologist": ((11.5, -58), 1.25),
+    "gardener": ((42.15, -13.32), 1.25),
     "courier": ((9, 14.9), 1.5),
     "angler": ((9.53, 34.44), 2.2),
     "leader": ((83.08, -26.35), 1.1),
@@ -194,11 +199,11 @@ def occupied(g, q):
 
 
 def step_residents(g, dt):
+    if getattr(g, "chat_left", 0) > 0 and region(g.pos) != g.chat_city:
+        g.chat_left = 0
     if getattr(g, "chat_left", 0) > 0:
         g.chat_left = max(0, g.chat_left - dt)
-        if any(
-            g.pos.distance_to(g.residents[k][1]) < 102 for k in ("courier", "guide")
-        ):
+        if any(g.pos.distance_to(g.residents[k][1]) < 102 for k in g.chat_pair):
             g.chat_left = 0
     for key, (actor, pos) in getattr(g, "residents", {}).items():
         focus = g.pos - pos
@@ -209,11 +214,11 @@ def step_residents(g, dt):
         actor.walking = False
         if focus.length() < 102:
             actor.look(focus)
-        elif key in ("guide", "courier") and g.chat_left > 0:
-            actor.look(V(1 if key == "courier" else -1, 0))
+        elif g.chat_left > 0 and key in g.chat_pair:
+            actor.look(g.residents[life.PARTNER[key]][1] - pos)
         elif wait > 0:
             wait -= dt
-            actor.look(V(1, 0) if key == "angler" and index == 0 else V(0, 1))
+            actor.look(life.rest_direction(key, index))
         else:
             targets = [SPECIAL[key][:2], destination]
             if key == "leader":
@@ -221,10 +226,11 @@ def step_residents(g, dt):
             delta = point(*targets[index]) - pos
             if delta.length() < 1:
                 wait = life.CAST if key == "angler" and index == 1 else rest
-                if key == "angler" and index == 1:
-                    actor.look(V(1, 0))
-                if key in ("guide", "courier") and index == 1:
-                    other = "guide" if key == "courier" else "courier"
+                if index == 0 and key in life.WORK:
+                    wait = life.WORK[key]
+                actor.look(life.rest_direction(key, 1 - index))
+                if key in life.PARTNER and index == 1:
+                    other = life.PARTNER[key]
                     if g.rounds[other][0] == 1:
                         # Aguardar o parceiro que parou para atender o jogador.
                         distance = g.residents[other][1].distance_to(
@@ -241,15 +247,19 @@ def step_residents(g, dt):
 
     # Só conversam ao se encontrarem. A aproximação do jogador tem prioridade.
     if getattr(g, "residents", None) and g.chat_left == 0:
-        pair = ("guide", "courier")
-        if all(
+        city = region(g.pos)
+        pair = life.PAIRS.get(city)
+        if pair and all(
             g.rounds[k][0] == 0
             and g.rounds[k][1] > 0
             and 102 <= g.residents[k][1].distance_to(g.pos) < 900
             for k in pair
         ):
             g.chat_left = life.TALK
-            g.chat_count += 1
+            g.chat_pair = pair
+            g.chat_city = city
+            g.encounters[city] += 1
+            g.chat_count = g.encounters[city]
             for key in pair:
                 g.rounds[key] = (0, 0)
     if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
@@ -278,6 +288,9 @@ def start(g):
 
     g.chat_left = 0
     g.chat_count = -1
+    g.encounters = {name: -1 for name in life.PAIRS}
+    g.chat_pair = ()
+    g.chat_city = None
 
     g.residents = {
         key: (Motion(RIGS[key], seed=80 + i), point(*SPECIAL[key][:2]))
@@ -310,6 +323,19 @@ def start(g):
 
 @lru_cache(None)
 def sprite(i, w):
+    if i == QUARTZ:
+        stone = sprite(80, w).copy()
+        for x, y, h in [(30, 18, 12), (34, 22, 8), (12, 23, 6)]:
+            pg.draw.polygon(
+                stone,
+                "#294558",
+                [(x - 4, y), (x - 2, y - h), (x + 1, y - h - 2), (x + 4, y - 2)],
+            )
+            pg.draw.polygon(
+                stone, "#77b8c8", [(x - 3, y - 1), (x, y - h), (x + 3, y - 3)]
+            )
+            pg.draw.line(stone, "#d9ffff", (x - 2, y - 3), (x, y - h))
+        return stone
     if i in FACADES:
         from vale.world.library import sheet
 
@@ -690,6 +716,8 @@ class Valley:
                 add(x + w / 128 - 0.26, y + 0.14, 91, 57, 18)
         # Pallet: clear sightlines along both streets, planted yards behind the curbs.
         for a in [
+            (40.05, -13.22, 91, 56, 20, 43),
+            (15.43, -57.92, QUARTZ, 46, 23, 40),
             (16, 15.52, 90, 124, 68, 97),
             (2, 25, 76, 98, 43),
             (*SPECIAL["wreck"][:2], WRECK, 78, 88),
@@ -856,7 +884,7 @@ class Valley:
             (50, -18),
             (30, -12),
             (56, -11),
-            (40, -12),
+            (38.48, -12),
             (47, -12),
         ]:
             add(x, y, 74 if x < 43 else 72, 153, 27, 39)
@@ -947,7 +975,7 @@ class Valley:
         for i in range(ox // 1024, (ox + s.width) // 1024 + 1):
             for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
-        g.pallet_fx = region(g.pos) in ("Pallet", "Costa de Pallet") and g.effects
+        g.pallet_fx = region(g.pos) in life.OUTDOORS and g.effects
         if g.pallet_fx and any(
             self.tiles.get((i, j)) == "~"
             for j in range(y - 1, y + 13)
@@ -1023,6 +1051,8 @@ class Valley:
         if not rect.colliderect(s.get_rect()):
             return
         if getattr(g, "pallet_fx", False):
+            if i in (211, 213):
+                life.facade(g, rect, i)
             if i in life.TREES:
                 a = life.foliage(g, a, i, foot)
                 rect = a.get_rect(midbottom=foot)
@@ -1189,6 +1219,8 @@ def interact(g, key):
 DIALOG = {
     "leader": "A arena está aberta para visitas. Os desafios ainda não começaram.",
     "courier": "Levo os recados da praça. O cais fica ao sul, depois da guilda.",
+    "gardener": "As borboletas voltam quando as flores se abrem. Veja o canteiro!",
+    "geologist": "Levo as amostras ao museu. A entrada fica ao norte da praça.",
     "guide": "A rua a leste cruza o lago. Para o cais, siga ao sul.",
     "ranger": "No fim desta estrada, vire ao norte para subir até a gruta.",
     "scout": "Procuro insetos na floresta ao norte. A trilha a oeste leva a Pewter.",

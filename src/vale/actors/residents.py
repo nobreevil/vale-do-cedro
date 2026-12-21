@@ -2,6 +2,7 @@
 
 from functools import lru_cache, partial
 from math import sin, cos, pi, asin
+from pygame import Vector2 as V
 import pygame as pg
 from vale.engine.motion import Rig, Temperament
 from vale.paths import MAPS_DIR
@@ -13,13 +14,17 @@ PEOPLE = {
     "miner": (76, 18, 51, 72, [(35, 67), (38, 67), (45, 67), (62, 67), (65, 67)]),
     "angler": (74, 17, 37, 72, [(35, 68), (39, 68), (49, 68), (62, 68), (65, 68)]),
     "leader": (82, 19, 58, 75, [(33, 64), (38, 64), (51, 64), (64, 64), (69, 64)]),
+    "gardener": (72, 17, 46, 77, [(36, 69), (40, 69), (50, 69), (61, 69), (64, 69)]),
+    "geologist": (74, 19, 52, 73, [(35, 69), (39, 69), (50, 69), (61, 69), (65, 69)]),
 }
 VIEWS = ("front", "down", "side", "up", "back")
 
 
-@lru_cache(1)
-def atlas():
-    return pg.image.load(MAPS_DIR / "vale" / "moradores.png")
+@lru_cache(2)
+def atlas(specialists=False):
+    return pg.image.load(
+        MAPS_DIR / "vale" / ("especialistas.png" if specialists else "moradores.png")
+    )
 
 
 def equipment(s, key, hand, d, ground, cast=False):
@@ -66,6 +71,30 @@ def equipment(s, key, hand, d, ground, cast=False):
         line((a + d, b - 1), (a + d * 7, b + 5), "#71727a", 2)
 
 
+def strike(s, hand, step):
+    axis = V(1, 0).rotate(-68 + step * 6)
+    cross = axis.rotate(90)
+    head = hand + axis * 37
+    pg.draw.line(s, "#372124", hand - axis * 7, head, 5)
+    pg.draw.line(s, "#e5aa63", hand - axis * 7, head, 2)
+    edge = [head + cross * i - axis * (i * i * 0.035) for i in range(-12, 13, 3)]
+    pg.draw.lines(s, "#2d2434", False, edge, 6)
+    pg.draw.lines(s, "#8795aa", False, edge, 4)
+    pg.draw.lines(s, "#f5ead6", False, [v + axis for v in edge], 1)
+
+
+def watering_can(s, x, y):
+    # Arco preso à mão, bico inclinado na direção da floreira.
+    pg.draw.arc(s, "#233e43", (x - 3, y - 4, 19, 17), 0, pi, 3)
+    pg.draw.polygon(
+        s, "#223642", [(x + 12, y + 6), (x + 26, y - 3), (x + 29, y), (x + 14, y + 14)]
+    )
+    pg.draw.line(s, "#b7ecd5", (x + 14, y + 8), (x + 27, y - 1), 2)
+    pg.draw.rect(s, "#233642", (x - 3, y + 3, 21, 15), 0, 4)
+    pg.draw.rect(s, "#3f9193", (x - 1, y + 4, 17, 12), border_radius=3)
+    pg.draw.line(s, "#b7ecd5", (x, y + 6), (x + 14, y + 6), 2)
+
+
 def resident(key, t, phase, walking, view, mood, attention=0, **action):
     courier = key == "courier"
     if courier:
@@ -73,7 +102,7 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
     row = tuple(PEOPLE).index(key)
     col = VIEWS.index(view)
     _, _, _, cut, hands = PEOPLE[key]
-    art = atlas().subsurface((100 * col, 100 * row, 100, 100))
+    art = atlas(row >= 5).subsurface((100 * col, 100 * (row % 5), 100, 100))
     s = pg.Surface((116, 110), pg.SRCALPHA)
     side = col == 2
     fx = (0, 0.7, 1, 0.7, 0)[col]
@@ -90,7 +119,15 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
             dx = round(travel * fx)
             dy = round(travel * fy * 0.36) - lift
             if side:
-                left, right = [(46, 60), (42, 61), (40, 62), (41, 62), (46, 66)][row]
+                left, right = [
+                    (46, 60),
+                    (42, 61),
+                    (40, 62),
+                    (41, 62),
+                    (46, 66),
+                    (44, 60),
+                    (42, 60),
+                ][row]
             else:
                 left, right = (31, 50) if sign < 0 else (50, 70)
             leg = art.subsurface((left, cut, right - left, 90 - cut)).copy()
@@ -120,7 +157,7 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
                 (0, n, 11, 1),
             )
         hx += swing
-    if key != "leader" and not courier:
+    if row < 4 and not courier:
         reach = 13 if side else 0
         if reach:
             sleeve = ("#675d36", "#dfac79", "#734230", "#24304a")[row]
@@ -130,9 +167,17 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
             pg.draw.line(s, sleeve, (x + hx, y + hy), (x + hx + reach, y + hy - 4), 6)
             hx += reach
             hy -= 4
-        equipment(s, key, (x + hx, y + hy), d, 92, action.get("cast", False))
+        if key == "miner" and action.get("work"):
+            strike(s, V(x + hx, y + hy), action["work"])
+        else:
+            equipment(s, key, (x + hx, y + hy), d, 92, action.get("cast", False))
         ax, ay = hands[col]
         s.blit(art, (x + hx - 3, y + hy - 3), (ax - 3, ay - 3, 7, 7))
+    if key == "gardener" and action.get("work"):
+        grip = (x + hx + 8, y + hy - 7)
+        pg.draw.line(s, "#573220", (x + hx, y + hy), grip, 8)
+        pg.draw.line(s, "#f0b481", (x + hx, y + hy), grip, 5)
+        watering_can(s, *grip)
     if mood.blink and col < 3:
         eyes = (
             ((44, 56, 39), (52, 61, 39), (62, 37)),
@@ -140,6 +185,8 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
             ((45, 55, 36), (51, 60, 36), (58, 36)),
             ((45, 55, 35), (52, 60, 35), (60, 35)),
             ((45, 55, 30), (51, 60, 30), (58, 30)),
+            ((45, 55, 39), (51, 60, 39), (58, 39)),
+            ((45, 55, 35), (51, 60, 35), (57, 35)),
         )[row][col]
         for ex in eyes[:-1]:
             pg.draw.rect(s, "#edaa76", (x + ex - 2, y + eyes[-1] - 1, 5, 4))

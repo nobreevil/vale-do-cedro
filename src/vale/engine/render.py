@@ -114,7 +114,7 @@ def render(s,g,h,b,f):
   if s.get_rect().inflate(120,190).collidepoint(pt):
    from vale.world import pallet_life
    cast=pallet_life.rod_angle(pallet_life.fishing(g)) if key=="angler" else 0
-   images.append((pt,actor.pose(t,attention=actor.behavior.face.notice,cast=cast)[0],actor))
+   images.append((pt,actor.pose(t,attention=actor.behavior.face.notice,cast=cast,work=pallet_life.work_pose(g,key))[0],actor))
  if hasattr(g,'route_guide'):
   pt=g.guide_pos-g.cam
   if s.get_rect().inflate(100,160).collidepoint(pt):

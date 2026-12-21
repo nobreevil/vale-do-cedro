@@ -1,4 +1,4 @@
-"""Grave com record e uma opção entre --moradores, --bairros, --detalhes, --pallet-viva e --gruta."""
+"""Grave com record e uma opção entre --moradores, --bairros, --detalhes, --pallet-viva, --cidades e --gruta."""
 
 from pathlib import Path
 import sys
@@ -20,9 +20,12 @@ filename = "Visita-ao-Vale.mp4" if grotto else "Vale-do-Cedro.mp4"
 details = "--detalhes" in sys.argv
 residents = "--moradores" in sys.argv
 life = "--pallet-viva" in sys.argv
+cities = "--cidades" in sys.argv
 districts = "--bairros" in sys.argv
 closeup = None
-if life:
+if cities:
+    filename = "Viridian-e-Pewter.mp4"
+elif life:
     filename = "Pallet-viva.mp4"
 elif districts:
     filename = "Bairros-do-Vale.mp4"
@@ -77,7 +80,7 @@ def tick(d):
             ux.toast(get_ui(), g.note, 560)
         frame = get_ui()
         if closeup is not None:
-            rect = p.Rect(0, 0, 440, 264)
+            rect = p.Rect(0, 0, 530, 318) if cities else p.Rect(0, 0, 440, 264)
             rect.center = closeup - g.cam
             rect.clamp_ip(frame.get_rect())
             frame = p.transform.scale(frame.subsurface(rect), frame.get_size())
@@ -120,7 +123,38 @@ def enter(k):
     pause(11)
 
 
-if life:
+if cities:
+    for city, x, y, work_y, places, shop in [
+        ("Viridian", 43, -15.6, -13.32, ("vr_bees", "vr_forge"), "vr_shop"),
+        ("Pewter", 12, -60.5, -58, ("pw_mason",), "pw_shop"),
+    ]:
+        vale.arrive(g, vale.point(x, y))
+        assert g.field.free(g.pos)
+        pause(52)
+        closeup = vale.point(x, work_y - 0.95)
+        pause(76)
+        assert g.chat_city == city and g.chat_left > 0
+        pause(205)
+        assert all(vale.life.working(g, k) is not None for k in vale.life.PAIRS[city])
+        pause(84)
+        closeup = None
+        pause(34)
+        for place in places:
+            a, b, *_ = vale.BUILDINGS[place]
+            vale.arrive(g, vale.point(a, b + 1.22))
+            assert g.field.free(g.pos)
+            closeup = vale.point(a, b - 1.60) if place != "pw_mason" else None
+            pause(84)
+            closeup = None
+        vale.arrive(g, vale.door(shop))
+        g.keydown(p.K_RETURN)
+        assert g.room == shop
+        pause(30)
+        for _ in range(23):
+            tick(V(0, -1))
+        pause(59)
+        g.keydown(p.K_ESCAPE)
+elif life:
     vale.arrive(g, vale.point(15.9, 12.55))
     pause(106)
     closeup = vale.point(9.67, 14.1)

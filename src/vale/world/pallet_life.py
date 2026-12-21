@@ -1,13 +1,18 @@
-"""Animações de Pallet. Posições fixas no mundo, tempo da simulação."""
+"""Animações das cidades do Vale. Posições fixas no mundo, tempo da simulação."""
 
 from functools import lru_cache
-from math import sin, pi
+from math import sin, cos, pi
 import pygame as pg
 from pygame import Vector2 as V
 from vale.ui import design as ui
 
-TREES = (72, 73, 74, 149, 146)
-CHIMNEYS = {104: (0.70, 0.04), 100: (0.28, 0.08)}
+TREES = (72, 73, 74, 75, 149, 146)
+CHIMNEYS = {
+    104: (0.70, 0.04),
+    100: (0.28, 0.08),
+    217: (0.252, 0.115),
+    211: (0.847, 0.03),
+}
 TALK = 5.4
 CAST = 6.0
 
@@ -35,7 +40,7 @@ def breeze(t, seed):
 def foliage(g, tree, idx, foot):
     seed = (foot.x + g.cam.x) * 0.013 + (foot.y + g.cam.y) * 0.005
     t = g.t
-    if idx in (72, 74, 149):
+    if idx in (72, 74, 75, 149):
         for n in range(2):
             phase = (t * 0.21 + seed * 0.74 + n * 0.48) % 1
             if phase > 0.79:
@@ -47,6 +52,8 @@ def foliage(g, tree, idx, foot):
             y = tree.height * (-0.75 + 0.74 * drop)
             leaf = pg.Surface((16, 12), pg.SRCALPHA)
             color = ("#b7bb46", "#e6b953", "#86ad31")[int(abs(seed * 17 + n)) % 3]
+            if idx == 75:
+                color = ("#cf5426", "#f39b32", "#f8c058")[n % 3]
             pg.draw.ellipse(leaf, "#545d27", (2, 4, 11, 5))
             pg.draw.ellipse(leaf, color, (2, 3, 10, 4))
             pg.draw.line(leaf, "#ffe28a", (4, 5), (8, 4))
@@ -203,21 +210,157 @@ def line_out(g, s, elapsed):
     pg.draw.line(s, "#fff1c3", end - V(3, 1), end + V(3, -1), 2)
 
 
+PAIRS = {
+    "Pallet": ("courier", "guide"),
+    "Viridian": ("gardener", "scout"),
+    "Pewter": ("geologist", "miner"),
+}
+PARTNER = {
+    person: pair[1 - i] for pair in PAIRS.values() for i, person in enumerate(pair)
+}
+OUTDOORS = (*PAIRS, "Costa de Pallet")
+WORK = {"miner": 4.5, "geologist": 4.5, "gardener": 4.5, "scout": 4.5}
+LINES = {
+    "Pallet": (
+        ("O barco já chegou?", "Já! Está amarrado no píer."),
+        ("E o laboratório?", "Fica ao sul da praça."),
+    ),
+    "Viridian": (
+        ("Viu as borboletas?", "Uma pousou na clareira!"),
+        ("As flores já abriram.", "Vou observar de longe."),
+    ),
+    "Pewter": (
+        ("Achou algo na rocha?", "Quartzo! Separei uma amostra."),
+        ("Posso levar esta ao museu?", "Pode. Anote o local da coleta."),
+    ),
+}
+
+
+def rest_direction(key, index):
+    if index == 0 and key == "angler":
+        return V(1, 0)
+    if index == 1 and key in WORK:
+        return V(-1, 0) if key == "gardener" else V(1, 0)
+    return V(0, 1)
+
+
+def working(g, key):
+    if key not in WORK:
+        return None
+    index, wait = g.rounds[key]
+    actor, pos = g.residents[key]
+    if index == 1 and wait > 0 and not actor.walking and pos.distance_to(g.pos) >= 102:
+        return WORK[key] - wait
+
+
+def work_pose(g, key):
+    age = working(g, key)
+    if age is None:
+        return 0
+    if key == "miner":
+        t = age % 1.5
+        return 1 + round(11 * max(0, min(1, (t - 0.24) / 0.38, (1.39 - t) / 0.60)))
+    return 1 if key == "gardener" else 0
+
+
+def facade(g, rect, idx):
+    # Efeitos locais recortados pela fachada antes da ordenação por profundidade.
+    t = g.t
+    layer = pg.Surface(rect.size, pg.SRCALPHA)
+
+    def at(u, v):
+        return V(u * rect.w, v * rect.h)
+
+    if idx == 211:
+        forge = at(0.78, 0.78)
+        for r in range(34, 1, -3):
+            pg.draw.circle(
+                layer,
+                (255, 156, 42, int((35 - r) * (3 + sin(11 * t) + 0.5 * sin(23 * t)))),
+                forge,
+                r,
+            )
+        for j in range(7):
+            f = (t * 0.83 + j / 7) % 1
+            pg.draw.circle(
+                layer,
+                (255, 235, 128, round(255 * (1 - f))),
+                forge + V(8 * sin(14 * f + j * 13), -25 * f),
+                1,
+            )
+    elif 6 < g.hour < 18 and g.weather.rain < 0.25:
+        for j in range(7):
+            hive = at(0.24 if j % 2 else 0.76, 0.71)
+            a = t * (1.3 + 0.14 * j) + j * 3.2
+            q = hive + V(22 * sin(a) + 8 * sin(2 * a), -12 + 15 * cos(a * 1.7))
+            pg.draw.ellipse(layer, "#39241b", (q.x - 4, q.y - 2, 9, 6))
+            pg.draw.line(layer, "#ffce37", q - V(1, 1), q + V(-1, 2), 2)
+            pg.draw.circle(
+                layer, (235, 252, 255, 205), q - V(0, 3), 2 + int(sin(37 * t + j) > 0)
+            )
+    g.vale_props.append((layer, V(rect.topleft), rect.bottom - 4))
+
+
+def local_work(g, s):
+    from vale.engine.atmosphere import draw_butterfly
+
+    for key in WORK:
+        age = working(g, key)
+        if age is None:
+            continue
+        _, pos = g.residents[key]
+        pt = pos - g.cam
+        if not s.get_rect().inflate(200, 200).collidepoint(pt):
+            continue
+        if key == "gardener":
+            for j in range(10):
+                f = (age * 2.6 + j * 0.1) % 1
+                q = pt + V(-36 - 12 * f, -31 + 10 * f * f)
+                pg.draw.line(s, "#95dbff", q, q + V(-2, 2 * f), 2)
+        elif key == "scout" and g.effects and 6 < g.hour < 18 and g.weather.rain < 0.25:
+            draw_butterfly(
+                s, pt + V(68 + 24 * sin(2 * age), -53 + 17 * sin(age * 4)), g.t
+            )
+        elif key == "miner" and g.effects:
+            f = (age % 1.5 - 0.62) / 0.42
+            if 0 <= f < 1:
+                for j in range(8):
+                    q = pt + V(
+                        44 + f * (j - 3) * 8, -24 - (22 + 6 * (j % 3)) * 4 * f * (1 - f)
+                    )
+                    pg.draw.circle(
+                        s, "#ffe5a4" if j % 2 else "#836e56", q, 2 if f < 0.7 else 1
+                    )
+        elif key == "geologist":
+            # Lente de campo e amostra na altura das mãos.
+            q = pt + V(12, -24)
+            pg.draw.line(s, "#452b28", pt - V(1, 24), q, 8)
+            pg.draw.line(s, "#b77951", pt - V(1, 24), q, 5)
+            pg.draw.circle(s, "#d99968", q, 4)
+            pg.draw.polygon(
+                s, "#5dabc3", [q + V(5, 0), q + V(9, -11), q + V(14, -2), q + V(10, 3)]
+            )
+            pg.draw.line(s, "#e6ffff", q + V(6, -1), q + V(9, -10), 2)
+            lens = q + V(6 + 3 * sin(age * 4), -15 + 2 * sin(3 * age))
+            pg.draw.line(s, "#3c291e", q, lens, 3)
+            pg.draw.circle(s, "#493329", lens, 7)
+            pg.draw.circle(s, "#b6dfe3", lens, 5)
+            pg.draw.circle(s, "white", lens - V(2, 2), 2)
+
+
 def street(g, s):
     if not hasattr(g, "residents"):
         return
     if g.effects:
         sunlight(s, g)
+    local_work(g, s)
     elapsed = fishing(g)
     if elapsed is not None:
         line_out(g, s, elapsed)
     if g.chat_left > 0:
         first = g.chat_left > TALK / 2
-        who = "courier" if first else "guide"
-        pair = (
-            ("O barco já chegou?", "Já! Está amarrado no píer."),
-            ("E o laboratório?", "Fica ao sul da praça."),
-        )
+        who = g.chat_pair[0 if first else 1]
+        pair = LINES[g.chat_city]
         speech(
             s,
             g.residents[who][1] - g.cam - V(0, 82),
