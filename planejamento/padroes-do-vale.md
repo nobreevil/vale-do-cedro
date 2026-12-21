@@ -4,6 +4,8 @@
 
 - Preservar a leitura do cenário na perspectiva de RPG do Vale, com PokéXGames como referência visual. Evitar molduras artificiais em interiores e grutas. Conferir a câmera nas extremidades.
 - Dar função a cada objeto. Revisar a cena inteira antes de repetir bancos, postes ou floreiras. Manter livres as portas, as calçadas e a linha de aproximação. Conferir imagem e colisão com o personagem e o parceiro.
+- Conferir o contato de cada pedestal com o piso. A sombra deve acompanhar as quinas da pedra, inclusive em versões espelhadas.
+- Comparar rostos, proporções e roupas dos moradores com as referências dos packs em repouso e em movimento. Manter o rosto visível ao carregar ferramentas.
 - Dar função, movimento ou reação aos personagens. Fazer a roupa, as ferramentas, o lugar e o diálogo concordarem. Testar a interação no local visível.
 - Distribuir os barcos de acordo com o uso. Conferir a amarração no píer e o casco encalhado na linha da praia. Revisar a costa inteira e testar a missão.
 - Observar uma ronda completa de cada morador em movimento. Conferir passadas, paradas, retomada e interação na posição atual. Verificar se o caminho do jogador continua livre.

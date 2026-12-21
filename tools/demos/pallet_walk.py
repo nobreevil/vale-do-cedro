@@ -139,6 +139,10 @@ if districts:
         assert pallet.near(g) == place
         pause(11)
 elif residents:
+    vale.arrive(g, vale.point(3.5, -61))
+    closeup = vale.point(6, -61) - V(0, 70)
+    pause(95)
+    closeup = None
     vale.arrive(g, vale.point(-14, 30.5))
     walk((-14, 32.37))
     assert pallet.near(g) == "wreck"
@@ -165,7 +169,9 @@ elif residents:
                 break
             tick(delta)
         g.hero.look(g.residents[key][1] - g.pos)
-        pause(8)
+        closeup = g.residents[key][1] - V(0, 30)
+        pause(47)
+        closeup = None
         assert pallet.near(g) == key, (key, pallet.near(g))
         g.keydown(p.K_RETURN)
         assert g.note == vale.DIALOG[key]

@@ -1,204 +1,151 @@
-"""Moradores em cinco vistas. Motion espelha o perfil e controla o ciclo do passo."""
+"""Moradores do Vale. Cada linha da prancha vai da frente às costas."""
 
+from functools import lru_cache, partial
 from math import sin, cos, pi, asin
-from functools import partial
 import pygame as pg
 from vale.engine.motion import Rig, Temperament
-from vale.engine.paint import volume, finish, tint
+from vale.paths import MAPS_DIR
 
-# Altura, ritmo, velocidade, casaco, calças e cabelo.
+# Altura, respiração, velocidade, início da perna, mão em cada vista.
 PEOPLE = {
-    "guide": (68, 16, 43, "537046", "523e34", "ded6c8"),
-    "scout": (65, 23, 66, "89a14b", "895432", "653720"),
-    "miner": (78, 18, 51, "926040", "55443b", "523023"),
-    "angler": (74, 17, 37, "ec9227", "334358", "593e32"),
-    "leader": (82, 19, 58, "bf3431", "423341", "352632"),
+    "guide": (70, 16, 43, 78, [(34, 69), (41, 69), (51, 69), (63, 69), (65, 69)]),
+    "scout": (66, 23, 66, 78, [(38, 70), (41, 70), (48, 70), (61, 70), (62, 70)]),
+    "miner": (76, 18, 51, 72, [(35, 67), (38, 67), (45, 67), (62, 67), (65, 67)]),
+    "angler": (74, 17, 37, 72, [(35, 68), (39, 68), (49, 68), (62, 68), (65, 68)]),
+    "leader": (82, 19, 58, 75, [(33, 64), (38, 64), (51, 64), (64, 64), (69, 64)]),
 }
+VIEWS = ("front", "down", "side", "up", "back")
+
+
+@lru_cache(1)
+def atlas():
+    return pg.image.load(MAPS_DIR / "vale" / "moradores.png")
+
+
+def equipment(s, key, hand, d, ground):
+    x, y = hand
+
+    def line(a, b, color, w=1):
+        pg.draw.line(s, color, a, b, w)
+
+    if key == "angler":
+        top = (x + d * 26, y - 49)
+        line((x - d * 3, y + 5), top, "#372230", 3)
+        line((x, y), top, "#c58842")
+        line(top, (top[0], y - 23), "#dce2cd")
+        pg.draw.circle(s, "#4b2421", (top[0], y - 23), 3)
+        pg.draw.circle(s, "#ef4a31", (top[0], y - 23), 2)
+        pg.draw.circle(s, "#474251", (x + d * 5, y - 4), 4)
+        pg.draw.circle(s, "#b2af93", (x + d * 5, y - 4), 2)
+    elif key == "guide":
+        line((x + d * 4, ground - 2), (x, y - 12), "#422922", 5)
+        line((x + d * 4, ground - 2), (x, y - 12), "#bc864e", 2)
+        pg.draw.circle(s, "#49291e", (x, y - 12), 5)
+        pg.draw.circle(s, "#b5793b", (x, y - 13), 3)
+    elif key == "scout":
+        top = (x + d * 22, y - 36)
+        line((x - d * 3, y + 5), top, "#49291c", 3)
+        line((x, y), top, "#d59954")
+        net = pg.Rect(top[0] - 9, top[1] - 21, 19, 23)
+        pg.draw.ellipse(s, "#b9d3df", net)
+        for j in (-4, 0, 4):
+            line((top[0] - 3 + j, top[1] - 16), (top[0] + 3 + j, top[1] - 4), "#8d9db2")
+        pg.draw.ellipse(s, "#374757", net, 2)
+    elif key == "miner":
+        top = (x + d * 20, y - 35)
+        line((x - d * 4, y + 7), top, "#42271d", 5)
+        line((x - d * 4, y + 7), top, "#b6773e", 2)
+        a, b = top
+        pg.draw.polygon(
+            s,
+            "#322837",
+            [(a - d * 12, b - 8), (a, b - 4), (a + d * 10, b + 8), (a, b + 3)],
+        )
+        line((a - d * 9, b - 6), (a + d, b - 1), "#adb6be", 2)
+        line((a + d, b - 1), (a + d * 7, b + 5), "#71727a", 2)
 
 
 def resident(key, t, phase, walking, view, mood, attention=0, **action):
-    h, _, _, coat, pants, hair = PEOPLE[key]
-    canvas = pg.Surface((108, 110), pg.SRCALPHA)
-    ink = "281c29"
-    skin = "f4af74"
-    gold = "f6bd58"
-
-    def ball(c, x, y, w, r):
-        volume(canvas, c, x, y, w, r)
-
-    def line(c, a, b, w=1):
-        pg.draw.line(canvas, "#" + c, a, b, w)
-
-    def poly(c, *points):
-        pg.draw.polygon(canvas, "#" + c, points)
-
-    def limb(c, a, b, r):
-        line(ink, a, b, 2 * r + 2)
-        line(c, a, b, 2 * r)
-        line(tint_hex(c), (a[0] - r // 2, a[1]), (b[0] - r // 2, b[1]), 2)
-        ball(c, *b, r, r)
-
-    def tint_hex(c):
-        return bytes(tint(c, 1.15)).hex()
-
-    fx, fy = {
-        "side": (1, 0),
-        "front": (0, 1),
-        "back": (0, -1),
-        "up": (0.72, -0.7),
-        "down": (0.72, 0.7),
-    }[view]
-    rear = fy < 0
-    side = view == "side"
-    x = 54
-    ground = 92
+    row = tuple(PEOPLE).index(key)
+    col = VIEWS.index(view)
+    _, _, _, cut, hands = PEOPLE[key]
+    art = atlas().subsurface((100 * col, 100 * row, 100, 100))
+    s = pg.Surface((116, 110), pg.SRCALPHA)
+    side = col == 2
+    fx = (0, 0.7, 1, 0.7, 0)[col]
+    fy = (1, 0.7, 0, -0.7, -1)[col]
     stride = sin(phase) if walking else 0
-    bob = round(1.6 * abs(stride)) if walking else int(mood.breath > 0.25)
-    hip = ground - round(h * 0.30) - bob
-    y = hip - round(h * 0.34) - int(attention > 0.5)
-    face = y - 11
-    width = (10 if side else 13) + (key in ("leader", "miner"))
-
-    # O pé de apoio recua a mesma distância que o quadril avança.
-    def foot(i):
-        a = phase + (pi if i < 0 else 0)
-        f = (2 / pi) * asin(sin(a)) * 10 if walking else 0
-        lift = max(0, cos(a)) * 6 if walking else 0
-        dx = round(f * fx + i * 6 * abs(fy))
-        dy = round(f * fy * 0.42 - i * 2 * fx - lift)
-        return x + dx, ground - 5 + dy
-
-    for i in sorted((-1, 1), key=lambda i: foot(i)[1]):
-        u, v = foot(i)
-        knee = (
-            round((x + u) / 2 + i * abs(fy) * 3 + fx * max(0, ground - v - 6)),
-            hip + 10,
-        )
-        shade = pants if i < 0 else bytes(tint(pants, 0.72)).hex()
-        limb(shade, (x + round(i * 5 * abs(fy)), hip - 2), knee, 5)
-        limb(shade, knee, (u, v), 4)
-        ball(ink, u + fx * 2, v, 7, 5)
-        ball("70412b", u + fx * 2, v - 1, 6, 4)
-        line("bc8150", (u - 3, v - 2), (u + 3, v - 2), 2)
-    if key == "leader":
-        tail = x - 12 - round(6 * fx + 3 * stride)
-        poly("762132", (x - 11, y), (x + 8, y), (x + 6, hip + 10), (tail, hip + 14))
-
-    def arm(i):
-        carried = i == -1 and key != "leader"
-        u = x + round(i * width * abs(fy))
-        v = y + 6 - i * 2
-        reach = round((10 if carried else -i * stride * 9) * fx)
-        hand = (
-            u + reach + round(i * 3 * abs(fy)),
-            hip - (7 if carried else 0) + round(i * stride * fy * 4),
-        )
-        a, b = hand
-        if carried:
-            if key == "guide":
-                line("4b2a23", (a, ground - 2), (a + 2, b - 14), 5)
-                line("bd8851", (a - 1, ground - 2), (a + 1, b - 14), 2)
-                ball("8b572e", a + 2, b - 14, 5, 5)
-            # O cabo parte da mão. No perfil, a ferramenta fica à frente do rosto.
-            d = 1 if side else -1
-            outer = a + d * (20 if side else 24)
-            if key == "angler":
-                line("502c1d", (a - d * 3, b + 6), (outer, b - 44), 3)
-                line("ecb165", (a, b), (outer, b - 44))
-                line("dedcc6", (outer, b - 44), (outer, b - 18))
-                ball("df4332", outer, b - 17, 2, 3)
-            if key == "miner":
-                line("502b17", (a - d * 5, b + 8), (outer, y - 11), 5)
-                line("d79b58", (a - d * 5, b + 8), (outer, y - 11), 2)
-                poly(
-                    "3e3945",
-                    (outer - d * 12, y - 17),
-                    (outer, y - 15),
-                    (outer + d * 10, y - 6),
-                    (outer, y - 9),
-                )
-                line("c1c9d1", (outer - d * 11, y - 17), (outer + d, y - 14), 2)
-            if key == "scout":
-                line("693e1a", (a - d * 4, b + 6), (outer, y - 14), 3)
-                net = pg.Rect(outer - 10, y - 36, 21, 25)
-                pg.draw.ellipse(canvas, "#b8d5d6", net)
-                for j in (-4, 0, 4):
-                    line("8399a1", (outer - 4 + j, y - 31), (outer + 4 + j, y - 15))
-                pg.draw.ellipse(canvas, "#4f5463", net, 2)
-        elbow = (u + round(i * 3 * abs(fy)) - 2, v + 8)
-        limb(coat, (u, v), elbow, 5)
-        limb(pants if key in ("leader", "miner") else coat, elbow, hand, 4)
-        ball(skin, a, b, 4, 4)
-        if key == "leader":
-            ball("8d2732", u, v, 7, 6)
-            line(gold, (u - 5, v + 2), (u + 4, v + 3), 2)
-
-    arm(1)
-    ball(coat, x, y + 12, width + 1, round((hip - y) * 0.64))
-    if not rear:
-        seam = x + round(fx * (width - 2))
-        line("513535", (seam, y + 2), (seam, hip - 2), 2)
-        for j in (7, 13, 19):
-            ball(gold, seam, y + j, 1, 1)
-    line("513122", (x - width, hip - 2), (x + width, hip - 2), 5)
-    ball(gold, x + fx * 6, hip - 2, 3, 2)
-    if key in ("miner", "scout", "angler") and view not in ("front", "down"):
-        pack = x - round(fx * 10)
-        ball("77452c", pack, y + 11, 9, 12)
-        ball("b5733d", pack, y + 6, 9, 6)
-        ball(gold, pack, y + 10, 2, 2)
-    arm(-1)
-    # Pescoço e rosto giram juntos. Em perfil fica visível um único olho.
-    ball(coat, x, y, 13, 5)
-    if rear and key == "leader":
-        poly("982433", (x - 11, y), (x + 11, y), (x + 13, hip + 10), (tail, hip + 14))
-        line(gold, (tail, hip + 12), (x + 12, hip + 8), 2)
-    ball(hair, x, face - 2, 14, 15)
-    if not rear:
-        center = x + round(5 * fx)
-        ball(skin, center, face + 2, 12, 12)
-        if key in ("guide", "angler"):
-            ball(hair, center, face + 10, 11, 7)
-            ball(skin, center + 2 * fx, face + 7, 6, 3)
-        ball(skin, center + round(fx * 11), face + 4, 3, 3)
-        for off in ([5] if side else [-5, 5]):
-            eye = center + off + round(2 * fx)
-            if key == "guide":
-                pg.draw.circle(canvas, "#594138", (eye, face + 2), 5, 1)
-            if mood.blink:
-                line(ink, (eye - 2, face + 2), (eye + 2, face + 2))
+    bob = round(2 * abs(stride)) if walking else int(mood.breath > 0.25)
+    x, y = 8, 2 - bob
+    # As botas em perfil se sobrepõem. A perna distante passa atrás da próxima.
+    if walking:
+        for sign in (-1, 1):
+            a = phase if sign > 0 else phase + pi
+            travel = 20 / pi * asin(sin(a))
+            lift = round(max(0, cos(a)) * 5)
+            dx = round(travel * fx)
+            dy = round(travel * fy * 0.36) - lift
+            if side:
+                left, right = [(46, 60), (42, 61), (40, 62), (41, 62), (46, 66)][row]
             else:
-                ball(ink, eye, face + 2, 2, 3)
-                ball("fff5df", eye, face + 1, 1, 1)
-            line(hair, (eye - 3, face - 3), (eye + 2, face - 2), 2)
-        line(
-            "964834",
-            (center + round(fx * 6) - 2, face + 8),
-            (center + round(fx * 6) + 2, face + 8),
-        )
-        if fx:
-            ball(skin, x - 5, face + 3, 3, 4)
-    if key in ("scout", "miner", "angler"):
-        color = {"miner": "f7aa1b", "scout": "d79946", "angler": "314661"}[key]
-        ball(color, x, face - 9, 15, 10)
-        brim = 21 if key == "scout" else 16
-        ball("523126", x + 2 * fx, face - 5, brim, 4)
-        ball(color, x + 2 * fx, face - 7, brim, 4)
-        if key == "miner" and not rear:
-            ball("423841", x + fx * 13, face - 10, 6, 6)
-            ball("fff9c2", x + fx * 13, face - 10, 4, 4)
-    elif key == "leader":
-        for k in range(-12, 13, 6):
-            poly(
-                hair,
-                (x + k - 4, face - 6),
-                (x + k - 4, face - 19 - abs(k) // 3),
-                (x + k + 7, face - 6),
+                left, right = (31, 50) if sign < 0 else (50, 70)
+            leg = art.subsurface((left, cut, right - left, 90 - cut)).copy()
+            if side and sign < 0:
+                leg.fill((170, 170, 180, 255), special_flags=pg.BLEND_RGBA_MULT)
+                dy -= 1
+            # A articulação acompanha o quadril, mantendo a sola firme no apoio.
+            for n in range(leg.height):
+                bend = min(1, (n + 1) / (leg.height * 0.69))
+                u = x + left + round(dx * bend)
+                v = y + cut + n + round((dy + bob) * bend)
+                s.blit(leg, (u, v), (0, n, leg.width, 2))
+        s.blit(art, (x, y), (0, 0, 100, cut + 1))
+    else:
+        s.blit(art, (x, y), (0, 0, 100, 79))
+        s.blit(art, (x, 79), (0, 77, 100, 14))
+    hx, hy = hands[col]
+    d = -1 if col < 2 else 1
+    if side:
+        # O antebraço oscila a partir do ombro. A ferramenta segue a mão.
+        swing = round(-stride * 3)
+        arm = art.subsurface((hx - 5, hy - 15, 11, 20)).copy()
+        for n in range(arm.height):
+            s.blit(
+                arm,
+                (x + hx - 5 + round(swing * min(1, n / 15)), y + hy - 15 + n),
+                (0, n, 11, 1),
             )
-        ball(hair, x, face - 10, 14, 7)
-    elif not rear:
-        ball("ecc099", x + 3 * fx, face - 8, 10, 7)
-    return finish(canvas, 1), []
+        hx += swing
+    if key != "leader":
+        reach = 13 if side else 0
+        if reach:
+            sleeve = ("#675d36", "#dfac79", "#734230", "#24304a")[row]
+            pg.draw.line(
+                s, "#352029", (x + hx, y + hy), (x + hx + reach, y + hy - 4), 8
+            )
+            pg.draw.line(s, sleeve, (x + hx, y + hy), (x + hx + reach, y + hy - 4), 6)
+            hx += reach
+            hy -= 4
+        equipment(s, key, (x + hx, y + hy), d, 92)
+        ax, ay = hands[col]
+        s.blit(art, (x + hx - 3, y + hy - 3), (ax - 3, ay - 3, 7, 7))
+    if mood.blink and col < 3:
+        eyes = (
+            ((44, 56, 39), (52, 61, 39), (62, 37)),
+            ((45, 55, 45), (51, 60, 45), (59, 45)),
+            ((45, 55, 36), (51, 60, 36), (58, 36)),
+            ((45, 55, 35), (52, 60, 35), (60, 35)),
+            ((45, 55, 30), (51, 60, 30), (58, 30)),
+        )[row][col]
+        for ex in eyes[:-1]:
+            pg.draw.rect(s, "#edaa76", (x + ex - 2, y + eyes[-1] - 1, 5, 4))
+            pg.draw.line(
+                s,
+                "#532f23",
+                (x + ex - 2, y + eyes[-1] + 1),
+                (x + ex + 2, y + eyes[-1] + 1),
+            )
+    return s, []
 
 
 def resident_rigs():

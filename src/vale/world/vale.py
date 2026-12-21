@@ -429,7 +429,9 @@ def dais():
         pg.draw.line(s, "#481620", (98, y + 15), (298, y + 15), 2)
     for x, i in [(58, -139), (338, 139)]:
         statue = sprite(i, 86)
-        s.blit(statue, statue.get_rect(midbottom=(x, 130)))
+        rect = statue.get_rect(midbottom=(x, 130))
+        s.blit(pedestal(i, 86), rect.move(-6, 0))
+        s.blit(statue, rect)
     return s
 
 
@@ -982,7 +984,9 @@ class Valley:
             blades = pg.transform.rotozoom(rotor(), -g.t * 15, 0.73)
             a = a.copy()
             a.blit(blades, blades.get_rect(center=(168, 135)))
-        if i not in (77, 79, 84, 138):
+        if abs(i) == 139:
+            s.blit(pedestal(i, w), rect.move(-6, 0))
+        elif i not in (77, 79, 84, 138):
             shade = shadow(w)
             s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
         if i in (77, 79, 138):
@@ -1041,6 +1045,20 @@ def reveal():
             a, (255, 255, 255, 16 + int((radius - 38) * 5.8)), (79, 79), radius
         )
     return a
+
+
+@lru_cache(8)
+def pedestal(index, width):
+    """Sombra de contato seguindo cada lado da base de pedra."""
+    stone = sprite(index, width)
+    depth = round(width * 0.39)
+    base = stone.subsurface((0, stone.height - depth, width, depth))
+    mask = pg.mask.from_surface(base, 95)
+    shade = pg.Surface((width + 12, stone.height + 10), pg.SRCALPHA)
+    for offset, strength in [(7, 25), (5, 42), (3, 76), (1, 105)]:
+        layer = mask.to_surface(setcolor=(37, 24, 17, strength), unsetcolor=None)
+        shade.blit(layer, (6 + offset // 2, stone.height - depth + offset))
+    return shade
 
 
 @lru_cache(100)

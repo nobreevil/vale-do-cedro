@@ -37,7 +37,7 @@ for key, (actor, pos) in g.residents.items():
             .width
         )
 
-    assert shoe_width(profile) < shoe_width(forward), key
+    assert 0 < shoe_width(profile) < shoe_width(forward), key
     vale.arrive(g, pos + V(0, 200))
     headings = set()
     for _ in range(480):
@@ -48,3 +48,12 @@ for key, (actor, pos) in g.residents.items():
             assert v.dot((pos - before).normalize()) > 0.99
             headings.add(actor.facing)
     assert headings == ({2, 6} if key == "angler" else {0, 4}), (key, headings)
+
+# As duas faces inferiores da pedra precisam tocar a sombra em todas as escalas.
+for index, width in [(139, 100), (139, 145), (139, 86), (-139, 86)]:
+    stone = vale.sprite(index, width)
+    shade = vale.pedestal(index, width)
+    for x in range(width // 10, width * 9 // 10):
+        bottom = max(y for y in range(stone.height) if stone.get_at((x, y)).a > 95)
+        assert shade.get_at((x + 6, bottom + 1)).a >= 100
+    assert not shade.get_at((width // 2 + 6, stone.height + 8)).a
