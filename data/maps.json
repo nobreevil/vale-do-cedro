@@ -35,6 +35,11 @@
     "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
     "habitats": {"campina": {"kind": "meadow", "bounds": [355, 477, 450, 602]}, "capim": {"kind": "grass", "bounds": [1067, 455, 1151, 557]}, "pomar": {"kind": "orchard", "bounds": [582, 720, 674, 814]}},
     "props": [
+      {"asset":"hydrangea","foot":[391,347],"scale":84},
+      {"asset":"fern","foot":[338,385],"scale":77},
+      {"asset":"fern","foot":[1000,686],"scale":83,"flip":true},
+      {"asset":"sunflowers","foot":[826,745],"scale":86},
+      {"asset":"sunflowers","foot":[859,752],"scale":64,"flip":true},
       {"image": "cedro_signpost.png", "pos": [1018, 314], "sort_y": 384},
       {"image": "cedro_stump.png", "pos": [1012, 590], "sort_y": 652},
       {"image": "cedro_rock_se.png", "pos": [974, 756], "sort_y": 830}

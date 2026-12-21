@@ -27,4 +27,4 @@ Cada área deve servir à jornada, considerar os vizinhos e o multiplayer e ince
 
 ## Estado da implementação
 
-O guia de habitats cobre as fontes de obtenção e as rotas propostas. A ficha ecológica completa de cada espécie ainda está pendente. A [fundação técnica](setores.md) usa as áreas existentes. A próxima etapa numerada é a biblioteca visual.
+O guia de habitats cobre as fontes de obtenção e as rotas propostas. A ficha ecológica completa de cada espécie ainda está pendente. A [fundação técnica](setores.md) usa as áreas existentes. A [biblioteca visual](biblioteca.md) prepara a reconstrução inicial da etapa 1.6.

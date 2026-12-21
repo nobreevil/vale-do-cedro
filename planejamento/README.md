@@ -54,3 +54,7 @@ O [guia de habitats](habitats.md) distingue as áreas jogáveis do planejamento 
 ## Etapa 1.4 · Fundação técnica
 
 Consulte o [plano do mundo aberto](mundo-aberto.md) e o [guia de setores](setores.md) para atualizar o terreno, verificar o cache e reproduzir a prévia.
+
+## Etapa 1.5 · Biblioteca visual
+
+Consulte o [guia de montagem](biblioteca.md) para combinar os objetos, gerar terreno contínuo e reproduzir o vídeo de avaliação.

@@ -1,0 +1,46 @@
+{
+  "sheets": {
+    "frontier": {
+      "rows": [0,314,627,941,1254],
+      "items": [
+        ["snowrock",112],["winteroak",203],["ice",150],["glacier",232],
+        ["lava",113],["ash",175],["vent",156],["mesa",238],
+        ["arch",212],["column",120],["geode",148],["fungi",65],
+        ["coral",64],["grass",62],["log",121],["wreck",149]
+      ]
+    },
+    "nature": {
+      "rows": [0,314,627,941,1254],
+      "items": [
+        ["oak",224],["fir",224],["maple",207],["apple",177],
+        ["willow",225],["snowfir",237],["palm",203],["jungle",245],
+        ["cliff",230],["falls",280],["moss",92],["basalt",165],
+        ["sunflowers",62],["reeds",57],["fern",56],["hydrangea",66]
+      ]
+    },
+    "village": {
+      "rows": [0,326,627,941,1254],
+      "items": [
+        ["cottage",318],["mill",360],["apothecary",322],["tower",373],
+        ["bridge",253],["footbridge",275],["market",210],["well",148],
+        ["fence",112],["sign",88],["bench",111],["lantern",138],
+        ["hives",108],["barrels",86],["hay",97],["cart",126]
+      ]
+    }
+  },
+  "biomes": {
+    "campina": ["617625","apple","oak","sunflowers","fern"],
+    "bosque": ["465f1c","maple","oak","fir","fern","hydrangea"],
+    "floresta": ["254b20","fir","oak","fern","moss"],
+    "montanha": ["616442","fir","cliff","moss"],
+    "gruta": ["39384c","geode","fungi","basalt","moss"],
+    "praia": ["e5bf77","log","grass","wreck","palm","moss"],
+    "falésia": ["997345","mesa","cliff","palm"],
+    "oceano": ["176886","coral","moss"],
+    "pântano": ["405732","willow","reeds","fern"],
+    "vulcão": ["503834","lava","ash","vent","mesa","basalt"],
+    "geleira": ["b5d5e2","snowrock","winteroak","ice","glacier","snowfir"],
+    "ruínas": ["585a42","arch","column","moss","jungle","fern"],
+    "selva": ["225824","palm","jungle","fern"]
+  }
+}

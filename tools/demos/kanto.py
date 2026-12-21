@@ -130,7 +130,8 @@ def showcase(ui, cfg, cue, write_frame):
 def main(tmp):
     fauna = "--habitats" in sys.argv
     sectors = "--sectors" in sys.argv
-    jobs = "--contratos" in sys.argv or fauna or sectors
+    library = "--library" in sys.argv
+    jobs = "--contratos" in sys.argv or fauna or sectors or library
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
     rapidash = "--rapidash" in sys.argv
@@ -151,10 +152,13 @@ def main(tmp):
         out = PREVIEWS_DIR / "habitats-pallet.mp4"
     if sectors:
         out = PREVIEWS_DIR / "setores-pallet.mp4"
+    if library:
+        out = PREVIEWS_DIR / "biblioteca-visual.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
+    rate, buffer = ("5400k", "9M") if library else ("1800k", "3M")
     pipe = subprocess.Popen(
-        "ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r 30 -i - -c:v libx264 -threads 5 -preset veryfast -crf 20 -maxrate 1800k -bufsize 3M -pix_fmt yuv420p".split()
+        f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r 30 -i - -c:v libx264 -threads 5 -preset veryfast -crf 20 -maxrate {rate} -bufsize {buffer} -pix_fmt yuv420p".split()
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
@@ -179,7 +183,10 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    if sectors:
+    if library:
+        from library_demo import demo
+        demo(ui, cue, write_frame, bed)
+    elif sectors:
         from sectors_demo import demo
         demo(ui, cue, write_frame)
     elif fauna:
