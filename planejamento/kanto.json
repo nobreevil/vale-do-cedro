@@ -1,0 +1,1742 @@
+{
+  "version": 1,
+  "status": "Proposta geográfica • 1.1",
+  "region": "Kanto",
+  "size": [
+    1600,
+    1000
+  ],
+  "pixels_per_unit": 128,
+  "north": "-y",
+  "origin_px": [
+    70987,
+    61669
+  ],
+  "existing_reference": "praca_cedro.clinic_door",
+  "coast": [
+    [
+      174,
+      444
+    ],
+    [
+      202,
+      408
+    ],
+    [
+      187,
+      369
+    ],
+    [
+      221,
+      330
+    ],
+    [
+      209,
+      278
+    ],
+    [
+      247,
+      256
+    ],
+    [
+      251,
+      217
+    ],
+    [
+      310,
+      227
+    ],
+    [
+      364,
+      193
+    ],
+    [
+      413,
+      214
+    ],
+    [
+      476,
+      192
+    ],
+    [
+      490,
+      145
+    ],
+    [
+      559,
+      118
+    ],
+    [
+      604,
+      154
+    ],
+    [
+      645,
+      113
+    ],
+    [
+      709,
+      96
+    ],
+    [
+      742,
+      67
+    ],
+    [
+      799,
+      88
+    ],
+    [
+      837,
+      72
+    ],
+    [
+      888,
+      119
+    ],
+    [
+      925,
+      126
+    ],
+    [
+      959,
+      170
+    ],
+    [
+      1030,
+      161
+    ],
+    [
+      1062,
+      188
+    ],
+    [
+      1139,
+      166
+    ],
+    [
+      1187,
+      199
+    ],
+    [
+      1206,
+      243
+    ],
+    [
+      1286,
+      269
+    ],
+    [
+      1248,
+      302
+    ],
+    [
+      1301,
+      340
+    ],
+    [
+      1261,
+      398
+    ],
+    [
+      1292,
+      424
+    ],
+    [
+      1276,
+      467
+    ],
+    [
+      1319,
+      493
+    ],
+    [
+      1295,
+      517
+    ],
+    [
+      1226,
+      511
+    ],
+    [
+      1204,
+      550
+    ],
+    [
+      1169,
+      585
+    ],
+    [
+      1181,
+      611
+    ],
+    [
+      1144,
+      640
+    ],
+    [
+      1110,
+      633
+    ],
+    [
+      1118,
+      682
+    ],
+    [
+      1077,
+      719
+    ],
+    [
+      1029,
+      694
+    ],
+    [
+      987,
+      726
+    ],
+    [
+      952,
+      699
+    ],
+    [
+      918,
+      732
+    ],
+    [
+      942,
+      785
+    ],
+    [
+      890,
+      816
+    ],
+    [
+      835,
+      807
+    ],
+    [
+      805,
+      850
+    ],
+    [
+      740,
+      810
+    ],
+    [
+      692,
+      833
+    ],
+    [
+      668,
+      806
+    ],
+    [
+      650,
+      757
+    ],
+    [
+      615,
+      787
+    ],
+    [
+      585,
+      830
+    ],
+    [
+      548,
+      804
+    ],
+    [
+      503,
+      824
+    ],
+    [
+      452,
+      791
+    ],
+    [
+      432,
+      754
+    ],
+    [
+      391,
+      711
+    ],
+    [
+      336,
+      731
+    ],
+    [
+      305,
+      706
+    ],
+    [
+      269,
+      727
+    ],
+    [
+      272,
+      669
+    ],
+    [
+      213,
+      648
+    ],
+    [
+      227,
+      605
+    ],
+    [
+      182,
+      578
+    ],
+    [
+      203,
+      521
+    ],
+    [
+      155,
+      499
+    ]
+  ],
+  "islands": {
+    "Agulhas": [
+      [
+        85,
+        325,
+        32,
+        45
+      ],
+      [
+        139,
+        255,
+        18,
+        22
+      ],
+      [
+        95,
+        211,
+        25,
+        17
+      ],
+      [
+        163,
+        160,
+        35,
+        28
+      ],
+      [
+        216,
+        130,
+        15,
+        17
+      ],
+      [
+        88,
+        119,
+        18,
+        13
+      ]
+    ],
+    "Brasa": [
+      [
+        1395,
+        250,
+        55,
+        64
+      ],
+      [
+        1489,
+        209,
+        25,
+        31
+      ],
+      [
+        1385,
+        138,
+        23,
+        29
+      ],
+      [
+        1495,
+        334,
+        41,
+        42
+      ],
+      [
+        1396,
+        383,
+        23,
+        19
+      ],
+      [
+        1460,
+        434,
+        16,
+        22
+      ],
+      [
+        1533,
+        269,
+        15,
+        16
+      ]
+    ],
+    "Corais": [
+      [
+        1188,
+        784,
+        60,
+        53
+      ],
+      [
+        1290,
+        700,
+        26,
+        35
+      ],
+      [
+        1335,
+        822,
+        44,
+        30
+      ],
+      [
+        1450,
+        718,
+        56,
+        57
+      ],
+      [
+        1396,
+        887,
+        23,
+        24
+      ],
+      [
+        1240,
+        913,
+        19,
+        22
+      ],
+      [
+        1082,
+        853,
+        22,
+        31
+      ],
+      [
+        1537,
+        831,
+        16,
+        19
+      ]
+    ]
+  },
+  "ridges": {
+    "Serra da Geada": [
+      [
+        505,
+        175
+      ],
+      [
+        659,
+        185
+      ],
+      [
+        751,
+        117
+      ],
+      [
+        847,
+        174
+      ],
+      [
+        910,
+        204
+      ]
+    ],
+    "Espinha de Pedra": [
+      [
+        366,
+        249
+      ],
+      [
+        439,
+        309
+      ],
+      [
+        427,
+        422
+      ],
+      [
+        475,
+        512
+      ],
+      [
+        437,
+        602
+      ],
+      [
+        485,
+        674
+      ]
+    ],
+    "Serra do Cristal": [
+      [
+        501,
+        366
+      ],
+      [
+        604,
+        321
+      ],
+      [
+        724,
+        361
+      ],
+      [
+        776,
+        454
+      ],
+      [
+        703,
+        501
+      ],
+      [
+        594,
+        491
+      ]
+    ],
+    "Serra do Trovão": [
+      [
+        972,
+        206
+      ],
+      [
+        1025,
+        287
+      ],
+      [
+        1080,
+        385
+      ],
+      [
+        1167,
+        428
+      ],
+      [
+        1247,
+        463
+      ]
+    ],
+    "Caldeiras": [
+      [
+        1364,
+        261
+      ],
+      [
+        1403,
+        217
+      ],
+      [
+        1497,
+        311
+      ]
+    ]
+  },
+  "rivers": {
+    "Cedro": [
+      [
+        604,
+        328
+      ],
+      [
+        638,
+        355
+      ],
+      [
+        626,
+        385
+      ],
+      [
+        577,
+        441
+      ],
+      [
+        572,
+        483
+      ],
+      [
+        572,
+        484
+      ],
+      [
+        572,
+        498
+      ],
+      [
+        568,
+        518
+      ],
+      [
+        599,
+        565
+      ],
+      [
+        598,
+        607
+      ],
+      [
+        638,
+        649
+      ],
+      [
+        631,
+        698
+      ],
+      [
+        651,
+        759
+      ],
+      [
+        655,
+        792
+      ]
+    ],
+    "Canal do Pomar": [
+      [
+        572,
+        498
+      ],
+      [
+        540,
+        531
+      ],
+      [
+        544,
+        568
+      ],
+      [
+        573,
+        598
+      ],
+      [
+        598,
+        607
+      ]
+    ],
+    "Ramo Oeste": [
+      [
+        631,
+        698
+      ],
+      [
+        612,
+        721
+      ],
+      [
+        616,
+        754
+      ],
+      [
+        602,
+        780
+      ],
+      [
+        590,
+        818
+      ]
+    ],
+    "Prata": [
+      [
+        758,
+        143
+      ],
+      [
+        781,
+        211
+      ],
+      [
+        752,
+        254
+      ],
+      [
+        781,
+        306
+      ],
+      [
+        872,
+        350
+      ],
+      [
+        893,
+        447
+      ],
+      [
+        949,
+        512
+      ],
+      [
+        925,
+        564
+      ],
+      [
+        978,
+        629
+      ],
+      [
+        1040,
+        641
+      ],
+      [
+        1056,
+        708
+      ]
+    ],
+    "Trovão": [
+      [
+        1063,
+        368
+      ],
+      [
+        1042,
+        411
+      ],
+      [
+        960,
+        426
+      ],
+      [
+        893,
+        447
+      ]
+    ],
+    "Poente": [
+      [
+        405,
+        414
+      ],
+      [
+        353,
+        465
+      ],
+      [
+        328,
+        543
+      ],
+      [
+        261,
+        575
+      ],
+      [
+        205,
+        565
+      ]
+    ]
+  },
+  "lakes": {
+    "Lago do Espelho": [
+      796,
+      306,
+      70,
+      38
+    ],
+    "Lago da Lua": [
+      935,
+      544,
+      52,
+      35
+    ],
+    "Lago Fundo": [
+      350,
+      482,
+      34,
+      39
+    ]
+  },
+  "areas": [
+    [
+      "Vale do Cedro",
+      "mata temperada",
+      551,
+      473,
+      143,
+      132
+    ],
+    [
+      "Serra do Cristal",
+      "escarpa e cavernas",
+      665,
+      393,
+      162,
+      100
+    ],
+    [
+      "Várzea",
+      "brejo",
+      618,
+      670,
+      109,
+      103
+    ],
+    [
+      "Foz do Cedro",
+      "estuário e mangue",
+      638,
+      754,
+      78,
+      54
+    ],
+    [
+      "Campos do Poente",
+      "pradaria",
+      339,
+      611,
+      143,
+      92
+    ],
+    [
+      "Mar de Areia",
+      "dunas e cânions",
+      294,
+      338,
+      139,
+      113
+    ],
+    [
+      "Coroa Boreal",
+      "tundra e geleiras",
+      744,
+      152,
+      212,
+      102
+    ],
+    [
+      "Terras Altas",
+      "floresta de coníferas",
+      615,
+      261,
+      166,
+      79
+    ],
+    [
+      "Bacia do Prata",
+      "lagos e planalto",
+      865,
+      399,
+      158,
+      133
+    ],
+    [
+      "Serra do Trovão",
+      "montanhas e minas",
+      1073,
+      320,
+      159,
+      121
+    ],
+    [
+      "Mata das Chuvas",
+      "selva úmida",
+      1100,
+      551,
+      179,
+      148
+    ],
+    [
+      "Costa da Lua",
+      "restinga e praia",
+      835,
+      750,
+      134,
+      90
+    ],
+    [
+      "Agulhas",
+      "falésias oceânicas",
+      123,
+      226,
+      90,
+      150
+    ],
+    [
+      "Brasa",
+      "vulcões",
+      1435,
+      293,
+      131,
+      200
+    ],
+    [
+      "Corais",
+      "recifes e ilhas tropicais",
+      1312,
+      805,
+      247,
+      143
+    ]
+  ],
+  "places": {
+    "cedro": {
+      "name": "Vila do Cedro",
+      "xy": [
+        560,
+        478
+      ],
+      "kind": "vila",
+      "role": "Praça, Centro Pokémon e saída pela ponte sul"
+    },
+    "pomar": {
+      "name": "Pomar",
+      "xy": [
+        529,
+        554
+      ],
+      "kind": "vila",
+      "role": "Canal de irrigação e clareiras"
+    },
+    "alto": {
+      "name": "Olho-d’Água",
+      "xy": [
+        650,
+        373
+      ],
+      "kind": "vila",
+      "role": "Nascentes acima da queda"
+    },
+    "cristal": {
+      "name": "Pedra Clara",
+      "xy": [
+        744,
+        425
+      ],
+      "kind": "cidade",
+      "role": "Pedreira e estação de pesquisa"
+    },
+    "junco": {
+      "name": "Junco",
+      "xy": [
+        609,
+        633
+      ],
+      "kind": "vila",
+      "role": "Passarelas sobre a várzea"
+    },
+    "foz": {
+      "name": "Vila da Foz",
+      "xy": [
+        672,
+        737
+      ],
+      "kind": "vila",
+      "role": "Pesca no lado leste do estuário"
+    },
+    "porto": {
+      "name": "Porto Lua",
+      "xy": [
+        905,
+        787
+      ],
+      "kind": "cidade",
+      "role": "Doca de mar aberto e acesso aos recifes"
+    },
+    "prado": {
+      "name": "Campo Largo",
+      "xy": [
+        356,
+        619
+      ],
+      "kind": "cidade",
+      "role": "Feiras e pastos a oeste da serra"
+    },
+    "lago": {
+      "name": "Lago Fundo",
+      "xy": [
+        306,
+        493
+      ],
+      "kind": "vila",
+      "role": "Água doce na borda das dunas"
+    },
+    "ocre": {
+      "name": "Barro Alto",
+      "xy": [
+        298,
+        310
+      ],
+      "kind": "cidade",
+      "role": "Cânions no lado seco da serra"
+    },
+    "agulha": {
+      "name": "Ponta Fria",
+      "xy": [
+        85,
+        325
+      ],
+      "kind": "vila",
+      "role": "Farol do arquipélago ocidental"
+    },
+    "pinho": {
+      "name": "Pinhal",
+      "xy": [
+        529,
+        251
+      ],
+      "kind": "vila",
+      "role": "Último abrigo antes da neve"
+    },
+    "neve": {
+      "name": "Alva",
+      "xy": [
+        734,
+        186
+      ],
+      "kind": "cidade",
+      "role": "Observatório glacial"
+    },
+    "prata": {
+      "name": "Cidade Prata",
+      "xy": [
+        862,
+        333
+      ],
+      "kind": "cidade",
+      "role": "Metrópole entre lago e rio"
+    },
+    "ponte": {
+      "name": "Três Pontes",
+      "xy": [
+        873,
+        518
+      ],
+      "kind": "cidade",
+      "role": "Entroncamento das duas margens"
+    },
+    "ferro": {
+      "name": "Ferrária",
+      "xy": [
+        1127,
+        320
+      ],
+      "kind": "cidade",
+      "role": "Metalurgia junto às minas"
+    },
+    "mata": {
+      "name": "Copa Alta",
+      "xy": [
+        1084,
+        585
+      ],
+      "kind": "cidade",
+      "role": "Passarelas na mata úmida"
+    },
+    "vela": {
+      "name": "Vila da Vela",
+      "xy": [
+        1281,
+        490
+      ],
+      "kind": "vila",
+      "role": "Embarque protegido a leste"
+    },
+    "brasa": {
+      "name": "Caldeira",
+      "xy": [
+        1402,
+        276
+      ],
+      "kind": "cidade",
+      "role": "Porto no flanco sul do vulcão"
+    },
+    "coral": {
+      "name": "Coralina",
+      "xy": [
+        1188,
+        784
+      ],
+      "kind": "cidade",
+      "role": "Estação de estudos marinhos"
+    },
+    "sul": {
+      "name": "Atol Sul",
+      "xy": [
+        1450,
+        718
+      ],
+      "kind": "vila",
+      "role": "Último ancoradouro oriental"
+    },
+    "oeste": {
+      "name": "Porto do Poente",
+      "xy": [
+        186,
+        471
+      ],
+      "kind": "vila",
+      "role": "Saída de Lago Fundo para as Agulhas"
+    }
+  },
+  "routes": [
+    {
+      "mode": "trilha",
+      "start": "cedro",
+      "end": "pomar",
+      "via": [
+        [
+          552,
+          510
+        ],
+        [
+          520,
+          524
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "pomar",
+      "end": "junco",
+      "via": [
+        [
+          507,
+          589
+        ],
+        [
+          550,
+          624
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "cedro",
+      "end": "alto",
+      "via": [
+        [
+          560,
+          485
+        ],
+        [
+          573,
+          485
+        ],
+        [
+          604,
+          455
+        ],
+        [
+          606,
+          420
+        ],
+        [
+          651,
+          395
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "alto",
+      "end": "cristal",
+      "via": [
+        [
+          698,
+          383
+        ],
+        [
+          721,
+          405
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "alto",
+      "end": "pinho",
+      "via": [
+        [
+          570,
+          293
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "cristal",
+      "end": "ponte",
+      "via": [
+        [
+          809,
+          460
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "ponte",
+      "end": "prata",
+      "via": [
+        [
+          843,
+          435
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "prata",
+      "end": "neve",
+      "via": [
+        [
+          881,
+          271
+        ],
+        [
+          826,
+          239
+        ],
+        [
+          792,
+          233
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "neve",
+      "end": "pinho",
+      "via": [
+        [
+          627,
+          240
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "pinho",
+      "end": "ocre",
+      "via": [
+        [
+          445,
+          246
+        ],
+        [
+          370,
+          282
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "ocre",
+      "end": "lago",
+      "via": [
+        [
+          280,
+          396
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "lago",
+      "end": "prado",
+      "via": [
+        [
+          293,
+          555
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "prado",
+      "end": "pomar",
+      "via": [
+        [
+          409,
+          583
+        ],
+        [
+          454,
+          551
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "prado",
+      "end": "junco",
+      "via": [
+        [
+          403,
+          659
+        ],
+        [
+          526,
+          683
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "junco",
+      "end": "foz",
+      "via": [
+        [
+          650,
+          627
+        ],
+        [
+          677,
+          707
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "foz",
+      "end": "porto",
+      "via": [
+        [
+          744,
+          761
+        ],
+        [
+          823,
+          732
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "porto",
+      "end": "ponte",
+      "via": [
+        [
+          824,
+          684
+        ],
+        [
+          834,
+          576
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "porto",
+      "end": "mata",
+      "via": [
+        [
+          894,
+          714
+        ],
+        [
+          933,
+          684
+        ],
+        [
+          1013,
+          612
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "mata",
+      "end": "vela",
+      "via": [
+        [
+          1140,
+          531
+        ],
+        [
+          1192,
+          492
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "vela",
+      "end": "ferro",
+      "via": [
+        [
+          1228,
+          439
+        ],
+        [
+          1216,
+          386
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "prata",
+      "end": "ferro",
+      "via": [
+        [
+          928,
+          292
+        ],
+        [
+          1029,
+          314
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "ponte",
+      "end": "mata",
+      "via": [
+        [
+          877,
+          578
+        ],
+        [
+          955,
+          607
+        ],
+        [
+          1009,
+          612
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "ponte",
+      "end": "junco",
+      "via": [
+        [
+          785,
+          555
+        ],
+        [
+          721,
+          609
+        ]
+      ]
+    },
+    {
+      "mode": "galeria",
+      "start": "cedro",
+      "end": "cristal",
+      "via": [
+        [
+          576,
+          484
+        ],
+        [
+          624,
+          475
+        ],
+        [
+          686,
+          453
+        ]
+      ]
+    },
+    {
+      "mode": "galeria",
+      "start": "pomar",
+      "end": "lago",
+      "via": [
+        [
+          452,
+          526
+        ],
+        [
+          376,
+          530
+        ],
+        [
+          328,
+          526
+        ]
+      ]
+    },
+    {
+      "mode": "galeria",
+      "start": "cristal",
+      "end": "prata",
+      "via": [
+        [
+          784,
+          382
+        ]
+      ]
+    },
+    {
+      "mode": "galeria",
+      "start": "ferro",
+      "end": "mata",
+      "via": [
+        [
+          1109,
+          413
+        ],
+        [
+          1093,
+          488
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "oeste",
+      "end": "agulha",
+      "via": [
+        [
+          148,
+          461
+        ],
+        [
+          104,
+          408
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "agulha",
+      "end": "agulha",
+      "via": [
+        [
+          139,
+          255
+        ],
+        [
+          95,
+          211
+        ],
+        [
+          88,
+          119
+        ],
+        [
+          163,
+          160
+        ],
+        [
+          216,
+          130
+        ],
+        [
+          139,
+          255
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "vela",
+      "end": "brasa",
+      "via": [
+        [
+          1347,
+          447
+        ],
+        [
+          1396,
+          383
+        ],
+        [
+          1427,
+          333
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "brasa",
+      "end": "brasa",
+      "via": [
+        [
+          1467,
+          276
+        ],
+        [
+          1446,
+          164
+        ],
+        [
+          1385,
+          138
+        ],
+        [
+          1489,
+          209
+        ],
+        [
+          1533,
+          269
+        ],
+        [
+          1495,
+          334
+        ],
+        [
+          1460,
+          434
+        ],
+        [
+          1396,
+          383
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "porto",
+      "end": "coral",
+      "via": [
+        [
+          975,
+          850
+        ],
+        [
+          1082,
+          853
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "coral",
+      "end": "sul",
+      "via": [
+        [
+          1290,
+          700
+        ],
+        [
+          1371,
+          735
+        ],
+        [
+          1401,
+          748
+        ]
+      ]
+    },
+    {
+      "mode": "mar",
+      "start": "sul",
+      "end": "coral",
+      "via": [
+        [
+          1537,
+          831
+        ],
+        [
+          1396,
+          887
+        ],
+        [
+          1335,
+          822
+        ],
+        [
+          1240,
+          913
+        ]
+      ]
+    },
+    {
+      "mode": "trilha",
+      "start": "lago",
+      "end": "oeste",
+      "via": [
+        [
+          249,
+          475
+        ]
+      ]
+    },
+    {
+      "mode": "galeria",
+      "start": "alto",
+      "end": "cedro",
+      "via": [
+        [
+          661,
+          424
+        ],
+        [
+          624,
+          475
+        ],
+        [
+          576,
+          484
+        ]
+      ]
+    }
+  ],
+  "expansion": [
+    [
+      "Passo do norte",
+      [
+        724,
+        79
+      ],
+      "Cordilheira além da geleira"
+    ],
+    [
+      "Mar do Poente",
+      [
+        30,
+        325
+      ],
+      "Rotas para outra região pelo farol"
+    ],
+    [
+      "Mar Austral",
+      [
+        1183,
+        964
+      ],
+      "Travessia para futuras ilhas"
+    ]
+  ],
+  "local": {
+    "praça": [
+      693,
+      -485
+    ],
+    "ponte sul": [
+      688,
+      79
+    ],
+    "trilha": [
+      686,
+      413
+    ],
+    "saída do pomar": [
+      614,
+      953
+    ],
+    "bosque": [
+      1850,
+      479
+    ],
+    "queda": [
+      2222,
+      266
+    ],
+    "gruta": [
+      2760,
+      227
+    ],
+    "baú": [
+      2765,
+      -349
+    ]
+  }
+}
