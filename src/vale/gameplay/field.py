@@ -48,6 +48,18 @@ def options(sid):
     return [key for key, info in ACTIONS.items() if sid in info["species"]]
 
 
+def mount_speed(mode, sid):
+    """Return per-species movement speed for Ride/Fly/Surf, falling back to SPEED[mode]."""
+    info = ACTIONS.get(mode, {})
+    return float(info.get("speeds", {}).get(sid, SPEED[mode]))
+
+
+def action_cooldown(key, sid):
+    """Return per-species cooldown (e.g. Teleport psychic tier), falling back to base cooldown."""
+    info = ACTIONS[key]
+    return float(info.get("cooldowns", {}).get(sid, info["cooldown"]))
+
+
 class Field:
     def __init__(self, g):
         self.g = g
@@ -254,9 +266,7 @@ class Field:
         g = self.g
         key = self.casting
         if not key and self.mode:
-            speed = SPEED[self.mode]
-            if g.progress.form in ("wartortle", "pidgeotto"):
-                speed *= 0.84
+            speed = mount_speed(self.mode, g.progress.form)
             steps = max(1, int(speed * dt / 4) + 1)
             for _ in range(steps):
                 g.companion.move(
@@ -290,7 +300,7 @@ class Field:
                 g.audio("catch")
         if u >= 1:
             self.casting = None
-            self.ready[key] = g.t + ACTIONS[key]["cooldown"]
+            self.ready[key] = g.t + action_cooldown(key, g.progress.form)
             if key in SPEED:
                 if self.exiting:
                     self.mode = None

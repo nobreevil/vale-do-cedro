@@ -1,11 +1,129 @@
 {
-  "Ride": {"level": 10, "cooldown": 2, "icon":"footprints", "sound":"land", "hint":"Cavalgue em terra firme.", "species":"arcanine dodrio kangaskhan nidoking nidoqueen ninetales onix rapidash rhydon rhyhorn snorlax stantler tauros venusaur"},
-  "Fly": {"level": 18, "cooldown": 4, "icon":"tornado", "sound":"m_aqua_tail", "hint":"Sobrevoe a mata e o rio. Pouse em chão livre.", "species":"aerodactyl articuno charizard dragonite fearow golbat moltres pidgeot pidgeotto zapdos"},
-  "Surf": {"level": 16, "cooldown": 2, "icon":"droplet", "sound":"wave", "hint":"Entre pela margem ao sul da ponte da cachoeira.", "species":"blastoise cloyster dewgong dragonite golduck gyarados lapras poliwrath seaking slowbro starmie tentacruel vaporeon wartortle"},
-  "Teleport": {"level": 20, "cooldown": 90, "icon":"orbit", "sound":"m_psychic", "hint":"Praça de Pallet • Kaio Nv. 5, um contrato ou a entrega de Lia.", "species":"abra alakazam hypno jynx kadabra mew mewtwo mr-mime slowbro"},
-  "Cut": {"level": 8, "cooldown": 4, "icon":"swords", "sound":"m_rapid_spin", "hint":"Corte a moita de espinhos no sudoeste da trilha.", "species":"beedrill bulbasaur charizard charmander charmeleon farfetchd ivysaur kabutops meowth paras parasect persian pinsir sandshrew sandslash scyther venusaur"},
-  "Break": {"level": 10, "cooldown": 6, "icon":"biceps-flexed", "sound":"rock", "hint":"Quebre rochas fissuradas na trilha e na gruta.", "species":"blastoise geodude golem graveler hitmonchan hitmonlee kangaskhan machamp machoke machop nidoking nidoqueen onix pinsir poliwrath primeape rhydon rhyhorn snorlax"},
-  "Blind": {"level": 12, "cooldown": 24, "icon":"eye", "sound":"hypnosis", "hint":"Faz o alvo errar um ataque em até 5 segundos.", "species":"butterfree gastly gengar golbat grimer haunter koffing muk pidgeot pidgeotto pidgey sandshrew sandslash tentacool tentacruel venomoth weezing zubat"},
-  "Blink": {"level": 15, "cooldown": 12, "icon":"fast-forward", "sound":"withdraw", "hint":"Clique em terreno livre a até 190 px.", "species":"abra alakazam gastly gengar haunter kadabra mew mewtwo mr-mime"},
-  "Flash": {"level": 8, "cooldown": 45, "icon":"sun","sound":"clinic2", "hint":"Ilumine os arredores por 30 segundos.", "species":"electabuzz electrode jolteon magnemite magneton pikachu raichu starmie staryu voltorb zapdos"}
+  "Ride": {
+    "level": 10,
+    "cooldown": 2,
+    "icon": "footprints",
+    "sound": "land",
+    "hint": "Cavalgue em terra firme.",
+    "species": "arcanine dodrio kangaskhan nidoking nidoqueen ninetales onix rapidash rhydon rhyhorn snorlax stantler tauros venusaur",
+    "speeds": {
+      "venusaur": 150,
+      "nidoqueen": 165,
+      "nidoking": 175,
+      "arcanine": 240,
+      "rapidash": 260,
+      "dodrio": 230,
+      "onix": 160,
+      "rhyhorn": 155,
+      "rhydon": 165,
+      "kangaskhan": 180,
+      "tauros": 220,
+      "snorlax": 120,
+      "ninetales": 235,
+      "stantler": 240
+    }
+  },
+  "Fly": {
+    "level": 18,
+    "cooldown": 4,
+    "icon": "tornado",
+    "sound": "m_aqua_tail",
+    "hint": "Sobrevoe a mata e o rio. Pouse em chão livre.",
+    "species": "aerodactyl articuno charizard dragonite fearow golbat moltres pidgeot pidgeotto zapdos",
+    "speeds": {
+      "charizard": 260,
+      "pidgeot": 240,
+      "pidgeotto": 202,
+      "fearow": 220,
+      "golbat": 200,
+      "aerodactyl": 270,
+      "articuno": 280,
+      "zapdos": 290,
+      "moltres": 280,
+      "dragonite": 300
+    }
+  },
+  "Surf": {
+    "level": 16,
+    "cooldown": 2,
+    "icon": "droplet",
+    "sound": "wave",
+    "hint": "Margem ao sul da ponte da cachoeira.",
+    "species": "blastoise cloyster dewgong dragonite golduck gyarados lapras poliwrath seaking slowbro starmie tentacruel vaporeon wartortle",
+    "speeds": {
+      "blastoise": 210,
+      "wartortle": 176,
+      "golduck": 200,
+      "poliwrath": 185,
+      "tentacruel": 195,
+      "dewgong": 210,
+      "cloyster": 180,
+      "starmie": 215,
+      "gyarados": 250,
+      "lapras": 240,
+      "vaporeon": 225,
+      "dragonite": 220,
+      "seaking": 200,
+      "slowbro": 185
+    }
+  },
+  "Teleport": {
+    "level": 20,
+    "cooldown": 90,
+    "icon": "orbit",
+    "sound": "m_psychic",
+    "hint": "Praça de Pallet (Nv. 5, contrato ou Lia).",
+    "species": "abra alakazam hypno jynx kadabra mew mewtwo mr-mime slowbro",
+    "cooldowns": {
+      "abra": 60,
+      "kadabra": 45,
+      "alakazam": 30,
+      "slowbro": 60,
+      "hypno": 50,
+      "mr-mime": 50,
+      "jynx": 50,
+      "mewtwo": 15,
+      "mew": 15
+    }
+  },
+  "Cut": {
+    "level": 8,
+    "cooldown": 4,
+    "icon": "swords",
+    "sound": "m_rapid_spin",
+    "hint": "Corte a moita de espinhos no sudoeste da trilha.",
+    "species": "beedrill bulbasaur charizard charmander charmeleon farfetchd ivysaur kabutops meowth paras parasect persian pinsir sandshrew sandslash scyther venusaur"
+  },
+  "Break": {
+    "level": 10,
+    "cooldown": 6,
+    "icon": "biceps-flexed",
+    "sound": "rock",
+    "hint": "Quebre rochas fissuradas na trilha e na gruta.",
+    "species": "blastoise geodude golem graveler hitmonchan hitmonlee kangaskhan machamp machoke machop nidoking nidoqueen onix pinsir poliwrath primeape rhydon rhyhorn snorlax"
+  },
+  "Blind": {
+    "level": 12,
+    "cooldown": 24,
+    "icon": "eye",
+    "sound": "hypnosis",
+    "hint": "Faz o alvo errar um ataque em até 5 segundos.",
+    "species": "butterfree gastly gengar golbat grimer haunter koffing muk pidgeot pidgeotto pidgey sandshrew sandslash tentacool tentacruel venomoth weezing zubat"
+  },
+  "Blink": {
+    "level": 15,
+    "cooldown": 12,
+    "icon": "fast-forward",
+    "sound": "withdraw",
+    "hint": "Clique em terreno livre a até 190 px.",
+    "species": "abra alakazam gastly gengar haunter kadabra mew mewtwo mr-mime"
+  },
+  "Flash": {
+    "level": 8,
+    "cooldown": 45,
+    "icon": "sun",
+    "sound": "clinic2",
+    "hint": "Ilumine os arredores por 30 segundos.",
+    "species": "electabuzz electrode jolteon magnemite magneton pikachu raichu starmie staryu voltorb zapdos"
+  }
 }

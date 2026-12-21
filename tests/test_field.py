@@ -2,7 +2,7 @@
 
 import _bootstrap
 from test_clinic import *
-from vale.gameplay.field import ACTIONS, BANKS, NODES, options, row, water
+from vale.gameplay.field import ACTIONS, BANKS, NODES, action_cooldown, mount_speed, options, row, water
 from vale.gameplay.party import roster
 
 
@@ -38,6 +38,13 @@ if __name__ == "__main__":
         assert info["species"] <= set(RIGS)
     for sid, key in [("squirtle", "Surf"), ("pidgey", "Fly"), ("pikachu", "Ride")]:
         assert key not in options(sid)
+    for mode in ("Ride", "Fly", "Surf"):
+        assert set(ACTIONS[mode]["species"]) <= set(ACTIONS[mode]["speeds"])
+    assert set(ACTIONS["Teleport"]["species"]) <= set(ACTIONS["Teleport"]["cooldowns"])
+    assert mount_speed("Ride", "rapidash") == 260 > mount_speed("Ride", "snorlax") == 120
+    assert mount_speed("Fly", "dragonite") == 300 > mount_speed("Fly", "golbat") == 200
+    assert mount_speed("Surf", "gyarados") == 250 > mount_speed("Surf", "cloyster") == 180
+    assert action_cooldown("Teleport", "mewtwo") == 15 < action_cooldown("Teleport", "alakazam") == 30 < action_cooldown("Teleport", "abra") == 60
     assert "Surf" in options("blastoise") and "Fly" in options("pidgeot")
     assert profile("pidgeotto", 17).field.error("Fly")
     for sid, key in [("stantler", "Ride"), ("pidgeotto", "Fly"), ("wartortle", "Surf")]:
@@ -97,6 +104,7 @@ if __name__ == "__main__":
     g.progress.delivered = True
     use(g, "Teleport")
     assert g.pos == V(693, -298) and g.field.error("Teleport")
+    assert 29.0 <= g.field.ready["Teleport"] - g.t <= 30.5
     g = profile("abra")
     g.field.begin("Blink", g.pos + V(400, 0))
     assert not g.field.busy

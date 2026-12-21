@@ -1306,7 +1306,7 @@ def pokedex(g, s):
 
 
 def field_panel(g, s):
-    from vale.gameplay.field import ACTIONS, row
+    from vale.gameplay.field import ACTIONS, SPEED, action_cooldown, mount_speed, row
 
     f = g.field
     if f.menu:
@@ -1331,14 +1331,22 @@ def field_panel(g, s):
             label(s, 330, r.centery, str(i + 1), 16, color, title=True)
             symbol(s, info["icon"], 362, r.centery, 21, color)
             label(s, 386, r.centery, key, 18, color, "midleft", True)
+            badge_txt = ""
+            if valid and not why:
+                if key in SPEED:
+                    badge_txt = f"{round(mount_speed(key, g.progress.form))} px/s"
+                elif key == "Teleport":
+                    badge_txt = f"{round(action_cooldown(key, g.progress.form))}s CD"
             if not valid:
                 symbol(s, "lock-keyhole", 766, r.centery, 15, MUTED)
+            elif badge_txt:
+                label(s, 774, r.centery, badge_txt, 11, GOLD, "midright", True)
             label(
                 s,
                 474,
                 r.centery,
                 (why or info["hint"]) if valid else info["hint"],
-                12,
+                11 if badge_txt else 12,
                 PAPER if valid else MUTED,
                 "midleft",
             )
