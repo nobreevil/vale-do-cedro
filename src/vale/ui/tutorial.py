@@ -69,11 +69,23 @@ def arrow(g, s):
             return
     elif way.length() > 1:
         turn = tutorial.waypoint(g) - g.pos
-        d = (turn if turn.length() > 6 else way).normalize()
-        tip = g.pos - g.cam - V(0, 26) + d * (92 + bob)
-        chip(s, *map(round, tip + V(0, 30)), f'{round(way.length() / 64)} passos', GOLD)
+        pointer(g, s, turn if turn.length() > 6 else way, f'{round(way.length() / 64)} passos')
+        return
     else:
         return
+    head(s, tip, d)
+
+
+def pointer(g, s, way, text):
+    """Seta ao redor de Kaio na direção do caminho."""
+    bob = 5 * sin(g.t * 5) if g.effects else 0
+    d = way.normalize()
+    tip = g.pos - g.cam - V(0, 26) + d * (92 + bob)
+    chip(s, *map(round, tip + V(0, 30)), text, GOLD)
+    head(s, tip, d)
+
+
+def head(s, tip, d):
     side = d.rotate(90)
     for grow, color in ((4, INK), (0, GOLD)):
         pg.draw.polygon(s, '#' + color, [tip + d * (15 + grow), tip - d * (9 + grow) + side * (13 + grow),

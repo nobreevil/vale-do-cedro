@@ -41,6 +41,8 @@ def label(s, x, y, txt, size=16, c=PAPER, anchor="center", title=False):
     txt = (
         str(txt).replace("←", "<").replace("→", ">").replace("↑", "▲").replace("↓", "▼")
     )
+    from vale.controls import localize
+    txt = localize(txt)
     im = words(txt, size, c, title)
     s.blit(im, im.get_rect(**{anchor: (round(x), round(y))}))
 
@@ -177,6 +179,8 @@ def chip(s, x, y, txt, c=PAPER):
 
 
 def toast(s, txt, y=547):
+    from vale.controls import localize
+    txt = localize(txt)
     w = face(16).size(txt)[0] + 62
     panel(s, 550 - w // 2, y - 19, w, 38)
     badge(s, 574 - w // 2, y, 10)

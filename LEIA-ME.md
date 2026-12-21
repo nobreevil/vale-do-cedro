@@ -29,11 +29,11 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python game.py
 ```
-O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
+O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` ou as setas movem, `Shift` corre fora do combate, `M` abre o mapa do Vale, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço` esquiva, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
 
 ## Mundo atual
 
-Novo jogo começa na praça de Pallet. Continuar retoma o lugar, a vida de cada Pokémon e o horário de quando você parou. O jogo salva sozinho a cada poucos segundos, ao pausar e ao fechar a janela. Quem fecha sobre a água ou voando volta ao último ponto em terra, e quem fecha dentro de uma casa volta à porta. Use WASD para andar, Enter junto à porta ou ao personagem e Esc para sair dos interiores. A bússola aponta para o Centro mais próximo. Pressione C para consultar a direção do Centro e M para a do Poké Mart. Compras e vendas acontecem só no balcão das lojas.
+Novo jogo começa na praça de Pallet. Continuar retoma o lugar, a vida de cada Pokémon e o horário de quando você parou. O jogo salva sozinho a cada poucos segundos, ao pausar e ao fechar a janela. Quem fecha sobre a água ou voando volta ao último ponto em terra, e quem fecha dentro de uma casa volta à porta. Use WASD ou as setas para andar, Shift para correr, Enter junto à porta ou ao personagem e Esc para sair dos interiores. A bússola aponta para o Centro mais próximo. Pressione C para consultar a direção do Centro. M ou um clique na bússola abre o mapa do Vale, com as cidades, as rotas e os Pokémon de cada lugar. Marque um destino com Enter e siga a seta dourada. Compras e vendas acontecem só no balcão das lojas.
 
 Em um Novo jogo, o Professor Carvalho ensina a andar, mirar, lutar, esquivar, capturar e curar. A seta dourada mostra o caminho, nada fica bloqueado e Backspace pula as aulas.
 
@@ -117,3 +117,9 @@ Os dois pacotes de campo fornecem 41 folhas de Pokémon e cinco do treinador e d
 Veja a comparação em `previews/nitidez.mp4`. O jogo usa folhas de 128 ou 192 pixels por quadro em `assets/detail`. Elas foram reconstruídas a partir dos originais de 64 pixels. A resolução de desenho é independente do porte no mapa. O Kaio mantém a arte anterior. O menu de iniciais, os retratos e a Pokédex consultam a arte de maior resolução diretamente.
 
 O jogo continua exigindo apenas pygame-ce. Ao substituir um PNG original, o jogo ignora a cópia detalhada desatualizada até a próxima geração. Para atualizar as folhas, use um ambiente de ferramentas com NumPy, Pillow e ncnn. Baixe os dois arquivos `scale2.0x_model.param` e `scale2.0x_model.bin` de [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan/tree/master/models/models-upconv_7_anime_style_art_rgb) e execute `python tools/art/detail.py PASTA_DOS_MODELOS`. O gerador valida os arquivos e processa cada pose em separado sobre fundos preto e branco para recuperar a transparência. Guarde os PNGs de origem. Para verificar o resultado, execute `python tests/run_all.py`.
+
+## Teclas, controle e corrida
+
+Em **Configurações → Teclas e controle** (também na pausa, tecla `O`) dá para trocar 24 teclas. Se a nova tecla já tem dono, as duas ações trocam entre si. Números, F1 a F12, setas, Enter, Esc e Tab são fixos. **Restaurar padrão** desfaz tudo. **Correr sempre** inverte a corrida: Kaio corre e `Shift` faz andar.
+
+O jogo aceita controles no padrão Xbox e os demais reconhecidos pelo SDL, inclusive ligados com o jogo aberto. A aba **Controle** lista os botões. A alavanca direita move o cursor para as telas que dependem do mouse.

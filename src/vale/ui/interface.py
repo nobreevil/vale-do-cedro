@@ -12,6 +12,7 @@ from vale.engine.spritesheet import gallery
 from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
 from vale.engine import kanto
+from vale import controls
 from vale.ui.design import *
 
 ITEMS = get_catalog().item_names
@@ -374,14 +375,14 @@ def hotbar(g, s, icon):
             s,
             x,
             639,
-            "G" if i < 0 else (i + 1) % 10,
+            controls.of("support") if i < 0 else (i + 1) % 10,
             13,
             GOLD if hover or i < 0 else MUTED,
             title=True,
         )
         if hover:
             tip = (name + "   /   " + TYPES.get(elem, TYPES["normal"])[0], info)
-    for i, key in enumerate(("E", "F", "I", "Esc")):
+    for i, key in enumerate((controls.of("catch"), controls.of("follow"), controls.of("bag"), "Esc")):
         x = 790 + i * 60
         hover = action_rect(i).collidepoint(g.cursor)
         if hover or (i == 2 and g.bag):
@@ -460,7 +461,7 @@ def battle_list(g, s):
             223,
         )
         symbol(s, "crosshair", 1054, 219, 15, JADE)
-        label(s, 1071, 219, "B", 12, PAPER, title=True)
+        label(s, 1071, 219, controls.of("list"), 12, PAPER, title=True)
         return
     card(
         s,
@@ -598,24 +599,26 @@ def pause(g, s):
         ]
         if g.area
         else [
-            ("WASD", "Caminhar"),
+            (controls.walking(), "Caminhar"),
+            (controls.of("run"), "Correr"),
             ("F1 – F6", "Escolher parceiro"),
             ("1 – 0", "Golpes"),
-            ("G", "Suporte"),
-            ("Espaço", "Esquivar"),
-            ("V", "Auto-ataque"),
-            ("T", "Alternar alvo"),
-            ("E", "Capturar"),
-            ("I", "Mochila"),
+            (controls.of("support"), "Suporte"),
+            (controls.of("dodge"), "Esquivar"),
+            (controls.of("auto"), "Auto-ataque"),
+            (controls.of("target"), "Alternar alvo"),
+            (controls.of("catch"), "Capturar"),
+            (controls.of("bag"), "Mochila"),
             ("Tab", "Pokédex"),
-            ("B", "Lista de batalha"),
-            ("H", "Ocultar interface"),
+            (controls.of("map"), "Mapa do Vale"),
+            (controls.of("jobs"), "Contratos"),
+            (controls.of("explore"), "Exploração"),
         ]
     )
     for i, (key, desc) in enumerate(rows):
         col, row = divmod(i, len(rows) // 2)
         x = 254 + 310 * col
-        y = 169 + 40 * row
+        y = (166 + 36 * row) if not g.area else 169 + 40 * row
         card(s, x, y - 15, 94, 30, SLATE, 9)
         label(s, x + 47, y, key, 14, JADE, title=True)
         label(s, x + 109, y, desc, 16, PAPER, "midleft")
@@ -806,7 +809,7 @@ def world(g, s, icon):
         elif east.spot(g):
             msg = "Baú vazio" if g.progress.crystal_loot else "Enter    Abrir baú"
         elif getattr(g, "fishing", None) and g.fishing.phase == "bite":
-            msg = "K / Espaço    Puxar agora!"
+            msg = controls.of("fish") + " / " + controls.of("dodge") + "    Puxar agora!"
         elif getattr(g, "fishing", None) and g.fishing.phase == "waiting":
             from vale.gameplay.fishing import BAITS, fishing_need
             b_cfg = BAITS.get(g.fishing.active_bait, BAITS["simple"])
@@ -839,7 +842,7 @@ def world(g, s, icon):
             sel = ti == tab
             hov = trect.collidepoint(g.cursor)
             card(s, trect.x, trect.y, trect.w, trect.h, JADE if sel else (EDGE if hov else SLATE), 8)
-            label(s, trect.centerx, trect.centery, tab_labels[ti], 12, INK if sel else PAPER, title=sel)
+            label(s, trect.centerx, trect.centery, tab_labels[ti], 13, INK if sel else PAPER, title=sel)
         if tab == 0:
             sel_ball = getattr(g.progress, "selected_ball", "pokeball")
             for bid, rect in bag_ball_rects():
@@ -863,15 +866,15 @@ def world(g, s, icon):
                     im = im.copy()
                     im.set_alpha(95)
                 s.blit(im, im.get_rect(center=(rect.centerx, rect.y + 17)))
-                label(s, rect.centerx, rect.y + 38, BALL_SHORT[bid], 10, spark_hex if active else PAPER)
+                label(s, rect.centerx, rect.y + 38, BALL_SHORT[bid], 12, spark_hex if active else PAPER)
                 chip(s, rect.right - 9, rect.y + 10, str(qty), GOLD if qty > 0 else MUTED)
             reg_indices = [idx for idx, it in enumerate(get_catalog().items) if it.get("category") != "ball"]
             from vale.gameplay import economy
             usable_map = dict(bag_item_rects())
             short_hints = {
                 economy.POTION_IDX: "+HP",
-                economy.ETHER_IDX: "zera CD",
-                economy.BERRY_IDX: "+20% cap.",
+                economy.ETHER_IDX: "zera recarga",
+                economy.BERRY_IDX: "+20% captura",
             }
             berry_on = bool(getattr(g, "berry_buff", False))
             for row_i, idx in enumerate(reg_indices):
@@ -886,17 +889,17 @@ def world(g, s, icon):
                 )
                 card(s, 804, y - 17, 264, 34, SLATE if (hov or row_i % 2 == 0) else BASE, 10, 255, border)
                 icon(828, y, ICONS[idx])
-                label(s, 854, y, ITEMS[idx], 15, PAPER if (qty > 0 or idx == economy.COIN_IDX) else MUTED, "midleft")
+                label(s, 854, y, ITEMS[idx], 16, PAPER if (qty > 0 or idx == economy.COIN_IDX) else MUTED, "midleft")
                 if idx in short_hints:
                     hint_txt = "Ativa!" if active_berry else short_hints[idx]
                     hint_col = "ff96a8" if active_berry else (JADE if (hov and qty > 0) else MUTED)
-                    label(s, 1018, y, hint_txt, 10, hint_col, "midright")
+                    label(s, 1018, y, hint_txt, 13, hint_col, "midright")
                 label(s, 1054, y, qty, 16, GOLD if qty > 0 else MUTED, "midright", True)
-            label(s, 808, 535, "Q bola  •  PC no Centro", 11, MUTED, "midleft")
+            label(s, 808, 535, controls.of("ball") + "   Trocar bola", 13, MUTED, "midleft")
             sr = bag_shop_rect()
             s_hov = sr.collidepoint(g.cursor)
             card(s, sr.x, sr.y, sr.w, sr.h, GOLD if s_hov else EDGE, 8, 255, GOLD)
-            label(s, sr.centerx, sr.centery, "Achar loja (M)", 12, INK if s_hov else GOLD, title=True)
+            label(s, sr.centerx, sr.centery, "Achar loja", 13, INK if s_hov else GOLD, title=True)
         else:
             cur_form = g.progress.form
             is_shiny = bool(g.progress.instance().shiny)
@@ -913,14 +916,14 @@ def world(g, s, icon):
                     ic = ic.copy()
                     ic.set_alpha(95)
                 s.blit(ic, ic.get_rect(center=(rect.centerx, rect.y + 22)))
-                label(s, rect.centerx, rect.y + 45, cfg["short"], 11, cfg["accent"] if qty > 0 else MUTED, title=usable)
+                label(s, rect.centerx, rect.y + 45, cfg["short"], 13, cfg["accent"] if qty > 0 else MUTED, title=usable)
                 if usable:
-                    label(s, rect.centerx, rect.y + 59, "Evoluir!", 10, JADE, title=True)
+                    label(s, rect.centerx, rect.y + 59, "Evoluir!", 12, JADE, title=True)
                 elif can_evo:
-                    label(s, rect.centerx, rect.y + 59, "Compatível", 9, GOLD)
+                    label(s, rect.centerx, rect.y + 59, "Compatível", 12, GOLD)
                 chip(s, rect.right - 10, rect.y + 11, str(qty), GOLD if qty > 0 else MUTED)
-            hint = "Pokémon Shiny não evoluem" if is_shiny else "Clique p/ evoluir  •  Drop raro (últ. evo)"
-            label(s, 936, 534, hint, 11, GOLD if is_shiny else MUTED)
+            hint = "Pokémon Shiny não evoluem" if is_shiny else "Clique numa pedra compatível"
+            label(s, 936, 534, hint, 13, GOLD if is_shiny else MUTED)
     if g.paused and g.options is None:
         pause(g, s)
 
@@ -1436,11 +1439,11 @@ def field_panel(g, s):
     f = g.field
     if f.menu:
         shade(s, 130)
-        card(s, 292, 50, 516, 557, INK, 24, 248, EDGE)
-        label(s, 320, 85, "Exploração", 26, PAPER, "midleft", True)
+        card(s, 242, 50, 616, 557, INK, 24, 248, EDGE)
+        label(s, 270, 85, "Exploração", 26, PAPER, "midleft", True)
         label(
             s,
-            780,
+            830,
             85,
             g.progress.form.capitalize() + "   •   Nv. " + str(g.progress.level),
             18,
@@ -1454,29 +1457,30 @@ def field_panel(g, s):
             valid = g.progress.form in info["species"]
             color = GOLD if not why else JADE if valid else MUTED
             card(s, *r, SLATE if r.collidepoint(g.cursor) else BASE, 10)
-            label(s, 330, r.centery, str(i + 1), 16, color, title=True)
+            label(s, 280, r.centery, str(i + 1), 16, color, title=True)
             art = pxg_hud.action_icon(key, 32, dimmed=not valid)
             if art is not None:
-                s.blit(art, art.get_rect(center=(362, r.centery)))
+                s.blit(art, art.get_rect(center=(312, r.centery)))
             else:
-                symbol(s, info["icon"], 362, r.centery, 21, color)
-            label(s, 386, r.centery, key, 18, color, "midleft", True)
+                symbol(s, info["icon"], 312, r.centery, 21, color)
+            label(s, 336, r.centery, key, 18, color, "midleft", True)
             badge_txt = ""
             if valid and not why:
                 if key in SPEED:
                     badge_txt = f"{round(mount_speed(key, g.progress.form))} px/s"
                 elif key == "Teleport":
                     badge_txt = f"{round(action_cooldown(key, g.progress.form))}s CD"
+            hint_text = (why or info["hint"]) if valid else info["hint"]
             if not valid:
-                symbol(s, "lock-keyhole", 766, r.centery, 15, MUTED)
+                symbol(s, "lock-keyhole", 816, r.centery, 15, MUTED)
             elif badge_txt:
-                label(s, 774, r.centery, badge_txt, 11, GOLD, "midright", True)
+                label(s, 826, r.centery, badge_txt, 13, GOLD, "midright", True)
             label(
                 s,
-                474,
+                430,
                 r.centery,
-                (why or info["hint"]) if valid else info["hint"],
-                11 if badge_txt else 12,
+                hint_text,
+                fit(hint_text, 300 if badge_txt else 366, 15, False),
                 PAPER if valid else MUTED,
                 "midleft",
             )

@@ -36,12 +36,12 @@ if __name__ == '__main__':
         assert Growth(path).pack[8] == 1
         assert Growth().pack[8] == 1 and Growth().pack[0] == 9
 
-        # M e o botão da mochila só indicam o caminho, em qualquer região.
+        # O botão da mochila só indica o caminho, em qualquer região.
         g = play(Growth.begin(path, 'squirtle'))
         g.progress.add_captured('oddish', 5, rng=Random(1))
         for spot, city in (((16, 12.8), 'Pallet'), ((46, -7), 'Viridian'), ((81, 18), 'rua'), ((81.5, -20), 'rua')):
             g.pos = vale.point(*spot)
-            g.keydown(p.K_m)
+            g.find_shop()
             assert g.shop is None and city in g.note, (spot, g.note)
         # Nos três mercados a compra acontece no balcão.
         for city, _, key in vale.CITIES:

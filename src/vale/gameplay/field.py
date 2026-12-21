@@ -393,4 +393,4 @@ class Field:
 
 
 def row(i):
-    return pg.Rect(310, 115 + 50 * i, 480, 47)
+    return pg.Rect(260, 115 + 50 * i, 580, 47)

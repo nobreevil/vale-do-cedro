@@ -5,6 +5,7 @@ ROOT/'configuracoes.json' so choices survive between sessions.
 """
 from pathlib import Path
 import json
+from vale import controls
 
 DEFAULTS = {
     'music': 0.7,        # forest ambience / background loops
@@ -13,6 +14,7 @@ DEFAULTS = {
     'auto_attack': True, # PXG-style auto-attack when a battle starts
     'fullscreen': False,
     'show_fps': False,
+    'always_run': False, # corre sem segurar a tecla; segurar passa a andar
 }
 
 # Shared live volume table read by combat.play() and lighting.mix_forest().
@@ -27,9 +29,11 @@ class Settings:
     def __init__(self, path=None):
         self.path = Path(path) if path else None
         self.data = dict(DEFAULTS)
+        raw = {}
         if self.path and self.path.exists():
             try:
                 raw = json.loads(self.path.read_text(encoding='utf-8'))
+                raw = raw if isinstance(raw, dict) else {}
                 for k, default in DEFAULTS.items():
                     v = raw.get(k)
                     if isinstance(default, bool):
@@ -39,6 +43,7 @@ class Settings:
                         self.data[k] = _clamp01(v)
             except (OSError, ValueError, TypeError):
                 pass
+        controls.load(raw.get('keys') if isinstance(raw, dict) else None)
         self.apply_volume()
 
     def __getattr__(self, name):
@@ -68,6 +73,6 @@ class Settings:
         if not self.path:
             return
         try:
-            self.path.write_text(json.dumps(self.data, indent=1), encoding='utf-8')
+            self.path.write_text(json.dumps(self.data | {'keys': controls.changed()}, indent=1), encoding='utf-8')
         except OSError:
             pass

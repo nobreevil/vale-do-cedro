@@ -248,7 +248,7 @@ def room_step(g, dt, d):
             265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
         )
 
-    g.hero.move(g.indoor, d, dt, permit)
+    g.hero.move(g.indoor, d, dt * g.pace(), permit)
     if g.room in ("vr_shop","pw_shop"):
         nearby = g.indoor.y <= counter_limit(g.room) and abs(g.indoor.x - 550) <= 190
         g.shop_welcome = getattr(g, "shop_welcome", 0) + dt if nearby else 0

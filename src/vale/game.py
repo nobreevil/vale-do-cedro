@@ -5,6 +5,8 @@ from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs, gym as gym_ui
 from vale.gameplay import session, tutorial
+from vale import controls
+from vale.ui import atlas
 from vale.ui import tutorial as tutor_ui
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
@@ -209,6 +211,7 @@ def hud(g):
  elif g.expire>g.t:text(550,556,g.note)
  elif not g.active and not g.herd.selected:text(550,556,'P para alternar   •   F1 a F3 para escolher','ffdf72',16)
  elif g.hp<=30:text(550,556,'E para capturar','ffdf72',16)
+RUN=1.6
 class Game:
  def __init__(self,progress=None,*,legacy=False,tactical=False,settings=None):
   from vale.settings import Settings
@@ -248,6 +251,7 @@ class Game:
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
   self.duel=None;self.trial=None;self.last_scene=None;self.veil=0.
+  self.atlas=None;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.auto_attack=bool(self.settings.auto_attack)
@@ -347,6 +351,19 @@ class Game:
   elif key=='auto_attack':self.auto_attack=self.settings.auto_attack
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
+ def pace(self):
+  """Corrida fora do combate. Em luta o passo é sempre o mesmo."""
+  return RUN if self.sprint and not self.active and not self.duel else 1
+ def modal(self):
+  """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
+  return bool(self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused)
+ def menus(self):
+  """Telas em que o direcional do controle navega."""
+  return bool(self.menu or self.bag or self.board or self.atlas is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
+ def press(self,k):
+  """Entrada do teclado físico, com as teclas escolhidas nas configurações."""
+  k=k if self.modal() else controls.translate(k)
+  if k is not None:self.keydown(k)
  def keydown(self,k):
   if self.room and self.shop is None:pallet.room_key(self,k);return
   if self.shop is not None:
@@ -354,6 +371,7 @@ class Game:
    if self.shop.closed:self.shop=None
    return
   if self.board:jobs.key(self,k);return
+  if self.atlas is not None:atlas.key(self,k);return
   if self.trial:gym_ui.key(self,k);return
   if self.duel and self.duel.phase=='intro':return
   if self.options is not None:
@@ -364,7 +382,7 @@ class Game:
   if k==p.K_BACKSPACE and not self.paused and tutorial.skip(self):return
   if self.dex is not None:ux.dex_key(self,k);return
   if self.duel and k==p.K_x:self.msg('Termine o desafio antes de explorar.');return
-  if self.duel and k==p.K_l:return
+  if self.duel and k in (p.K_l,p.K_m):return
   if self.field.key(k):return
   if k==p.K_TAB and not self.area and not self.paused and not self.attempt and not self.swapping and self.growing is None:
    self.hidden=self.bag=False
@@ -565,6 +583,9 @@ class Game:
    if self.shop.closed:self.shop=None
    return
   if self.board:jobs.click(self,q,button);return
+  if self.atlas is not None:
+   if button==1:atlas.click(self,q)
+   return
   if self.trial:gym_ui.click(self,q,button);return
   if self.duel and self.duel.phase=='intro':return
   if button==1 and self.options is None and tutor_ui.click(self,q):return
@@ -585,7 +606,9 @@ class Game:
   if visible and not self.bag and p.Rect(920,200,112,40).collidepoint(q):
    if button==1:self.keydown(p.K_TAB)
    return
-  if visible and q.distance_to(V(1008,91))<73:return
+  if visible and q.distance_to(V(1008,91))<73:
+   if button==1 and vale.here(self.pos) and self.tactical and not self.active:self.keydown(p.K_m)
+   return
   if visible and ux.expanded(self) and self.tactical and not self.bag and button==1:
    if p.Rect(108,543,140,22).collidepoint(q):self.action(p.K_SPACE);return
    if p.Rect(839,543,162,22).collidepoint(q):self.action(p.K_v);return
@@ -745,9 +768,9 @@ class Game:
    else:
     self.msg('Saia do combate para rastrear um Alfa.')
    return
-  if k in (p.K_SPACE,p.K_LSHIFT) and self.fishing.phase=='bite':
+  if k==p.K_SPACE and self.fishing.phase=='bite':
    self.fishing.reel(self);return
-  if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
+  if k==p.K_SPACE and self.tactical:
    self.dodge();return
   if k==p.K_v and self.tactical:
    self.auto_attack=not self.auto_attack;self.settings.set('auto_attack',self.auto_attack)
@@ -774,7 +797,10 @@ class Game:
    self.msg(f'{self.progress.form.capitalize()}   •   Nível {self.progress.level}')
    return
   if k==p.K_i:self.hidden=False;self.bag=not self.bag;self.audio('bag' if self.bag else 'dismiss');return
-  if k==p.K_m and not self.legacy:self.find_shop();return
+  if k==p.K_m and not self.legacy:
+   if vale.here(self.pos):atlas.show(self)
+   else:self.find_shop()
+   return
   if k==p.K_q and not self.legacy:
    from vale.gameplay.capture import BALL_NAMES
    bid=self.progress.cycle_ball();self.audio('tick')
@@ -801,7 +827,7 @@ class Game:
    ball=self.progress.selected_ball
    if self.progress.ball_count(ball)<=0:
     avail=self.progress.available_balls()
-    if not avail:self.msg('Sem Pokébolas   •   M   Achar um Poké Mart' if self.tactical else 'Sem Pokébolas');return
+    if not avail:self.msg('Sem Pokébolas   •   Compre no Poké Mart   •   M   Mapa' if self.tactical else 'Sem Pokébolas');return
     ball=avail[0];self.progress.select_ball(ball)
    if ball!='masterball' and hp_pct>30:
     self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
@@ -824,12 +850,14 @@ class Game:
   self.veil=max(0.,self.veil-dt)
   self._advance(dt,d)
   tutorial.tick(self,dt)
+  atlas.step(self)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
   if self.room and self.shop is None:pallet.room_step(self,dt,d);return
   if self.shop is not None:
    self.clock+=dt;self.t+=dt;return
   if self.board:return
+  if self.atlas is not None:self.menu_age+=dt;return
   if self.trial:self.clock+=dt;return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
@@ -948,7 +976,8 @@ class Game:
      self.msg('Afaste-se do combate para passar');return False
    return walkable(q) if village.threshold(q) else self.field.free(q)
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
-  self.hero.move(self.pos,d,dt,permit)
+  self.hero.move(self.pos,d,dt*self.pace(),permit)
+  if self.hero.walking and self.pace()>1:self.chasing=True
   if vale.here(self.pos):vale.step_residents(self,dt)
   contracts.patrol(self)
   pallet.observe(self,dt)
@@ -981,7 +1010,8 @@ class Game:
      break
   if instinct.helpless(self):remaining=0
   numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
-  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1),walkable,remaining)
+  if self.active or self.goal is not None or not remaining:self.chasing=False
+  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7 if self.chasing else 1),walkable,remaining)
   if remaining and not self.running:self.goal=None
   foe_frozen=self.tactical and self.statuses.has('foe','freeze',self.t)
   foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
@@ -1132,6 +1162,7 @@ class Game:
    actor.react(dt,engaged,hp,focus)
  def draw(self,show_hud=True):
   ui=get_ui()
+  controls.live=not self.modal()
   self.crossing()
   if self.room:
    pallet.room_draw(self,ui)
@@ -1230,7 +1261,9 @@ class Game:
   if show_hud and self.dex is not None:ux.pokedex(self,ui)
   elif show_hud and self.book_mode:ux.world(self,ui,icon)
   elif show_hud:hud(self)
-  if show_hud and self.tactical:tutor_ui.draw(self,ui)
+  if show_hud and self.tactical:
+   tutor_ui.draw(self,ui)
+   if not(self.hidden or self.bag or self.paused or self.board or self.dex is not None or self.field.menu):atlas.field(self,ui)
   if show_hud and self.book_mode and not (self.hidden or self.bag or self.paused or self.attempt or self.dex is not None or self.growing is not None):ux.field_panel(self,ui)
   if self.growing is not None and self.growing>=0:
    a=self.growing
@@ -1260,10 +1293,11 @@ class Game:
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
   site=pallet.near(self)
-  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options):
+  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None):
    ux.toast(ui,"Enter   •   "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
+  if self.atlas is not None:atlas.draw(self,ui);return
   if self.trial:gym_ui.draw(self,ui);return
   gym_ui.curtain(self,ui)
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
@@ -1288,7 +1322,11 @@ class Game:
 def logical_pointer(pos,dst):
  return V((pos[0]-dst.left)*W/max(1,dst.width),(pos[1]-dst.top)*H/max(1,dst.height))
 
-def run_title(save_path,settings,clock):
+def nudge(v):
+ """Move o cursor do mouse pela alavanca direita."""
+ if v:p.mouse.set_pos(V(p.mouse.get_pos())+v)
+
+def run_title(save_path,settings,clock,pad):
  """Start screen loop. Returns 'continue', 'new' or raises SystemExit on quit."""
  from vale.ui.title import TitleScreen
  ui=get_ui()
@@ -1302,12 +1340,14 @@ def run_title(save_path,settings,clock):
   for e in p.event.get():
    if e.type==p.QUIT:raise SystemExit
    if e.type==p.KEYDOWN:title.key(e.key)
+   for k in pad.event(e,True):title.click(cursor) if k==controls.CLICK else title.key(k)
    if e.type==p.MOUSEMOTION:title.pointer(logical_pointer(e.pos,dst))
    if e.type==p.MOUSEBUTTONDOWN and e.button==1:title.click(logical_pointer(e.pos,dst))
    if title.options:
     if e.type==p.MOUSEMOTION:title.options.drag((e.pos[0]-dst.left)*W/max(1,dst.width))
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:title.options.drag_index=None
   mix_forest(16.5,0)
+  nudge(pad.cursor(dt))
   title.step(dt);title.draw(ui,cursor)
   if settings.show_fps:ux.chip(ui,1040,21,f'{clock.get_fps():.0f} FPS',ux.JADE)
   screen=get_screen();dst=ui.get_rect().fit(screen.get_rect())
@@ -1324,7 +1364,8 @@ def main(save_path=None):
  ensure_display()
  if settings.fullscreen:set_fullscreen(True)
  clock=p.time.Clock()
- choice,starter=run_title(save_path,settings,clock)
+ pad=controls.Pad()
+ choice,starter=run_title(save_path,settings,clock,pad)
  progress=Growth.begin(save_path,starter) if choice=='new' else Growth(save_path)
  g=Game(progress,tactical=True,settings=settings);g.book_mode=True
  vale.start(g)
@@ -1340,7 +1381,11 @@ def main(save_path=None):
     raise SystemExit
    if e.type==p.KEYDOWN:
     paused=g.paused
-    g.keydown(e.key)
+    g.press(e.key)
+    if g.paused and not paused:session.store(g)
+   for k in pad.event(e,g.menus()):
+    paused=g.paused
+    g.click(logical_pointer(p.mouse.get_pos(),dst),1) if k==controls.CLICK else g.keydown(k)
     if g.paused and not paused:session.store(g)
    if e.type==p.MOUSEBUTTONDOWN:g.click(logical_pointer(e.pos,dst),e.button)
    if g.options:
@@ -1350,7 +1395,9 @@ def main(save_path=None):
   g.fps=clock.get_fps()
   mix_forest(g.hour,g.weather.rain,east.water_volume(g.pos) if not g.area else 0,east.inside(g.pos))
   keys=p.key.get_pressed()
-  g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));session.tick(g,dt);dst=g.draw()
+  nudge(pad.cursor(dt))
+  g.sprint=controls.sprint(keys,pad,settings.always_run)
+  g.step(dt,controls.axis(keys) or pad.move());session.tick(g,dt);dst=g.draw()
 
 if __name__=='__main__':
  main()

@@ -6,6 +6,7 @@ Backspace encerra. `Growth.lesson` guarda a aula; None significa concluído.
 from heapq import heappop, heappush
 from math import ceil
 from pygame import Vector2 as V
+from vale import controls
 from vale.gameplay import economy
 
 LESSONS = ('walk', 'meet', 'attack', 'dodge', 'catch', 'heal', 'done')
@@ -203,7 +204,7 @@ def lines(g):
     if not active(g):
         return g.tip if g.tip_time else None
     if name == 'walk':
-        return 'Bem-vindo, Kaio!', 'Sou o Professor Carvalho. Para andar,', 'use as teclas W A S D.'
+        return 'Bem-vindo, Kaio!', 'Sou o Professor Carvalho. Para andar,', f'use {controls.walking()} ou setas. {controls.of("run")} corre.'
     if name == 'meet':
         return 'Um Pokémon por perto', 'Siga a seta dourada até um selvagem', 'fácil. Ele não ataca primeiro.'
     if name == 'attack':
@@ -227,4 +228,4 @@ def lines(g):
             return 'Quase lá', 'Suba até o balcão e aperte Enter', 'para curar a equipe.'
         return 'Belo trabalho!', 'Cure a equipe no Centro Pokémon.', 'Siga a seta e aperte Enter na porta.'
     balls, money = GIFT
-    return 'Você está pronto!', f'Tome {balls} Pokébolas e {money} moedas.', 'L abre contratos e J, o objetivo.'
+    return 'Você está pronto!', f'Tome {balls} Pokébolas e {money} moedas.', 'L: contratos. J: objetivo. M: mapa.'
