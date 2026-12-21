@@ -9,6 +9,7 @@ MAP_PROPS_DIR = MAPS_DIR / 'props'
 PORTRAITS_DIR = ASSETS_DIR / 'portraits'
 AUDIO_DIR = ASSETS_DIR / 'audio'
 SPRITES_DIR = ASSETS_DIR / 'sprites'
+POKEBALLS_DIR = ASSETS_DIR / 'pokeballs'
 PREVIEWS_DIR = ROOT / 'previews'
 REFERENCIAS_DIR = ROOT / 'referencias'
 
@@ -35,3 +36,7 @@ def audio_path(key: str) -> Path:
 
 def sprite_dir(actor_id: str) -> Path:
     return SPRITES_DIR / actor_id
+
+
+def pokeball_path(ball_id: str) -> Path:
+    return POKEBALLS_DIR / f'{ball_id}.png'
