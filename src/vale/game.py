@@ -1,6 +1,7 @@
 from vale.ui import interface as ux
 from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
+from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs
 from vale.gameplay.progress import Growth
@@ -8,6 +9,7 @@ from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
 from vale.gameplay.herd import DEER, Herd
 from vale.gameplay.capture import Attempt, shell as ball_sprite
+from vale.gameplay import instinct
 from random import Random
 from vale.gameplay.wildlife import Wildlife
 from vale.engine.weather import Weather
@@ -241,6 +243,8 @@ class Game:
   self.tactical=bool(tactical)
   self.statuses=StatusTracker()
   self.telegraphs=[]
+  self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
+  self.pet_immune=0;self.calm_until=0
   self.popups=[]
   self.auto_attack=bool(self.settings.auto_attack)
   self.auto_ready=0.0
@@ -307,6 +311,12 @@ class Game:
  def primary_ai(self,pos):
   from vale.gameplay.wildlife import Territory
   return Wildlife(pos,Territory() if self.primary_spec['aggro'] else Territory(notice=0))
+ @property
+ def foe_impact(self):return self.foe_delay+self.foe_move.impact
+ @property
+ def foe_duration(self):return self.foe_delay+self.foe_move.duration
+ @property
+ def sheltered(self):return east.inside(self.pos)
  def target_info(self):
   if hasattr(self,'spawns') and self.spawns.selected is not None:
    sp=self.spawns.selected
@@ -358,6 +368,9 @@ class Game:
   if self.progress.level<skill.level:
    self.msg(f'{skill.name}   •   Nível {skill.level}');return
   if self.t-self.hit<self.move.duration:return
+  held=instinct.helpless(self)
+  if held:
+   self.msg(f'{self.progress.form.capitalize()} não consegue agir   •   {held.expires-self.t:.1f} s');return
   if self.ready_in(skill)>0:
    self.msg(f'{skill.name}   •   {self.ready_in(skill):.1f} s');return
   if self.pet.distance_to(self.foe)>skill.reach or self.pos.distance_to(self.foe)>405:
@@ -365,12 +378,15 @@ class Game:
   self.book_mode=True
   self.cast_move=move
   self.cooldowns[self.progress.key,move]=self.t+skill.cooldown
+  if self.tactical and self.statuses.has('pet','confusion',self.t) and self.roll.random()<.25:
+   self.life=max(1,self.life-6);self.cast_move=None
+   self.popup(self.pet-V(0,self.companion.rig.tag+10),'CONFUSO! -6','ffe070',17,1.);return
   self.start_move(move,3 if move==WAVE else 0)
  def popup(self,pos,txt,color='ffffff',size=19,duration=0.95):
   from vale.gameplay.tactics import CombatPopup
   self.popups.append(CombatPopup(V(pos),str(txt),color,self.t,duration,size))
  def dodge(self):
-  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None:return False
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None or instinct.helpless(self):return False
   if self.t<self.dodge_ready:
    self.msg(f'Esquiva em {self.dodge_ready-self.t:.1f} s');return False
   if self.telegraphs:
@@ -937,18 +953,19 @@ class Game:
      delta=point-self.pet
      remaining=min(remaining,delta.length())
      break
-  self.running=self.companion.move(self.pet,delta,dt,walkable,remaining)
+  if instinct.helpless(self):remaining=0
+  numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
+  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1),walkable,remaining)
   if remaining and not self.running:self.goal=None
-  prev_counter=self.counter
   foe_frozen=self.tactical and self.statuses.has('foe','freeze',self.t)
   foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
   if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)) or foe_frozen or foe_stunned:
    self.wild.walking=False
   elif not self.herd.selected:
    self.ai.step(self,dt,walkable)
-  if self.tactical and (not prev_counter) and self.counter and self.pulse==self.t:
-   from vale.gameplay.tactics import Telegraph
-   self.telegraphs.append(Telegraph(self.pet.copy(),74.0,self.t,self.t+PSY.impact,PSY.name))
+  if self.foe_sound and self.t-self.pulse>=self.foe_delay:
+   self.foe_sound=False
+   if self.counter:self.audio(self.foe_move.sound)
   if self.active and self.hp and self.life and not self.caught:
    if not self.running:
     aim=self.impact_position if self.impact_position is not None and self.t-self.hit<self.move.duration else self.foe
@@ -969,6 +986,9 @@ class Game:
      self.herd.resolve(self)
      defeated=alive-sum(m.hp>0 for m in self.herd.members)
     elif self.attack!=3 or inside_wave(self.foe,self.wave_center):
+     if self.tactical:
+      self.pending=instinct.soften(self,self.pending)
+      if self.last_result:self.last_result=replace(self.last_result,amount=self.pending)
      self.hp=max(0,self.hp-self.pending);self.last_hits=1
      defeated=int(self.hp==0)
      if self.tactical and self.last_result is not None:
@@ -1000,7 +1020,7 @@ class Game:
     if self.attack==3:
      self.wet.append((self.wave_center.copy(),self.t))
      self.msg(f'{self.move.name}  •  {self.last_hits} '+('alvo atingido' if self.last_hits==1 else 'alvos atingidos'))
-   if self.counter and self.t-self.pulse>=PSY.impact and self.hp:
+   if self.counter and self.t-self.pulse>=self.foe_impact and self.hp:
     self.counter=False
     if self.tactical:
      tg=self.telegraphs[-1] if self.telegraphs else None
@@ -1017,18 +1037,12 @@ class Game:
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
        elif not self.legacy:self.spawns.defer_primary(self)
        contracts.victory(self,target)
+     elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
      elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
       self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
       self.audio('clinic2')
      else:
-      from vale.gameplay.tactics import compute_damage
-      af,al,ast=self._tactical_stats(False)
-      df,dl,dst=self._tactical_stats(True)
-      res=compute_damage(PSY.power,PSY.element,'special',af,al,ast,df,dst,rng=self.roll)
-      damage=round(res.amount*.5) if self.t<self.guard_until else res.amount
-      self.life=max(0,self.life-damage)
-      self.popup(self.pet+V(-30,-self.companion.rig.tag-8),f'-{damage}','ff82c8',22)
-      if self.effects:self.hitstop=0.04
+      if instinct.land(self) and self.effects:self.hitstop=0.04
       if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
        self.whiteout_age=0.0
        self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
@@ -1056,7 +1070,7 @@ class Game:
       self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
   # PXG-style auto-attack bolts when engaged and idle between active skills
   if self.tactical and self.auto_attack and self.active and self.hp and self.life and not self.caught:
-   if self.t>=self.auto_ready and self.t-self.hit>=self.move.duration-0.1 and self.pet.distance_to(self.foe)<=250 and not self.statuses.has('pet','sleep',self.t):
+   if self.t>=self.auto_ready and self.t-self.hit>=self.move.duration-0.1 and self.pet.distance_to(self.foe)<=250 and not instinct.helpless(self):
     from vale.gameplay.tactics import AutoShot,compute_damage
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
@@ -1074,6 +1088,7 @@ class Game:
      shot.resolved=True
      if self.hp and not self.caught and self.active:
       target=contracts.encounter(self)
+      shot.dmg=instinct.soften(self,shot.dmg)
       self.hp=max(0,self.hp-shot.dmg)
       self.popup(self.foe+V(22,-self.wild.rig.tag+10),str(shot.dmg),shot.color,15,0.65)
       if self.hp==0:
@@ -1164,7 +1179,7 @@ class Game:
   if (not self.tactical) and (not self.swapping) and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
   if self.active and not self.caught and self.hp and self.life:
    if show_hud and age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
-   if not self.swapping and not self.herd.selected and 0<t-self.pulse<PSY.duration:text(f.x,f.y+25,PSY.name,'ffc1ff',16)
+   if not self.swapping and not self.herd.selected and 0<t-self.pulse<self.foe_duration:text(f.x,f.y+25,self.foe_move.name,'ffc1ff' if self.foe_move is PSY else instinct.color(self.foe_move),16)
   insect=butterfly(t) if 6<self.hour<19 and self.weather.rain<.15 else None
   if insect is not None:draw_butterfly(ui,insect-cam,t)
   if self.asleep and self.sleeping(self.asleep) and not self.attempt and not self.caught:

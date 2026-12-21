@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY, MOVES
+from vale.gameplay.instinct import launch, on_trail
 
 @dataclass(frozen=True)
 class Territory:
@@ -12,6 +13,7 @@ class Territory:
     hold: float = 125
     flee_health: float = .30
     escape: float = 270
+    cadence: float = 3.4
 
 class Wildlife:
     def __init__(self,home,profile=Territory()):
@@ -19,6 +21,8 @@ class Wildlife:
         self.profile=profile
         self.state='Patrulha'
         self.until=0
+        self.ready={}
+        self.guard_until=0
         self.trail=[home.copy()]
 
     def step(self,g,dt,allowed):
@@ -45,7 +49,8 @@ class Wildlife:
                     g.wait=t+1.5
                     g.waypoint=0
                 return
-            if dist<c.notice:
+            notice=0 if c.notice and g.tactical and on_trail(g) else c.notice
+            if dist<notice:
                 if self.state!='Alerta':
                     self.state='Alerta'
                     self.until=t+c.warning
@@ -53,7 +58,7 @@ class Wildlife:
                 if t<self.until:return
                 g.active=True
                 g.next=t+1.3
-            elif self.state=='Alerta' and dist<c.notice+25:
+            elif self.state=='Alerta' and dist<notice+25 and (not g.tactical or t<self.until+1.5):
                 actor.look(target-q)
                 return
             else:
@@ -73,8 +78,8 @@ class Wildlife:
             g.active=False
             self.state='Retorno'
             return
-        scared=g.hp/100<=c.flee_health
-        locked=t-g.pulse<PSY.duration or g.pending or t-g.hit<g.move.impact+.36
+        scared=0<c.flee_health and g.hp/g.target_max_hp<=c.flee_health
+        locked=t-g.pulse<g.foe_duration or g.pending or t-g.hit<g.move.impact+.36
         if scared:
             self.state='Fuga'
             if not locked and dist<c.escape:
@@ -83,12 +88,18 @@ class Wildlife:
                     d=away.rotate(a)
                     if self.home.distance_to(q+d*8)<=c.radius and allowed(q+d*8):
                         if move(q+d*8,1.65):break
+                # Sem saída, até o mais arisco se defende.
+                if g.tactical and not actor.walking and t>=g.next:
+                    actor.look(g.pet-q)
+                    launch(g,q.distance_to(g.pet))
         else:
             self.state='Perseguição' if dist>c.hold+1 else 'Defesa'
             if not locked and dist>c.hold and (q.distance_to(self.home)<c.radius or target.distance_to(self.home)<c.radius):
                 move(target,1.45,c.hold)
             if not actor.walking:actor.look(g.pet-q)
-            if t>=g.next and q.distance_to(g.pet)<=c.reach:
+            if g.tactical:
+                if t>=g.next:launch(g,q.distance_to(g.pet))
+            elif t>=g.next and q.distance_to(g.pet)<=c.reach:
                 g.counter=True
                 g.next=t+3.4
                 g.pulse=t

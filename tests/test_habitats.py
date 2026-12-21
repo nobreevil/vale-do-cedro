@@ -18,7 +18,9 @@ for starter in STARTERS:
     g.audio = lambda _: None
     assert not g.spawns.targets(g) and not boss.track_alpha(g)
     for sp in g.spawns.spawns:
-        assert sp.species not in STARTERS and not sp.aggro
+        assert sp.species not in STARTERS 
+        # Só as áreas laterais têm espécies com iniciativa.
+        assert sp.aggro == (sp.id in ("galeria", "cristais", "vf_colmeia", "pw_pedra", "pw_areia"))
         for a, b in zip(sp.route, sp.route[1:] + sp.route[:1]):
             assert all(walkable(a.lerp(b, i / 100)) for i in range(101)), sp.id
     g.keydown(p.K_l)

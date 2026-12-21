@@ -103,8 +103,8 @@
     "offset": [2210, -441],
     "habitats": {"galeria": {"kind": "cave", "bounds": [289, 222, 402, 339]}, "pedreira": {"kind": "cave", "bounds": [620, 235, 844, 410]}},
     "extra_spawns": [
-      {"id": "cristais", "habitat": "pedreira", "species": "geodude", "level_range": [12, 17], "route": [[720, 389], [823, 347], [810, 252], [693, 265], [674, 340]], "aggro": false, "respawn": 24.0},
-      {"id": "galeria", "habitat": "galeria", "species": "zubat", "level_range": [8, 11], "route": [[301, 245], [350, 230], [394, 278], [385, 331], [379, 255], [297, 249]], "aggro": false, "respawn": 21, "contract": "Galeria oeste da gruta", "reward": 95}
+      {"id": "cristais", "habitat": "pedreira", "species": "geodude", "level_range": [12, 17], "route": [[720, 389], [823, 347], [810, 252], [693, 265], [674, 340]], "temper": "territorial", "aggro": true, "respawn": 24.0},
+      {"id": "galeria", "habitat": "galeria", "species": "zubat", "level_range": [8, 11], "route": [[301, 245], [350, 230], [394, 278], [385, 331], [379, 255], [297, 249]], "temper": "agressivo", "aggro": true, "respawn": 21, "contract": "Galeria oeste da gruta", "reward": 95}
     ],
     "chest": [555, 92],
     "walkable_polygon": [
@@ -376,7 +376,7 @@
           ]
         ],
         "respawn": 58,
-        "aggro": false
+        "temper": "agressivo", "aggro": true
       },
       {
         "id": "pw_pedra",
@@ -398,7 +398,7 @@
           ]
         ],
         "respawn": 33,
-        "aggro": false
+        "temper": "territorial", "aggro": true
       },
       {
         "id": "pw_areia",
@@ -420,7 +420,7 @@
           ]
         ],
         "respawn": 29,
-        "aggro": false
+        "temper": "territorial", "aggro": true
       }
     ]
   }

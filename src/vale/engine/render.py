@@ -1,5 +1,5 @@
 from vale.gameplay import party
-from vale.engine import field_fx
+from vale.engine import field_fx, foe_fx
 from vale.gameplay.growth_fx import pulse_attack
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
@@ -38,8 +38,10 @@ def render(s,g,h,b,f):
  if g.herd.selected:
   counter=t-g.herd.selected.cast
   shock=pulse(t-g.herd.selected.struck,.43)
- ram=pulse(counter-.25,.5)
- hurt=pulse(t-g.pulse-PSY.impact,.37)
+ own=g.foe_move is PSY
+ ram=pulse(counter-(.25 if own else max(0,g.foe_impact-.4)),.5)
+ hurt=pulse(t-g.pulse-g.foe_impact,.37) if own or g.foe_move.power else 0
+ if g.dodge_invuln>g.pulse+g.foe_impact:hurt=0
  facing=-1 if b.x>f.x else 1
  axis=(f-b).normalize() if f!=b else V(1,0)
  human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else pulse(age,.83))
@@ -60,7 +62,7 @@ def render(s,g,h,b,f):
  scene=Lighting(g,s)
  if g.effects:
   focus=brace*min(1,move.power/28) if g.attack==0 else 0
-  focus=max(focus,pulse(counter,1.12) if visible else 0)
+  focus=max(focus,pulse(counter,1.12)*(1 if own else .45) if visible else 0)
   focus*=1-.8*scene.night
   if focus:
    s.fill((int(73*focus),int(65*focus),int(36*focus)),special_flags=p.BLEND_RGB_SUB)
@@ -69,7 +71,7 @@ def render(s,g,h,b,f):
  if visible:
   if g.active and not g.attempt and not g.telegraphs:
    for w,c in [(49,'612711'),(47,'ff5026'),(45,'ffb440')]:ring(s,f-V(0,6),w,17,c)
-  f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)
+  f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)+foe_fx.lunge(g)
  if getattr(g,'loot',None):
   from vale.gameplay.economy import draw_loot
   for drop in g.loot:
@@ -205,7 +207,8 @@ def render(s,g,h,b,f):
  if move==WAVE and g.active and age<WAVE.duration:
   tide(s,[b+pt for pt in muzzles],g.wave_center-g.cam,age,g.effects)
  if visible and g.active:
-  psychic(s,[f+pt for pt in orbs],b-V(0,61),counter)
+  if own:psychic(s,[f+pt for pt in orbs],b-V(0,61),counter)
+  else:foe_fx.draw(s,g,f,orbs)
  end=aim+V(-12 if aim.x>b.x else 12,-61)
  if move.vfx and g.active:
   from vale.engine.kanto import effect

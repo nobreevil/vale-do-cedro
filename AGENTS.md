@@ -127,6 +127,9 @@ Use uma origem comum para colisões, câmera, minimapa e atores. Na gruta, conve
 ## Progressão e encontros
 Leia JORNADA.md antes de expandir o mundo. A praça e a trilha inicial são seguras. Preserve os iniciais fora das tabelas de encontros do começo, mesmo quando o habitat é compatível. Valide o encontro principal, os adicionais, as rotas e o reaparecimento. Use Growth.begin para uma jornada nova. Growth() sem escolha mantém a equipe histórica de simulação. Confira tests/test_clearings.py e tests/test_world.py com os dois parceiros e grave tools/demos/etapa8_demo.py --first.
 
+## Golpes e temperamentos dos selvagens
+No modo tático, `gameplay/instinct.py` escolhe os golpes em BOOKS conforme a espécie, o nível, o alcance e a recarga. PSY permanece só nas simulações antigas. Cadastre `temper` por encontro em data/maps.json. Arisco só reage e foge ferido, territorial avisa e defende a área, agressivo ataca primeiro. Mantenha o aviso mínimo de 0,85 s antes do impacto. Sobre a trilha aberta nenhum selvagem toma a iniciativa. Na gruta, mantenha a rota até o baú fora do alcance de percepção. Desenhe os golpes em `engine/foe_fx.py`. Valide com tests/test_instinct.py e grave tools/demos/instintos_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

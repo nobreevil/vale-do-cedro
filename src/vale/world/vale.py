@@ -164,6 +164,7 @@ def arrive(g, pos):
     if g.spawns.selected:
         g.spawns.release(g)
     g.pos = pos.copy()
+    g.calm_until = g.t + 3
     g.pet = next(
         (
             g.pos + d

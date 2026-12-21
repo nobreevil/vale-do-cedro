@@ -1,6 +1,6 @@
 # 1.8 · Encostas da Rota 2 e Pewter
 
-Da clareira do arco, siga para nordeste e acompanhe a curva até o terreno rochoso. A oeste, Geodude ocupa a escarpa (níveis 14–17). Mais adiante, Sandshrew procura abrigo no cascalho a leste (níveis 12–16). Nenhum deles inicia combate. É possível atravessar a pé em qualquer nível.
+Da clareira do arco, siga para nordeste e acompanhe a curva até o terreno rochoso. A oeste, Geodude ocupa a escarpa (níveis 14–17). Mais adiante, Sandshrew procura abrigo no cascalho a leste (níveis 12–16). Os dois são territoriais e só atacam quem sai da trilha e insiste em ficar perto. É possível atravessar a pé em qualquer nível.
 
 Na primeira rua de Pewter, o Centro fica à esquerda e o Poké Mart à direita. O Centro oferece cura e acesso ao depósito compartilhado com P. O mercado usa a mesma economia de Pallet e Viridian. Ambos reaproveitam os interiores dos serviços de Viridian.
 

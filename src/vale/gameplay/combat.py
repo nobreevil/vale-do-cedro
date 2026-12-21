@@ -73,7 +73,7 @@ def shake(t):
 
 def camera(g):
     if not g.active or g.caught or not g.effects:return V()
-    delta=shake(g.t-g.pulse-PSY.impact)*.7
+    delta=shake(g.t-g.pulse-g.foe_impact)*.7
     if g.attack==3:delta+=shake(g.t-g.hit-WAVE.impact)
     if g.attack==0:
         delta+=(g.move.power/28)**2*(shake(g.t-g.hit-g.move.impact)+.5*shake(g.t-g.hit-g.move.release))

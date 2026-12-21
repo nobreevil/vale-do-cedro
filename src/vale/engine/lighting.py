@@ -134,9 +134,13 @@ class Lighting:
 
  def combat(self,g,b,f,muzzles,orbs,aim=None):
   if not g.active or g.caught:return
+  foe_tint=(210,63,241)
+  if g.foe_move is not PSY:
+   from vale.gameplay.instinct import color
+   foe_tint=tuple(round(v*.7) for v in p.Color('#'+color(g.foe_move))[:3])
   for source,target,move,age,ports,c in [
     (b,(g.wave_center-g.cam if g.attack==3 else aim if aim is not None else f),g.move,g.t-g.hit,muzzles,(30,164,243) if g.attack!=2 else (35,239,115)),
-    (f,b,PSY,g.t-(g.herd.selected.cast if g.herd.selected else g.pulse),orbs,(210,63,241))]:
+    (f,b if g.foe_move is PSY else g.foe_aim-g.cam,g.foe_move,g.t-(g.herd.selected.cast if g.herd.selected else g.pulse)-g.foe_delay,orbs,foe_tint)]:
    if not 0<=age<move.duration or not ports:continue
    if move==HEAL:
     self.add(source,210,c,sin(m.pi*age/move.duration))

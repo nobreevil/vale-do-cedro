@@ -6,7 +6,8 @@ from pygame import Vector2 as V
 from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.pokemon import roll_wild_traits
-from vale.gameplay.wildlife import Territory, Wildlife
+from vale.gameplay.wildlife import Wildlife
+from vale.gameplay.instinct import TEMPERS, provoke, territory
 
 
 class WildSpawn:
@@ -16,7 +17,8 @@ class WildSpawn:
         self.level_range = tuple(spec.get('level_range', [14, 18]))
         self.route_pts = [V(*pt) for pt in spec['route']]
         self.home = self.route_pts[0].copy()
-        self.aggro = bool(spec.get('aggro', False))
+        self.temper = spec.get('temper', 'agressivo' if spec.get('aggro') else 'arisco')
+        self.aggro = TEMPERS[self.temper].notice > 0
         self.respawn_delay = float(spec.get('respawn', 18.0))
         self.seed = seed
         self.alive = True
@@ -34,8 +36,7 @@ class WildSpawn:
         self.waypoint = 0
         self.wait = now + 1.5
         self.actor = Motion(RIGS[self.species], 1, seed=self.seed)
-        notice = 145 if self.aggro else 0
-        self.ai = Wildlife(self.home, Territory(notice=notice, radius=210, reach=255))
+        self.ai = Wildlife(self.home, territory(self.temper))
         self.alive = True
         self.respawn_at = None
 
@@ -90,6 +91,9 @@ class SpawnManager:
             self._sync_selected_back(g)
         elif self.selected is None:
             self._save_primary(g)
+        if self.selected is not sp:
+            g.counter = False
+            g.telegraphs.clear()
         self.selected = sp
         g.wild = sp.actor
         g.foe = sp.pos
@@ -256,6 +260,7 @@ class SpawnManager:
 
     def step(self, g, dt: float, allowed):
         self.patrol(g, dt, allowed, g.t)
+        provoke(g, self)
         # Open-world respawn for primary Stantler (only outside legacy test mode)
         if (not g.legacy) and getattr(g, 'primary_respawn_at', None) is not None and g.t >= g.primary_respawn_at:
             self.respawn_primary(g)

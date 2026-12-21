@@ -21,6 +21,9 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         assert before.distance_to(g._cam_pos) < 12, (before, g._cam_pos, g.pos)
         frame()
 
+    # O percurso histórico mede o trajeto; a iniciativa dos selvagens está em test_instinct.
+    g.calm_until = float('inf')
+
     def pause(n):
         for i in range(n):
             tick()
