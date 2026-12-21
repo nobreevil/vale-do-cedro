@@ -12,53 +12,33 @@ from vale.gameplay.field import BANKS, NODES, SPEED
 from vale.paths import map_prop_path
 
 
-@lru_cache(2)
-def obstacle(kind):
-    if kind == "Break":
-        return p.transform.scale(
-            p.image.load(map_prop_path("cedro_rock_se.png")), (77, 64)
-        )
-    rng = Random(58)
-    s = p.Surface((92, 72), p.SRCALPHA)
-    for j in range(24):
-        x = rng.randrange(10, 80)
-        p.draw.lines(
-            s, "#382327", False, [(46, 67), (x, 41), (x + rng.randrange(-8, 9), 19)], 5
-        )
-    for i in range(220):
-        x = rng.randrange(7, 85)
-        y = rng.randrange(10, 55) + int(abs(x - 46) * 0.18)
-        v = V(rng.choice([-5, 6]), -6)
-        pt = V(x, y)
-        color = rng.choice(
-            ["#578c22", "#309143", "#74a22a", "#afc63a"]
-            if y < 36
-            else ["#305723", "#22502a", "#498635"]
-        )
-        p.draw.polygon(
-            s, "#102f23", [pt + V(-4, 1), pt + v * 1.4, pt + V(5, 1), pt + V(0, 6)]
-        )
-        p.draw.polygon(s, color, [pt + V(-3, 1), pt + v, pt + V(3, 1), pt + V(0, 3)])
-        if i % 13 == 0:
-            p.draw.circle(s, "#93203a", pt, 4)
-            p.draw.circle(s, "#ff7860", pt - V(1, 1), 2)
-    return s
+@lru_cache(4)
+def obstacle(kind, idx=0):
+    from vale.engine import hm_fx
+    if kind in hm_fx.ACTION_TO_HM:
+        return hm_fx.scaled_frame(kind, idx, 128)
+    return hm_fx.scaled_frame("cut", idx, 128)
 
 
 def props(g, s, items):
+    from vale.engine import hm_fx
     for id, (kind, q) in NODES.items():
-        if id in g.progress.cleared:
-            continue
         pt = q - g.cam
         if not s.get_rect().inflate(200, 200).collidepoint(pt):
             continue
-        im = obstacle(kind)
-        pos = pt - V(im.get_width() / 2, im.get_height() - 7)
-        if g.field.casting and g.field.node == id:
+        is_casting = g.field.casting in ("Cut", "Break") and g.field.node == id
+        if id in g.progress.cleared and not is_casting:
+            # Persistent cleared remnant (cut stump / rubble pile) drawn flat on the ground
+            hm_fx.draw(s, kind, pt, 3, 128)
+            continue
+        idx = hm_fx.frame_index(g.field.phase) if is_casting else 0
+        im = obstacle(kind, idx)
+        pos = hm_fx.anchored_pos(kind, pt, 128)
+        if is_casting and idx == 1:
             pos.x += round(3 * sin(g.t * 58))
         items.append((im, pos, pt.y))
-        if q.distance_to(g.pos) < 130:
-            star(s, pt - V(0, 76), 6 + 3 * sin(g.t * 5), "ffdf63")
+        if not is_casting and q.distance_to(g.pos) < 130:
+            star(s, pt - V(0, 62), 6 + 3 * sin(g.t * 5), "ffdf63")
     for bank, shore in BANKS:
         q = shore - g.cam
         if not s.get_rect().collidepoint(q):
@@ -258,17 +238,25 @@ def overlay(g, s, h, b, foe):
             )
     if not key:
         return
-    if key in ("Cut", "Break", "Blind"):
-        q = (
-            foe - V(0, g.wild.rig.tag * 0.65)
-            if key == "Blind"
-            else NODES[f.node][1] - g.cam - V(0, 23)
-        )
-        name = {"Cut": "slash", "Break": "rock_throw", "Blind": "sand_attack"}[key]
-        frame = strip(name, False)[min(3, int(4 * fade(u, 0.23, 0.81)))]
+    if key in ("Cut", "Break"):
+        # The bush/rock 4-frame sequence itself is Y-sorted inside props(); add subtle flying chips on impact.
+        if u > 0.35:
+            q = NODES[f.node][1] - g.cam - V(0, 24)
+            v = (u - 0.35) / 0.65
+            col = "#9ad64a" if key == "Cut" else "#9f8266"
+            for i in range(12):
+                pos = q + V(
+                    (i * 47 % 140 - 70) * v,
+                    18 * v - (42 + i % 4 * 9) * 4 * v * (1 - v),
+                )
+                p.draw.rect(s, col, (round(pos.x), round(pos.y), 4, 3))
+        return
+    if key == "Blind":
+        q = foe - V(0, g.wild.rig.tag * 0.65)
+        frame = strip("sand_attack", False)[min(3, int(4 * fade(u, 0.23, 0.81)))]
         size = int(125 * sin(pi * u))
         if size > 1:
-            center = b.lerp(q, fade(u, 0, 0.49)) if key == "Blind" else q
+            center = b.lerp(q, fade(u, 0, 0.49))
             s.blit(p.transform.scale(frame, (size, size)), center - V(size, size) * 0.5)
         if u > 0.45:
             v = (u - 0.45) / 0.55
@@ -277,15 +265,7 @@ def overlay(g, s, h, b, foe):
                     (i * 47 % 177 - 88) * v,
                     25 * v - (50 + i % 6 * 10) * 4 * v * (1 - v),
                 )
-                p.draw.rect(
-                    s,
-                    (
-                        "#a1d647"
-                        if key == "Cut"
-                        else "#95785e" if key == "Break" else "#ac6cd5"
-                    ),
-                    (*pos, 6, 4),
-                )
+                p.draw.rect(s, "#ac6cd5", (*pos, 6, 4))
     elif key in ("Blink", "Teleport", "Flash"):
         color = "fff590" if key == "Flash" else "ce9eff"
         if key == "Blink":
@@ -296,6 +276,15 @@ def overlay(g, s, h, b, foe):
                 pos = f.origin.lerp(f.dest, v) - g.cam
                 s.blit(after, after.get_rect(midbottom=pos))
                 star(s, pos + V(0, -40 + 12 * sin(i * 4)), 9 * sin(pi * u), "a3fffe")
+            return
+        if key == "Flash":
+            from vale.engine import hm_fx
+            k = sin(pi * u)
+            center = b - V(0, g.companion.rig.tag * 0.55)
+            light(s, center, 175, (238, 198, 72), k)
+            idx = hm_fx.frame_index(u)
+            alpha = 255 if u < 0.78 else max(0, round(255 * (1 - (u - 0.78) / 0.22)))
+            hm_fx.draw(s, "flash_light", center, idx, 160, alpha=alpha)
             return
         if key == "Teleport":
             center = h - V(0, 45)
@@ -311,13 +300,7 @@ def overlay(g, s, h, b, foe):
                 star(s, a, 7 * sin(pi * u), "a0f4ff")
         for q in (h, b):
             k = sin(pi * u)
-            light(
-                s,
-                q - V(0, 36),
-                130,
-                (193, 132, 34) if key == "Flash" else (129, 35, 204),
-                k,
-            )
+            light(s, q - V(0, 36), 130, (129, 35, 204), k)
             for j in range(3):
                 ripple(s, q - V(0, (j * 36 + u * 190) % 110), 54 * k, color)
             for i in range(20):

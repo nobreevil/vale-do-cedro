@@ -11,6 +11,7 @@ AUDIO_DIR = ASSETS_DIR / 'audio'
 SPRITES_DIR = ASSETS_DIR / 'sprites'
 POKEBALLS_DIR = ASSETS_DIR / 'pokeballs'
 VFX_DIR = ASSETS_DIR / 'vfx'
+HM_DIR = ASSETS_DIR / 'hm'
 PREVIEWS_DIR = ROOT / 'previews'
 REFERENCIAS_DIR = ROOT / 'referencias'
 
@@ -45,3 +46,7 @@ def pokeball_path(ball_id: str) -> Path:
 
 def vfx_path(name: str) -> Path:
     return VFX_DIR / f'{name}.png'
+
+
+def hm_path(name: str) -> Path:
+    return HM_DIR / f'{name}.png'
