@@ -1,7 +1,7 @@
 """Pallet's west ward. Coordinates here are global, except for room interiors."""
 
 from functools import lru_cache
-from vale.world import shore, viridian
+from vale.world import shore, viridian, cities
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -11,7 +11,7 @@ SITES = {
     "lab": ((-1155, -396), "Laboratório do Professor Carvalho"),
     "home": ((-1256, 129), "Casa de Kaio"),
     "herbs": ((-430, -402), "Casa da boticária"),
-    "market": ((-435, 122), "Poké Mart • Comprar e vender"),
+    "market": (cities.PALLET.market, "Poké Mart de Pallet • Comprar e vender"),
     "well": ((-1016, 90), "Examinar o poço"),
     "hive": ((-1390, 337), "Examinar as colmeias"),
     "wreck": ((-355, 470), "Inspecionar o barco"),
@@ -130,29 +130,53 @@ def leave(g):
     g.audio("clinic_in")
 
 
+SURVEY = (
+    "Carvalho   •   Estou estudando as flores do pomar.   T   Participar da pesquisa"
+)
+
+
 def room_key(g, k):
+    if g.menu == "depot":
+        from vale.world import village
+
+        village.control(g, k)
+        return
     if k == pg.K_ESCAPE:
         leave(g)
+    elif (
+        g.room == "lab" and k == pg.K_t and g.indoor.y <= 530 and g.room_note == SURVEY
+    ):
+        g.progress.cleared.add("survey")
+        g.progress.save()
+        g.room_note = (
+            "Carvalho   •   Observe Pidgey e Caterpie ao sul do Centro, sem lutar."
+        )
+        g.audio("accept")
     elif g.room in viridian.DOORS and g.indoor.y <= 530:
         if g.indoor.y > 430 or abs(g.indoor.x - 550) > 190:
             if k == pg.K_RETURN:
                 g.room_note = "Aproxime-se do balcão."
             return
-        if k == pg.K_RETURN or (
-            g.room == "vr_dojo"
-            and k in (pg.K_1, pg.K_2, pg.K_3)
-            and g.room_note.startswith("Contra Pedra")
+        if g.room == "vr_care" and k == pg.K_p:
+            g.menu = "depot"
+            g.row = g.tab = g.page = g.until = 0
+            g.room_note = ""
+            g.audio("accept")
+        elif k == pg.K_RETURN or (
+            g.room == "vr_guard" and k == pg.K_t and g.room_note == viridian.OFFER
         ):
             g.room_note = viridian.serve(g, k)
     elif k == pg.K_RETURN:
         if g.indoor.y > 530:
             leave(g)
         elif g.room in shore.PLACES:
-            g.room_note = shore.errands(g)
+            g.room_note = shore.conversation(g)
         elif g.room == "lab":
             flags = g.progress.cleared
             if "survey_paid" in flags:
                 g.room_note = "Carvalho   •   Procure Oddish e Poliwag na cachoeira para enfrentar Geodude."
+            elif "survey" not in flags:
+                g.room_note = SURVEY
             elif {"seen_caterpie", "seen_pidgey"} <= flags:
                 flags.add("survey_paid")
                 g.progress.pack[0] += 3
@@ -160,7 +184,6 @@ def room_key(g, k):
                 g.audio("won")
                 g.room_note = "Carvalho   •   Agora sei quem visita as flores do pomar. Tome três Pokébolas!"
             else:
-                flags.add("survey")
                 g.progress.save()
                 g.room_note = "Carvalho   •   Ao sul do Centro, observe Pidgey e Caterpie de perto, sem lutar."
         elif g.room == "herbs":
@@ -183,6 +206,8 @@ def room_key(g, k):
 
 def room_step(g, dt, d):
     g.clock += dt
+    if g.menu == "depot":
+        return
 
     def permit(q):
         top = 382 if g.room in viridian.DOORS else 427 if g.room == "lab" else 332
@@ -191,7 +216,7 @@ def room_step(g, dt, d):
         )
 
     g.hero.move(g.indoor, d, dt, permit)
-    if g.room in viridian.DOORS and d.length_squared():
+    if (g.room in viridian.DOORS or g.room == "lab") and d.length_squared():
         g.room_note = ""
     g.hero.react(dt)
     if g.indoor.y > 640:
@@ -228,7 +253,7 @@ def room_draw(g, s):
             else "Aproxime-se do balcão"
         )
     if g.room in shore.PLACES and g.indoor.y <= 530:
-        label = "Consultar • " + shore.PLACES[g.room][2]
+        label = "Conversar • " + shore.PLACES[g.room][2]
     ui.card(s, 107, 586, 886, 52, ui.INK, 16, 235)
     ui.label(
         s,

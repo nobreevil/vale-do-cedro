@@ -7,14 +7,14 @@ Abra as portas com Enter e caminhe até o balcão. Use Enter para interagir e Es
 | Rua | Oeste | Centro-oeste | Centro-leste | Leste |
 |---|---|---|---|---|
 | Norte | Forja | Casa dos guardas | Dojo da Folha | Apiário |
-| Sul | Estalagem | Enfermaria | Mercado | Viveiro |
+| Sul | Estalagem | Centro Pokémon | Poké Mart | Viveiro |
 
 ## Atividades opcionais
 
-- Peça a patrulha na casa das duas torres. Retire as mudas no viveiro, entregue no apiário e volte aos guardas. O canteiro permanece florido e o pagamento de 180 moedas só pode ser recebido uma vez.
+- Na casa das duas torres, converse com a guarda e pressione T se quiser aceitar a patrulha. Retire as mudas no viveiro, entregue no apiário e volte aos guardas. O canteiro permanece florido e o pagamento de 180 moedas só pode ser recebido uma vez.
 - O apiário troca uma fruta por uma isca especial. A forja converte duas Pokébolas e 65 moedas em uma Great Ball. O custo em materiais evita lucro na revenda.
-- No dojo, use as teclas 1, 2 ou 3 para responder. A primeira resposta correta rende um Éter. O ginásio de Giovanni é um desafio separado, ainda planejado.
-- A enfermaria recupera a equipe ativa e as reservas da equipe. O depósito continua em Pallet. A estalagem fornece orientações.
+- No dojo, o mestre conta como começou a treinar. O ginásio de Giovanni é um desafio separado, ainda planejado.
+- No Centro Pokémon, Enter cura a equipe e P abre o PC da rede de Pallet e Viridian. A estalagem fornece orientações.
 
 ## Manutenção
 

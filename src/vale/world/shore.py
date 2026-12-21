@@ -25,13 +25,13 @@ PLACES = {
         -4060,
         -414,
         "Moinho do poente",
-        "A farinha segue pela rua de cima até a padaria.",
+        "Quando o vento vem do mar, dá pra ouvir as pás lá da praça.",
     ),
     "baker": (
         -3510,
         -414,
         "Padaria da vila",
-        "Duas frutas rendem uma Poção na casa da boticária, a leste.",
+        "O pão de hoje saiu cedo. Até os Pidgey vieram atrás das migalhas.",
     ),
     "school": (
         -2610,
@@ -61,7 +61,7 @@ PLACES = {
         -2580,
         111,
         "Armazém do porto",
-        "As caixas seguem para o depósito do Centro, no lado leste da praça.",
+        "A maresia enferruja tudo. Aqui a gente guarda as ferramentas em óleo.",
     ),
     "guild": (
         -2010,
@@ -182,35 +182,18 @@ def waves(s, cam, t):
                     )
 
 
-def errands(g):
+def conversation(g):
+    # Retired deliveries can still be turned in on older saves.
     flags = g.progress.cleared
-    for origin, destination, parcel, instruction, reward in [
-        ("mill", "baker", "farinha", "Padaria • próxima casa a leste do moinho", 2),
-        ("wharf", "beacon", "óleo", "Farol • siga a rua do armazém para oeste", 3),
-    ]:
-        if g.room not in (origin, destination):
-            continue
+    for destination, parcel, reward in (("baker", "farinha", 2), ("beacon", "óleo", 3)):
         token = "pallet_" + parcel
-        if token + "_done" in flags:
-            break
-        if g.room == origin:
-            flags.add(token)
-            g.progress.save()
-            return "Entrega de " + parcel + "   •   " + instruction
-        if token in flags:
+        if g.room == destination and token in flags and token + "_done" not in flags:
             flags.remove(token)
             flags.add(token + "_done")
             g.progress.pack[0] += reward
             g.progress.save()
             g.audio("won")
-            return f"Entrega de {parcel} concluída!   •   +{reward} Pokébolas"
-        return (
-            "Encomenda pendente   •   Retire "
-            + parcel
-            + " em "
-            + PLACES[origin][2]
-            + "."
-        )
+            return f"Obrigado pela entrega de {parcel}!   +{reward} Pokébolas"
     return PLACES[g.room][3]
 
 

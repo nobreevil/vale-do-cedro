@@ -23,8 +23,8 @@ DOORS = {
     "vr_dojo": (-970, -3360, "Dojo da Folha", 5, 5, 394),
     "vr_bees": (-310, -3360, "Apiário", 7, 6, 340),
     "vr_inn": (-2430, -2650, "Estalagem", 8, 7, 352),
-    "vr_care": (-1770, -2650, "Enfermaria", 3, 4, 342),
-    "vr_shop": (-970, -2650, "Mercado de Viridian", 4, 3, 368),
+    "vr_care": (-1770, -2650, "Centro Pokémon de Viridian", 3, 4, 342),
+    "vr_shop": (-970, -2650, "Poké Mart de Viridian", 4, 3, 368),
     "vr_garden": (-310, -2650, "Viveiro", 1, 1, 365),
 }
 AISLES = (CENTER, -2690, -46)
@@ -57,13 +57,16 @@ def prompt(g):
     return {
         "vr_forge": "Reforjar 2 Pokébolas + 65 moedas em 1 Great Ball",
         "vr_bees": "Trocar 1 fruta por 1 isca especial",
-        "vr_care": "Curar toda a equipe",
+        "vr_care": "Curar equipe     •     P   PC e depósito",
         "vr_shop": "Comprar ou vender",
-        "vr_dojo": "Desafio de tipos",
+        "vr_dojo": "Conversar com o mestre",
         "vr_inn": "Pedir informações",
-        "vr_guard": "Patrulha do apiário",
+        "vr_guard": "Conversar com a guarda",
         "vr_garden": "Consultar a horticultora",
     }[g.room]
+
+
+OFFER = "A patrulha cuida das colmeias e das trilhas.   T   Ajudar o apiário"
 
 
 def serve(g, k):
@@ -71,18 +74,12 @@ def serve(g, k):
     flags = pr.cleared
     r = g.room
     if r == "vr_dojo":
-        if "vr_exam" in flags:
-            return "Treino concluído. Água e Planta são fortes contra Pedra."
-        if k == p.K_RETURN:
-            return "Contra Pedra, qual tipo tem vantagem?    1  Fogo     2  Água     3  Normal"
-        if k != p.K_2:
-            return "Tente outra vez. Pense no que desgasta uma rocha."
-        flags.add("vr_exam")
-        pr.pack[eco.ETHER_IDX] += 1
-        note = "Isso! Água é supereficaz contra Pedra.   +1 Éter"
+        return "Meu primeiro parceiro foi um Mankey. Foi ele que me ensinou a cair."
     elif r == "vr_guard":
         if "vr_paid" in flags:
             return "As mudas pegaram. Obrigado por cuidar do apiário!"
+        if "vr_task" not in flags and k != p.K_t:
+            return OFFER
         if "vr_planted" in flags:
             flags.add("vr_paid")
             pr.pack[eco.COIN_IDX] += 180
@@ -96,7 +93,9 @@ def serve(g, k):
             )
     elif r == "vr_garden":
         if "vr_task" not in flags:
-            return "Os guardas precisam de ajuda. Procure a casa com duas torres."
+            return (
+                "Os Oddish se enterram de dia. À noite, deixam pegadas entre os vasos."
+            )
         if "vr_planted" in flags:
             return "O jardim do apiário já está florido."
         flags.add("vr_seed")
@@ -130,12 +129,12 @@ def serve(g, k):
                 profile, _, ready = party.stats(g, key)
                 g.reserve[key] = (profile.max_hp, ready)
         g.audio("clinic_ok")
-        return "Sua equipe está recuperada. Boa viagem!"
+        return "Sua equipe está recuperada!    P   PC e depósito"
     elif r == "vr_shop":
         g.open_shop()
         return ""
     else:
-        return "A forja fica ao norte. Para Pallet, saia pela paliçada ao sul."
+        return "À noite, dá pra ouvir o bater das asas dos Zubat lá no sótão."
     pr.save()
     g.audio("won")
     return note

@@ -28,3 +28,9 @@ Cada área deve servir à jornada, considerar os vizinhos e o multiplayer e ince
 ## Estado da implementação
 
 O guia de habitats cobre as fontes de obtenção e as rotas propostas. A ficha ecológica completa de cada espécie ainda está pendente. A [fundação técnica](setores.md) usa as áreas existentes. O bairro oeste de Pallet usa a [biblioteca visual](biblioteca.md) na etapa 1.6. A etapa 1.7 começou por [Viridian](viridian.md), ligada a Pallet pela Rota 1. As demais cidades continuam planejadas.
+
+## Serviços e conversas nas cidades
+
+Toda cidade jogável deve ter um Centro Pokémon com cura e acesso ao depósito compartilhado de Pokémon e itens, além de um Poké Mart com compra e venda. Registre os dois locais em `src/vale/world/cities.py` para a bússola e verifique o acesso em `tests/test_cities.py`.
+
+Conversar com um morador pode simplesmente revelar algo sobre o lugar. Lojas e serviços funcionam mesmo sem aceitar missões. Reserve as tarefas para situações específicas e ofereça uma escolha explícita antes de iniciá-las. Em Pallet, T aceita a pesquisa de Carvalho. Em Viridian, T aceita a patrulha após conversar com a guarda. As antigas entregas de farinha e óleo só podem ser concluídas por quem já as carregava.

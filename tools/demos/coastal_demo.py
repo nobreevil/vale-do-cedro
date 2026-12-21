@@ -6,7 +6,7 @@ from vale.ui.design import face
 from vale.ui.title import TitleScreen
 
 
-def demo(ui, cue, write, review=False, city=False):
+def demo(ui, cue, write, review=False, city=False, services=False):
     with TemporaryDirectory() as folder:
         title = TitleScreen(audio=cue)
         title.key(p.K_RETURN)
@@ -61,6 +61,33 @@ def demo(ui, cue, write, review=False, city=False):
             g.keydown(p.K_ESCAPE)
 
         caption = ""
+        if services:
+            for title, key, x, y in [
+                ("Pallet  •  Moinho", "mill", -4060, -365),
+                ("Viridian  •  Dojo", "vr_dojo", -970, -3311),
+                ("Viridian  •  Viveiro", "vr_garden", -310, -2601),
+                ("Viridian  •  Centro Pokémon", "vr_care", -1770, -2601),
+                ("Viridian  •  Poké Mart", "vr_shop", -970, -2601),
+            ]:
+                cut(title, x, y)
+                tick(71)
+                g.keydown(p.K_RETURN)
+                assert g.room == key
+                tick(56, V(0, -1))
+                tick(36)
+                g.keydown(p.K_RETURN)
+                tick(155)
+                if key == "vr_care":
+                    g.keydown(p.K_p)
+                    assert g.menu == "depot"
+                    tick(94)
+                    g.keydown(p.K_TAB)
+                    tick(86)
+                    g.keydown(p.K_ESCAPE)
+                if g.shop:
+                    g.keydown(p.K_ESCAPE)
+                g.keydown(p.K_ESCAPE)
+            return
         if city:
             from vale.world.viridian import ROUTE, DOORS
 
@@ -76,8 +103,8 @@ def demo(ui, cue, write, review=False, city=False):
                 tick(37)
                 g.keydown(p.K_RETURN)
                 tick(145)
-                if key == "dojo":
-                    g.keydown(p.K_2)
+                if key == "guard" and "vr_task" not in g.progress.cleared:
+                    g.keydown(p.K_t)
                     tick(102)
                 g.keydown(p.K_ESCAPE)
                 go(x, y + 100)

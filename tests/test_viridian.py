@@ -42,6 +42,9 @@ def run(path):
     assert east.region(g) == "Viridian"
     go(city.CENTER, city.ROWS[0])
     enter("guard")
+    g.keydown(p.K_RETURN)
+    assert "vr_task" not in g.progress.cleared
+    g.keydown(p.K_t)
     assert "vr_task" in g.progress.cleared
     leave()
     go(city.CENTER, city.ROWS[0])
@@ -68,16 +71,11 @@ def run(path):
     g.keydown(p.K_RETURN)
     assert g.progress.baits["special"] == bait + 1
     leave()
+    before = (g.progress.pack[:], g.progress.cleared.copy())
     enter("dojo")
-    g.keydown(p.K_1)
-    assert "vr_exam" not in g.progress.cleared
-    g.keydown(p.K_RETURN)
     g.keydown(p.K_2)
-    assert "vr_exam" in g.progress.cleared
-    ethers = g.progress.pack[2]
     g.keydown(p.K_RETURN)
-    g.keydown(p.K_2)
-    assert g.progress.pack[2] == ethers
+    assert before == (g.progress.pack, g.progress.cleared)
     leave()
     coins = g.progress.pack[4]
     enter("guard")
@@ -96,6 +94,16 @@ def run(path):
     g.life = 1
     enter("care")
     assert g.life == g.progress.max_hp
+    g.keydown(p.K_p)
+    assert g.menu == "depot"
+    g.draw()
+    g.keydown(p.K_TAB)
+    g.keydown(p.K_RIGHT)
+    assert Growth(path).vault[0] == 1
+    g.click(V(612, 238), 1)
+    assert Growth(path).vault[0] == 0
+    g.keydown(p.K_ESCAPE)
+    assert not g.menu and g.room == "vr_care"
     leave()
     for q in reversed(city.ROUTE):
         go(*q)

@@ -40,9 +40,14 @@ def run(path):
     go(-1580, 190)
     for key in ["guild", "wharf", "net", "beacon"]:
         visit(key)
-    assert Growth(path).pack[0] == start + 5
+    assert g.balls == start
+    assert not {"pallet_óleo", "pallet_farinha"}.intersection(g.progress.cleared)
+    # Existing saves can still redeem each outstanding parcel once.
+    g.progress.cleared.add("pallet_óleo")
     visit("beacon")
-    assert g.balls == start + 5
+    assert Growth(path).pack[0] == start + 3
+    visit("beacon")
+    assert g.balls == start + 3
     go(-4520, 192)
     for x, end in shore.DOCKS:
         go(x, 367)
@@ -56,7 +61,7 @@ def run(path):
     go(182, -356)
     go(1180, -357)
     visit("tailor")
-    assert Growth(path).pack[0] == start + 5
+    assert Growth(path).pack[0] == start + 3
 
 
 if __name__ == "__main__":

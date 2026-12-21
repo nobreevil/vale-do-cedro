@@ -268,7 +268,9 @@ def compass(g, s):
     dot(mask, "ffffff", 65, 65, 65)
     im.blit(mask, (0, 0), special_flags=p.BLEND_RGBA_MULT)
     s.blit(im, q - V(65, 65))
-    markers = [(clinic.DOOR, JADE, True), (east.DOOR, GOLD, False), (V(-1155,-396), GOLD, False), (V(-435,122),JADE,False)]
+    from vale.world.cities import nearest
+    city = nearest(g.pos)
+    markers = [(V(city.center), JADE, True), (east.DOOR, GOLD, False), (V(-1155,-396), GOLD, False), (V(city.market),JADE,False)]
     if not g.caught and g.hp:
         markers.append((g.foe, RED, False))
     if hasattr(g, "spawns"):
@@ -967,7 +969,7 @@ def depot(s, g, icon):
         if g.page < max_page:
             button(s, g, 855, 171, 40, 25, ">")
         for x, txt in [(349, "Item"), (617, "Mochila"), (799, "Depósito")]:
-            label(s, x, 192, txt, 16, GOLD)
+            label(s, x, 204, txt, 13, GOLD)
         page_items = all_items[g.page * 5 : g.page * 5 + 5]
     for i, key in enumerate(page_items):
         abs_i = g.page * 5 + i

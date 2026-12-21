@@ -521,6 +521,7 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.room and self.menu=="depot":village.click(self,q,button);return
   if self.room and self.shop is None:return
   if self.shop is not None:
    self.shop.click(q,button)
@@ -1073,6 +1074,7 @@ class Game:
   ui=get_ui()
   if self.room:
    pallet.room_draw(self,ui)
+   if self.menu=="depot":ux.depot(ui,self,icon)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
    return self.present()
   cam=self.cam

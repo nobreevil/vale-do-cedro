@@ -50,6 +50,7 @@ def tour(ui, cue, write, path):
     assert g.room == "lab"
     tick(15, V(0, -1))
     enter()
+    g.keydown(p.K_t)
     tick(76)
     g.keydown(p.K_ESCAPE)
     go(-770, -345)
