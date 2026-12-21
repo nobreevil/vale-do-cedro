@@ -1,6 +1,7 @@
 """Optional keyboard and pointer controls for the Pallet board."""
 
 import pygame as pg
+from vale.gameplay import economy
 from vale.gameplay.contracts import JOBS
 from vale.gameplay.pokemon import xp_for_level
 from vale.engine.spritesheet import gallery
@@ -48,9 +49,10 @@ def key(g, k):
         reward = journal.select(code)
         g.board = False
         if reward:
+            economy.add_coins(g.progress, reward)
             g.earn(reward)
             g.msg(
-                f"Contrato pago   •   +{reward} XP para Kaio e {g.progress.form.capitalize()}"
+                f"Contrato pago   •   +{reward} XP e +{reward} moedas"
             )
         else:
             g.progress.save()
@@ -143,7 +145,8 @@ def draw(g, s):
             else (job.stops[count][0] if job.stops else "Vitórias")
         )
         label(s, 274, y + 24, f"{count}/{job.goal}   •   {hint}", 16, JADE, "midleft")
-        label(s, 686, y, f"+{job.reward} XP", 20, GOLD, "center", True)
+        label(s, 686, y - 12, f"+{job.reward} XP", 20, GOLD, "center", True)
+        label(s, 686, y + 13, f"+{job.reward} moedas", 15, PAPER)
         verb = (
             "Receber"
             if ready

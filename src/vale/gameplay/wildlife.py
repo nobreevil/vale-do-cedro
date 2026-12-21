@@ -29,6 +29,11 @@ class Wildlife:
     def step(self,g,dt,allowed):
         actor,q,t,c=g.wild,g.foe,g.t,self.profile
         actor.walking=False
+        if g.tactical and g.active and not g.life and c.leash and q.distance_to(g.pos)>365:
+            # O parceiro desmaiou e Kaio se afastou: o encontro termina.
+            g.active=False
+            self.state='Retorno'
+            return
         if g.caught or not g.hp or not g.life:return
         target=min((g.pet,g.pos),key=q.distance_to)
         dist=q.distance_to(target)

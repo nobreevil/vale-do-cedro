@@ -136,6 +136,9 @@ No modo tático, `gameplay/instinct.py` escolhe os golpes em BOOKS conforme a es
 ## Sessão salva
 `gameplay/session.py` lê e devolve posição, direção, vida por indivíduo e horário em `Growth.session`. Só o laço de `main` salva a sessão (`tick`, pausa e fechamento). A simulação, os testes e as demonstrações não gravam sozinhos. Todo estado novo que deva sobreviver ao fechamento passa por `clean`, `capture` e `restore`, com valor padrão para arquivos antigos. Golpes, recargas, clima e desafio de ginásio recomeçam. Valide com tests/test_session.py e grave tools/demos/sessao_demo.py.
 
+## Economia da jornada
+Um Novo jogo usa `journey_qty` em data/items.json. `starting_qty` serve só à equipe histórica de simulação. Compra e venda acontecem no balcão (`Game.open_shop`), e M ou o botão da mochila chamam `find_shop`, que indica o caminho. Contratos pagam o mesmo valor em XP e em moedas. No modo tático, R não reinicia nem cura. O parceiro desmaiado troca com P ou anda até o Centro, e o selvagem desiste quando Kaio passa de 365 px. Valide com tests/test_market.py e grave tools/demos/mercado_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

@@ -111,6 +111,8 @@ class Growth:
         g.instances = {starter: PokemonInstance(starter, starter, xp, default_ivs(15),
                                                'Dócil', captured_at='Praça de Pallet')}
         g.party_uids = [starter]
+        g.pack = get_catalog().journey_pack
+        g.baits['special'] = 0
         g.total = {starter: xp}
         g.refresh()
         g.save()

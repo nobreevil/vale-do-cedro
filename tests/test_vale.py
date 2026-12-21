@@ -87,8 +87,6 @@ with TemporaryDirectory() as root:
             g.keydown(p.K_ESCAPE)
             assert not g.room
     assert Growth(path).delivered
-    g.caught = True
-    g.action(p.K_r)
     assert vale.here(g.pos) and vale.world().free(g.pos)
     g.progress.journal.select("patrol")
     for x in (31, 50, 31):

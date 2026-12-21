@@ -336,8 +336,10 @@ class Game:
   self.options=OptionsMenu(self.settings,self.apply_setting,self.audio)
  def open_shop(self):
   from vale.ui.shop import PokeMart
-  if self.duel:self.msg('O Mart não entrega durante um desafio.');return
   self.bag=False;self.paused=False;self.shop=PokeMart(self);self.audio('open')
+ def find_shop(self):
+  self.bag=False
+  self.msg(vale.directions(self,True) if vale.here(self.pos) else 'Compre e venda no balcão do Poké Mart.')
  def apply_setting(self,key):
   if key=='effects':self.effects=bool(self.settings.effects)
   elif key=='auto_attack':self.auto_attack=self.settings.auto_attack
@@ -601,7 +603,7 @@ class Game:
       self.bag_tab=tab_i;self.audio("tick");return
     if self.bag_tab==0:
      if ux.bag_shop_rect().collidepoint(q):
-      self.open_shop();return
+      self.find_shop();return
      from vale.gameplay import economy
      for idx,rect in ux.bag_item_rects():
       if rect.collidepoint(q):
@@ -698,7 +700,7 @@ class Game:
    if self.care is None or k==p.K_ESCAPE:village.control(self,k)
    return
   if self.care is not None and k!=p.K_ESCAPE:return
-  if k==p.K_r and not self.duel and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
+  if k==p.K_r and not self.tactical and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
    if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
    new_world=vale.here(self.pos)
    books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,legacy=self.legacy,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour
@@ -725,9 +727,7 @@ class Game:
    self.bag=False;self.board=True;self.audio('open');return
   if k==p.K_j and self.progress.starter:self.msg(self.objective());return
   if k==p.K_c and vale.here(self.pos):
-   city,key,_=vale.nearest(self.pos)
-   d=vale.door(key)-self.pos
-   self.msg(f'Centro de {city}   •   {abs(round(d.x/64))} passos a {"leste" if d.x>0 else "oeste"} e {abs(round(d.y/64))} ao {"sul" if d.y>0 else "norte"}');return
+   self.msg(vale.directions(self));return
   if k==p.K_c:self.msg('Siga a rua de pedra para leste até o Centro.' if self.pos.x<0 else 'Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k==p.K_k and not self.legacy:
    self.fishing.toggle(self);return
@@ -770,7 +770,7 @@ class Game:
    self.msg(f'{self.progress.form.capitalize()}   •   Nível {self.progress.level}')
    return
   if k==p.K_i:self.hidden=False;self.bag=not self.bag;self.audio('bag' if self.bag else 'dismiss');return
-  if k==p.K_m and not self.legacy:self.open_shop();return
+  if k==p.K_m and not self.legacy:self.find_shop();return
   if k==p.K_q and not self.legacy:
    from vale.gameplay.capture import BALL_NAMES
    bid=self.progress.cycle_ball();self.audio('tick')
@@ -797,7 +797,7 @@ class Game:
    ball=self.progress.selected_ball
    if self.progress.ball_count(ball)<=0:
     avail=self.progress.available_balls()
-    if not avail:self.msg('Sem Pokébolas');return
+    if not avail:self.msg('Sem Pokébolas   •   M   Achar um Poké Mart' if self.tactical else 'Sem Pokébolas');return
     ball=avail[0];self.progress.select_ball(ball)
    if ball!='masterball' and hp_pct>30:
     self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return

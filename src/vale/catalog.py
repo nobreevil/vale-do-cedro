@@ -41,6 +41,11 @@ class Catalog:
     def starting_pack(self) -> list:
         return [item['starting_qty'] for item in self.items]
 
+    @property
+    def journey_pack(self) -> list:
+        """Bolsa de um Novo jogo."""
+        return [item['journey_qty'] for item in self.items]
+
 
 def _load_json(filename: str):
     path = data_path(filename)

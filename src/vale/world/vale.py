@@ -130,6 +130,22 @@ def nearest(pos):
     return min(CITIES, key=lambda c: pos.distance_squared_to(door(c[1])))
 
 
+def directions(g, shop=False):
+    """Caminho até o Centro ou o Mart mais próximo."""
+    kind = "Poké Mart" if shop else "Centro"
+    if cell(g.pos)[0] > 68:
+        return f"{kind} de {nearest(g.pos)[0]}   •   Volte primeiro para a rua"
+    city, key = min(
+        ((c[0], c[2 if shop else 1]) for c in CITIES),
+        key=lambda c: g.pos.distance_squared_to(door(c[1])),
+    )
+    d = (door(key) - g.pos) / SIZE
+    return (
+        f"{kind} de {city}   •   {abs(round(d.x))} passos a {'leste' if d.x > 0 else 'oeste'}"
+        f" e {abs(round(d.y))} ao {'sul' if d.y > 0 else 'norte'}"
+    )
+
+
 def region(pos):
     x, y = cell(pos)
     if x > 68:

@@ -160,7 +160,8 @@ def test_pokemart_modal_and_hall_counter():
         g.keydown(p.K_i)
         assert g.bag
         g.click(V(ux.bag_shop_rect().center), 1)
-        assert g.shop is not None and not g.bag
+        assert g.shop is None and not g.bag and 'Mart' in g.note
+        g.open_shop()
         g.draw()
 
         # Buy a Pokébola (row 0, 100 m)

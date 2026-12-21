@@ -665,7 +665,7 @@ def bag_item_rects():
 
 def bag_shop_rect():
     """Clickable Poké Mart shortcut button inside the Mochila footer."""
-    return p.Rect(974, 522, 94, 26)
+    return p.Rect(956, 522, 112, 26)
 
 
 def world(g, s, icon):
@@ -792,7 +792,9 @@ def world(g, s, icon):
                 msg = g.note
             elif g.t + 14 < g.primary_respawn_at:
                 msg = "Explore a região   •   L   Contratos"
-        elif g.caught or not g.hp or not g.life:
+        elif g.tactical and not g.life and g.whiteout_age is None:
+            msg = f"{g.progress.form.capitalize()} desmaiou     •     C   Achar um Centro"
+        elif (g.caught or not g.hp or not g.life) and not g.tactical:
             msg = (
                 f"{sp_name.capitalize()} capturado" if g.caught else "Fim do combate"
             ) + "     •     R   Reiniciar"
@@ -891,7 +893,7 @@ def world(g, s, icon):
             sr = bag_shop_rect()
             s_hov = sr.collidepoint(g.cursor)
             card(s, sr.x, sr.y, sr.w, sr.h, GOLD if s_hov else EDGE, 8, 255, GOLD)
-            label(s, sr.centerx, sr.centery, "Loja (M)", 12, INK if s_hov else GOLD, title=True)
+            label(s, sr.centerx, sr.centery, "Achar loja (M)", 12, INK if s_hov else GOLD, title=True)
         else:
             cur_form = g.progress.form
             is_shiny = bool(g.progress.instance().shiny)
