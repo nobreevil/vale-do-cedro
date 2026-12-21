@@ -286,6 +286,7 @@ class Growth:
             shiny=bool(shiny),
             box=None,
             captured_at=location, start_level=start,
+            evolved_form=species if shiny else None,
         )
         self.instances[uid] = inst
         self.total[uid] = xp_total
@@ -436,6 +437,8 @@ class Growth:
             return False, f'Sem {STONES[stone_id]["name"]}.', ''
         target_uid = uid or self.key
         inst = self.instances[target_uid]
+        if inst.shiny:
+            return False, 'Pokémon Shiny não evoluem.', ''
         _, _, _, cur_form, _, _ = inst.compute(LINES)
         nxt = stone_target(cur_form, stone_id)
         if not nxt:
@@ -454,7 +457,7 @@ class Growth:
         inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
         self.total[self.key] = inst.xp_total
         self.refresh()
-        if self.level > before[1]:
+        if (not inst.shiny) and self.level > before[1]:
             from vale.gameplay.evolution import resolve_level_form
             evolved = resolve_level_form(self.form, self.level)
             if evolved != self.form:

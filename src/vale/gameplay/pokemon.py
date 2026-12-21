@@ -86,7 +86,13 @@ class PokemonInstance:
             xp -= need
             level += 1
             need += 20
-        form = self.evolved_form if self.evolved_form else _stage_for(level, line_cfg.forms)
+        if self.evolved_form:
+            form = self.evolved_form
+        elif self.shiny:
+            # Shiny Pokémon do not evolve; preserve their captured/base form
+            form = line_cfg.forms[0][1]
+        else:
+            form = _stage_for(level, line_cfg.forms)
         skills = {0, 1, 2, 3} | {slot for min_lv, slot in line_cfg.lessons if min_lv <= level}
         max_hp = (
             66

@@ -136,9 +136,9 @@ def main():
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1
 
-        # Scene 3: Shiny Charmander Lv.15 -> XP -> Shiny Charmeleon Lv.16!
+        # Scene 3: Normal Charmander Lv.15 -> XP -> Charmeleon Lv.16 (Shinys do NOT evolve!)
         pr3 = Growth()
-        uid_cm, _ = pr3.add_captured('charmander', 15, shiny=True)
+        uid_cm, _ = pr3.add_captured('charmander', 15, shiny=False)
         pr3.key = uid_cm
         pr3.refresh()
         g3 = arena(pr3, tactical=True)
@@ -158,7 +158,7 @@ def main():
             g3.draw()
             frame.fill(C('11213c'))
             frame.blit(g3.ui, (0, 60))
-            make_label(frame, 'Evolução por Nível (Kanto Completo)   •   Charmander Shiny → Charmeleon Shiny!', 550, 29, 20, 'ff9d5c')
+            make_label(frame, 'Evolução por Nível (Kanto Completo)   •   Charmander → Charmeleon (Shinys não evoluem)', 550, 29, 19, 'ff9d5c')
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1
 

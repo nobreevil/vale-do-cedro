@@ -76,43 +76,73 @@ def test_level_and_stone_evolutions_with_persistence():
         path = Path(d) / 'save.json'
         g = arena(Growth(path), tactical=True)
 
-        # 1) Level-up evolution for Charmander -> Charmeleon (Nv. 16) preserving Shiny!
-        uid, _ = g.progress.add_captured('charmander', 15, shiny=True)
+        # 1) Normal Charmander evolves to Charmeleon at Nv. 16
+        uid, _ = g.progress.add_captured('charmander', 15, shiny=False)
         g.progress.key = uid
         g.progress.refresh()
-        assert g.progress.form == 'charmander' and g.progress.instance().shiny is True
+        assert g.progress.form == 'charmander'
         g.earn(g.progress.need + 10)
         assert g.progress.level >= 16 and g.progress.form == 'charmeleon'
         assert g.evolving is True and g.growing is not None
         for _ in range(160):
             g.step(1 / 30, V())
+
+        # 2) Shiny Charmander does NOT evolve on level-up (stays Charmander!)
+        uid_sc, _ = g.progress.add_captured('charmander', 15, shiny=True)
+        g.progress.key = uid_sc
+        g.progress.refresh()
+        g.earn(g.progress.need + 10)
+        assert g.progress.level >= 16 and g.progress.form == 'charmander'
         assert g.progress.instance().shiny is True
 
-        # 2) Stone evolution for Eevee -> Jolteon via Mochila -> Pedras tab
-        uid_e, _ = g.progress.add_captured('eevee', 12, shiny=False)
-        g.progress.key = uid_e
+        # 3) Shiny Pikachu does NOT evolve with Thunder Stone (stone not consumed)
+        uid_sp, _ = g.progress.add_captured('pikachu', 18, shiny=True)
+        g.progress.key = uid_sp
         g.progress.refresh()
         g.progress.add_stone('thunder_stone', 1)
-        assert g.progress.stone_count('thunder_stone') == 1
+        ok, msg, nxt = g.progress.evolve_with_stone('thunder_stone')
+        assert ok is False and 'Shiny' in msg and nxt == ''
+        assert g.progress.form == 'pikachu' and g.progress.stone_count('thunder_stone') == 1
 
-        g.keydown(p.K_i)
-        assert g.bag
+        # 4) Shiny Wartortle stays Wartortle even past Lv. 36
+        uid_sw, _ = g.progress.add_captured('wartortle', 35, shiny=True)
+        g.progress.key = uid_sw
+        g.progress.refresh()
+        assert g.progress.form == 'wartortle'
+        g.earn(g.progress.need + 10)
+        assert g.progress.level >= 36 and g.progress.form == 'wartortle'
+        for _ in range(160):
+            g.step(1 / 30, V())
+
+        # 5) Normal Eevee evolves to Jolteon via Mochila -> Pedras tab (fresh save so party < 6/6)
+        path2 = Path(d) / 'save2.json'
+        g2 = arena(Growth(path2), tactical=True)
+        uid_e, dest_e = g2.progress.add_captured('eevee', 12, shiny=False)
+        assert dest_e == 'party'
+        g2.progress.key = uid_e
+        g2.progress.refresh()
+        g2.progress.add_stone('thunder_stone', 1)
+        g2.keydown(p.K_i)
+        assert g2.bag
         tabs = dict(ux.bag_tab_rects())
-        g.click(V(tabs[1].center), 1)
-        assert g.bag_tab == 1
-        g.draw()
+        g2.click(V(tabs[1].center), 1)
+        assert g2.bag_tab == 1
+        g2.draw()
         stone_rects = dict(ux.bag_stone_rects())
-        g.click(V(stone_rects['thunder_stone'].center), 1)
-        assert g.progress.form == 'jolteon'
-        assert g.progress.stone_count('thunder_stone') == 0
-        assert g.evolving is True
+        g2.click(V(stone_rects['thunder_stone'].center), 1)
+        assert g2.progress.form == 'jolteon'
+        assert g2.progress.stone_count('thunder_stone') == 0
+        assert g2.evolving is True
 
-        # 3) Persistence across reload
+        # 6) Persistence across reload
         reloaded = Growth(path)
         assert reloaded.instance(uid).evolved_form == 'charmeleon'
-        assert reloaded.instance(uid).shiny is True
-        assert reloaded.instance(uid_e).evolved_form == 'jolteon'
-        assert reloaded.stone_count('thunder_stone') == 0
+        assert reloaded.instance(uid_sc).evolved_form == 'charmander'
+        assert reloaded.instance(uid_sw).evolved_form == 'wartortle'
+        assert reloaded.stone_count('thunder_stone') == 1
+        reloaded2 = Growth(path2)
+        assert reloaded2.instance(uid_e).evolved_form == 'jolteon'
+        assert reloaded2.stone_count('thunder_stone') == 0
 
 
 if __name__ == '__main__':

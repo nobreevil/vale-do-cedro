@@ -824,10 +824,11 @@ def world(g, s, icon):
             label(s, 944, 536, "Q troca bola  •  PC no Centro", 12, MUTED)
         else:
             cur_form = g.progress.form
+            is_shiny = bool(g.progress.instance().shiny)
             for sid, rect in bag_stone_rects():
                 cfg = evolution.STONES[sid]
                 qty = g.progress.stone_count(sid)
-                can_evo = bool(evolution.stone_target(cur_form, sid))
+                can_evo = (not is_shiny) and bool(evolution.stone_target(cur_form, sid))
                 usable = can_evo and qty > 0
                 hover = rect.collidepoint(g.cursor)
                 border = JADE if usable else (cfg["color"] if hover else None)
@@ -843,7 +844,8 @@ def world(g, s, icon):
                 elif can_evo:
                     label(s, rect.centerx, rect.y + 59, "Compatível", 9, GOLD)
                 chip(s, rect.right - 10, rect.y + 11, str(qty), GOLD if qty > 0 else MUTED)
-            label(s, 936, 534, "Clique p/ evoluir  •  Drop raro (últ. evo)", 11, MUTED)
+            hint = "Pokémon Shiny não evoluem" if is_shiny else "Clique p/ evoluir  •  Drop raro (últ. evo)"
+            label(s, 936, 534, hint, 11, GOLD if is_shiny else MUTED)
     if g.paused and g.options is None:
         pause(g, s)
 
