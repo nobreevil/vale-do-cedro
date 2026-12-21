@@ -6,11 +6,11 @@ from vale.ui.design import face
 from vale.ui.title import TitleScreen
 
 
-def demo(ui, cue, write, review=False):
+def demo(ui, cue, write, review=False, city=False):
     with TemporaryDirectory() as folder:
         title = TitleScreen(audio=cue)
         title.key(p.K_RETURN)
-        if ui and not review:
+        if ui and not review and not city:
             for i in range(156):
                 title.step(1 / 60)
                 title.draw(ui)
@@ -61,6 +61,51 @@ def demo(ui, cue, write, review=False):
             g.keydown(p.K_ESCAPE)
 
         caption = ""
+        if city:
+            from vale.world.viridian import ROUTE, DOORS
+
+            def shop(key):
+                nonlocal caption
+                x, y, caption, *_ = DOORS["vr_" + key]
+                go(x, y + 100)
+                go(x, y + 49)
+                tick(42)
+                g.keydown(p.K_RETURN)
+                assert g.room == "vr_" + key
+                tick(56, V(0, -1))
+                tick(37)
+                g.keydown(p.K_RETURN)
+                tick(145)
+                if key == "dojo":
+                    g.keydown(p.K_2)
+                    tick(102)
+                g.keydown(p.K_ESCAPE)
+                go(x, y + 100)
+
+            cut("Pallet  •  Saída norte", -770, -478)
+            tick(42)
+            for point in ROUTE:
+                go(*point)
+                if point == ROUTE[0]:
+                    caption = "Rota 1"
+                if point == ROUTE[-2]:
+                    caption = "Viridian  •  Portão sul"
+            tick(70)
+            go(-1370, -3260)
+            shop("guard")
+            caption = "Viridian  •  Rua do mercado"
+            go(-1370, -3260)
+            go(-1370, -2550)
+            shop("garden")
+            caption = "Viridian  •  Rua das colmeias"
+            go(-46, -2550)
+            go(-46, -3260)
+            shop("bees")
+            tick(75)
+            shop("dojo")
+            shop("guard")
+            assert "vr_paid" in g.progress.cleared
+            return
         if review:
             cut("Gruta de Pallet", 2758, -116)
             tick(127)

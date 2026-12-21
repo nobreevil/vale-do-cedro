@@ -1,7 +1,7 @@
 """Pallet's west ward. Coordinates here are global, except for room interiors."""
 
 from functools import lru_cache
-from vale.world import shore
+from vale.world import shore, viridian
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -22,11 +22,16 @@ SITES = {
 
 
 SITES.update({key: ((x, y), title) for key, (x, y, title, _) in shore.PLACES.items()})
+SITES.update(
+    {key: ((x, y), title) for key, (x, y, title, *_) in viridian.DOORS.items()}
+)
 SITES["harbor"] = ((-3020, 744), "Píer dos pescadores")
 
 
 def allowed(q):
     x, y = q
+    if y < -727:
+        return viridian.allowed(x, y)
     if shore.passable(x, y):
         return not any(abs(x - u) < 13 and abs(y - v) < 8 for u, v in shore.LIGHTS)
     if -1480 < x < -620 and 346 < y <= 401:
@@ -81,7 +86,9 @@ def interact(g):
         return False
     if key == "harbor":
         g.msg("O rio do Salto é um bom ponto de pesca. Use K na margem.")
-    elif key in shore.PLACES or key in ("home", "lab", "herbs"):
+    elif (
+        key in viridian.DOORS or key in shore.PLACES or key in ("home", "lab", "herbs")
+    ):
         g.room = key
         g.indoor = V(550, 540)
         g.hero.look(V(0, -1))
@@ -107,7 +114,7 @@ def interact(g):
     else:
         g.msg(
             {
-                "north": "Rota 1 • Viridian ao norte. Estrada em obras.",
+                "north": "Rota 1 • Viridian ao norte. Atravesse a paliçada.",
                 "pier": "Rota 21 • Cinnabar ao sul. Travessia indisponível.",
                 "east": "Leste • Centro Pokémon e ponte para as hunts",
                 "well": "Uma abelha saiu do poço e voou para oeste, além do banco.",
@@ -126,6 +133,17 @@ def leave(g):
 def room_key(g, k):
     if k == pg.K_ESCAPE:
         leave(g)
+    elif g.room in viridian.DOORS and g.indoor.y <= 530:
+        if g.indoor.y > 430 or abs(g.indoor.x - 550) > 190:
+            if k == pg.K_RETURN:
+                g.room_note = "Aproxime-se do balcão."
+            return
+        if k == pg.K_RETURN or (
+            g.room == "vr_dojo"
+            and k in (pg.K_1, pg.K_2, pg.K_3)
+            and g.room_note.startswith("Contra Pedra")
+        ):
+            g.room_note = viridian.serve(g, k)
     elif k == pg.K_RETURN:
         if g.indoor.y > 530:
             leave(g)
@@ -167,12 +185,14 @@ def room_step(g, dt, d):
     g.clock += dt
 
     def permit(q):
-        top = 427 if g.room == "lab" else 332
+        top = 382 if g.room in viridian.DOORS else 427 if g.room == "lab" else 332
         return (
             265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
         )
 
     g.hero.move(g.indoor, d, dt, permit)
+    if g.room in viridian.DOORS and d.length_squared():
+        g.room_note = ""
     g.hero.react(dt)
     if g.indoor.y > 640:
         leave(g)
@@ -181,7 +201,13 @@ def room_step(g, dt, d):
 def room_draw(g, s):
     s.blit(interior(g.room), (0, 0))
     im = g.hero.pose(g.clock)[0]
-    s.blit(im, (g.indoor.x - im.width // 2, g.indoor.y - g.hero.rig.anchor))
+    scale = 2 if g.room in viridian.DOORS else 1
+    if scale == 2:
+        im = pg.transform.scale_by(im, scale)
+        shadow = pg.Surface((84, 22), pg.SRCALPHA)
+        pg.draw.ellipse(shadow, (27, 16, 14, 112), shadow.get_rect())
+        s.blit(shadow, (g.indoor.x - 42, g.indoor.y - 13))
+    s.blit(im, (g.indoor.x - im.width // 2, g.indoor.y - scale * g.hero.rig.anchor))
     label = (
         "Sair"
         if g.indoor.y > 530
@@ -195,6 +221,12 @@ def room_draw(g, s):
             )
         )
     )
+    if g.room in viridian.DOORS and g.indoor.y <= 530:
+        label = (
+            viridian.prompt(g)
+            if g.indoor.y <= 430 and abs(g.indoor.x - 550) <= 190
+            else "Aproxime-se do balcão"
+        )
     if g.room in shore.PLACES and g.indoor.y <= 530:
         label = "Consultar • " + shore.PLACES[g.room][2]
     ui.card(s, 107, 586, 886, 52, ui.INK, 16, 235)

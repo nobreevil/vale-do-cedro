@@ -27,4 +27,4 @@ Cada área deve servir à jornada, considerar os vizinhos e o multiplayer e ince
 
 ## Estado da implementação
 
-O guia de habitats cobre as fontes de obtenção e as rotas propostas. A ficha ecológica completa de cada espécie ainda está pendente. A [fundação técnica](setores.md) usa as áreas existentes. O bairro oeste de Pallet usa a [biblioteca visual](biblioteca.md) na etapa 1.6. O próximo passo é a etapa 1.7, construção das cidades.
+O guia de habitats cobre as fontes de obtenção e as rotas propostas. A ficha ecológica completa de cada espécie ainda está pendente. A [fundação técnica](setores.md) usa as áreas existentes. O bairro oeste de Pallet usa a [biblioteca visual](biblioteca.md) na etapa 1.6. A etapa 1.7 começou por [Viridian](viridian.md), ligada a Pallet pela Rota 1. As demais cidades continuam planejadas.

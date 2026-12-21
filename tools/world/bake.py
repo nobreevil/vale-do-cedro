@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from vale.game import get_floor, ensure_display
-from vale.world import east, village
+from vale.world import east, village, viridian
 from vale.paths import MAPS_DIR
 from coastal import WEST, draw_maps, rooms, furniture
 
@@ -21,11 +21,11 @@ def bake():
     base, cave, hall = draw_maps()
     rooms()
     furniture()
-    shift = p.Vector2(WEST, 923)
+    shift = p.Vector2(WEST, viridian.NORTH)
     atlas = base.copy()
     east.reveal(atlas, cave, east.CAVE + shift, 1, True)
     p.image.save(
-        p.transform.smoothscale(atlas, (662 + WEST // 5, 389)), OUT / "chart.png"
+        p.transform.smoothscale(atlas, (662 + WEST // 5, base.height // 5)), OUT / "chart.png"
     )
     index = dict(size=SIZE, layers={})
     with (OUT / "terrain.bin").open("wb") as f:
@@ -45,7 +45,7 @@ def bake():
                 for y in range(0, s.get_height(), SIZE):
                     area = p.Rect(x, y, SIZE, SIZE).clip(s.get_rect())
                     im = s.subsurface(area)
-                    if name == "surface" and y + SIZE <= 923 and x >= WEST + 1461:
+                    if name == "surface" and y + SIZE <= viridian.NORTH and x >= WEST + 1461:
                         continue
                     cell = {"rgb": block(p.image.tobytes(im, "RGB"))}
                     for kind, mask, at in masks:

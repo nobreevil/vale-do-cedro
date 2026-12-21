@@ -8,7 +8,7 @@ Os setores têm 320 pixels de lado. O cliente antecipa uma célula extra por qua
 
 ## Simulação
 
-- O índice registra origem e extensão por camada. A superfície é 0, a gruta −1 e o interior do Centro +1. A altura do voo em pixels é independente da camada. Portas e limiares continuam específicos de Pallet.
+- O índice registra origem e extensão por camada. A superfície é 0, a gruta −1 e o interior do Centro +1. A altura do voo em pixels é independente da camada. Os interiores de Viridian têm identificadores próprios no andar +1.
 - As máscaras de terreno usam um bit por pixel e cache limitado a 48 blocos. Praça e interior conservam colisões analíticas. Obstáculos interativos consultam o estado atual. Lampiões estáticos usam consulta espacial com margem para a luz.
 - O save v2 mantém obstáculos removidos e baú aberto. Os encontros fixos de partidas com inicial registram o prazo de retorno em segundos Unix. Em jogo, o relógio de simulação pausa com o menu. Ao reabrir, conta o tempo de relógio real. Encontros de pesca e Alfas são temporários. Perfis antigos sem inicial continuam disponíveis para simulações.
 - O registro de observadores separa jogadores por camada e setor, emite diferenças de entrada e saída e remove inscrições ao desconectar. A simulação fornece posição, altura, andar e mudanças persistentes. Servidor, autenticação, transporte de rede e sincronização entre máquinas permanecem futuros. A lista de atores ainda reside em memória. Patrulhas extras distantes suspendem movimento, mantendo seus prazos.
@@ -19,7 +19,7 @@ Execute `python tests/test_sectors.py`, `python tests/run_all.py` e `python tool
 
 ## Extensão oeste de Pallet
 
-A superfície de Pallet começa em (−5120, −923) e mede 8430 × 1947 pixels. A bússola e a câmera consultam a origem no índice dos setores. Os prédios e píeres do oeste compartilham coordenadas entre o desenho e a simulação em `src/vale/world/shore.py`. A arte usa a escala de dois pixels de tela por pixel de desenho, com as peças da opção C de `tools/world/studies.py`.
+A superfície de Pallet começa em (−5120, −4123) e mede 8430 × 5147 pixels. A bússola e a câmera consultam a origem no índice dos setores. Os prédios e píeres do oeste compartilham coordenadas entre o desenho e a simulação em `src/vale/world/shore.py`. A arte usa a escala de dois pixels de tela por pixel de desenho, com as peças da opção C de `tools/world/studies.py`.
 
 O comando de compilação acima também gera os interiores e objetos com profundidade em `assets/maps/pallet`. Versione a pasta junto com os três arquivos dos setores. Para conferir os setores contra o desenho integral execute `python tests/test_sectors.py`. O teste `tests/test_waterfront.py` percorre os bairros e verifica as recompensas das entregas.
 

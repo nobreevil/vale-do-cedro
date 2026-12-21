@@ -326,7 +326,7 @@ class Game:
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def keydown(self,k):
-  if self.room:pallet.room_key(self,k);return
+  if self.room and self.shop is None:pallet.room_key(self,k);return
   if self.shop is not None:
    self.shop.key(k)
    if self.shop.closed:self.shop=None
@@ -502,7 +502,9 @@ class Game:
 
  def _cam_target(self):
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
-  y=max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
+  limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
+  y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
+  if self.pos.y < -1900:y=max(limit,y-98*fade(-self.pos.y,1900,2470))
   if self.pos.x < -3000:y=max(-923,y-173*fade(-self.pos.x,3000,3900))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)
@@ -519,7 +521,7 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
-  if self.room:return
+  if self.room and self.shop is None:return
   if self.shop is not None:
    self.shop.click(q,button)
    if self.shop.closed:self.shop=None
@@ -775,7 +777,7 @@ class Game:
   self._advance(dt,d)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
-  if self.room:pallet.room_step(self,dt,d);return
+  if self.room and self.shop is None:pallet.room_step(self,dt,d);return
   if self.shop is not None:
    self.clock+=dt;self.t+=dt;return
   if self.board:return
@@ -1070,7 +1072,9 @@ class Game:
  def draw(self,show_hud=True):
   ui=get_ui()
   if self.room:
-   pallet.room_draw(self,ui);return self.present()
+   pallet.room_draw(self,ui)
+   if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
+   return self.present()
   cam=self.cam
   self.stream.begin(ui.get_rect(topleft=cam),east.approach(self.pos)<330,self.area or self.pos.distance_to(clinic.DOOR)<285)
   ui.fill((17,16,22))
@@ -1082,6 +1086,7 @@ class Game:
    return self.present()
   east.draw(ui,cam,self.t)
   pallet.coast(ui,cam,self.t)
+  if cam.y < -2600:pallet.viridian.garden(ui,cam,self.progress)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit

@@ -239,7 +239,7 @@ class Art(Ward):
             self.jetty(*pt(x, 420), pt(x, end)[1], 30)
         for u in range(-WEST, 1560, 57):
             if abs(u + 770) > 120:
-                self.tree(*pt(u, self.r.randint(-808, -748)))
+
                 if -4550 < u < -3200 or -2320 < u < -1750:
                     self.crown(*pt(u, -543), 27, 29)
             if not any(abs(u - x) < 143 for x in STREETS) and u < -1450:
@@ -317,13 +317,13 @@ class Art(Ward):
             (-40, -446),
         ]:
             self.tree(*pt(u, v))
-        for u, v in [(-770, -733), (-186, -413)]:
+        for u, v in [(-875, -733), (-186, -413)]:
             x, y = pt(u, v)
             self.post(x - 4, y, 42)
             self.box(WOOD[0], x - 24, y - 45, 48, 18, 3)
             self.box(WOOD[3], x - 22, y - 43, 44, 14, 2)
             self.line("#ffefb5", x - 10, y - 36, x + 10, y - 36, 2)
-            if u == -770:
+            if u == -875:
                 self.box(WOOD[3], x - 19, y - 41, 39, 11)
                 self.line("#ffefb5", x, y - 40, x, y - 32, 2)
                 for j in (-1, 1):
@@ -548,12 +548,17 @@ def draw_maps():
     world = p.transform.scale(m.im, (WEST + 3310, 1948)).subsurface(
         (0, 0, WEST + 3310, 1947)
     )
-    return world, grotto(), Art((550, 330)).room("clinic")
+    from north import extend
+
+    return extend(world), grotto(), Art((550, 330)).room("clinic")
 
 
 def rooms():
     d = MAPS_DIR / "pallet"
     d.mkdir(exist_ok=True)
+    from north import interiors
+
+    interiors(d)
     rotor()
     for i, key in enumerate(["lab", "home", "herbs", *PLACES]):
         p.image.save(Art((550, 330), i).room(key), d / (key + ".png"))

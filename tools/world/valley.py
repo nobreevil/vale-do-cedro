@@ -1,5 +1,6 @@
 """Pallet's forest floor and stone. Work in half-resolution terrain coordinates."""
 
+from functools import lru_cache
 import numpy as np
 import pygame as p
 from vale.paths import MAPS_DIR
@@ -234,76 +235,77 @@ def rotor():
 
 # Coordinates are on the same half-size drawing grid as the waterfall.
 # Each tuple locates the root, not the centre of the crown.
-GROVES = {
-    "mine": [
-        (1528, 66, 101),
-        (1619, 140, 81),
-        (1475, 153, 80),
-        (1564, 217, 122),
-        (1661, 247, 86),
-    ],
-    "east_bank": [
-        (1456, 318, 81),
-        (1540, 362, 111),
-        (1635, 374, 78),
-        (1386, 379, 94),
-        (1465, 415, 99),
-        (1339, 463, 80),
-        (1518, 514, 100),
-        (1612, 503, 112),
-        (1400, 537, 90),
-        (1246, 505, 86),
-        (1306, 552, 83),
-    ],
-    "headwater": [
-        (799, 65, 89),
-        (863, 83, 96),
-        (935, 88, 75),
-        (724, 142, 82),
-        (788, 159, 95),
-        (636, 169, 81),
-    ],
-    "south_bank": [
-        (710, 351, 96),
-        (631, 405, 76),
-        (765, 427, 97),
-        (670, 485, 104),
-        (552, 509, 107),
-        (848, 473, 90),
-        (944, 506, 94),
-        (774, 546, 95),
-    ],
-    "west": [
-        (56, 178, 93),
-        (133, 182, 84),
-        (13, 248, 85),
-        (79, 264, 87),
-        (26, 361, 99),
-        (93, 542, 80),
-    ],
-}
+
+STANDS = [
+    # overhanging canopy, staggered younger trees around the clearing
+    (1522, 76, 136, 2),
+    (1620, 100, 123, 1),
+    (1575, 166, 111, 5),
+    (1496, 151, 116, 0),
+    (1531, 183, 54, 4),
+    (1648, 215, 115, 3),
+    (1461, 329, 88, 3),
+    (1558, 312, 138, 2),
+    (1648, 364, 121, 5),
+    (1494, 391, 128, 0),
+    (1394, 366, 94, 1),
+    (1366, 405, 49, 4),
+    (1572, 448, 102, 1),
+    (1432, 478, 105, 5),
+    (1344, 490, 107, 3),
+    (1239, 518, 88, 0),
+    (819, 84, 123, 0),
+    (920, 94, 104, 5),
+    (721, 135, 112, 2),
+    (792, 166, 75, 3),
+    (642, 168, 65, 4),
+    (710, 349, 91, 0),
+    (768, 422, 112, 1),
+    (647, 414, 87, 3),
+    (697, 499, 115, 5),
+    (577, 513, 98, 0),
+    (851, 485, 86, 4),
+    (949, 515, 103, 2),
+    (789, 552, 97, 3),
+    (60, 178, 109, 2),
+    (134, 177, 72, 3),
+    (12, 236, 95, 1),
+    (78, 252, 82, 5),
+    (30, 343, 95, 0),
+    (106, 555, 84, 4),
+]
 ORCHARD = [(237, 471, 76), (431, 501, 70), (157, 541, 73), (342, 556, 71)]
 UNDERSTORY = [
-    (1597, 226),
-    (1210, 509),
-    (889, 97),
-    (759, 173),
-    (619, 177),
-    (682, 359),
-    (856, 483),
-    (173, 192),
-    (94, 275),
     (205, 485),
+    (901, 103),
 ]
 
 
+@lru_cache(6)
+def oak(i):
+    atlas = p.image.load(MAPS_DIR / "library/mata.png")
+    tile = atlas.subsurface((512 * (i % 3), 512 * (i // 3), 512, 512))
+    return tile.subsurface(tile.get_bounding_rect(130))
+
+
 def plant_art(kind, x, w):
+    if isinstance(kind, int):
+        art = oak(kind)
+        tree = p.transform.smoothscale(art, (w, round(w * art.height / art.width)))
+        alpha = p.surfarray.pixels_alpha(tree)
+        alpha[:] = np.where(alpha > 125, 255, 0)
+        del alpha
+        pixels = p.surfarray.pixels3d(tree)
+        green = pixels[:, :, 1] > pixels[:, :, 0]
+        pixels[green] = pixels[green] * [0.82, 0.86, 0.9] + [8, 16, 19]
+        del pixels
+        return tree
     art = sprite(kind, 100, bool((x // 13) % 2))
     return p.transform.smoothscale(art, (w, round(w * art.height / art.width)))
 
 
 def plantings():
-    trees = [(x, y, w, "oak") for stand in GROVES.values() for x, y, w in stand]
+    trees = list(STANDS)
     trees.extend((x, y, w, "apple") for x, y, w in ORCHARD)
     return trees + [(x, y, 24, "fern") for x, y in UNDERSTORY]
 
@@ -332,11 +334,12 @@ def woodland(im, pt):
     weight = np.clip(density * (1.35 + grain), 0, 1) * lawn
     rgb[:] = rgb * (1 - weight[:, :, None]) + weight[:, :, None] * [44, 93, 58]
     del rgb
+    shadow = p.Surface(bed.get_size(), p.SRCALPHA)
+    for x, y, w, i in STANDS:
+        p.draw.ellipse(
+            shadow, (16, 42, 36, 126), (x - w // 4, y - w // 9, w * 3 // 5, w // 6)
+        )
+    bed.blit(p.transform.gaussian_blur(shadow, 3), (0, 0))
     for x, y, w, kind in sorted(plantings(), key=lambda item: item[1]):
         tree = plant_art(kind, x, w)
-        if kind == "oak":
-            rgb = p.surfarray.pixels3d(tree)
-            leaves = rgb[:, :, 1] > rgb[:, :, 0]
-            rgb[leaves] = rgb[leaves] * [0.64, 0.79, 0.86] + [13, 34, 44]
-            del rgb
         im.blit(tree, tree.get_rect(midbottom=(ox + x, oy + y)))

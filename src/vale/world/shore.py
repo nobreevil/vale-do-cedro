@@ -80,6 +80,10 @@ def shore(x):
 
 
 def region(x, y):
+    if y < -2170:
+        return "Viridian"
+    if y < -730:
+        return "Rota 1"
     if y > 340:
         return "Pallet • Orla"
     if x < -3020:

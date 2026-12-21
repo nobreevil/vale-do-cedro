@@ -51,7 +51,8 @@ if __name__ == "__main__":
         enter()
         enter()
         assert "survey_paid" in Growth(path).cleared and Growth(path).pack[0] == n + 3
+        assert pallet.allowed(V(-770, -740))  # Rota 1 now crosses the north exit.
         assert not any(
             pallet.allowed(V(*pt))
-            for pt in [(-1016, 39), (-770, 701), (-900, 570), (-770, -740)]
+            for pt in [(-1016, 39), (-770, 701), (-900, 570), (-870, -740)]
         )

@@ -134,7 +134,8 @@ def main(tmp):
     pallet = "--pallet" in sys.argv
     harbor = "--harbor" in sys.argv
     review = "--review" in sys.argv
-    coastal = review or "--coastal" in sys.argv
+    city = "--viridian" in sys.argv
+    coastal = city or review or "--coastal" in sys.argv
     studies = coastal or harbor or "--directions" in sys.argv
     fps = 60 if coastal or harbor else 30
     samples = 44100 // fps
@@ -171,6 +172,7 @@ def main(tmp):
         out = PREVIEWS_DIR / "pallet-costeira.mp4"
     if review:
         out = PREVIEWS_DIR / "pallet-revisao.mp4"
+    if city:out=PREVIEWS_DIR / "viridian.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     rate, buffer = ("5400k", "9M") if studies or library or pallet else ("1800k", "3M")
@@ -202,7 +204,7 @@ def main(tmp):
     cfg = Settings(None)
     if coastal:
         from coastal_demo import demo
-        demo(ui,cue,write_frame,review)
+        demo(ui,cue,write_frame,review,city)
     elif studies:
         from directions import demo, compare_ports
         (compare_ports if harbor else demo)(ui, write_frame)
