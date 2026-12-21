@@ -1,4 +1,4 @@
-"""Record the walk from Pallet to Route 1 with the game controls. Pass record to encode MP4."""
+"""Passe record para gravar. Com --gruta, visite a praça, o Centro e a gruta."""
 
 from pathlib import Path
 import sys
@@ -15,6 +15,8 @@ fps = 30
 g.hidden = True
 g.expire = 0
 show = "record" in sys.argv
+grotto = "--gruta" in sys.argv
+filename = "Visita-ao-Vale.mp4" if grotto else "Vale-do-Cedro.mp4"
 if show:
     out = subprocess.Popen(
         [
@@ -44,7 +46,7 @@ if show:
             "yuv420p",
             "-movflags",
             "+faststart",
-            str(Path(__file__).resolve().parents[2] / "previews" / "Vale-do-Cedro.mp4"),
+            str(Path(__file__).resolve().parents[2] / "previews" / filename),
         ],
         stdin=subprocess.PIPE,
     )
@@ -52,6 +54,8 @@ if show:
 
 def tick(d):
     g.step(1 / fps, d)
+    if grotto and vale.cell(g.pos)[0] > 68:
+        assert g.field.free(g.pet)
     if show:
         g.draw()
         out.stdin.write(p.image.tobytes(get_ui(), "RGB"))
@@ -81,10 +85,10 @@ def enter(k):
     assert g.room
     for _ in range(25):
         tick(V(0, -1))
-    pause(12)
+    pause(28 if grotto else 12)
     if k == "care":
         g.keydown(p.K_RETURN)
-    pause(45)
+    pause(72 if grotto else 45)
     for _ in range(48):
         tick(V(0, 1))
         if not g.room:
@@ -93,17 +97,50 @@ def enter(k):
     pause(11)
 
 
-pause(40)
-walk((16, 11.64))
-enter("care")
-walk((16, 14.1), (17.92, 14.1), (17.98, 16), (21.94, 16), (22, 13.85))
-enter("shop")
-walk((22, 16), (26, 16))
-pause(17)
-walk((31.5, 16))
-pause(24)
-walk((39, 16), (43, 16), (43, 12), (43, 7.5))
-pause(30)
+if grotto:
+    pause(66)
+    walk((16, 11.64))
+    enter("care")
+    walk((16, 14.1), (17.92, 14.1), (17.98, 16), (17.8, 16.7), (16, 16.7))
+    pause(40)
+    vale.arrive(g, vale.point(57, 13))
+    g.hero.look(V(0, -1))
+    pause(14)
+    walk((57, 10))
+    pause(64)
+    assert pallet.near(g) == "cave_in"
+    g.keydown(p.K_RETURN)
+    pause(58)
+    walk(
+        (81, 17.6),
+        (80.6, 16.3),
+        (81, 15.5),
+        (83.6, 14.45),
+        (84.6, 13.15),
+        (84.3, 12.5),
+        (81.2, 11.3),
+        (80.32, 10.55),
+        (80, 9.8),
+        (81.1, 8.15),
+        (81.1, 6.12),
+    )
+    pause(58)
+    assert pallet.near(g) == "chest"
+    g.keydown(p.K_RETURN)
+    assert g.progress.crystal_loot
+    pause(30)
+else:
+    pause(40)
+    walk((16, 11.64))
+    enter("care")
+    walk((16, 14.1), (17.92, 14.1), (17.98, 16), (21.94, 16), (22, 13.85))
+    enter("shop")
+    walk((22, 16), (26, 16))
+    pause(17)
+    walk((31.5, 16))
+    pause(24)
+    walk((39, 16), (43, 16), (43, 12), (43, 7.5))
+    pause(30)
 if show:
     out.stdin.close()
     assert not out.wait()

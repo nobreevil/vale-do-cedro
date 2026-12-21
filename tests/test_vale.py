@@ -116,6 +116,42 @@ with TemporaryDirectory() as root:
             q = a.lerp(b, i / steps)
             assert g.field.free(q), vale.cell(q)
 
+    # As bases antigas dos bancos não podem continuar bloqueando a praça.
+    for x, y in [
+        (14.42, 11.38),
+        (17.58, 11.38),
+        (14.37, 13.56),
+        (17.63, 13.56),
+        (14.38, 16.97),
+        (17.62, 16.97),
+    ]:
+        assert g.field.free(vale.point(x, y)), (x, y)
+    for (x, y), row in vale.world().props.items():
+        if 13 <= x <= 19 and 11 <= y <= 17:
+            assert all(abs(index) != 89 for index, _, _ in row)
+
+    # A recepção preenche a janela, inclusive nos quatro cantos.
+    reception = vale.reception()
+    assert reception.get_size() == (1100, 660)
+    for x in (0, 1068):
+        for y in (0, 628):
+            colors = {
+                reception.get_at((x + i, y + j))[:3]
+                for i in range(32)
+                for j in range(32)
+            }
+            assert len(colors) > 32, (x, y)
+
+    # Entre o túnel e a escada, sem atravessar a água nem os afloramentos.
+    assert all(g.field.free(vale.point(81, i / 16)) for i in range(96, 353))
+    for x, y in [(81, 5), (80, 21), (82.5, 22), (71, 16), (87.5, 17.2)]:
+        assert not g.field.free(vale.point(x, y)), (x, y)
+    for x, y in [(81, 6), (81, 22), (71, 11), (91, 10)]:
+        view = p.Rect(
+            vale.camera(vale.point(x, y), 1100, 660) - vale.GROTTO_TOP, (1100, 660)
+        )
+        assert vale.grotto().get_rect().contains(view.inflate(32, 32))
+
     # O poço, a mureta da ponte e o lago não são atalhos.
     for xy in [(16, 15), (31, 15), (31, 17), (31, 14), (31, 18)]:
         assert not g.field.free(vale.point(*xy)), xy

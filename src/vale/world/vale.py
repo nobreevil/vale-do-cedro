@@ -234,9 +234,7 @@ def camera(pos, w, h):
         result.x = max(point(-31, 0).x, min(result.x, point(63.9, 0).x - w))
     else:
         gym = cell(pos)[1] < 0
-        left, top, right, bottom = (
-            (71, -32.5, 92, -6.4) if gym else (70.4, 2.5, 91.6, 24.6)
-        )
+        left, top, right, bottom = (71, -32.5, 92, -6.4) if gym else (67, 1.5, 95, 23.7)
         result.x = max(point(left, 0).x, min(result.x, point(right, 0).x - w))
         result.y = max(point(0, top).y, min(result.y, point(0, bottom).y - h))
     return result
@@ -256,43 +254,125 @@ def gym_panel():
     return s
 
 
-def rim(s, cam, arena):
-    # Rock and masonry have a full tile of depth beyond the walkable floor.
-    if arena:
-        for x in range(72, 92):
-            s.blit(gym_panel(), point(x, -32.5) - cam - V(32, 0))
-            s.blit(gym_panel(), point(x, -7.5) - cam - V(32, 0))
-            if x in (74, 78, 85, 89):
-                banner = point(x, -32.25) - cam
-                for scale, color in [(1, "#e6b35a"), (0.84, "#a03c2f")]:
-                    pg.draw.polygon(
-                        s,
-                        color,
-                        [
-                            banner + V(i * scale, j * scale)
-                            for i, j in [
-                                (-23, 0),
-                                (23, 0),
-                                (23, 77),
-                                (0, 96),
-                                (-23, 77),
-                            ]
-                        ],
-                    )
-                pg.draw.circle(s, "#edb655", banner + V(0, 44), 11, 3)
-        for y in range(-32, -7, 2):
-            for x in (71, 72, 91, 92):
-                s.blit(gym_panel(), point(x, y) - cam - V(32, 32))
-    else:
-        for x in (70, 71, 91, 92):
-            for y in range(3, 25):
-                pos = point(x, y) - cam
-                s.blit(
-                    sprite(132, 91), sprite(132, 91).get_rect(midbottom=pos + V(0, 34))
+def gym_walls(s, cam):
+    for x in range(72, 92):
+        s.blit(gym_panel(), point(x, -32.5) - cam - V(32, 0))
+        s.blit(gym_panel(), point(x, -7.5) - cam - V(32, 0))
+        if x in (74, 78, 85, 89):
+            banner = point(x, -32.25) - cam
+            for scale, color in [(1, "#e6b35a"), (0.84, "#a03c2f")]:
+                pg.draw.polygon(
+                    s,
+                    color,
+                    [
+                        banner + V(i * scale, j * scale)
+                        for i, j in [
+                            (-23, 0),
+                            (23, 0),
+                            (23, 77),
+                            (0, 96),
+                            (-23, 77),
+                        ]
+                    ],
                 )
-        for x in range(71, 92):
-            pos = point(x, 24) - cam
-            s.blit(sprite(132, 86), sprite(132, 86).get_rect(midbottom=pos + V(0, 56)))
+            pg.draw.circle(s, "#edb655", banner + V(0, 44), 11, 3)
+    for y in range(-32, -7, 2):
+        for x in (71, 72, 91, 92):
+            s.blit(gym_panel(), point(x, y) - cam - V(32, 32))
+
+
+# Layout coordinates are half the native resolution of the grotto painting.
+# Anchor the stairs, north landing and south tunnel to the same world transform.
+GROTTO_TOP = point(64.5, 1.0625)
+GROTTO_SCALE = V(2.75, 2.875)
+
+
+@lru_cache(1)
+def grotto_floor():
+    floor = pg.Surface((768, 512))
+    pg.draw.polygon(
+        floor,
+        "white",
+        [
+            (363, 468),
+            (362, 391),
+            (341, 375),
+            (288, 351),
+            (248, 320),
+            (246, 287),
+            (121, 229),
+            (150, 194),
+            (199, 170),
+            (226, 160),
+            (301, 184),
+            (354, 164),
+            (365, 145),
+            (365, 109),
+            (319, 101),
+            (347, 100),
+            (427, 100),
+            (451, 99),
+            (407, 110),
+            (407, 149),
+            (429, 183),
+            (523, 161),
+            (590, 155),
+            (646, 202),
+            (647, 249),
+            (600, 283),
+            (577, 334),
+            (626, 369),
+            (604, 397),
+            (481, 392),
+            (434, 356),
+            (407, 381),
+            (405, 468),
+        ],
+    )
+    for x, y, w, h in [
+        (231, 227, 42, 21),
+        (318, 266, 22, 9),
+        (408, 280, 19, 10),
+        (539, 252, 35, 18),
+        (546, 359, 39, 17),
+        (566, 188, 19, 9),
+    ]:
+        pg.draw.ellipse(floor, "black", (x - w, y - h, w * 2, h * 2))
+    return pg.mask.from_threshold(floor, "white", (1, 1, 1, 255))
+
+
+def grotto_free(pos):
+    x, y = (pos - GROTTO_TOP).elementwise() / GROTTO_SCALE
+    return (
+        0 <= x < 768 and 0 <= y < 512 and bool(grotto_floor().get_at((int(x), int(y))))
+    )
+
+
+@lru_cache(1)
+def grotto():
+    image = pg.image.load(MAPS_DIR / "gruta.png").convert()
+    return pg.transform.smoothscale(image, V(768, 512).elementwise() * GROTTO_SCALE)
+
+
+def draw_grotto(g, s, cam):
+    origin = GROTTO_TOP - cam
+    s.blit(grotto(), origin)
+    # Reflections stay within the pool, below the rope and west of the footpath.
+    for i, (u, v) in enumerate(
+        [(94, 296), (142, 325), (87, 375), (199, 351), (171, 406)]
+    ):
+        shine = sin(g.t * 2 + i * 2.4)
+        if shine > 0:
+            pt = origin + V(u, v).elementwise() * GROTTO_SCALE
+            pt.x += 7 * shine
+            pg.draw.line(s, "#97e7e1", pt, pt + V(12 * shine, 0), 2)
+    # The lock catches the light only while the case is still inside.
+    if not g.progress.crystal_loot:
+        tip = origin + V(388, 69).elementwise() * GROTTO_SCALE
+        size = round(7 * max(0, sin(3 * g.t)) ** 8)
+        if size:
+            pg.draw.line(s, "#fff3b0", tip - V(size, 0), tip + V(size, 0), 2)
+            pg.draw.line(s, "#fffacd", tip - V(0, size), tip + V(0, size), 2)
 
 
 class Valley:
@@ -330,13 +410,11 @@ class Valley:
         # Arena 20 × 24 da planta do ginásio, com entrada dupla ao sul.
         self.box(73, -30, 18, 22, "+")
         self.box(81, -8, 2, 1, "H")
-        self.box(72, 3, 19, 21, "c")
-        self.box(72, 3, 19, 2, "#")
-        for x, y in [(75, 13), (82, 11), (87, 8), (77, 18), (87, 19)]:
-            self.box(x, y, 3, 2, "#")
-        for c in self.tiles:
-            if c[0] > 68 and self.tiles[c] == "#":
-                self.tiles[c] = "R"
+        # Represent the same shoreline and ledges in the chart as in the scene.
+        for j in range(3, 24):
+            for i in range(69, 96):
+                if grotto_free(point(i, j)):
+                    self.tiles[i, j] = "c"
 
     def material(self, pos):
         x, y = (pos - ORIGIN) / 2
@@ -362,7 +440,9 @@ class Valley:
 
     def free(self, pos):
         c = cell(pos)
-        if self.tiles.get(c) in (None, "#", "R"):
+        if c[0] > 68 and c[1] > 0:
+            return grotto_free(pos)
+        if self.tiles.get(c) in (None, "#"):
             return False
         kind = self.material(pos)
         if kind == 3:
@@ -391,9 +471,6 @@ class Valley:
             (16, 15.52, 90, 124, 68, 97),
             (2, 25, 76, 98, 43),
             (-14, 31, 144, 130, 48),
-            (57, 9, 130, 288, 120),
-            (81, 5, 135, 88, 39),
-            (81, 22, 131, 95),
             (8.45, 35.8, 145, 54, 21),
             (25.72, 17.83, 86, 60, 18, 17),
             (39, 14.75, 86, 60, 20, 18),
@@ -409,14 +486,6 @@ class Valley:
             (20.35, 13.36, 87, 76, 19),
             (23.65, 13.27, 91, 69, 20),
             (19.2, 23.14, 129, 48, 10),
-            (17.58, 11.38, 89, 84, 22),
-            (14.42, 11.38, -89, 84, 22),
-            (14.37, 13.56, 89, 91, 25),
-            (17.63, 13.56, -89, 91, 25),
-            (14.38, 16.97, -89, 91, 25),
-            (17.62, 16.97, 89, 91, 25),
-            (15.06, 15.49, 91, 48, 15),
-            (16.94, 15.49, 91, 48, 15),
             (23.6, 24, 86, 59, 18, 19),
             (6.8, 13.44, 87, 66, 18),
             (8.2, 14.08, 91, 57, 20),
@@ -441,8 +510,6 @@ class Valley:
                 add(x, y - 1.85, 134, 62)
         for x in (78, 84):
             add(x, -11, 139, 145, 55)
-        for x, y in [(74, 6), (88, 6), (80, 12), (85, 19)]:
-            add(x, y, 134, 66, 23)
         for x, y in [(43, -16), (12, -54), (12, -61)]:
             for side in (-1, 1):
                 for offset in (-1.46, 1.46):
@@ -477,11 +544,28 @@ class Valley:
             add(x, 32.5 + sin(x * 0.41), 146, r.randint(143, 196), 23, 30)
         for x in (-10, 1, 7.1, 14, 21):
             add(x, 35.98, 144, 135)
-        # Rock faces anchor the entrance to the hillside.
-        for x in (50, 51.7, 53.4, 55, 57, 59, 60.6, 62):
-            add(x, 7.9 + sin(x) * 0.37, 81, r.randint(192, 254), 75)
-        for x, y in [(54, 9), (59.96, 9), (61.5, 10), (56, 6), (59, 6)]:
-            add(x, y, 80, 128, 55)
+        # A wooded shoulder on the west, a broken outcrop on the east.
+        # The mine mouth opens onto the last two metres of the dirt path.
+        for item in [
+            (52.3, 7.8, 72, 203, 32, 49),
+            (53.5, 6.7, 73, 152, 29, 39),
+            (55.2, 6.8, -81, 191, 68),
+            (57, 6.7, 80, 231, 71),
+            (58.7, 7.2, 81, 247, 96),
+            (60.3, 7.8, 73, 166, 34, 45),
+            (61.6, 8.3, 72, 191, 31, 46),
+            (54.1, 8.32, 80, 156, 52),
+            (57, 9, 130, 318, 155),
+            (59.65, 8.87, -80, 133, 49),
+            (60.56, 9.63, -81, 106, 51),
+            (53.25, 9.38, 73, 147, 31, 36),
+            (54.87, 9.4, -80, 95, 31),
+            (55.3, 9.59, 79, 47),
+            (58.96, 9.12, 79, 62),
+            (59.42, 9.44, 78, 51),
+            (61.73, 10.5, 73, 164, 28, 38),
+        ]:
+            add(*item)
         for x in (6, 7.6, 9.2, 10.7, 15.5, 17, 18.6, 20.2):
             add(x, -51 + 0.35 * sin(x), 81, 139, 56)
         # Orchards, pockets of shade, flower beds and the edge of the woods.
@@ -551,43 +635,13 @@ class Valley:
         ]:
             add(x, y, 74 if x < 43 else 72, 153, 27, 39)
             add(x - 0.46, y + 0.16, 77, 58)
-        for x, y in [
-            (38.45, -4.43),
-            (50.5, -4),
-            (39, -14.43),
-            (47, -14.43),
-            (9, -56),
-            (15, -56),
-        ]:
-            add(x, y, 89 if x < 42 else -89, 91, 27)
         self.wilds()
 
     def wilds(self):
         r = self.rng
         reserved = list(BUILDINGS.values())
         for x, y in sorted(self.tiles):
-            if x > 68:
-                if self.tiles[x, y] == "R":
-                    if y <= 4:
-                        self.add(x, y + 0.5, 132, 86)
-                    else:
-                        # Draw a continuous outcrop over the blocked footprint.
-                        self.add(
-                            x,
-                            y + 0.45,
-                            81 if (x + y) % 3 else 80,
-                            95 + int(20 * sin(x * 17 + y)),
-                        )
-                        if (x + 2 * y) % 4 == 0:
-                            self.add(x + 0.17, y + 0.52, 136, 54)
-                elif (
-                    self.tiles[x, y] == "c"
-                    and (x in (72, 90) or y == 5)
-                    and abs(x - 81) > 2
-                ):
-                    self.add(
-                        x, y + 0.3, r.choice([81, 82, 136]), r.randrange(77, 112), 32
-                    )
+            if x > 68 or (52 <= x <= 62 and 5 <= y <= 10):
                 continue
             t = self.material(point(x, y))
             if t != 0:
@@ -656,12 +710,15 @@ class Valley:
     def paint(self, g, s, cam):
         x, y = cell(cam)
         g.vale_props = []
+        if cell(g.pos)[0] > 68 and cell(g.pos)[1] > 0:
+            draw_grotto(g, s, cam)
+            return
         ox, oy = map(round, cam - ORIGIN)
         for i in range(ox // 1024, (ox + s.width) // 1024 + 1):
             for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
         if cell(g.pos)[0] > 68:
-            rim(s, cam, cell(g.pos)[1] < 0)
+            gym_walls(s, cam)
         for j in range(y - 3, y + 15):
             for i in range(x - 1, x + 20):
                 if self.tiles.get((i, j)) == "~":
@@ -786,204 +843,17 @@ def shadow(w):
     return a
 
 
-@lru_cache(12)
-def room_image(key):
-    """Back walls, joinery and floors are drawn at the same 2x scale as Kaio."""
-    care, shop = key.endswith("care"), key.endswith("shop")
-    lab = key in ("lab", "school", "archive")
-    arena = key == "vr_dojo"
-    stone = key in ("pw_mason", "vr_forge", "pw_museum")
-    accent = (
-        "#b44737"
-        if care
-        else (
-            "#30668e"
-            if shop
-            else "#23766c" if lab else "#7c4540" if stone else "#31594e"
-        )
+@lru_cache(1)
+def reception():
+    """Staff stand behind the existing counter. Keep the runner clear to the door."""
+    scene = pg.transform.smoothscale(
+        pg.image.load(MAPS_DIR / "interno.png").convert(), (1236, 824)
     )
-    rng = Random(key)
-    a = pg.Surface((550, 330))
-    a.fill("#121521")
-
-    def box(col, x, y, w, h):
-        pg.draw.rect(a, col, (x, y, w, h))
-
-    for n in range(16):
-        box(
-            pg.Color("#121521").lerp("#36242a", n / 15),
-            42 + n,
-            1 + n,
-            466 - 2 * n,
-            323 - 2 * n,
-        )
-    box("#452c2a", 62, 13, 426, 296)
-    box("#9d633a", 67, 17, 416, 286)
-    # Inlaid floor with sunlit and shaded edges.
-    for row in range(19):
-        for col in range(16):
-            x, y = 75 + 25 * col, 94 + row * 11
-            c = pg.Color(
-                rng.choice(
-                    ["#d3be98", "#e4cda2", "#d6c09a", "#dfc9a6"]
-                    if care or shop or lab
-                    else ["#c49562", "#bc8959", "#c69765"]
-                )
-            )
-            c = c.lerp(
-                "#3c2323", max(0, (3 - min(col, 15 - col, row, 18 - row)) * 0.07)
-            )
-            box(c.lerp("#362031", 0.36), x, y, 25, 11)
-            box(c, x, y, 24, 10)
-            box(c.lerp("#fff5cf", 0.42), x + 1, y, 22, 1)
-            if not (shop or care or lab):
-                for _ in range(4):
-                    box(
-                        c.lerp("#522e22", 0.09),
-                        x + rng.randint(1, 12),
-                        y + rng.randint(1, 9),
-                        rng.randint(2, 10),
-                        1,
-                    )
-    for y in range(18, 101):
-        box(pg.Color("#765137").lerp("#d7aa6c", (y - 18) / 83), 74, y, 402, 1)
-    for y in range(28, 84, 7):
-        box("#eed5a4", 77, y, 396, 6)
-        box("#f9e8bc", 77, y, 396, 1)
-    for x in range(76, 472, 11):
-        box("#764028", x, 81, 10, 17)
-        box("#a46536", x + 1, 82, 8, 14)
-    for y, h, c in [
-        (19, 10, "#572f24"),
-        (24, 6, accent),
-        (29, 2, "#f0bc70"),
-        (79, 3, "#78422b"),
-        (78, 1, "#ffc673"),
-        (97, 4, "#412821"),
-    ]:
-        box(c, 71, y, 408, h)
-    for x in (96, 161, 389, 454):
-        box("#522d1f", x - 25, 39, 50, 40)
-        box("#c98143", x - 23, 41, 46, 36)
-        for sy in (43, 60):
-            for sx in (x - 21, x + 1):
-                box("#274760", sx, sy, 20, 15)
-                box("#8bc5ce", sx + 1, sy + 1, 19, 14)
-                box("#cde7dc", sx + 1, sy + 1, 19, 6)
-                pg.draw.line(a, "#f5ffe6", (sx + 3, sy + 10), (sx + 10, sy + 3), 2)
-        box("#ffd598", x - 27, 75, 54, 2)
-        for dx in (-26, 20):
-            box(accent, x + dx, 38, 7, 37)
-            box("#ecb758", x + dx, 60, 7, 2)
-    for x in (68, 475):
-        box("#482824", x - 2, 16, 10, 289)
-        box("#925631", x, 20, 6, 280)
-        box("#d79956", x, 22, 2, 274)
-        for y in range(26, 300, 46):
-            box("#603021", x - 2, y, 10, 4)
-    for x in (205, 339):
-        box("#75391c", x - 5, 29, 11, 68)
-        box("#bd733a", x - 4, 30, 7, 67)
-        box("#562923", x - 6, 47, 13, 20)
-        box("#ed9737", x - 4, 49, 9, 15)
-        box("#ffefad", x - 3, 50, 7, 12)
-    for x in (74, 315):
-        box("#613322", x, 298, 161, 8)
-        box("#cd8c4c", x, 299, 161, 2)
-    for cx, y, w, h in [(275, 233, 74, 97), (275, 185, 132, 88)]:
-        for j, c in [
-            (0, "#673727"),
-            (1, "#d3a258"),
-            (3, accent),
-            (6, "#fac875"),
-            (7, accent),
-        ]:
-            box(c, cx - w // 2 + j, y + j, w - 2 * j, h - 2 * j)
-    if care or shop:
-        for x in (237, 313):
-            for radius, color in [
-                (12, "#4a2b29"),
-                (10, "#e2af69"),
-                (9, accent),
-                (4, "#ffd693"),
-                (2, accent),
-            ]:
-                pg.draw.circle(a, color, (x, 54), radius)
-    s = pg.transform.scale_by(a, 2)
-
-    def put(i, w, x, y):
-        art = sprite(i, w)
-        sh = shadow(w)
-        s.blit(sh, sh.get_rect(center=(x, y - w * 0.06)))
-        s.blit(art, art.get_rect(midbottom=(x, y)))
-
-    for x in (205, 895):
-        put(129, 88, x, 558)
-        put(
-            109 if care else 117 if shop else 139 if arena or stone else 119,
-            114,
-            x,
-            291,
-        )
-        put(
-            (
-                (-89 if x > 550 else 89)
-                if care
-                else 115 if shop else 120 if lab else 140 if arena else 126
-            ),
-            110,
-            x,
-            436,
-        )
-    if key == "home":
-        put(122, 151, 330, 314)
-        put(125, 116, 775, 284)
-        put(126, 157, 550, 274)
-    else:
-        left, right = (
-            (107, 108)
-            if care
-            else (
-                (116, 115)
-                if shop
-                else (121, 120) if lab else (136, 82) if stone else (124, 125)
-            )
-        )
-        put(left, 117, 329, 285)
-        put(right, 126, 774, 285)
-        npc = (
-            1
-            if care
-            else (
-                0
-                if shop
-                else (
-                    3
-                    if lab
-                    else (
-                        4
-                        if arena
-                        else (
-                            10
-                            if key in ("pw_museum", "herbs", "vr_garden", "tailor")
-                            else (
-                                8
-                                if key == "vr_guard"
-                                else 5 if stone else 6 if key in ("net", "wharf") else 2
-                            )
-                        )
-                    )
-                )
-            )
-        )
-        put(npc, 80, 550, 260 if shop else 240)
-        desk = (
-            106
-            if care
-            else 114 if shop else 118 if lab or stone else 141 if arena else 118
-        )
-        put(desk, 204, 550, 351)
-    return s
+    room = scene.subsurface((68, 12, 1100, 660)).copy()
+    nurse = sprite(1, 85)
+    rect = nurse.get_rect(midbottom=(550, 291))
+    room.blit(nurse, rect, (0, 0, rect.width, 253 - rect.top))
+    return room
 
 
 def near(g):

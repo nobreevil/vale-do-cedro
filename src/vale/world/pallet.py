@@ -74,6 +74,14 @@ def interior(room):
     return pg.image.load(map_path("pallet/" + room + ".png")).convert()
 
 
+@lru_cache(2)
+def pallet_room(room):
+    name = "cottage" if room == "home" else "lab"
+    return pg.transform.smoothscale(
+        pg.image.load(map_path(name + ".png")).convert(), (1100, 660)
+    )
+
+
 def near(g):
     if vale.here(g.pos):return vale.near(g)
     if g.pos.x > 1310 or g.active or g.field.busy:
@@ -121,7 +129,7 @@ def interact(g):
                 "north": "Rota 1 • Viridian ao norte. Atravesse a paliçada.",
                 "pier": "Rota 21 • Cinnabar ao sul. Travessia indisponível.",
                 "east": "Leste • Centro Pokémon e ponte para as hunts",
-                "well": "Uma abelha saiu do poço e voou para oeste, além do banco.",
+                "well": "Uma abelha saiu do poço e voou para oeste.",
             }[key]
         )
     return True
@@ -223,6 +231,16 @@ def room_step(g, dt, d):
             if g.room in TOWN_ROOMS
             else 427 if g.room == "lab" else 368
         )
+        if vale.here(g.pos):
+            if g.room in ("vr_care", "pw_care"):
+                top = 403  # Keep a gap between Kaio and the staff behind the counter.
+            elif g.room == "lab":
+                top = 405
+            elif g.room == "home":
+                return (
+                    84 < q.x < 1004 and 327 < q.y < 602
+                    or 492 < q.x < 608 and 540 < q.y < 656
+                )
         return (
             265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
         )
@@ -248,7 +266,13 @@ def _room_shadow():
 
 
 def room_draw(g, s):
-    image = vale.room_image(g.room) if vale.here(g.pos) else interior(pewter.ROOMS.get(g.room, g.room))
+    room = pewter.ROOMS.get(g.room, g.room)
+    if vale.here(g.pos) and room == "vr_care":
+        image = vale.reception()
+    elif vale.here(g.pos) and room in ("home", "lab"):
+        image = pallet_room(room)
+    else:
+        image = interior(room)
     s.blit(image, (0, 0))
     im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)
     x, y = round(g.indoor.x), round(g.indoor.y)
@@ -275,15 +299,17 @@ def room_draw(g, s):
         )
     if g.room in shore.PLACES and g.indoor.y <= 530:
         label = "Conversar • " + shore.PLACES[g.room][2]
-    ui.card(s, 107, 586, 886, 52, ui.INK, 16, 235)
-    ui.label(
-        s,
-        550,
-        612,
-        g.room_note or "Enter   " + label + "     •     Esc   Voltar à rua",
-        18,
-        ui.PAPER,
-    )
+    hint = "Enter   " + label + "     •     Esc   Voltar à rua"
+    if label == "Aproxime-se do balcão":
+        hint = label + "     •     Esc   Voltar à rua"
+    elif label == "Sair":
+        hint = "Enter ou Esc   Voltar à rua"
+    message = g.room_note or hint
+    width = ui.face(18).size(message)[0] + 40
+    # Keep the exit visible as the trainer walks south.
+    x = 1080 - width // 2 if label == "Sair" and not g.room_note else 550
+    ui.card(s, x - width // 2, 602, width, 40, ui.INK, 12, 220)
+    ui.label(s, x, 622, message, 18, ui.PAPER)
 
 
 def coast(s, cam, t):
