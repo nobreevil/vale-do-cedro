@@ -1,7 +1,7 @@
 """Pallet's west ward. Coordinates here are global, except for room interiors."""
 
 from functools import lru_cache
-from math import sin
+from vale.world import shore
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -21,8 +21,16 @@ SITES = {
 }
 
 
+SITES.update({key: ((x, y), title) for key, (x, y, title, _) in shore.PLACES.items()})
+SITES["harbor"] = ((-3020, 744), "Píer dos pescadores")
+
+
 def allowed(q):
     x, y = q
+    if shore.passable(x, y):
+        return not any(abs(x - u) < 13 and abs(y - v) < 8 for u, v in shore.LIGHTS)
+    if -1480 < x < -620 and 346 < y <= 401:
+        return True
     if -1480 <= x <= 207 and -410 <= y <= -266:
         return True
     if -835 <= x <= -707 and -727 <= y <= 427:
@@ -54,18 +62,13 @@ def start(g):
     g.msg("Praça e Centro a leste   •   Casa e cais ao sul")
 
 
-@lru_cache(3)
+@lru_cache(12)
 def interior(room):
-    if room == "herbs":
-        return pg.transform.flip(interior("home"), True, False)
-    name = "lab" if room == "lab" else "cottage"
-    return pg.transform.smoothscale(
-        pg.image.load(map_path(name + ".png")).convert(), (1100, 660)
-    )
+    return pg.image.load(map_path("pallet/" + room + ".png")).convert()
 
 
 def near(g):
-    if g.pos.x >= 0 or g.active or g.field.busy:
+    if g.pos.x > 1310 or g.active or g.field.busy:
         return
     for key, (point, label) in SITES.items():
         if g.pos.distance_to(point) < 92:
@@ -76,7 +79,9 @@ def interact(g):
     key = near(g)
     if not key:
         return False
-    if key in ("home", "lab", "herbs"):
+    if key == "harbor":
+        g.msg("O rio do Salto é um bom ponto de pesca. Use K na margem.")
+    elif key in shore.PLACES or key in ("home", "lab", "herbs"):
         g.room = key
         g.indoor = V(550, 540)
         g.hero.look(V(0, -1))
@@ -124,6 +129,8 @@ def room_key(g, k):
     elif k == pg.K_RETURN:
         if g.indoor.y > 530:
             leave(g)
+        elif g.room in shore.PLACES:
+            g.room_note = shore.errands(g)
         elif g.room == "lab":
             flags = g.progress.cleared
             if "survey_paid" in flags:
@@ -188,6 +195,8 @@ def room_draw(g, s):
             )
         )
     )
+    if g.room in shore.PLACES and g.indoor.y <= 530:
+        label = "Consultar • " + shore.PLACES[g.room][2]
     ui.card(s, 107, 586, 886, 52, ui.INK, 16, 235)
     ui.label(
         s,
@@ -200,22 +209,8 @@ def room_draw(g, s):
 
 
 def coast(s, cam, t):
-    if cam.x >= 0 or cam.y < -230:
-        return
-    for i in range(148):
-        x = -1810 + (i * 233) % 1514
-        if -855 < x < -687:
-            continue
-        y = 490 + 41 * sin(x * 0.009) + 19 * sin(x * 0.017 + 1.5708)
-        age = (i * 0.46 + t * 0.32) % 1
-        a = V(x, y + age * age * 245) - cam
-        pg.draw.line(
-            s,
-            (128, 208, 198) if age < 0.6 else (46, 122, 148),
-            a,
-            a + V(5 + 14 * sin(age * 3), 1),
-            1,
-        )
+    shore.waves(s, cam, t)
+    shore.landmarks(s, cam, t)
 
 
 def observe(g, dt):

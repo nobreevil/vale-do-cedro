@@ -67,7 +67,7 @@ Execute `python tools/demos/kanto.py --pallet` para gravar o passeio em MP4 com 
 
 ## Etapa 1.6.1 · Estudos de direção artística
 
-A escolha visual está em aberto. O comando `python tools/demos/kanto.py --directions` grava `previews/pallet-abc.mp4` sem alterar a superfície jogável ou o progresso. O estudo recria a caminhada da casa de Kaio até o cais em coordenadas locais. A câmera, os personagens, o traçado e a duração se repetem nas três versões.
+A opção C foi escolhida para o mapa jogável nesta fase. O comando `python tools/demos/kanto.py --directions` grava `previews/pallet-abc.mp4` sem alterar a superfície jogável ou o progresso. O estudo recria a caminhada da casa de Kaio até o cais em coordenadas locais. A câmera, os personagens, o traçado e a duração se repetem nas três versões.
 
 | Início | Estudo | Elementos |
 |---|---|---|
@@ -85,3 +85,9 @@ Execute `python tools/demos/kanto.py --harbor` para gravar `previews/pallet-cde.
 As versões D e E usam cenários modelados no Blender e pré-renderizados para o cliente 2D. O trajeto dos atores é projetado a partir das câmeras de cada cena. Para reconstruir os dois arquivos em `assets/maps/studies`, execute `blender -b -t 4 -P tools/world/harbor.py`. Mantenha a escala e os ângulos de `project` em `tools/demos/directions.py` sincronizados com o Blender. Os dois cenários são estudos com câmera fixa em cada direção, sem rotação interativa, navegação livre ou oclusão dinâmica.
 
 A animação a pé de Kaio usa o tronco da folha original e um ciclo de 16 poses vinculado à distância percorrida, em oito direções. O teste `tests/test_port_studies.py` verifica a altura do pé de apoio, variação das poses, posição das setas e continuidade dos três trajetos.
+
+## Pallet costeira · Integração da opção C
+
+Execute `python tools/demos/kanto.py --coastal` para gravar `previews/pallet-costeira.mp4` a 60 fps. O passeio usa input simulado com dados temporários. Há cortes entre bairros. A câmera segue o jogador durante as caminhadas. Consulte o [guia de setores](setores.md) para gerar a arte.
+
+A vila tem 14 interiores, além do balcão externo da feira. Dois trajetos de entregas ligam o comércio local ao moinho e ao farol. A água rasa distingue as margens da água profunda. A animação da orla compartilha o contorno do terreno e evita as tábuas dos quatro píeres. A Rota 21 permanece reservada para a expansão marítima.

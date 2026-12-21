@@ -19,4 +19,6 @@ Execute `python tests/test_sectors.py`, `python tests/run_all.py` e `python tool
 
 ## Extensão oeste de Pallet
 
-A superfície começa em x = −1920. Os setores antigos mantêm suas coordenadas no mundo. O gerador em tools/world/pallet.py mistura a rua com a praça nos primeiros 224 pixels da área antiga. As colisões do bairro estão em src/vale/world/pallet.py. Laboratório, casa e botica usam espaços locais separados no andar +1, com imagens carregadas na primeira visita.
+A superfície de Pallet começa em (−5120, −923) e mede 8430 × 1947 pixels. A bússola e a câmera consultam a origem no índice dos setores. Os prédios e píeres do oeste compartilham coordenadas entre o desenho e a simulação em `src/vale/world/shore.py`. A arte usa a escala de dois pixels de tela por pixel de desenho, com as peças da opção C de `tools/world/studies.py`.
+
+O comando de compilação acima também gera os interiores e objetos com profundidade em `assets/maps/pallet`. Versione a pasta junto com os três arquivos dos setores. Para conferir os setores contra o desenho integral execute `python tests/test_sectors.py`. O teste `tests/test_waterfront.py` percorre os bairros e verifica as recompensas das entregas.

@@ -501,8 +501,9 @@ class Game:
   return True
 
  def _cam_target(self):
-  x=max(-1920 if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
+  x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   y=max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
+  if self.pos.x < -3000:y=max(-923,y-173*fade(-self.pos.x,3000,3900))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)
   if self.area:

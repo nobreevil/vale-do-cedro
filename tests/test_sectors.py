@@ -1,9 +1,9 @@
 """Exercise disk-backed terrain, seam masks, subscriptions and save restoration."""
 
 from test_clinic import Game, Growth, V, p, TemporaryDirectory, Path, walk
-from vale.game import walkable, source_walkable, get_terrain
+from vale.game import walkable, source_walkable
 from vale.world import sectors as sc, east, village
-from vale.world.village_art import scenery, OFFSET
+from vale.world.village_art import scenery
 from random import Random
 from unittest.mock import patch
 
@@ -19,30 +19,21 @@ with patch.object(p.image, "load", wraps=p.image.load) as loader:
 assert not east.landscape.cache_info().currsize and not scenery.cache_info().currsize
 
 # Compare native pixels against the pre-streaming composite at every sector seam.
-surface = p.Surface(sc.LAYERS["surface"]["extent"])
-surface.fill((17, 16, 22))
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/world"))
+from coastal import draw_maps
+
 shift = -V(sc.LAYERS["surface"]["origin"])
-surface.blit(get_terrain(), shift)
-surface.blit(scenery(False), OFFSET + shift)
-surface.blit(east.landscape("queda"), east.ORIGIN + shift)
-surface.blit(east.ridge(), east.ORIGIN + shift + V(1440, 0))
-for name, reference in [
-    ("surface", surface),
-    ("cave", east.landscape("gruta")),
-    ("clinic", scenery(True).subsurface((0, 27, 1100, 660))),
-]:
+for name, reference in zip(("surface", "cave", "clinic"), draw_maps()):
     layer = sc.LAYERS[name]
+    assert reference.get_size() == tuple(layer["extent"])
     for key in sc.cells(name, p.Rect(layer["origin"], layer["extent"])):
         r = sc.bounds(key).move(-V(layer["origin"]))
-        tile=stream.load(key)
-        if name=="surface":
-            # The western ward blends into Pallet over 224 px. Compare the
-            # remainder against the exact original plaza and waterfall pixels.
-            r=r.clip(p.Rect(shift.x+224,0,3310-224,1947))
-            if not r:continue
-            offset=r.topleft-V(sc.bounds(key).topleft)-shift
-            tile=tile.subsurface(p.Rect(offset,r.size))
-        assert p.image.tobytes(tile,"RGB")==p.image.tobytes(reference.subsurface(r),"RGB"),key
+        tile = stream.load(key)
+        assert p.image.tobytes(tile, "RGB") == p.image.tobytes(
+            reference.subsurface(r), "RGB"
+        ), key
 
 stream = sc.Stream()
 screen = p.Surface((1100, 660))
@@ -52,7 +43,7 @@ for x in list(range(0, 2200, 20)) + list(range(2200, -1, -20)):
     stream.paint(screen, "surface", cam)
     assert len(stream.tiles) <= 30
     if x == 0:
-        assert not any(key[1] > 4 + int(shift.x)//sc.SIZE for key in stream.tiles)
+        assert not any(key[1] > 4 + int(shift.x) // sc.SIZE for key in stream.tiles)
 assert stream.evictions > 0 and stream.loads > stream.peak
 rng = Random(14)
 for _ in range(30000):

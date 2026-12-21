@@ -133,8 +133,9 @@ def main(tmp):
     library = "--library" in sys.argv
     pallet = "--pallet" in sys.argv
     harbor = "--harbor" in sys.argv
-    studies = harbor or "--directions" in sys.argv
-    fps = 60 if harbor else 30
+    coastal = "--coastal" in sys.argv
+    studies = coastal or harbor or "--directions" in sys.argv
+    fps = 60 if coastal or harbor else 30
     samples = 44100 // fps
     jobs = studies or pallet or "--contratos" in sys.argv or fauna or sectors or library
     starters = "--starters" in sys.argv
@@ -165,6 +166,8 @@ def main(tmp):
         out = PREVIEWS_DIR / "pallet-abc.mp4"
     if harbor:
         out = PREVIEWS_DIR / "pallet-cde.mp4"
+    if coastal:
+        out = PREVIEWS_DIR / "pallet-costeira.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     rate, buffer = ("5400k", "9M") if studies or library or pallet else ("1800k", "3M")
@@ -173,7 +176,7 @@ def main(tmp):
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
-    total = 44100 * (80 if jobs else 65 if field else 50 if sizes else 70 if starters else 25)
+    total = 44100 * (95 if coastal else 80 if jobs else 65 if field else 50 if sizes else 70 if starters else 25)
     audio = np.zeros((total, 2), dtype=float)
     theme = np.resize(read(AUDIO_DIR / "cedros.wav")[1], (total, 2)).astype(float)
     ambience = np.resize(read(AUDIO_DIR / "morning.wav")[1], total).astype(float)
@@ -194,7 +197,10 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    if studies:
+    if coastal:
+        from coastal_demo import demo
+        demo(ui,cue,write_frame)
+    elif studies:
         from directions import demo, compare_ports
         (compare_ports if harbor else demo)(ui, write_frame)
     elif pallet:

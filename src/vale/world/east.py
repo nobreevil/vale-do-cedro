@@ -41,7 +41,9 @@ def approach(q):
 
 
 def region(g):
-    if g.pos.x<0:return "Pallet • Cais" if g.pos.y>310 else "Pallet • Vila"
+    if g.pos.x<0:
+        from vale.world.shore import region as district
+        return district(g.pos.x,g.pos.y)
     if inside(g.pos):
         return MAPS["gruta"]["name"]
     if g.area:

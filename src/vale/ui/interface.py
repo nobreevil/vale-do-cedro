@@ -262,7 +262,8 @@ def compass(g, s):
     dot(s, INK, *q, 68)
     im = blank(130, 130)
     im.fill(C("122127"))
-    im.blit(chart(), V(65, 65) - (g.pos + V(1920, 923)) * 0.2)
+    from vale.world.sectors import LAYERS
+    im.blit(chart(), V(65, 65) - (g.pos - V(LAYERS["surface"]["origin"])) * 0.2)
     mask = blank(130, 130)
     dot(mask, "ffffff", 65, 65, 65)
     im.blit(mask, (0, 0), special_flags=p.BLEND_RGBA_MULT)

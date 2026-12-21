@@ -24,12 +24,13 @@ def scenery(hall):
 def plaza(q):
  x,y=q-OFFSET
  if 696<=x<=826 and 418<=y<1024:return True
+ if 1130<=q.x<=1240 and -449<=q.y<=-370:return True
  if y<476 or y>846:return False
  if not 188<x<1330:return False
  if y<500 and (x<284 or x>1178 or 508<x<941):return False
  if y>801 and (x<287 or x>1220):return False
  if ((x-377)/139)**2+((y-688)/105)**2<1:return False
- if x>1160 and y<756:return False
+ if x>1160 and y<756 and y>577:return False
  return True
 def bank(s,cam,t):
  if cam.y>=101:return

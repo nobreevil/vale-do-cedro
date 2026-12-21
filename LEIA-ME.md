@@ -37,6 +37,15 @@ Em Novo jogo, escolha seu parceiro no laboratório. Ao voltar com um arquivo que
 
 Carvalho oferece uma pesquisa opcional. A boticária troca duas frutas por uma Poção. Na rua ao sul ficam a casa de Kaio e a feira. Examine o poço e leia o mapa em casa para descobrir duas pistas. A placa ao norte e o cais indicam os rumos das futuras rotas 1 e 21. Por enquanto, os caminhos de caça começam na ponte ao sul da praça.
 
+## Passeio por Pallet
+
+A partir da praça, siga para oeste pela rua do laboratório. Depois do arquivo e da escola ficam a padaria e o moinho. Na rua de baixo, o armazém fica entre a casa das expedições e a casa do pescador. Ao sul, o calçadão liga os píeres.
+
+- **Farinha** — Consulte o moinho e leve a encomenda à padaria para receber duas Pokébolas.
+- **Óleo** — Retire o óleo no armazém e entregue no farol para receber três Pokébolas.
+
+As entregas são opcionais e pagam uma vez por arquivo. Dentro do prédio, avance em direção ao balcão e pressione **Enter**. Para pescar ou usar Surf, procure as margens do Salto. Os píeres de Pallet são pontos de observação. A travessia da Rota 21 continua fechada.
+
 ## Caças e contratos de Pallet
 
 Caçar dá XP para Kaio e o parceiro ativo desde a escolha do inicial. Use **L** fora de combate no exterior para abrir o mural. Clique ou use **1**, **2** ou **3** para aceitar, pausar, retomar ou receber a recompensa. Use as setas esquerda e direita ou clique nas abas para alternar entre Pallet, Trilha e Gruta e águas. Cada contrato pode ser repetido.

@@ -12,6 +12,8 @@ INDEX = json.loads((ROOT / "index.json").read_text())
 SIZE = INDEX["size"]
 LAYERS = INDEX["layers"]
 FLOORS = {"herbs":1,"home":1, "lab":1,"surface": 0, "cave": -1, "clinic": 1}
+from vale.world import shore
+FLOORS.update(dict.fromkeys(shore.PLACES,1))
 
 
 def read(block):
@@ -118,8 +120,8 @@ class Stream:
 @lru_cache(1)
 def lamp_grid():
     grid = {}
-    for x,y in [(-862,-598),(-880,-414),(-639,-256),(-880,117),(-651,276),(-668,412),(-1470,116),(-232,-403),(-1465,-281)]:
-        pt=(x+19,y-81)
+    for x,y in shore.LIGHTS:
+        pt=(x,y-64)
         grid.setdefault((pt[0]//SIZE,pt[1]//SIZE),[]).append(("pallet_west",pt,x))
     for zone, m in get_catalog().maps.items():
         ox, oy = m.get("offset", (0, 0))

@@ -5,7 +5,7 @@ from functools import lru_cache
 import pygame as pg
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
-from vale.paths import map_prop_path
+from vale.paths import map_prop_path, MAPS_DIR
 
 
 @dataclass(frozen=True)
@@ -23,15 +23,29 @@ def load_map_props(map_id: str) -> tuple[MapProp, ...]:
     props = []
     for entry in entries:
         if "asset" in entry:
-            from vale.world.library import prop, layers
+            if map_id != "trilha_cedro" or entry["asset"] not in {
+                "hydrangea",
+                "fern",
+                "sunflowers",
+            }:
+                from vale.world.library import prop, layers
 
-            name = entry["asset"]
-            asset = prop(
-                name, entry["foot"], entry.get("scale", 100), entry.get("flip", False)
-            )
-            props.extend(MapProp(*part) for part in layers(name, asset))
+                name = entry["asset"]
+                asset = prop(
+                    name,
+                    entry["foot"],
+                    entry.get("scale", 100),
+                    entry.get("flip", False),
+                )
+                props.extend(MapProp(*part) for part in layers(name, asset))
+                continue
+            img = pg.image.load(MAPS_DIR / "pallet" / "bouquet.png")
+            pos = V(entry["foot"])
+            props.append(MapProp(img, pos - V(img.width / 2, img.height), pos.y))
             continue
-        path = map_prop_path(entry["image"])
+        path = MAPS_DIR / "pallet" / entry["image"]
+        if not path.exists():
+            path = map_prop_path(entry["image"])
         if not path.exists():
             continue
         img = pg.image.load(str(path))
