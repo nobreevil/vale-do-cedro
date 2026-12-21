@@ -31,6 +31,10 @@ python -m venv .venv
 ```
 O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
 
+## Caças e contratos de Pallet
+
+Caçar dá XP para Kaio e o parceiro ativo desde a escolha do inicial. Use **L** fora de combate no exterior para abrir o mural. Clique ou use **1**, **2** ou **3** para aceitar, pausar, retomar ou receber a recompensa. Cada contrato pode ser repetido. Para a ronda, caminhe da ponte sul à ponte da cachoeira e volte. **J** consulta a história opcional da Lia.
+
 ## Desenvolvimento e Testes
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):
 ```bash
@@ -75,7 +79,7 @@ Pressione **X** e escolha uma ação com o mouse ou os números de 1 a 9. O cade
 | 1 | Ride | 10 | Cavalgar em terra com Stantler e outros quadrúpedes ou Dodrio. |
 | 2 | Fly | 18 | Sobrevoar mata e água na faixa externa do vale. Pousar em chão livre. |
 | 3 | Surf | 16 | Usar as margens sinalizadas ao sul da ponte da cachoeira. |
-| 4 | Teleport | 20 | Voltar à Praça de Pallet depois de entregar o estojo à Lia. Recarga de 90 s. |
+| 4 | Teleport | 20 | Voltar à Praça de Pallet após entregar o estojo à Lia, receber a recompensa de um contrato ou atingir nível 5 com Kaio. Recarga de 90 s. |
 | 5 | Cut | 8 | Cortar os espinhos no sudoeste da trilha de Pallet e recolher uma fruta. |
 | 6 | Break | 10 | Quebrar rochas opcionais no sudeste da trilha e a oeste na gruta. Cada uma rende uma moeda. |
 | 7 | Blind | 12 | Fazer um inimigo em combate errar o próximo ataque em até 5 s. Alcance de 250 px e recarga de 24 s. |

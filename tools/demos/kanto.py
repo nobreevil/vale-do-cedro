@@ -128,6 +128,7 @@ def showcase(ui, cfg, cue, write_frame):
 
 
 def main(tmp):
+    jobs = "--contratos" in sys.argv
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
     rapidash = "--rapidash" in sys.argv
@@ -142,6 +143,8 @@ def main(tmp):
     out.parent.mkdir(exist_ok=True)
     if rapidash:
         out = PREVIEWS_DIR / "rapidash.mp4"
+    if jobs:
+        out = PREVIEWS_DIR / "contratos-pallet.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     pipe = subprocess.Popen(
@@ -149,7 +152,7 @@ def main(tmp):
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
-    total = 44100 * (65 if field else 50 if sizes else 70 if starters else 25)
+    total = 44100 * (80 if jobs else 65 if field else 50 if sizes else 70 if starters else 25)
     audio = np.zeros((total, 2), dtype=float)
     theme = np.resize(read(AUDIO_DIR / "cedros.wav")[1], (total, 2)).astype(float)
     ambience = np.resize(read(AUDIO_DIR / "morning.wav")[1], total).astype(float)
@@ -170,7 +173,10 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    if field:
+    if jobs:
+        from contratos import demo
+        demo(ui, cue, write_frame)
+    elif field:
         from exploration import tour
 
         tour(ui, cue, write_frame, mounts, rapidash)

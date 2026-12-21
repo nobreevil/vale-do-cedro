@@ -44,3 +44,5 @@ A música instrumental original foi preparada para a prévia. O teste do atlas v
 ## Etapa 1.2 · Progressão
 
 O [plano da jornada](../JORNADA.md) descreve a investigação, escolhas e condições de avanço. Edite [progressao.json](progressao.json) e execute `python tools/atlas/progressao.py` para conferir os percursos e gerar [desafios.md](desafios.md). O simulador combina quatro iniciais, duas ordens dos ginásios centrais, dois caminhos para Fuchsia e duas formas de navegação. Execute `python tools/atlas/jornada.py` para gravar o vídeo com a música da etapa 1.1. Os valores não alteram os arquivos de progresso nem a economia em produção.
+
+Além dos 32 itinerários sugeridos, há 12 simulações até o nível 65 sem XP de campanha. A etapa 1.3 deve prever acesso livre às hunts de cada habitat. As recompensas narrativas podem encurtar a viagem.

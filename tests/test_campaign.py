@@ -20,3 +20,12 @@ for south in (False, True):
     ]
     assert {s[0] for s in steps[:8]} == set(C["gyms"])
     assert steps[4][1] == 39 and steps[5][1] == 44
+
+from progressao import independent, STARTERS
+
+for starter in STARTERS:
+    for style in ("hunt", "patrol", "mixed"):
+        g = independent(starter, style)
+        assert g.level == 65 and not g.delivered and g.journal.level == 64
+        assert 46200 <= g.journal.xp < 46200 + 255
+        assert bool(g.journal.finished) == (style != "hunt")

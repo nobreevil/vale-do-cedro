@@ -724,6 +724,11 @@ def world(g, s, icon):
                 )
         elif not g.life and any(party.stats(g, k)[1] for k in party.roster(g)):
             msg = "P    Escolher outro parceiro"
+        elif g.life and g.primary_respawn_at is not None and not g.legacy and (g.caught or not g.hp):
+            if g.expire > g.t:
+                msg = g.note
+            elif g.t + 14 < g.primary_respawn_at:
+                msg = "Explore a região   •   L   Contratos"
         elif g.caught or not g.hp or not g.life:
             msg = (
                 f"{sp_name.capitalize()} capturado" if g.caught else "Fim do combate"
@@ -924,7 +929,7 @@ def hall(g, s, here, icon):
                 ("Balcão", "Recupere sua equipe com Lia."),
                 ("Terminal direito", "Guarde Pokémon e itens (Boxes)."),
                 ("Ponte ao sul", "Vá a leste até a cachoeira."),
-                ("J na trilha", "Confira a entrega de Lia.") if g.progress.starter else ("F1 a F6", "Troque de parceiro na trilha."),
+                ("L   •   Contratos", "J   •   História de Lia") if g.progress.starter else ("F1 a F6", "Troque de parceiro na trilha."),
             ]
         ):
             card(s, 260, 218 + j * 52, 582, 46, SLATE if j % 2 == 0 else BASE, 10)

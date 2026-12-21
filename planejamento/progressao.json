@@ -1,22 +1,6 @@
 {
-  "status": "Proposta 1.2 • simulação fora do jogo",
+  "status": "1.2 • campanha opcional de Kanto",
   "start_level": 5,
-  "gym_order": [
-    "pewter",
-    "cerulean",
-    "vermilion",
-    "celadon",
-    [
-      "fuchsia",
-      "saffron"
-    ],
-    [
-      "fuchsia",
-      "saffron"
-    ],
-    "cinnabar",
-    "viridian"
-  ],
   "bands": [
     5,
     13,
@@ -28,17 +12,6 @@
     50,
     56,
     65
-  ],
-  "wins": [
-    8,
-    10,
-    10,
-    12,
-    12,
-    10,
-    12,
-    12,
-    16
   ],
   "gyms": {
     "pewter": {
@@ -115,7 +88,7 @@
       "title": "Os guardas da Zona Safari",
       "quest": "Acorde Snorlax junto à ponte ou na costa. Na Zona Safari, siga as pegadas até o guarda perdido.",
       "tactic": "A fumaça de Weezing denuncia barreiras ocultas. Guarde uma saída antes de avançar.",
-      "reward": "Carta náutica das Seafoam e acesso à barca dos guardas para quem viaja sem Surf.",
+      "reward": "Carta náutica das Seafoam e desconto na barca pública para quem viaja sem Surf.",
       "return": "Volte pela costa oposta para abrir o segundo percurso entre Fuchsia e Celadon.",
       "landmark": "Reserva e cais de Fuchsia"
     },
@@ -470,5 +443,28 @@
       80,
       "Defender o título com uma segunda formação e obter um brasão cosmético."
     ]
-  ]
+  ],
+  "suggested_order": [
+    "pewter",
+    "cerulean",
+    "vermilion",
+    "celadon",
+    [
+      "fuchsia",
+      "saffron"
+    ],
+    [
+      "fuchsia",
+      "saffron"
+    ],
+    "cinnabar",
+    "viridian"
+  ],
+  "free_play": {
+    "story_required": false,
+    "badges_required_for_hunts": 0,
+    "trainer_start": 1,
+    "party_start": 5,
+    "league_badges": 8
+  }
 }

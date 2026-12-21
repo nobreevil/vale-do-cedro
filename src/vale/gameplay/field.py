@@ -129,8 +129,8 @@ class Field:
             return "Use ao ar livre na trilha."
         if key == "Fly" and not 305 < g.pos.y < 935:
             return "Procure a clareira na trilha."
-        if key == "Teleport" and not g.progress.delivered:
-            return "Entregue o estojo à Lia primeiro."
+        if key == "Teleport" and not (g.progress.delivered or g.progress.journal.finished or g.progress.journal.level >= 5):
+            return "Kaio Nv. 5, um contrato ou a entrega de Lia."
         return ""
 
     def begin(self, key, target=None):

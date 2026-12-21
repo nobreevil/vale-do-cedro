@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from vale.gameplay.progress import LINES, STARTERS, START_LEVEL, Growth, xp_for_level
 from vale.catalog import get_catalog
+from vale.gameplay.contracts import hunt_xp, JOBS
 
 BASE = ROOT / "planejamento"
 C = json.loads((BASE / "progressao.json").read_text())
@@ -19,10 +20,33 @@ EDGES = {frozenset((r["start"], r["end"])): r for r in D["routes"]}
 def budget(i):
     a, b = C["bands"][i : i + 2]
     target = xp_for_level(b) - xp_for_level(a)
-    wins = C["wins"][i]
-    per = max(60, round(target * 0.4 / wins / 5) * 5)
-    quest = target - per * wins
-    return target, wins, per, quest
+    per = hunt_xp(a)
+    wins = (target + per - 1) // per
+    return target, wins, per, 0
+
+
+def independent(starter, style, goal=65):
+    """No badges, deliveries or plot flags. Fixed Pallet rewards are a lower bound."""
+    g = Growth.begin(None, starter)
+    j = g.journal
+    while g.level < goal:
+        if style == "hunt":
+            amount = hunt_xp(6)
+        elif style == "patrol":
+            j.select("patrol")
+            for _ in JOBS["patrol"].stops:
+                j.record("")
+            amount = j.select("patrol")
+        elif style == "mixed":
+            j.select("forest")
+            j.record("stantler", 3)
+            amount = 3 * hunt_xp(6) + j.select("forest")
+        else:
+            raise ValueError(style)
+        j.xp += amount
+        g.gain(amount)
+    assert not g.delivered and not g.crystal_loot
+    return g
 
 
 def walk(start, path):
@@ -49,25 +73,16 @@ def simulate(starter, south_first, west, boat):
             return
         flags.add(name)
 
-    def award(event, amount):
-        if event not in flags:
-            grant(event)
-            g.gain(amount)
-
     def advance(place):
         i = len(badges)
         assert pos == place and place not in badges
-        need = C["gym_order"][i] if i < 8 else "indigo"
+        need = C["suggested_order"][i] if i < 8 else "indigo"
         assert place in (need if isinstance(need, list) else [need])
-        total, count, per, quest = budget(i)
-        # Three distinct milestone payouts, no grinding at a fixed XP rate.
-        for n in range(count):
+        # Sample gym tour. Wins carry over, plot events give no mandatory XP.
+        _, _, per, _ = budget(i)
+        while g.level < C["bands"][i + 1]:
             g.gain(per)
-        for n in range(3):
-            event = (place, n)
-            for attempt in range(2):
-                award(event, quest // 3 + (n < quest % 3))
-        assert g.level == C["bands"][i + 1] and g.xp == 0
+        assert g.level == C["bands"][i + 1]
         if i < 8:
             badges.add(place)
         if place == "fuchsia":
@@ -157,11 +172,11 @@ def tables():
     out = [
         "# Caderno de progressão • Etapa 1.2",
         "",
-        "Valores de planejamento. Os níveis se referem ao Pokémon de referência da equipe. A quinta e a sexta posições são intercambiáveis.",
+        "Itinerário opcional. Os níveis se referem ao Pokémon de referência da equipe. A quinta e a sexta posições são intercambiáveis.",
         "",
-        "## Experiência por trecho",
+        "## Referência para hunts sem XP da história",
         "",
-        "| Destino | Níveis | XP necessária | Encontros de treino | XP por encontro | XP total de objetivos |",
+        "| Destino | Níveis | XP necessária | Vitórias estimadas | XP por vitória | XP obrigatória da história |",
         "|---|---|---:|---:|---:|---:|",
     ]
     for i, name in enumerate(
@@ -181,7 +196,13 @@ def tables():
         out.append(
             f"| {name} | {C['bands'][i]}–{C['bands'][i+1]} | {target} | {n} | {per} | {q} |"
         )
-    out += ["", "## Ginásios", ""]
+    out += [
+        "",
+        "Cada linha parte da faixa anterior com 0 XP excedente e usa um alvo do nível inicial dela. São estimativas independentes de encontros futuros. Contratos, capturas e XP acumulada reduzem o número. Os ginásios são referências de dificuldade.",
+        "",
+        "## Ginásios",
+        "",
+    ]
     for i, (k, g) in enumerate(C["gyms"].items()):
         n = C["bands"][i + 1]
         text = "39 ou 44" if i in (4, 5) else str(n)

@@ -26,7 +26,7 @@ scenes = [
         "pallet",
         "pallet viridian",
         "Quatro parceiros, uma partida",
-        "Depois de ajudar Lia, siga pela Rota 1. Em Viridian, a estrada da Liga já aparece a oeste.",
+        "Siga pela Rota 1 quando quiser. Em Viridian, a estrada da Liga já aparece a oeste.",
     ),
     (
         "pewter",

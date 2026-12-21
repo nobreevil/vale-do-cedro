@@ -2,11 +2,12 @@
 
 Supports both v2 individual-instance saves and legacy v1 saves transparently.
 """
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from random import Random
 import json
 from vale.catalog import get_catalog
+from vale.gameplay.contracts import Journal
 from vale.gameplay.pokemon import (
     MAX_PARTY,
     NUM_BOXES,
@@ -62,6 +63,7 @@ class Growth:
         self.cleared = set()
         self.crystal_loot = False
         self.starter = None
+        self.journal = Journal()
         self.delivered = False
         self.error = False
 
@@ -70,6 +72,7 @@ class Growth:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
                 if data.get('version') == 2 and isinstance(data.get('instances'), list):
                     self._load_v2(data)
+                    self.journal = Journal.load(data.get("journal"))
                     self.cleared = set(data.get("cleared", []))
                     self.starter = data.get("starter")
                     self.delivered = data.get("delivered") is True
@@ -324,6 +327,7 @@ class Growth:
                 self.total[uid] = inst.xp_total
             payload = {
                 'version': 2,
+                'journal': asdict(self.journal),
                 'starter': self.starter, 'delivered': self.delivered,
                 'cleared': sorted(self.cleared),
                 'crystal_loot': self.crystal_loot,

@@ -1,0 +1,135 @@
+"""Repeatable field jobs, independent of badges, story and party composition."""
+
+from dataclasses import dataclass, field
+from math import isqrt
+
+
+@dataclass(frozen=True)
+class Job:
+    title: str
+    habitat: str
+    reward: int
+    target: str = ""
+    count: int = 3
+    stops: tuple = ()
+
+    @property
+    def goal(self):
+        return len(self.stops) or self.count
+
+
+JOBS = {
+    "forest": Job("Stantler", "Bosque da cachoeira  •  Nv. 5–7", 75, "stantler"),
+    "quarry": Job("Geodude", "Pedreira da gruta  •  Nv. 12–17", 120, "geodude"),
+    "patrol": Job(
+        "Ronda de Pallet",
+        "Exploração  •  Sem combate",
+        110,
+        stops=(
+            ("Ponte sul da praça", (685, 83)),
+            ("Ponte da cachoeira", (2120, 472)),
+            ("Volte à ponte sul da praça", (685, 83)),
+        ),
+    ),
+}
+
+
+def hunt_xp(level):
+    return 60 + 5 * max(0, level - 7)
+
+
+@dataclass
+class Journal:
+    active: str = ""
+    counts: dict = field(default_factory=dict)
+    finished: int = 0
+    xp: int = 0
+
+    @classmethod
+    def load(cls, raw):
+        if not isinstance(raw, dict):
+            return cls()
+
+        def natural(value):
+            return value if type(value) is int and value >= 0 else 0
+
+        counts = raw.get("counts")
+        active = raw.get("active")
+        return cls(
+            active if isinstance(active, str) and active in JOBS else "",
+            (
+                {
+                    key: min(job.goal, natural(counts.get(key)))
+                    for key, job in JOBS.items()
+                }
+                if isinstance(counts, dict)
+                else {}
+            ),
+            natural(raw.get("finished")),
+            natural(raw.get("xp")),
+        )
+
+    @property
+    def level(self):
+        # Same curve as a level-one partner, independently of swaps.
+        return 1 + (isqrt(81 + 4 * self.xp // 10) - 9) // 2
+
+    def record(self, species, count=1):
+        job = JOBS.get(self.active)
+        if not job or job.target != species:
+            return False
+        old = self.counts.get(self.active, 0)
+        self.counts[self.active] = min(job.goal, old + count)
+        return old != self.counts[self.active]
+
+    def next_stop(self):
+        job = JOBS.get(self.active)
+        i = self.counts.get(self.active, 0)
+        if job and i < len(job.stops):
+            return job.stops[i]
+
+    def select(self, key):
+        if key not in JOBS:
+            return 0
+        job = JOBS[key]
+        if self.counts.get(key, 0) == job.goal:
+            self.counts[key] = 0
+            if self.active == key:
+                self.active = ""
+            self.finished += 1
+            return job.reward
+        self.active = "" if key == self.active else key
+        return 0
+
+
+def patrol(g):
+    journal = g.progress.journal
+    stop = journal.next_stop()
+    if not stop or g.pos.distance_to(stop[1]) > 85:
+        return
+    if journal.record(""):
+        g.progress.save()
+        nxt = journal.next_stop()
+        g.msg(
+            "Ronda   •   " + nxt[0]
+            if nxt
+            else "Ronda concluída   •   L para receber a recompensa"
+        )
+        g.audio("tick")
+
+
+def victory(g, target, count=1):
+    if g.legacy:
+        g.earn(60 * count)
+        return
+    species, level = target
+    journal = g.progress.journal
+    changed = journal.record(species, count)
+    g.earn(hunt_xp(level) * count)
+    if changed:
+        n = journal.counts[journal.active]
+        total = JOBS[journal.active].goal
+        g.msg(
+            f"{species.capitalize()}   {n}/{total}"
+            + ("   •   L para receber a recompensa" if n == total else "")
+        )

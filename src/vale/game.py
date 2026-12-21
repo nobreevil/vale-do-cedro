@@ -1,7 +1,8 @@
 from vale.ui import interface as ux
 from vale.world.village_art import plaza,bank
 from vale.world import village,east
-from vale.gameplay import clinic, party
+from vale.gameplay import clinic, party, contracts
+from vale.ui import jobs
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -237,6 +238,7 @@ class Game:
   self.primary_max_hp=100
   self.primary_traits=roll_wild_traits(self.roll,self.primary_spec['level_range'],shiny_chance=0.0)
   self.primary_level=self.primary_traits['level']
+  self.board=False
   self.primary_respawn_at=None
   self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[])+east.cave_specs(),self.roll)
   self.weather=Weather();self.damage=0
@@ -254,7 +256,7 @@ class Game:
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
   self.goal=None;self.bag=False;self.north=False;self.running=False;self.cursor=V()
   self._cam_pos=self._cam_target()
-  if self.progress.starter and not self.progress.delivered:self.msg(self.objective())
+  if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
  def objective(self):
   if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate de Pallet'
   if self.progress.crystal_loot:
@@ -302,6 +304,7 @@ class Game:
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def keydown(self,k):
+  if self.board:jobs.key(self,k);return
   if self.options is not None:
    self.options.key(k)
    if self.options.closed:self.options=None
@@ -428,6 +431,7 @@ class Game:
    self.damage=self.pending
    self.last_result=None
  def earn(self,amount):
+  if not self.legacy:self.progress.journal.xp+=amount
   known={s.name for s in self.book if self.progress.level>=s.level}
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
   self.learned=[MOVES[i].name for i in sorted(self.progress.skills-skills)]
@@ -469,6 +473,7 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.board:jobs.click(self,q,button);return
   if self.options is not None:
    if button==1:
     self.options.click(q)
@@ -591,6 +596,10 @@ class Game:
    return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
   if k==p.K_RETURN and east.spot(self):east.interact(self);return
+  if k==p.K_l and not self.legacy:
+   if (self.active and self.hp and not self.caught) or self.pending or self.counter or self.auto_shots or not self.life:
+    self.msg('Saia do combate para consultar o mural.');return
+   self.bag=False;self.board=True;self.audio('open');return
   if k==p.K_j and self.progress.starter:self.msg(self.objective());return
   if k==p.K_c:self.msg('Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
@@ -649,6 +658,7 @@ class Game:
   index=k-p.K_1
   self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
+  if self.board:return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
   self.last_overlay=overlay
@@ -738,13 +748,14 @@ class Game:
      self.msg('Afaste-se do combate para passar');return False
    return walkable(q) if village.threshold(q) else self.field.free(q)
   self.hero.move(self.pos,d,dt,permit)
+  contracts.patrol(self)
   if village.threshold(self.pos):
    self.companion.walking=False
    self.area='hall';self.local=self.pos-village.HALL;self.goal=None;self.bag=False;self.until=0
    self.audio('clinic_in');return
   if previous!=east.region(self):
    self.region_until=self.t+2.4
-   if self.progress.starter and not self.progress.delivered:self.msg(self.objective())
+
    if east.inside(self.foe)!=east.inside(self.pos):
     if self.spawns.selected:self.spawns.release(self)
     self.target_locked=False;self.goal=None
@@ -784,6 +795,7 @@ class Game:
     self.status_due=False;self.status_move()
    if self.pending and self.t-self.hit>=self.move.impact:
     if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
+    target=self.target_info()[:2]
     defeated=0
     if self.move.name=='Absorb':
      self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
@@ -819,7 +831,7 @@ class Game:
      elif self.hp==0 and not self.legacy:
       self.statuses.clear('foe');self.telegraphs.clear()
       self.primary_respawn_at=self.t+18.0
-    if defeated:self.earn(60*defeated)
+    if defeated:contracts.victory(self,target,defeated)
     self.pending=0
     if self.attack==3:
      self.wet.append((self.wave_center.copy(),self.t))
@@ -831,12 +843,14 @@ class Game:
      if tg:tg.resolved=True
      if self.field.consume_blind():pass
      elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
+      target=self.target_info()[:2]
       self.hp=max(0,self.hp-10)
       self.popup(self.foe+V(0,-self.wild.rig.tag-10),'CONFUSO! -10','ffe070',17,1.0)
       if self.hp==0:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
        elif not self.legacy:self.primary_respawn_at=self.t+18.0
+       contracts.victory(self,target)
      elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
       self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
       self.audio('clinic2')
@@ -858,6 +872,7 @@ class Game:
   # Status DoT ticks (burn / poison)
   if self.tactical and self.hp and self.life and not self.caught:
    for key,kind,dmg in self.statuses.step(self.t):
+    target=self.target_info()[:2]
     col='ff7e4a' if kind=='burn' else 'c86eff'
     if key=='foe':
      self.hp=max(0,self.hp-dmg)
@@ -866,7 +881,7 @@ class Game:
       self.statuses.clear('foe');self.telegraphs.clear()
       if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
       elif not self.legacy:self.primary_respawn_at=self.t+18.0
-      self.earn(60)
+      contracts.victory(self,target)
     elif key=='pet':
      self.life=max(0,self.life-dmg)
      self.popup(self.pet+V(-16,-self.companion.rig.tag-6),f'-{dmg}',col,15,0.85)
@@ -892,13 +907,14 @@ class Game:
     if not shot.resolved and self.t-shot.born>=shot.duration:
      shot.resolved=True
      if self.hp and not self.caught and self.active:
+      target=self.target_info()[:2]
       self.hp=max(0,self.hp-shot.dmg)
       self.popup(self.foe+V(22,-self.wild.rig.tag+10),str(shot.dmg),shot.color,15,0.65)
       if self.hp==0:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
        elif not self.legacy:self.primary_respawn_at=self.t+18.0
-       self.earn(60)
+       contracts.victory(self,target)
     else:
      remaining_shots.append(shot)
    self.auto_shots=remaining_shots
@@ -1014,6 +1030,7 @@ class Game:
   return self.present()
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
+  if self.board:jobs.draw(self,ui);return
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
   if self.options is not None:self.options.draw(ui,self.cursor)
  def present(self):

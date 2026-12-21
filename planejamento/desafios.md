@@ -1,20 +1,22 @@
 # Caderno de progressão • Etapa 1.2
 
-Valores de planejamento. Os níveis se referem ao Pokémon de referência da equipe. A quinta e a sexta posições são intercambiáveis.
+Itinerário opcional. Os níveis se referem ao Pokémon de referência da equipe. A quinta e a sexta posições são intercambiáveis.
 
-## Experiência por trecho
+## Referência para hunts sem XP da história
 
-| Destino | Níveis | XP necessária | Encontros de treino | XP por encontro | XP total de objetivos |
+| Destino | Níveis | XP necessária | Vitórias estimadas | XP por vitória | XP obrigatória da história |
 |---|---|---:|---:|---:|---:|
-| Brock | 5–13 | 2000 | 8 | 100 | 1200 |
-| Misty | 13–20 | 2800 | 10 | 110 | 1700 |
-| Lt. Surge | 20–25 | 2600 | 10 | 105 | 1550 |
-| Erika | 25–32 | 4480 | 12 | 150 | 2680 |
-| Koga ou Sabrina | 32–39 | 5460 | 12 | 180 | 3300 |
-| Líder restante | 39–44 | 4500 | 10 | 180 | 2700 |
-| Blaine | 44–50 | 6060 | 12 | 200 | 3660 |
-| Giovanni | 50–56 | 6780 | 12 | 225 | 4080 |
-| Liga | 56–65 | 11520 | 16 | 290 | 6880 |
+| Brock | 5–13 | 2000 | 34 | 60 | 0 |
+| Misty | 13–20 | 2800 | 32 | 90 | 0 |
+| Lt. Surge | 20–25 | 2600 | 21 | 125 | 0 |
+| Erika | 25–32 | 4480 | 30 | 150 | 0 |
+| Koga ou Sabrina | 32–39 | 5460 | 30 | 185 | 0 |
+| Líder restante | 39–44 | 4500 | 21 | 220 | 0 |
+| Blaine | 44–50 | 6060 | 25 | 245 | 0 |
+| Giovanni | 50–56 | 6780 | 25 | 275 | 0 |
+| Liga | 56–65 | 11520 | 38 | 305 | 0 |
+
+Cada linha parte da faixa anterior com 0 XP excedente e usa um alvo do nível inicial dela. São estimativas independentes de encontros futuros. Contratos, capturas e XP acumulada reduzem o número. Os ginásios são referências de dificuldade.
 
 ## Ginásios
 
@@ -66,7 +68,7 @@ Insígnia Alma · Tipo Veneno · Koffing / Muk / Weezing
 
 A fumaça de Weezing denuncia barreiras ocultas. Guarde uma saída antes de avançar.
 
-Carta náutica das Seafoam e acesso à barca dos guardas para quem viaja sem Surf. Volte pela costa oposta para abrir o segundo percurso entre Fuchsia e Celadon.
+Carta náutica das Seafoam e desconto na barca pública para quem viaja sem Surf. Volte pela costa oposta para abrir o segundo percurso entre Fuchsia e Celadon.
 
 ### Saffron • Sabrina • Nv. 39 ou 44
 

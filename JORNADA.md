@@ -1,5 +1,11 @@
 # A jornada de Kaio
 
+## Liberdade de progressão
+
+Em Pallet, o jogador pode sair para caçar assim que escolher o inicial. O mural de contratos (L) oferece duas caçadas e uma ronda a pé. Trocar de tarefa preserva a contagem. A história de Lia fica disponível em J.
+
+Para os próximos mapas de Kanto, toda zona de caça deve ter um caminho público independente da campanha. O perigo dos encontros orienta a escolha da rota. Se Snorlax bloquear a estrada, haverá um desvio. Se a costa exigir Surf, haverá transporte público. A investigação pode render atalhos, descontos e descobertas. Os ginásios são opcionais para quem quer treinar e explorar. As oito insígnias dão acesso à Liga.
+
 ## Capítulo jogável · O estojo de Lia
 
 A praça de Pallet é o ponto de partida e o lugar ao qual o jogador tem motivo para voltar. Kaio escolhe um parceiro no nível 5. Bulbasaur oferece recuperação com Síntese e Squirtle fortalece golpes de água com Dança da Chuva. Pikachu paralisa com Thunder Wave e Charmander pode causar queimadura com Ember. Os quatro podem completar o percurso independentemente do tipo escolhido.
@@ -12,7 +18,7 @@ A praça de Pallet é o ponto de partida e o lugar ao qual o jogador tem motivo 
 | Gruta de Pallet | Seguir pelo centro até o baú ou explorar a pedreira lateral | Um Geodude opcional, níveis 12 a 17 |
 | Retorno ao Centro | Entregar o estojo à Lia e receber um Éter uma vez | Cura e depósito |
 
-O jogador pode consultar a tarefa com J durante o percurso. A entrega faz parte dos novos jogos. O arquivo de progresso registra a escolha, o baú e a entrega. As equipes anteriores permanecem disponíveis em Continuar.
+O jogador pode consultar a tarefa com J durante o percurso. A entrega é opcional. O arquivo de progresso registra a escolha, o baú e a entrega. As equipes anteriores permanecem disponíveis em Continuar.
 
 ## Próximos capítulos propostos
 
@@ -42,7 +48,7 @@ A aventura tem dois fios. O primeiro é pessoal. Na primeira passagem por Viridi
 | 50–56 | Regressar diretamente a Pallet. Mostrar a prova em Viridian após a sétima insígnia. A Rota 22 continua acessível aos iniciantes. O duelo de nível 56 com o rival exige convite explícito. |
 | 56–65 | O controle da Rota 23 exige oito insígnias. Preparar a equipe na Estrada da Vitória e disputar quatro batalhas seguidas e um duelo final. Permitir itens e trocas entre lutas. Salvar o estado da série a cada vitória. Derrota reinicia a série, preservando insígnias e descobertas. |
 
-Os níveis são metas para os parceiros, sem bloqueio de entrada por nível. O progresso do treinador aparece nas insígnias e nos fatos registrados pelo diário. Não existe uma segunda barra de XP no jogo atual. Na futura implementação, guardar os marcos por personagem, permitir passos já concluídos em visitas antecipadas e creditá-los uma única vez. A entrada nas cidades não depende de ganhar a batalha. Os requisitos se aplicam aos desafios e às passagens especiais.
+Os níveis são metas para os parceiros, sem bloqueio de entrada por nível. O mural mostra os níveis de Kaio e do parceiro separadamente. Na futura implementação, guardar os marcos por personagem, permitir passos já concluídos em visitas antecipadas e creditá-los uma única vez. A entrada nas cidades não depende de ganhar a batalha. Os requisitos se aplicam aos desafios e às passagens especiais.
 
 ### Quatro partidas possíveis
 
@@ -62,17 +68,17 @@ O empréstimo de treino vale até o fim da primeira prova. Não pode ser deposit
 | Ride 10 | Percorrer a estrada elevada do oeste | Ponte aberta a pedestres |
 | Surf 16 | Escolher o rumo e alcançar enseadas | Barca de ida e volta dos guardas de Fuchsia e ligação a Pallet após Blaine |
 | Fly 18 | Sobrevoar caminhos conhecidos | Estradas e passagens subterrâneas |
-| Teleport 20 | Volta à praça após Lia | Retorno a pé, por barco ou pelos atalhos |
+| Teleport 20 | Volta à praça após Lia, um contrato recebido ou Kaio no nível 5 | Retorno a pé, por barco ou pelos atalhos |
 | Blind 12 e Blink 15 | Evitar um golpe ou reposicionar | Esquiva e leitura dos sinais da luta |
 
 Manter as restrições de forma. Squirtle não transporta o treinador. Wartortle e Blastoise podem fazê-lo. Pidgey não serve de montaria. Pidgeotto e Pidgeot podem voar com o treinador. O mapa futuro deve garantir um desembarque e retorno seguros mesmo após a troca do parceiro. Voar não substitui a inspeção das insígnias ou as provas dos ginásios.
 
 ### Critérios de balanceamento
 
-O jogo concede 60 XP por vitória comum e 75 por captura nos eventos atuais. De 5 a 13 são necessários 2.000 XP, o equivalente a 34 vitórias de 60 XP. De 5 a 65, são 46.200 XP, ou 770 vitórias se o jogador dependesse só desse valor. O plano propõe cerca de 40% da XP em encontros graduais e 60% em três objetivos únicos por trecho. Por exemplo, em Pewter, o registro dos polinizadores, a travessia orientada da floresta e a prova do museu valem 400 XP cada. Oito encontros de 100 XP completam o trecho. A XP de exploração deve ser entregue antes das provas que exigem o nível de referência.
+Kaio e o parceiro ativo recebem a mesma XP. Kaio começa no nível 1, inclusive em saves antigos, que mantêm o nível dos Pokémon. Trocar de parceiro preserva a XP do treinador. Uma vitória sobre Stantler rende 60 XP e sobre Geodude rende de 85 a 110 XP conforme o nível. A captura vale 75 XP e não conta como vitória nos contratos.
 
-A projeção usa um parceiro de referência e não presume seis Pokémon igualmente treinados. Para testar a rotação, propor XP integral de objetivos aos participantes da etapa e metade da XP de batalha aos parceiros que contribuíram antes de uma troca. O depósito não recebe XP. Em retornos, recompensar descobertas novas, evitar duplicação da XP de missão e permitir treino opcional com o instrutor local.
+Para levar o inicial do nível 5 ao 13 são necessários 2.000 XP. Três opções em Pallet são 34 vitórias sobre Stantler, 24 vitórias com oito contratos de 75 XP ou 19 rondas de 110 XP. O jogador pode misturar as três atividades.
 
-A simulação verifica caminhos e aritmética com a função de XP do jogo. Ela não mede vitórias reais, dano nem tempo de combate. O ramo de Surf usa um Lapras temporário para representar um parceiro habilitado. Nenhum encontro foi colocado no mapa. A simulação usa perfis em memória. Entre os quatro iniciais, apenas Squirtle tem hoje as duas evoluções automáticas na tabela de progressão. Antes de testar os ginásios, completar as linhas de Bulbasaur e Charmander e a opção de evolução do Pikachu. Não condicionar a passagem por nenhum trecho a essas evoluções.
+A simulação cobre 32 itinerários e mais 12 combinações dos quatro iniciais com caça livre, ronda ou caça com contratos até o parceiro atingir o nível 65. Ela verifica a curva de XP sem medir tempo de combate, dificuldade ou disponibilidade de spawns.
 
 Na etapa 1.3, distribuir as espécies por habitat e estabelecer alternativas para as primeiras desvantagens de tipo. Medir depois, para cada inicial, derrotas, minutos até Brock, diferença de nível entre o primeiro e o segundo parceiro e repetições de encontros. Reavaliar se for obrigatório repetir o mesmo encontro ou capturar uma espécie específica para avançar.
