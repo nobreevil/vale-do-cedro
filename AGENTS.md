@@ -126,3 +126,7 @@ Use uma origem comum para colisões, câmera, minimapa e atores. Na gruta, conve
 
 ## Progressão e encontros
 Leia JORNADA.md antes de expandir o mundo. A praça e a trilha inicial são seguras. Preserve os iniciais fora das tabelas de encontros do começo, mesmo quando o habitat é compatível. Valide o encontro principal, os adicionais, as rotas e o reaparecimento. Use Growth.begin para uma jornada nova. Growth() sem escolha mantém a equipe histórica de simulação. Confira tests/test_clearings.py e tests/test_world.py com os dois parceiros e grave tools/demos/etapa8_demo.py --first.
+
+## Publicação das etapas
+
+Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.
