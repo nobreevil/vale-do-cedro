@@ -139,6 +139,9 @@ No modo tático, `gameplay/instinct.py` escolhe os golpes em BOOKS conforme a es
 ## Economia da jornada
 Um Novo jogo usa `journey_qty` em data/items.json. `starting_qty` serve só à equipe histórica de simulação. Compra e venda acontecem no balcão (`Game.open_shop`), e M ou o botão da mochila chamam `find_shop`, que indica o caminho. Contratos pagam o mesmo valor em XP e em moedas. No modo tático, R não reinicia nem cura. O parceiro desmaiado troca com P ou anda até o Centro, e o selvagem desiste quando Kaio passa de 365 px. Valide com tests/test_market.py e grave tools/demos/mercado_demo.py.
 
+## Aulas de Carvalho
+`gameplay/tutorial.py` observa o estado do jogo e avança uma aula por vez (LESSONS), guardada em `Growth.lesson`. None significa concluído, inclusive em arquivos antigos. Nada fica bloqueado e Backspace encerra. `spare` mantém de pé só o Pokémon da aula enquanto houver Pokébolas. A seta usa `waypoint`, que desvia de obstáculos. Dicas avulsas entram em `hint`, uma vez cada. Ao mudar uma tecla ou o balcão do Centro, atualize os textos e rode tests/test_tutorial.py, que joga as aulas com os quatro iniciais. Grave tools/demos/aulas_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

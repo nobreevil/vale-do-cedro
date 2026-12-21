@@ -35,6 +35,8 @@ O progresso local fica em `progresso.json` e as preferências em `configuracoes.
 
 Novo jogo começa na praça de Pallet. Continuar retoma o lugar, a vida de cada Pokémon e o horário de quando você parou. O jogo salva sozinho a cada poucos segundos, ao pausar e ao fechar a janela. Quem fecha sobre a água ou voando volta ao último ponto em terra, e quem fecha dentro de uma casa volta à porta. Use WASD para andar, Enter junto à porta ou ao personagem e Esc para sair dos interiores. A bússola aponta para o Centro mais próximo. Pressione C para consultar a direção do Centro e M para a do Poké Mart. Compras e vendas acontecem só no balcão das lojas.
 
+Em um Novo jogo, o Professor Carvalho ensina a andar, mirar, lutar, esquivar, capturar e curar. A seta dourada mostra o caminho, nada fica bloqueado e Backspace pula as aulas.
+
 Um Novo jogo começa com 5 Pokébolas, 2 Poções, 2 Frutas e 300 moedas. Vitórias deixam moedas e itens no chão e os contratos (L) pagam XP e moedas. Se o parceiro desmaiar, troque com P ou caminhe até um Centro. Se a equipe toda desmaiar, você acorda curado no Centro mais próximo.
 
 - **Pallet** · Ao norte fica o Centro e a leste o mercado. Siga para oeste para encontrar a casa de Kaio e o comércio da vila. Ao sul ficam o laboratório, o pomar e o litoral.

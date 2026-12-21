@@ -548,6 +548,9 @@ def hud_rects(g):
     ]
     if g.bag:
         out.append(p.Rect(780, 192, 312, 374))
+    from vale.ui import tutorial
+    if g.tactical and tutorial.visible(g) and tutorial.tutorial.lines(g):
+        out.append(tutorial.RECT)
     return out
 
 

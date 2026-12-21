@@ -4,7 +4,8 @@ from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs, gym as gym_ui
-from vale.gameplay import session
+from vale.gameplay import session, tutorial
+from vale.ui import tutorial as tutor_ui
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -247,6 +248,7 @@ class Game:
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
   self.duel=None;self.trial=None
+  self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.auto_attack=bool(self.settings.auto_attack)
   self.auto_ready=0.0
@@ -359,6 +361,7 @@ class Game:
    if self.options.closed:self.options=None
    return
   if self.paused and k==p.K_o:self.open_options();return
+  if k==p.K_BACKSPACE and not self.paused and tutorial.skip(self):return
   if self.dex is not None:ux.dex_key(self,k);return
   if self.duel and k==p.K_x:self.msg('Termine o desafio antes de explorar.');return
   if self.duel and k==p.K_l:return
@@ -564,6 +567,7 @@ class Game:
   if self.board:jobs.click(self,q,button);return
   if self.trial:gym_ui.click(self,q,button);return
   if self.duel and self.duel.phase=='intro':return
+  if button==1 and self.options is None and tutor_ui.click(self,q):return
   if self.options is not None:
    if button==1:
     self.options.click(q)
@@ -818,6 +822,7 @@ class Game:
   self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
   self._advance(dt,d)
+  tutorial.tick(self,dt)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
   if self.room and self.shop is None:pallet.room_step(self,dt,d);return
@@ -1108,7 +1113,7 @@ class Game:
      shot.resolved=True
      if self.hp and not self.caught and self.active:
       target=contracts.encounter(self)
-      shot.dmg=instinct.soften(self,shot.dmg)
+      shot.dmg=instinct.soften(self,shot.dmg,True)
       self.hp=max(0,self.hp-shot.dmg)
       self.popup(self.foe+V(22,-self.wild.rig.tag+10),str(shot.dmg),shot.color,15,0.65)
       if self.hp==0:
@@ -1130,6 +1135,7 @@ class Game:
    pallet.room_draw(self,ui)
    if self.menu=="depot":ux.depot(ui,self,icon)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
+   tutor_ui.draw(self,ui)
    return self.present()
   cam=self.cam
   if vale.here(self.pos):vale.world().paint(self,ui,cam)
@@ -1222,6 +1228,7 @@ class Game:
   if show_hud and self.dex is not None:ux.pokedex(self,ui)
   elif show_hud and self.book_mode:ux.world(self,ui,icon)
   elif show_hud:hud(self)
+  if show_hud and self.tactical:tutor_ui.draw(self,ui)
   if show_hud and self.book_mode and not (self.hidden or self.bag or self.paused or self.attempt or self.dex is not None or self.growing is not None):ux.field_panel(self,ui)
   if self.growing is not None and self.growing>=0:
    a=self.growing

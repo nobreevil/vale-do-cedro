@@ -71,6 +71,7 @@ class Growth:
         self.cleared = set()
         self.badges: list[str] = []
         self.session: dict = {}
+        self.lesson: int | None = None
         self.crystal_loot = False
         self.starter = None
         self.journal = Journal()
@@ -90,6 +91,8 @@ class Growth:
                     self.cleared = set(data.get("cleared", []))
                     self.badges = [b for b in dict.fromkeys(data.get("badges", [])) if isinstance(b, str)]
                     self.session = clean(data.get("session"))
+                    lesson = data.get("lesson")
+                    self.lesson = lesson if type(lesson) is int and 0 <= lesson < 7 else None
                     self.starter = data.get("starter")
                     self.delivered = data.get("delivered") is True
                     self.crystal_loot = data.get("crystal_loot") is True
@@ -107,6 +110,7 @@ class Growth:
         g = cls()
         g.path = Path(path) if path else None
         g.starter = g.key = starter
+        g.lesson = 0
         xp = xp_for_level(START_LEVEL)
         g.instances = {starter: PokemonInstance(starter, starter, xp, default_ivs(15),
                                                'Dócil', captured_at='Praça de Pallet')}
@@ -383,6 +387,7 @@ class Growth:
                 'cleared': sorted(self.cleared),
                 'badges': list(self.badges),
                 'session': self.session,
+                'lesson': self.lesson,
                 'crystal_loot': self.crystal_loot,
                 'partner': self.key,
                 'party': list(self.party_uids),

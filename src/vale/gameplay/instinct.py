@@ -111,11 +111,14 @@ def brace(g):
         g.popup(head, 'NADA ACONTECEU', 'b9c7d4', 15, 1.)
 
 
-def soften(g, amount):
+def soften(g, amount, shot=False):
     if g.duel:
         from vale.gameplay.gym import endure
         amount = endure(g, amount)
-    return max(1, round(amount * .6)) if amount and g.t < g.ai.guard_until else amount
+    if amount and g.t < g.ai.guard_until:
+        amount = max(1, round(amount * .6))
+    from vale.gameplay.tutorial import spare
+    return spare(g, amount, shot)
 
 
 def afflict(g, kind):
