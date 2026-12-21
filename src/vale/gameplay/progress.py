@@ -73,6 +73,7 @@ class Growth:
         self.journal = Journal()
         self.delivered = False
         self.error = False
+        self._load_failed = False
 
         if self.path and self.path.exists():
             try:
@@ -90,6 +91,7 @@ class Growth:
                 else:
                     self._load_v1(data)
             except (OSError, ValueError, KeyError, TypeError):
+                self._load_failed = True
                 self.error = True
         self.refresh()
 
@@ -359,7 +361,7 @@ class Growth:
         return True, 'Equipe'
 
     def save(self):
-        if not self.path or self.error:
+        if not self.path or self._load_failed:
             return
         try:
             self._sync_storage()
@@ -391,6 +393,7 @@ class Growth:
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
             tmp.replace(self.path)
+            self.error = False
         except OSError:
             self.error = True
 
