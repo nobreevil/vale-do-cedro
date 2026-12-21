@@ -4,10 +4,13 @@ import pygame as p
 import numpy as np
 from random import Random
 from vale.paths import MAPS_DIR
-from vale.world.viridian import NORTH, DOORS, ROUTE, ROADS, CENTER
+from vale.world.viridian import DOORS, ROUTE, ROADS, CENTER
 from vale.world.shore import WEST
 from terrain import noise
 from valley import plant_art, stamp
+from forest_art import expand, meadow
+# Local origin of the original city layer before attaching the woods.
+NORTH = 4123
 
 
 def pt(x, y):
@@ -162,9 +165,12 @@ def extend(base):
     for x in (-3080, -3240, 325, 493):
         for y in range(-3660, -2210, 207):
             stands.append((x, y + rng.randrange(-31, 32), rng.randrange(6)))
+    meadow(stage, pt)
     for x, y, i in sorted(stands, key=lambda a: a[1]):
         u, v = pt(x, y)
         w = 62 if i == 4 else rng.randint(89, 117)
+        if y < -3400 and abs(x - CENTER) < 200:
+            continue
         img = plant_art(i, x, w)
         stage.oval("#396841", u + 5, v - 3, w // 4, 6)
         s.blit(img, img.get_rect(midbottom=(u, v)))
@@ -172,7 +178,7 @@ def extend(base):
         (-1670, -2140),
         (-1135, -2070),
         (-948, -1650),
-        (-636, -1135),
+        (-591, -1135),
         (-1010, -954),
         (-1560, -1150),
     ]:
@@ -185,7 +191,7 @@ def extend(base):
         (-1660, -2050),
     ]:
         stage.flowers(*pt(x, y), 45, 16)
-    for x, y in [(-1510, -3030), (-1230, -3030), (-955, -1050), (-1320, -1520)]:
+    for x, y in [(-1510, -3030), (-1230, -3030), (-955, -1050), (-1345, -1440)]:
         stage.lamp(*pt(x, y))
     for x, y in [(-2070, -3510), (-2070, -2800), (-625, -3510), (-625, -2800)]:
         u, v = pt(x, y)
@@ -222,4 +228,4 @@ def extend(base):
     result = p.Surface((base.width, base.height + height))
     result.blit(base, (0, height))
     result.blit(p.transform.scale_by(s, 2), (0, 0))
-    return result
+    return expand(result, NORTH)

@@ -6,7 +6,7 @@ from vale.ui.design import face
 from vale.ui.title import TitleScreen
 
 
-def demo(ui, cue, write, review=False, city=False, services=False):
+def demo(ui, cue, write, review=False, city=False, services=False, routes=False):
     with TemporaryDirectory() as folder:
         title = TitleScreen(audio=cue)
         title.key(p.K_RETURN)
@@ -61,6 +61,22 @@ def demo(ui, cue, write, review=False, city=False, services=False):
             g.keydown(p.K_ESCAPE)
 
         caption = ""
+        if routes:
+            from vale.world import viridian, woodlands as woods
+
+            cut("Rota 1  •  Campos de Pallet", -770, -910)
+            for point in viridian.ROUTE[1:]:
+                if point[1] < -2000:
+                    caption = "Viridian"
+                go(*point)
+            go(*woods.APPROACH[0])
+            caption = "Rota 2"
+            for point in woods.APPROACH[1:] + woods.WEST_PATH[1:] + woods.EAST_PATH[-2::-1]:
+                go(*point)
+                caption = woods.region(*point)
+                if point in (woods.FORK, woods.GLADE, (-1880,-4880), (-2210,-5510), (-555,-5340)):
+                    tick(78)
+            return
         if services:
             for title, key, x, y in [
                 ("Pallet  •  Moinho", "mill", -4060, -365),

@@ -9,7 +9,7 @@ def population(g):
     assert not g.herd.members
     actors = [(g.wild, g.foe, g.target_info()[0])]
     actors.extend((a, q, sp.species) for a, q, sp in g.spawns.visible(g))
-    assert sorted(name for _, _, name in actors) == ["caterpie", "geodude", "oddish", "pidgey", "rattata", "stantler", "zubat"]
+    assert sorted(name for _, q, name in actors if q.x>=0) == ["caterpie", "geodude", "oddish", "pidgey", "rattata", "stantler", "zubat"]
     for actor, q, name in actors:
         assert actor.rig is RIGS[name]
         assert east.inside(q) == (name in ("geodude","zubat"))

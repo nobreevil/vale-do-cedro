@@ -65,7 +65,7 @@ def build():
     lines = [
         "# Etapa 1.3 · Habitats de Kanto",
         "",
-        "## Pallet jogável",
+        "## Áreas jogáveis",
         "",
         "| Área | Pokémon | Nível | Retorno |",
         "|---|---|---|---|",
@@ -76,7 +76,7 @@ def build():
         ):
             a, b = sp["level_range"]
             lines.append(
-                f"| {sp.get('contract',sp['habitat'].capitalize())} | {names(sp['species'])} | {a}–{b} | {sp.get('respawn',18)} s |"
+                f"| {sp.get('area',sp.get('contract',sp['habitat'].capitalize()))} | {names(sp['species'])} | {a}–{b} | {sp.get('respawn',18)} s |"
             )
     for key, pool in RIVER.items():
         lines.extend(

@@ -101,9 +101,10 @@ g = Game()
 g.audio = lambda _: None
 from vale.world import east
 g.pos = east.CAVE + V(550,350)
-assert len(g.spawns.spawns) == 6
+north_ids = {sp["id"] for sp in east.MAPS["woodlands"]["extra_spawns"]}
+assert len(g.spawns.spawns) == 6 + len(north_ids)
 ids = {sp.id for sp in g.spawns.spawns}
-assert ids == {'cristais','galeria','campina','capim','pomar','margem'}
+assert ids == north_ids | {'cristais','galeria','campina','capim','pomar','margem'}
 
 # Cycle target via 'T' to select an extra spawn
 g.keydown(p.K_t)

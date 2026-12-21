@@ -10,7 +10,7 @@ from vale.gameplay.skills import BOOKS
 from vale.ui import interface as ux
 
 summary = validate_catalog()
-assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 9, 'maps': 5}, summary
+assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 9, 'maps': 6}, summary
 
 cat = get_catalog()
 assert [row[0] for row in ux.DEX.values()] == [*range(1,152),234]

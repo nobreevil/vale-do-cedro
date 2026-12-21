@@ -1,6 +1,6 @@
 # Etapa 1.3 · Habitats de Kanto
 
-## Pallet jogável
+## Áreas jogáveis
 
 | Área | Pokémon | Nível | Retorno |
 |---|---|---|---|
@@ -11,6 +11,14 @@
 | Bosque | Stantler | 5–7 | 18 s |
 | Pedreira | Geodude | 12–17 | 24.0 s |
 | Galeria oeste da gruta | Zubat | 8–11 | 21 s |
+| Rota 1 • Campo | Pidgey | 3–5 | 16 s |
+| Rota 1 • Capim | Rattata | 4–6 | 18 s |
+| Rota 2 • Folhas | Caterpie | 5–7 | 19 s |
+| Rota 2 • Orla | Weedle | 6–9 | 22 s |
+| Floresta • Margem | Metapod | 7–10 | 30 s |
+| Floresta • Flores | Butterfree | 11–14 | 52 s |
+| Floresta • Tronco | Kakuna | 8–10 | 32 s |
+| Floresta • Colmeia | Beedrill | 12–16 | 58 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 

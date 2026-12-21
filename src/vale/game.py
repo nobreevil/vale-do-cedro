@@ -255,7 +255,7 @@ class Game:
   self.primary_level=self.primary_traits['level']
   self.board=False;self.board_page=0
   self.primary_respawn_at=None
-  self.spawns=SpawnManager([] if legacy else east.cave_specs()+_MAP_TRAIL['extra_spawns']+east.waterfall_specs(),self.roll)
+  self.spawns=SpawnManager([] if legacy else east.cave_specs()+_MAP_TRAIL['extra_spawns']+east.waterfall_specs()+east.MAPS["woodlands"]["extra_spawns"],self.roll)
   self.weather=Weather();self.damage=0
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
@@ -504,7 +504,7 @@ class Game:
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
   y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
-  if self.pos.y < -1900:y=max(limit,y-98*fade(-self.pos.y,1900,2470))
+  if self.pos.y < -1900:y=max(limit,y-98*fade(-self.pos.y,1900,2470)+165*fade(-self.pos.y,3350,4100))
   if self.pos.x < -3000:y=max(-923,y-173*fade(-self.pos.x,3000,3900))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)
@@ -1088,6 +1088,7 @@ class Game:
    return self.present()
   east.draw(ui,cam,self.t)
   pallet.coast(ui,cam,self.t)
+  if cam.y < -4100:pallet.viridian.woodlands.ripples(ui,cam,self.t)
   if cam.y < -2600:pallet.viridian.garden(ui,cam,self.progress)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam

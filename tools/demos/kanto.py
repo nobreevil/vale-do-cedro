@@ -135,7 +135,8 @@ def main(tmp):
     harbor = "--harbor" in sys.argv
     review = "--review" in sys.argv
     services = "--services" in sys.argv
-    city = services or "--viridian" in sys.argv
+    routes = "--routes" in sys.argv
+    city = routes or services or "--viridian" in sys.argv
     coastal = city or review or "--coastal" in sys.argv
     studies = coastal or harbor or "--directions" in sys.argv
     fps = 60 if coastal or harbor else 30
@@ -175,6 +176,7 @@ def main(tmp):
         out = PREVIEWS_DIR / "pallet-revisao.mp4"
     if city:out=PREVIEWS_DIR / "viridian.mp4"
     if services:out=PREVIEWS_DIR / "servicos.mp4"
+    if routes:out=PREVIEWS_DIR / "rotas.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     rate, buffer = ("5400k", "9M") if studies or library or pallet else ("1800k", "3M")
@@ -183,7 +185,7 @@ def main(tmp):
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
-    total = 44100 * (95 if coastal else 80 if jobs else 65 if field else 50 if sizes else 70 if starters else 25)
+    total = 44100 * (135 if routes else 95 if coastal else 80 if jobs else 65 if field else 50 if sizes else 70 if starters else 25)
     audio = np.zeros((total, 2), dtype=float)
     theme = np.resize(read(AUDIO_DIR / "cedros.wav")[1], (total, 2)).astype(float)
     ambience = np.resize(read(AUDIO_DIR / "morning.wav")[1], total).astype(float)
@@ -206,7 +208,7 @@ def main(tmp):
     cfg = Settings(None)
     if coastal:
         from coastal_demo import demo
-        demo(ui,cue,write_frame,review,city,services)
+        demo(ui,cue,write_frame,review,city,services,routes)
     elif studies:
         from directions import demo, compare_ports
         (compare_ports if harbor else demo)(ui, write_frame)

@@ -84,8 +84,11 @@ def get_catalog() -> Catalog:
         sp["rig"].update(shadow=[max(10,round(footprint*.37)),max(4,round(footprint*.105))],
                          anchor=metrics["anchor"],tag=metrics["anchor"])
     cat.species_doc["species"] = dict(sorted(cat.species.items(), key=lambda kv: kv[1]["dex_number"]))
-    for name, kind in _load_json("habitats.json")["pallet"].items():
-        cat.species[name]["habitats"] = [kind]
+    for zone in _load_json("habitats.json").values():
+        for name, kind in zone.items():
+            kinds = cat.species[name].setdefault("habitats", [])
+            if kind not in kinds:
+                kinds.append(kind)
     validate_habitats(cat)
     return cat
 

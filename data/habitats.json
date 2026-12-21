@@ -5,5 +5,15 @@
     "caterpie": "orchard",
     "oddish": "riverbank",
     "zubat": "cave"
+  },
+  "woodlands": {
+    "pidgey": "meadow",
+    "rattata": "grass",
+    "caterpie": "orchard",
+    "weedle": "underbrush",
+    "metapod": "underbrush",
+    "butterfree": "flowers",
+    "kakuna": "underbrush",
+    "beedrill": "hive"
   }
 }

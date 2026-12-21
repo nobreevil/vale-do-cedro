@@ -113,5 +113,253 @@
       [805,194],[904,277],[855,397],[742,440],[596,500],[579,660]
     ],
     "obstacles": [[323,281,43,29],[765,321,47,32],[580,358,24,15]]
+  },
+  "woodlands": {
+    "name": "Rota 1, Rota 2 e Floresta de Viridian",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "r1_campo": {
+        "kind": "meadow",
+        "bounds": [
+          -859,
+          -1308,
+          -549,
+          -1048
+        ]
+      },
+      "r1_capim": {
+        "kind": "grass",
+        "bounds": [
+          -1465,
+          -1730,
+          -1155,
+          -1470
+        ]
+      },
+      "r2_folhas": {
+        "kind": "orchard",
+        "bounds": [
+          -1450,
+          -4180,
+          -1140,
+          -3920
+        ]
+      },
+      "r2_moita": {
+        "kind": "underbrush",
+        "bounds": [
+          -1805,
+          -4490,
+          -1495,
+          -4230
+        ]
+      },
+      "vf_casulo": {
+        "kind": "underbrush",
+        "bounds": [
+          -1915,
+          -4900,
+          -1605,
+          -4640
+        ]
+      },
+      "vf_flores": {
+        "kind": "flowers",
+        "bounds": [
+          -2425,
+          -5680,
+          -2115,
+          -5420
+        ]
+      },
+      "vf_ninho": {
+        "kind": "underbrush",
+        "bounds": [
+          -1089,
+          -5220,
+          -779,
+          -4960
+        ]
+      },
+      "vf_colmeia": {
+        "kind": "hive",
+        "bounds": [
+          -835,
+          -5600,
+          -525,
+          -5340
+        ]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "r1_campo",
+        "species": "pidgey",
+        "habitat": "r1_campo",
+        "area": "Rota 1 • Campo",
+        "level_range": [
+          3,
+          5
+        ],
+        "route": [
+          [
+            -704,
+            -1178
+          ],
+          [
+            -776,
+            -1160
+          ]
+        ],
+        "respawn": 16,
+        "aggro": false
+      },
+      {
+        "id": "r1_capim",
+        "species": "rattata",
+        "habitat": "r1_capim",
+        "area": "Rota 1 • Capim",
+        "level_range": [
+          4,
+          6
+        ],
+        "route": [
+          [
+            -1310,
+            -1600
+          ],
+          [
+            -1250,
+            -1556
+          ]
+        ],
+        "respawn": 18,
+        "aggro": false
+      },
+      {
+        "id": "r2_folhas",
+        "species": "caterpie",
+        "habitat": "r2_folhas",
+        "area": "Rota 2 • Folhas",
+        "level_range": [
+          5,
+          7
+        ],
+        "route": [
+          [
+            -1295,
+            -4050
+          ],
+          [
+            -1350,
+            -4100
+          ]
+        ],
+        "respawn": 19,
+        "aggro": false
+      },
+      {
+        "id": "r2_moita",
+        "species": "weedle",
+        "habitat": "r2_moita",
+        "area": "Rota 2 • Orla",
+        "level_range": [
+          6,
+          9
+        ],
+        "route": [
+          [
+            -1650,
+            -4360
+          ],
+          [
+            -1580,
+            -4390
+          ]
+        ],
+        "respawn": 22,
+        "aggro": false
+      },
+      {
+        "id": "vf_casulo",
+        "species": "metapod",
+        "habitat": "vf_casulo",
+        "area": "Floresta • Margem",
+        "level_range": [
+          7,
+          10
+        ],
+        "route": [
+          [
+            -1760,
+            -4770
+          ]
+        ],
+        "respawn": 30,
+        "aggro": false
+      },
+      {
+        "id": "vf_flores",
+        "species": "butterfree",
+        "habitat": "vf_flores",
+        "area": "Floresta • Flores",
+        "level_range": [
+          11,
+          14
+        ],
+        "route": [
+          [
+            -2270,
+            -5550
+          ],
+          [
+            -2120,
+            -5470
+          ]
+        ],
+        "respawn": 52,
+        "aggro": false
+      },
+      {
+        "id": "vf_ninho",
+        "species": "kakuna",
+        "habitat": "vf_ninho",
+        "area": "Floresta • Tronco",
+        "level_range": [
+          8,
+          10
+        ],
+        "route": [
+          [
+            -934,
+            -5090
+          ]
+        ],
+        "respawn": 32,
+        "aggro": false
+      },
+      {
+        "id": "vf_colmeia",
+        "species": "beedrill",
+        "habitat": "vf_colmeia",
+        "area": "Floresta • Colmeia",
+        "level_range": [
+          12,
+          16
+        ],
+        "route": [
+          [
+            -680,
+            -5470
+          ],
+          [
+            -556,
+            -5550
+          ]
+        ],
+        "respawn": 58,
+        "aggro": false
+      }
+    ]
   }
 }

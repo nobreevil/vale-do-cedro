@@ -80,6 +80,9 @@ def shore(x):
 
 
 def region(x, y):
+    if y < -3730:
+        from vale.world.woodlands import region as route_region
+        return route_region(x, y)
     if y < -2170:
         return "Viridian"
     if y < -730:

@@ -3,7 +3,9 @@
 import pygame as p
 from vale.gameplay import economy as eco
 
-NORTH = 4123
+from vale.world import woodlands
+
+NORTH = woodlands.TOP
 CENTER = -1370
 ROUTE = [
     (-770, -705),
@@ -35,6 +37,8 @@ SEGMENTS = [(p.Vector2(a), p.Vector2(b) - a) for a, b in zip(ROUTE, ROUTE[1:])]
 
 
 def allowed(x, y):
+    if woodlands.allowed(x, y):
+        return True
     if x >= 0 or y > -715 or y < -3360:
         return False
     if any(abs(x - u) < 59 and v <= y <= v + 100 for u, v, *_ in DOORS.values()):

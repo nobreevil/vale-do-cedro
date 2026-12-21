@@ -1,6 +1,6 @@
 # 1.7 · Viridian e Rota 1
 
-Saia de Pallet pela rua entre o laboratório e a botica. A estrada de terra atravessa a paliçada sul de Viridian. A entrada é livre em qualquer nível. A ligação atual serve para viajar entre as duas cidades. As hunts da Rota 1 e a saída pela Rota 2 ainda não estão disponíveis.
+Saia de Pallet pela rua entre o laboratório e a botica. A estrada de terra atravessa a paliçada sul de Viridian. A entrada é livre em qualquer nível. A Rota 1 tem dois campos de caça. Pela rua central, siga ao norte entre a guarda e o dojo para chegar à Rota 2.
 
 Abra as portas com Enter e caminhe até o balcão. Use Enter para interagir e Esc para voltar à rua. O mercado fecha primeiro o painel de compra e venda.
 
@@ -21,3 +21,16 @@ Abra as portas com Enter e caminhe até o balcão. Use Enter para interagir e Es
 Em `src/vale/world/viridian.py`, mantenha os eixos das ruas, as posições das portas e as regras de interação. `tools/world/north.py` usa essas posições ao compor o cenário. Para cada fachada, recorte o maior componente conectado e confira a soleira contra a sombra no jogo. Mantenha o eixo das portas livre de móveis e postes.
 
 Compile com `PYTHONPATH=src python tools/world/bake.py` antes de iniciar o cliente ou os testes. Execute `python tests/test_viridian.py` e `python tests/test_sectors.py`. Grave a viagem com `python tools/demos/kanto.py --viridian`. O percurso parte da saída de Pallet, conclui a patrulha e passa pelo dojo com um perfil temporário.
+
+## 1.8 · Dos campos à Floresta de Viridian
+
+A estrada continua sem portões ou missões obrigatórias. As espécies deste trecho só entram em combate se provocadas. O caminho oeste segue a nascente, enquanto o leste passa pelo tronco com uma colmeia. As duas trilhas se encontram na clareira do arco de pedra. O arco é uma ruína e ainda não existe acesso a Pewter.
+
+| Trecho | Encontros e níveis |
+|---|---|
+| Rota 1 | Pidgey 3–5 e Rattata 4–6 |
+| Rota 2 | Caterpie 5–7 e Weedle 6–9 |
+| Margem e flores | Metapod 7–10 e Butterfree 11–14 |
+| Tronco e colmeia | Kakuna 8–10 e Beedrill 12–16 |
+
+Edite o traçado em `src/vale/world/woodlands.py` e reconstrua os [setores](setores.md). As árvores devem respeitar toda a área caminhável, incluindo as clareiras. Verifique o circuito com `tests/test_woodlands.py` e grave a caminhada com `tools/demos/kanto.py --routes`.
