@@ -45,12 +45,14 @@ class TitleScreen:
             return None
         try:
             from vale.gameplay.progress import Growth
+            from vale.gameplay import session
 
             g = Growth(self.save_path)
             if g.error:
                 return None
             n = len(g.instances)
-            return f"{g.form.capitalize()} Nv. {g.level}   •   {n} Pokémon"
+            place = session.summary(g)
+            return f"{g.form.capitalize()} Nv. {g.level}   •   {n} Pokémon" + (f"   •   {place}" if place else "")
         except Exception:
             return None
 
@@ -345,7 +347,9 @@ class TitleScreen:
                 s,
                 352,
                 350,
-                self.summary or "O arquivo atual não pôde ser lido.",
+                "   •   ".join(self.summary.split("   •   ")[:2])
+                if self.summary
+                else "O arquivo atual não pôde ser lido.",
                 16,
                 ux.MUTED,
                 "midleft",

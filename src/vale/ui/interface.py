@@ -631,7 +631,8 @@ def pause(g, s):
         s,
         550,
         566,
-        east.region(g),
+        east.region(g)
+        + ("" if not g.progress.path else "   •   Falha ao salvar" if g.progress.error else "   •   Progresso salvo"),
         15,
         MUTED,
     )

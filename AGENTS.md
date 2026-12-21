@@ -133,6 +133,9 @@ No modo tático, `gameplay/instinct.py` escolhe os golpes em BOOKS conforme a es
 ## Desafios de ginásio
 `gameplay/gym.py` reúne equipe, prêmio, posições e regras de cada líder em GYMS. O Pokémon do líder é um WildSpawn temporário com `trainer`, usa a IA e os golpes dos selvagens e nunca pode ser capturado, dar saque ou contar para contrato. `g.duel` fica ativo do convite aceito até a vitória ou derrota e `g.trial` abre o convite ou a cerimônia. Ao criar uma ação nova do jogador, decida se ela vale durante `g.duel`. As insígnias ficam em `Growth.badges` e o prêmio inicial é único. Para outro líder, cadastre o golpe de assinatura com aviso de pelo menos 0,85 s, janela de resposta e um caminho para os quatro iniciais. Valide com tests/test_gym.py e grave tools/demos/ginasio_demo.py.
 
+## Sessão salva
+`gameplay/session.py` lê e devolve posição, direção, vida por indivíduo e horário em `Growth.session`. Só o laço de `main` salva a sessão (`tick`, pausa e fechamento). A simulação, os testes e as demonstrações não gravam sozinhos. Todo estado novo que deva sobreviver ao fechamento passa por `clean`, `capture` e `restore`, com valor padrão para arquivos antigos. Golpes, recargas, clima e desafio de ginásio recomeçam. Valide com tests/test_session.py e grave tools/demos/sessao_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

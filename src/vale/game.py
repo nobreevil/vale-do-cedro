@@ -4,6 +4,7 @@ from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs, gym as gym_ui
+from vale.gameplay import session
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -1310,13 +1311,20 @@ def main(save_path=None):
  progress=Growth.begin(save_path,starter) if choice=='new' else Growth(save_path)
  g=Game(progress,tactical=True,settings=settings);g.book_mode=True
  vale.start(g)
+ session.restore(g)
+ session.store(g)
  dst=g.draw()
  if progress.error:g.msg('Falha ao salvar o progresso')
  while True:
   dt=min(.05,clock.tick(60)/1000)
   for e in p.event.get():
-   if e.type==p.QUIT:raise SystemExit
-   if e.type==p.KEYDOWN:g.keydown(e.key)
+   if e.type==p.QUIT:
+    session.store(g)
+    raise SystemExit
+   if e.type==p.KEYDOWN:
+    paused=g.paused
+    g.keydown(e.key)
+    if g.paused and not paused:session.store(g)
    if e.type==p.MOUSEBUTTONDOWN:g.click(logical_pointer(e.pos,dst),e.button)
    if g.options:
     if e.type==p.MOUSEMOTION:g.options.drag((e.pos[0]-dst.left)*W/max(1,dst.width))
@@ -1325,7 +1333,7 @@ def main(save_path=None):
   g.fps=clock.get_fps()
   mix_forest(g.hour,g.weather.rain,east.water_volume(g.pos) if not g.area else 0,east.inside(g.pos))
   keys=p.key.get_pressed()
-  g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));dst=g.draw()
+  g.step(dt,V(keys[p.K_d]-keys[p.K_a],keys[p.K_s]-keys[p.K_w]));session.tick(g,dt);dst=g.draw()
 
 if __name__=='__main__':
  main()
