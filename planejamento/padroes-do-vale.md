@@ -32,6 +32,15 @@ Reproduzir os três pontos com `python tools/demos/pallet_walk.py --moradores re
 
 Comparar com `previews/Moradores-do-Vale.mp4` da revisão e19f3bd e executar `python tests/test_residents.py` para conferir a caminhada e o contato dos pedestais com o piso.
 
+### Pallet Viva · etapas 1 e 2 aprovadas na revisão 51ab499
+
+Usar Pallet como referência nas próximas cidades. Adaptar os efeitos e as rotinas ao terreno, aos ofícios e aos pontos de encontro de cada lugar.
+
+- Ambientação dinâmica. Manter os troncos firmes enquanto as copas balançam. Fazer as folhas caírem das árvores e a fumaça sair das chaminés. Restringir a correnteza e os reflexos à água. Ajustar a luz natural ao horário e ao clima.
+- Vida na cidade. Os moradores se encontram, viram um para o outro e conversam. Ao atender o jogador, interrompem a rotina e depois a retomam. Preservar o lançamento e o recolhimento da linha no píer e a recepção, apresentação do produto e atendimento no balcão do Mart.
+
+Comparar com `previews/Pallet-viva.mp4` da revisão 51ab499. Observar a cena com o jogador parado, aproximar-se dos moradores e conferir a retomada ao se afastar. Executar `python tests/test_pallet_life.py` e repetir essas verificações nas novas cidades.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas de Pallet, executar `python tests/test_pallet_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
