@@ -1,0 +1,41 @@
+"""Test the continuous path and the interior view independently of the walk demo."""
+
+import sys
+from test_clinic import p, V, Path, walkable, Game
+from vale.world import east, shore
+from vale.gameplay.field import NODES
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/world"))
+from valley import footpaths
+from counters import person, CLOTH
+
+
+def check():
+    west, loop, bank = footpaths()
+    assert loop[0] == loop[-1] and loop[0] in west
+    assert west[0][0] == 686 and max(abs(west[-1][1] - 476), abs(bank[0][1] - 476)) <= 1
+    assert V(bank[-1]).distance_to(east.DOOR) < 12
+    for path in (west, loop, bank):
+        for a, b in zip(path, path[1:]):
+            for j in range(101):
+                point = V(a).lerp(b, j / 100)
+                assert walkable(point), point
+                assert all(
+                    point.distance_to(pos) > 32 for _, pos in NODES.values()
+                ), point
+    g = Game()
+    cave = g.stream.interior("cave")
+    out = p.Surface((1100, 660))
+    out.fill("pink")
+    east.reveal(out, cave, (0, 0), 1, True)
+    assert p.image.tobytes(cave, "RGB") == p.image.tobytes(out, "RGB")
+    for key in CLOTH:
+        mask = p.mask.from_surface(person(key))
+        assert len(mask.connected_components()) == 1, key
+    rotor = p.mask.from_surface(shore.rotor())
+    assert rotor.get_at((180, 180))
+    assert rotor.connected_component((180, 180)).count() > 0.98 * rotor.count()
+
+
+if __name__ == "__main__":
+    check()

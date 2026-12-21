@@ -25,8 +25,10 @@ def inside(q):
 
 
 def waterfall_specs():
-    return [dict(sp, route=[tuple(ORIGIN + V(pt)) for pt in sp["route"]])
-            for sp in MAPS["queda"]["extra_spawns"]]
+    return [
+        dict(sp, route=[tuple(ORIGIN + V(pt)) for pt in sp["route"]])
+        for sp in MAPS["queda"]["extra_spawns"]
+    ]
 
 
 def cave_specs():
@@ -41,9 +43,10 @@ def approach(q):
 
 
 def region(g):
-    if g.pos.x<0:
+    if g.pos.x < 0:
         from vale.world.shore import region as district
-        return district(g.pos.x,g.pos.y)
+
+        return district(g.pos.x, g.pos.y)
     if inside(g.pos):
         return MAPS["gruta"]["name"]
     if g.area:
@@ -165,7 +168,11 @@ def interact(g):
         g.progress.pack[1] += 2
         g.progress.save()
         g.audio("won")
-        g.msg("Estojo da Lia   •   +3 Pokébolas   •   +2 Poções" if g.progress.starter else "+3 Pokébolas     •     +2 Poções")
+        g.msg(
+            "Estojo da Lia   •   +3 Pokébolas   •   +2 Poções"
+            if g.progress.starter
+            else "+3 Pokébolas     •     +2 Poções"
+        )
         g.loot_time = g.t
         if g.progress.error:
             g.msg("Itens recebidos, mas não foi possível salvar")
@@ -239,7 +246,14 @@ def opening_field():
 
 def reveal(screen, surface, origin, alpha, cave=False):
     layer = surface.convert_alpha()
-    layer.blit(threshold_mask(cave), (0, 510), special_flags=p.BLEND_RGBA_MULT)
+    lip = threshold_mask(cave)
+    if cave and origin[1] > -130:
+        lip = lip.copy()
+        lip.fill(
+            (0, 0, 0, round(255 * fade(origin[1], -130, -10))),
+            special_flags=p.BLEND_RGBA_ADD,
+        )
+    layer.blit(lip, (0, 510), special_flags=p.BLEND_RGBA_MULT)
     if alpha < 1:
         field = opening_field().copy()
         # Subtract the unrevealed radius, then sharpen the feathered edge.
@@ -255,7 +269,7 @@ def reveal(screen, surface, origin, alpha, cave=False):
 
 
 def grotto(g, screen, cam):
-    alpha = fade(approach(g.pos), 178, 43)
+    alpha = fade(approach(g.pos), 77, 16)
     if not alpha:
         return
     s = g.stream.interior("cave")

@@ -4,8 +4,10 @@ from random import Random
 from math import cos, sin, pi
 import pygame as p
 import numpy as np
+from counters import host
 from studies import Ward, STONE, WOOD, LEAVES, ROOF, colors
 from terrain import noise
+from valley import stamp, trail, grotto, cliff, mill, rotor
 from vale.world.shore import WEST, STREETS, DOCKS, PLACES, LIGHTS, shore
 from vale.paths import MAPS_DIR
 from vale.world.east import MAPS
@@ -49,11 +51,7 @@ class Art(Ward):
         self.im = p.Surface(size)
 
     def rock(self, x, y, w, h):
-        for i, c in enumerate(["#343146", "#635667", "#897782", "#b19e98", "#d6c1a4"]):
-            self.oval(
-                c, x - i, y - h * i // 6, max(2, w - w * i // 7), max(2, h - h * i // 6)
-            )
-        self.line("#756575", x, y - h // 3, x + 5, y - h // 2)
+        stamp(self.im, "moss", x, y + h // 2, max(19, w * 2), x % 2 == 0)
 
     def lamp(self, x, y):
         self.box(WOOD[0], x - 3, y - 33, 7, 34)
@@ -152,20 +150,18 @@ class Art(Ward):
     def building(self, key, u, v):
         x, y = pt(u, v)
         self.oval("#417e59", x + 5, y - 2, 96, 13)
+        if key == "mill":
+            mill(self, x, y)
+            return
         special = key in ("lab", "school", "clinic")
         if special:
             for a in (-1, 1):
                 self.house(x + a * 69, y - 17)
-        if key in ("mill", "beacon"):
+        if key == "beacon":
             self.tower(x - 78, y - 21, key == "mill")
         self.k = 0 if key == "clinic" else 2
         self.house(x, y, key in ("market", "baker", "wharf"))
         self.k = 2
-        if key in ("lab", "school"):
-            for i, c in enumerate([WOOD[0], WOOD[5], "#164362", "#f8eece"]):
-                self.oval(c, x, y - 135, 24 - i * 3, 24 - i * 3)
-            self.line(WOOD[0], x, y - 135, x + 8, y - 141, 3)
-            self.line(WOOD[0], x, y - 135, x, y - 146, 2)
         if key == "clinic":
             self.box("#fff8df", x - 19, y - 152, 38, 38, 8)
             for w, h in [(10, 29), (29, 10)]:
@@ -174,10 +170,8 @@ class Art(Ward):
             for j in range(3):
                 self.cask(x + 85 + j * 16, y - 7 + (j % 2) * 9)
         if key in ("guild", "school", "archive"):
-            for a in [-1, 1]:
-                self.box(WOOD[1], x + a * 83 - 2, y - 120, 5, 114)
-                self.box("#be4142", x + a * 83 - 10, y - 118, 21, 54)
-                self.oval("#ffca53", x + a * 83, y - 99, 6, 6)
+            stamp(self.im, "hydrangea", x - 75, y + 1, 34)
+            stamp(self.im, "hydrangea", x + 75, y + 1, 34, True)
         if key in ("net", "herbs", "home", "guild"):
             self.flowers(x - 107, y + 1, 68, 21)
             self.flowers(x + 41, y + 1, 61, 17)
@@ -336,30 +330,7 @@ class Art(Ward):
                     self.line("#ffefb5", x + 10, y - 36, x + 6, y - 36 + 5 * j, 2)
 
     def woods(self):
-        # Dirt paths tie together the playable clearings.
-        mask = p.Surface(self.im.get_size())
-        for points in [
-            [(685, 129), (685, 385), (624, 902)],
-            [
-                (267, 624),
-                (438, 431),
-                (677, 395),
-                (1009, 447),
-                (1153, 410),
-                (1490, 431),
-                (1654, 475),
-                (2010, 475),
-            ],
-            [(1750, 271), (1780, 541), (1820, 750)],
-            [(2430, 476), (2647, 365), (2760, 235)],
-            [(2550, 402), (2495, 710)],
-        ]:
-            p.draw.lines(mask, "white", False, [pt(*q) for q in points], 34)
-        mat = p.surfarray.pixels3d(self.im)
-        x, y = np.where(p.surfarray.array_red(mask) > 0)
-        n = noise(x, y, 8, 53)
-        mat[x, y] = [211, 167, 107] + np.round(n * 2)[:, None] * [6, 7, 8]
-        del mat
+        trail(self.im, pt)
         # Keep crowns clear of routes as well as tree trunks.
         from vale.game import get_floor
         from vale.world.east import ground
@@ -386,7 +357,13 @@ class Art(Ward):
                     continue
                 self.k = 1 if 410 < u < 835 and v > 770 else self.r.choice((0, 0, 2))
                 self.leaf = LEAVES[self.r.choice((0, 2))]
-                self.tree(*pt(u, v))
+                stamp(
+                    self.im,
+                    "apple" if self.k == 1 else ("fir" if self.k == 2 else "oak"),
+                    *pt(u, v),
+                    82 if self.k == 2 else 95,
+                    u % 2 == 0
+                )
         self.k = 2
         self.leaf = LEAVES[2]
         for zone in ["trilha_cedro", "queda"]:
@@ -394,9 +371,7 @@ class Art(Ward):
             for u, v, w, h in MAPS[zone]["obstacles"]:
                 if ox or u not in (1048, 1058, 288, 1196, 502):
                     self.rock(*pt(ox + u, v), w // 2, h // 2)
-            if ox:
-                for u, v in MAPS[zone]["lamps"]:
-                    self.lamp(*pt(ox + u, v))
+
         for u, v in [
             (282, 521),
             (484, 603),
@@ -425,40 +400,31 @@ class Art(Ward):
         ]:
             for dx in range(-30, 64, 38):
                 self.crown(*pt(u + dx, v), 20, 15, True)
-        for y in range(0, 230, 37):
-            for x in range(2050, 3080, 55):
-                if (2114 < x < 2325 and y > 38) or (2640 < x < 2840 and y > 90):
-                    continue
-                self.rock(*pt(x, y), self.r.randint(23, 41), self.r.randint(16, 30))
-        x, y = pt(2760, 210)
-        for j, c in enumerate(["#393445", "#8d8183", "#675761", "#211f32", "#121220"]):
-            self.box(
-                c, x - 50 + 7 * j, y - 68 + 8 * j, 100 - 14 * j, 75 - 6 * j, 24 - 4 * j
-            )
-        x, y = pt(2222, 266)
-        for j in range(-49, 50):
-            c = self.r.choice(["#79ddea", "#68cde4", "#389abc", "#9ce9ed"])
-            self.box(c, x + j, y - 102, 1, 102)
-            self.box("#dff9ec", x + j, y - 102, 1, self.r.randint(2, 13))
-            self.box("#c6f5ff", x + j, y - self.r.randint(11, 41), 1, 9)
-        for _ in range(72):
-            self.oval(
-                self.r.choice(["#edfff7", "#b2f5f1", "#83dfdf"]),
-                x + self.r.randint(-54, 54),
-                y + self.r.randint(-6, 7),
-                8,
-                4,
-            )
+        cliff(self.im, pt)
+        for u, v in [
+            (1670, 374),
+            (1848, 322),
+            (1930, 349),
+            (1652, 597),
+            (1856, 673),
+            (2415, 645),
+            (2589, 560),
+            (2660, 739),
+        ]:
+            stamp(self.im, "fern", *pt(u, v), 31, u % 3 == 0)
+        for u, v in [
+            (1590, 357),
+            (1715, 234),
+            (1882, 247),
+            (1973, 272),
+            (1498, 775),
+            (1810, 864),
+            (2581, 835),
+        ]:
+            stamp(self.im, "oak", *pt(u, v), 115)
+        for u, v in [(480, 963), (790, 987), (873, 875)]:
+            stamp(self.im, "apple", *pt(u, v), 84)
         self.jetty(*pt(686, -38), pt(686, 226)[1], 42)
-        x, y = pt(2200, 476)
-        self.box("#184562", x - 111, y - 19, 225, 55)
-        for i in range(-110, 112, 9):
-            self.box(WOOD[0], x + i, y - 23, 10, 49)
-            self.box(WOOD[3], x + i + 1, y - 22, 8, 46)
-            self.box(WOOD[4], x + i + 1, y - 21, 1, 44)
-        for j in (-22, 26):
-            for i in range(-109, 112, 35):
-                self.post(x + i, y + j, 14)
         for u, v in [(521, -422), (862, -422), (1100, -161), (532, -105), (831, -101)]:
             self.flowers(*pt(u, v), 57, 18)
         for u, v in [(87, -98), (446, -66), (928, -68), (1154, -99)]:
@@ -538,21 +504,15 @@ class Art(Ward):
                 self.oval(WOOD[0], x, 151, 36, 10)
                 self.oval("#d74d35", x, 148, 32, 9)
                 self.oval("#ffbd76", x, 146, 27, 6)
-            # Professor in a lab coat behind the selection counter.
-            for c, x, y, w, h in [
-                ("#24364a", 259, 91, 33, 39),
-                ("#fff7dc", 261, 92, 28, 36),
-                ("#396a78", 272, 96, 7, 33),
-                ("#45313b", 258, 69, 34, 31),
-                ("#eda15d", 260, 72, 30, 26),
-                ("#efe7c3", 256, 63, 38, 14),
-            ]:
-                b(c, x, y, w, h, 5)
-            for i in (266, 281):
-                b("#233344", i, 82, 4, 6)
-                b("#fff6cc", i, 82, 2, 2)
-            for j in range(6):
-                self.oval("#f8f1d1", 260 + 6 * j, 65 - j % 2 * 4, 6, 6)
+            host(self, key)
+            for u in (62, 463):
+                for j, c in enumerate(["#209e94", "#b34768", "#6e8ac4"]):
+                    x = u + 11 * j
+                    self.oval("#28233e", x, 127, 6, 7)
+                    self.oval(c, x, 126, 5, 6)
+                    self.box("#e6f2cd", x - 3, 117, 6, 6)
+                    self.box("#80543b", x - 4, 115, 8, 3)
+                    self.box("#fff9c8", x - 3, 124, 2, 3)
         elif key in ("home", "herbs"):
             for i, c in enumerate(
                 [WOOD[1], "#f7d798", "#c34435" if key == "home" else "#58b981"]
@@ -571,7 +531,7 @@ class Art(Ward):
                     b("#2d779c" if key == "inn" else "#c94d4a", u + 4, 117, 80, 91, 3)
                     b("#fff5dc", u + 12, 121, 62, 23, 6)
                 if key == "tailor":
-                    for j in range(6):
+                    for j in [0, 1, 4, 5]:
                         b(ROOF[j % 3][4], 193 + j * 28, 98, 23, 22, 5)
             elif key == "archive":
                 for x in (120, 346):
@@ -590,24 +550,42 @@ class Art(Ward):
                 for i in [88, 398]:
                     desk(i, 133, 70)
             elif key in ("mill", "baker"):
-                b("#604344", 212, 12, 126, 81, 13)
-                b("#321f31", 233, 40, 84, 53, 13)
-                for i in range(14):
-                    self.oval(
-                        self.r.choice(["#fe7726", "#ffba36"]),
-                        240 + 5 * i,
-                        78,
-                        6,
-                        self.r.randint(7, 17),
-                    )
-                for i in range(6):
-                    self.oval("#e6a44e", 188 + i * 33, 105, 14, 7)
                 if key == "mill":
-                    self.oval("#817477", 275, 59, 50, 44)
-                    self.oval("#c7afa1", 275, 58, 44, 38)
-                    self.oval(WOOD[0], 275, 58, 14, 12)
-                    for i in range(4):
-                        self.cask(55 + i * 23, 148)
+                    stamp(self.im, "barrels", 145, 129, 97)
+                    stamp(self.im, "hay", 390, 123, 91)
+                    stamp(self.im, "hay", 114, 166, 74)
+                    for x in [200, 333]:
+                        for j in range(4):
+                            self.oval(WOOD[1 + j], x, 111 - j * 3, 17, 6)
+                        self.oval("#fff1ce", x, 102, 13, 4)
+                else:
+                    b(WOOD[0], 111, 8, 129, 91, 10)
+                    for row in range(9):
+                        for i in range(7):
+                            b(
+                                self.r.choice(("#bd663d", "#a64a31", "#8b4736")),
+                                114 + i * 17,
+                                12 + row * 9,
+                                16,
+                                8,
+                                2,
+                            )
+                    b("#351f24", 134, 39, 78, 54, 21)
+                    b("#faab3d", 143, 77, 61, 9, 4)
+                    for i in range(10):
+                        x = 149 + i * 5
+                        self.oval("#e25725", x, 75, 6, self.r.randint(9, 17))
+                        self.oval("#ffcb49", x, 78, 4, self.r.randint(6, 9))
+                    b(WOOD[1], 118, 89, 116, 8)
+                    shelf(335, 7)
+                    for i in [0, 1, 4, 5]:
+                        x = 188 + i * 33
+                        for j, c in enumerate(
+                            ("#613322", "#b75a25", "#e69944", "#ffd888")
+                        ):
+                            self.oval(c, x, 108 - j * 2, 15 - j, 8 - j)
+                        for u in (-6, 0, 6):
+                            self.line("#ac5930", x + u, 100, x + u - 2, 104, 2)
             else:
                 for i in range(8):
                     self.cask(35 + i % 4 * 23, 141 + i // 4 * 23)
@@ -621,75 +599,14 @@ class Art(Ward):
                 elif key == "guild":
                     shelf(214, 5)
                 elif key == "wharf":
-                    for i in range(7):
+                    for i in [0, 1, 5, 6]:
                         self.cask(194 + i * 27, 104)
                 else:
-                    for i in range(5):
+                    for i in (0, 1, 3, 4):
                         self.oval("#497581", 198 + i * 34, 108, 13, 5)
-        if key in (
-            "school",
-            "baker",
-            "guild",
-            "inn",
-            "net",
-            "tailor",
-            "mill",
-            "wharf",
-            "archive",
-            "beacon",
-        ):
-            hat = ROOF[sum(map(ord, key)) % 3]
-            b(WOOD[0], 259, 64, 32, 36, 6)
-            b(hat[3], 261, 76, 28, 23, 4)
-            b("#edac68", 263, 64, 24, 18, 5)
-            for x in [267, 279]:
-                b(WOOD[0], x, 69, 3, 6)
-            b(hat[0], 258, 54, 34, 12, 5)
-            b(hat[4], 260, 53, 29, 8, 4)
-            b(hat[2], 264, 61, 30, 4, 2)
-            for x in (257, 285):
-                b("#f4b36b", x, 95, 9, 8, 4)
+            host(self, key)
         for u in (8, 536):
             b(WOOD[0], u, 0, 7, 330)
-        return p.transform.scale(self.im, (1100, 660))
-
-    def mine(self):
-        self.im.fill("#262038")
-        pts = [(x // 2, y // 2) for x, y in MAPS["gruta"]["walkable_polygon"]]
-        p.draw.polygon(self.im, "#705965", pts)
-        p.draw.lines(self.im, "#705965", True, pts, 31)
-        for j in range(1800):
-            x = self.r.randrange(550)
-            y = self.r.randrange(330)
-            if self.im.get_at((x, y)).r == 112:
-                self.box("#896d70", x, y, 5, 2)
-            elif j % 5 == 0:
-                self.rock(x, y, self.r.randint(10, 22), self.r.randint(6, 16))
-        self.oval("#155071", 83, 225, 63, 45)
-        self.oval("#238ca1", 83, 228, 58, 38)
-        for x, y, w, h in MAPS["gruta"]["obstacles"]:
-            self.rock(x // 2, y // 2, w // 2, h // 2)
-        for x, y in [
-            (45, 107),
-            (96, 57),
-            (185, 38),
-            (406, 59),
-            (490, 122),
-            (450, 233),
-            (185, 265),
-            (108, 280),
-        ]:
-            for i in range(4):
-                u = x + i * 6
-                v = y + self.r.randint(-8, 6)
-                p.draw.polygon(
-                    self.im, "#3abacc", [(u - 5, v), (u, v - 23), (u + 5, v)]
-                )
-                self.line("#affdf5", u, v - 21, u + 3, v)
-        for i, c in enumerate([WOOD[0], WOOD[3], WOOD[5]]):
-            self.box(c, 260 + 3 * i, 30 + 4 * i, 34 - i * 6, 20 - i * 4, 4)
-        self.box(WOOD[1], 260, 39, 34, 3)
-        self.box("#ffdb5f", 274, 38, 6, 6)
         return p.transform.scale(self.im, (1100, 660))
 
 
@@ -701,12 +618,13 @@ def draw_maps():
     world = p.transform.scale(m.im, (WEST + 3310, 1948)).subsurface(
         (0, 0, WEST + 3310, 1947)
     )
-    return world, Art((550, 330)).mine(), Art((550, 330)).room("clinic")
+    return world, grotto(), Art((550, 330)).room("clinic")
 
 
 def rooms():
     d = MAPS_DIR / "pallet"
     d.mkdir(exist_ok=True)
+    rotor()
     for i, key in enumerate(["lab", "home", "herbs", *PLACES]):
         p.image.save(Art((550, 330), i).room(key), d / (key + ".png"))
 
@@ -766,7 +684,7 @@ def furniture():
                 m.line("#ffedbc", 25, 8, 21, 8 + dy, 2)
             m.line("#ffedbc", 9, 8, 25, 8, 2)
         elif name == "cedro_stump":
-            m.cask(23, 35)
+            stamp(m.im, "log", 24, 34, 41)
         elif name == "bouquet":
             m.flowers(3, 23, 33, 13)
         else:

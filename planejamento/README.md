@@ -91,3 +91,13 @@ A animação a pé de Kaio usa o tronco da folha original e um ciclo de 16 poses
 Execute `python tools/demos/kanto.py --coastal` para gravar `previews/pallet-costeira.mp4` a 60 fps. O passeio usa input simulado com dados temporários. Há cortes entre bairros. A câmera segue o jogador durante as caminhadas. Consulte o [guia de setores](setores.md) para gerar a arte.
 
 A vila tem 14 interiores, além do balcão externo da feira. Dois trajetos de entregas ligam o comércio local ao moinho e ao farol. A água rasa distingue as margens da água profunda. A animação da orla compartilha o contorno do terreno e evita as tábuas dos quatro píeres. A Rota 21 permanece reservada para a expansão marítima.
+
+## Revisão visual de Pallet
+
+A prévia `previews/pallet-revisao.mp4` pode ser reproduzida com `python tools/demos/kanto.py --review`. A gravação começa dentro da gruta e acompanha o retorno pela ponte até o circuito do pomar. Em seguida mostra a escolha do inicial, o moinho, a padaria e a escola. Os atendentes são ilustrações de balcão fixas.
+
+- `tools/world/valley.py` contém os caminhos, a composição da cachoeira com a ponte e a galeria a partir de `queda.png` e `gruta.png`. A torre e o rotor são partes separadas do moinho.
+- `tools/world/counters.py` contém os desenhos dos atendentes. A arte é gravada nos interiores durante a compilação dos setores.
+- `tests/test_valley.py` confere o traçado central dos caminhos contra as colisões, a cobertura do exterior pela gruta, a continuidade das silhuetas dos atendentes e o eixo das pás.
+
+Após compilar, conferir no vídeo a entrada e a saída da galeria, o encaixe das duas margens da ponte, a visibilidade do treinador ao contornar o pomar, o contato das mãos com os balcões e a rotação das pás. Verificar a leitura no tamanho de jogo e em quadros ampliados.

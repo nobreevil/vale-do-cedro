@@ -210,36 +210,19 @@ def errands(g):
     return PLACES[g.room][3]
 
 
-def landmarks(s, cam, t):
-    from math import cos
+@lru_cache(1)
+def rotor():
+    from vale.paths import MAPS_DIR
 
-    x, y = (-4216, -697)
-    if -193 < x - cam.x < s.width + 193 and -193 < y - cam.y < s.height + 193:
-        for i in range(4):
-            a = t * 0.43 + i * pi / 2
-            axis = pg.Vector2(cos(a), sin(a))
-            center = pg.Vector2(x, y) - cam
-            cross = pg.Vector2(-axis.y, axis.x)
-            for w, c in [(15, "#472734"), (12, "#ffedc9")]:
-                pg.draw.polygon(
-                    s,
-                    c,
-                    [
-                        center + axis * r + cross * q * w
-                        for r, q in [(31, -1), (149, -1), (149, 1), (31, 1)]
-                    ],
-                )
-            pg.draw.line(s, "#944e30", center, center + axis * 151, 5)
-            for d in range(38, 151, 24):
-                pg.draw.line(
-                    s,
-                    "#bc8358",
-                    center + axis * d - cross * 12,
-                    center + axis * d + cross * 12,
-                    3,
-                )
-        pg.draw.circle(s, "#442735", center, 19)
-        pg.draw.circle(s, "#efbc70", center, 13)
+    return pg.image.load(MAPS_DIR / "pallet/rotor.png").convert_alpha()
+
+
+def landmarks(s, cam, t):
+    x, y = PLACES["mill"][:2]
+    hub = pg.Vector2(x, y - 231) - cam
+    if -200 < hub.x < s.width + 200 and -200 < hub.y < s.height + 200:
+        sails = pg.transform.rotozoom(rotor(), -t * 12, 1)
+        s.blit(sails, sails.get_rect(center=hub))
     if -4520 - cam.x < s.width and -4326 - cam.x > -100:
         from vale.ui import interface as ux
 

@@ -6,11 +6,11 @@ from vale.ui.design import face
 from vale.ui.title import TitleScreen
 
 
-def demo(ui, cue, write):
+def demo(ui, cue, write, review=False):
     with TemporaryDirectory() as folder:
         title = TitleScreen(audio=cue)
         title.key(p.K_RETURN)
-        if ui:
+        if ui and not review:
             for i in range(156):
                 title.step(1 / 60)
                 title.draw(ui)
@@ -61,6 +61,45 @@ def demo(ui, cue, write):
             g.keydown(p.K_ESCAPE)
 
         caption = ""
+        if review:
+            cut("Gruta de Pallet", 2758, -116)
+            tick(127)
+            go(2756, -276)
+            tick(68)
+            go(2756, -105)
+            go(2755, 84)
+            go(2760, 254)
+            go(2650, 341)
+            tick(84)
+            caption = "Caminho do Salto"
+            go(2570, 472)
+            go(2200, 472)
+            tick(96)
+            go(1795, 478)
+            tick(54)
+            go(1600, 445)
+            go(1390, 430)
+            go(1280, 429)
+            go(1170, 398)
+            go(1098, 439)
+            go(973, 455)
+            go(893, 424)
+            go(675, 413)
+            caption = "Volta do pomar"
+            import sys
+
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "world"))
+            from valley import footpaths
+
+            for x, y in footpaths()[1][1:]:
+                go(x, y)
+            tick(59)
+            if ui:
+                for i in range(180):
+                    title.step(1 / 60)
+                    title.draw(ui)
+                    write()
+
         cut("Poente   •   Moinho", -4270, -360)
         tick(74)
         go(-4060, -360)
@@ -68,6 +107,13 @@ def demo(ui, cue, write):
         caption = "Rua da Padaria"
         go(-3510, -360)
         visit("baker")
+        if review:
+            cut("Escola e arquivo", -2850, -349)
+            go(-2610, -349)
+            visit("school")
+            go(-1980, -349)
+            tick(45)
+            return
         cut("Farol de Pallet", -4430, 190)
         tick(69)
         go(-3590, 190)
