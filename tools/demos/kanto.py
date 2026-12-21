@@ -132,7 +132,8 @@ def main(tmp):
     sectors = "--sectors" in sys.argv
     library = "--library" in sys.argv
     pallet = "--pallet" in sys.argv
-    jobs = pallet or "--contratos" in sys.argv or fauna or sectors or library
+    studies = "--directions" in sys.argv
+    jobs = studies or pallet or "--contratos" in sys.argv or fauna or sectors or library
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
     rapidash = "--rapidash" in sys.argv
@@ -157,9 +158,11 @@ def main(tmp):
         out = PREVIEWS_DIR / "biblioteca-visual.mp4"
     if pallet:
         out = PREVIEWS_DIR / "pallet-16.mp4"
+    if studies:
+        out = PREVIEWS_DIR / "pallet-abc.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
-    rate, buffer = ("5400k", "9M") if library or pallet else ("1800k", "3M")
+    rate, buffer = ("5400k", "9M") if studies or library or pallet else ("1800k", "3M")
     pipe = subprocess.Popen(
         f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r 30 -i - -c:v libx264 -threads 5 -preset veryfast -crf 20 -maxrate {rate} -bufsize {buffer} -pix_fmt yuv420p".split()
         + [str(raw)],
@@ -186,7 +189,10 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    if pallet:
+    if studies:
+        from directions import demo
+        demo(ui, write_frame)
+    elif pallet:
         from pallet_demo import demo
         demo(ui, cue, write_frame)
     elif library:

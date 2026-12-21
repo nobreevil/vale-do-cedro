@@ -64,3 +64,16 @@ Consulte o [guia de montagem](biblioteca.md) para combinar os objetos, gerar ter
 O bairro a oeste da praça reúne o laboratório, a casa de Kaio, a botica, a feira e o cais. O cruzamento separa a estrada de Viridian do caminho para o mar. As rotas 1 e 21 ainda não são transitáveis. A trilha de caça existente continua acessível pela ponte ao sul do Centro. O bairro é temperado e seguro. A primeira faixa de Caterpie fica nos níveis 3–4 e Rattata nos níveis 5–6.
 
 Execute `python tools/demos/kanto.py --pallet` para gravar o passeio em MP4 com perfil temporário. O teste `tests/test_pallet.py` percorre o trajeto e verifica a troca na botica, a observação de campo e as recompensas persistentes.
+
+## Etapa 1.6.1 · Estudos de direção artística
+
+A escolha visual está em aberto. O comando `python tools/demos/kanto.py --directions` grava `previews/pallet-abc.mp4` sem alterar a superfície jogável ou o progresso. O estudo recria a caminhada da casa de Kaio até o cais em coordenadas locais. A câmera, os personagens, o traçado e a duração se repetem nas três versões.
+
+| Início | Estudo | Elementos |
+|---|---|---|
+| 00:00 | A · Enxaimel | Telhas de barro, frontão, carvalhos e calçamento irregular |
+| 00:11 | B · Pomar | Cobertura de palha, frutíferas e caminhos de terra |
+| 00:22 | C · Vila costeira | Telhas azuis, ciprestes, muretas e lajes claras |
+| 00:33 | Comparação | Fachadas lado a lado na mesma escala |
+
+As peças de `tools/world/studies.py` usam duas unidades de tela por pixel de arte. O vídeo usa os atores do jogo com um percurso programado. Portas, colisões de objetos e iluminação dinâmica ficam para a integração da direção escolhida.
