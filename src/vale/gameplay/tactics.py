@@ -246,6 +246,9 @@ class Telegraph:
     color: str = 'ff4c65'
     resolved: bool = False
 
+    def outside(self, pos) -> bool:
+        return pos.distance_to(self.center) > self.radius
+
 
 @dataclass
 class CombatPopup:
@@ -272,6 +275,10 @@ class AutoShot:
 
 def draw_telegraph(s: pg.Surface, tg: Telegraph, cam: V, now: float):
     """Draw expanding 2.5D elliptical ground danger zone matching enemy attack impact timing."""
+    if hasattr(tg, 'end'):
+        from vale.ui.gym import lane
+        lane(s, tg, cam, now)
+        return
     dur = max(0.05, tg.impact - tg.start)
     k = max(0.0, min(1.0, (now - tg.start) / dur))
     rx = max(8, round(tg.radius))

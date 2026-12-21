@@ -160,6 +160,10 @@ def victory(g, target, count=1):
         g.earn(60 * count)
         return
     species, level = target[0], target[1]
+    if g.duel:
+        # Pokémon de treinador rende experiência, sem saque nem contrato.
+        g.earn(round(hunt_xp(level) * 1.5))
+        return
     site = target[5] if len(target) > 5 else g.foe
     foe_shiny = bool(target[2]) if len(target) > 2 else False
     is_boss = bool(target[3]) if len(target) > 3 else False

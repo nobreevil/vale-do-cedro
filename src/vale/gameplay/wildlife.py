@@ -14,6 +14,7 @@ class Territory:
     flee_health: float = .30
     escape: float = 270
     cadence: float = 3.4
+    leash: bool = True
 
 class Wildlife:
     def __init__(self,home,profile=Territory()):
@@ -73,7 +74,7 @@ class Wildlife:
                             self.trail=[self.home.copy()]
                     self.record(q)
                 return
-        if not g.pending and not g.counter and (dist>365 or
+        if c.leash and not g.pending and not g.counter and (dist>365 or
                 min(self.home.distance_to(g.pos),self.home.distance_to(g.pet))>c.radius+135):
             g.active=False
             self.state='Retorno'

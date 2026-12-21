@@ -73,6 +73,8 @@ def options(g, dist):
 
 
 def launch(g, dist):
+    if g.duel and g.duel.special(g):
+        return True
     found = options(g, dist)
     if not found:
         return False
@@ -110,6 +112,9 @@ def brace(g):
 
 
 def soften(g, amount):
+    if g.duel:
+        from vale.gameplay.gym import endure
+        amount = endure(g, amount)
     return max(1, round(amount * .6)) if amount and g.t < g.ai.guard_until else amount
 
 

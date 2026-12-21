@@ -26,6 +26,10 @@ def lunge(g):
     return way.normalize() * max(0, way.length() - g.wild.rig.shadow[0] - 17) * k
 
 
+def center_of(g):
+    return g.foe_aim - g.cam - V(0, g.companion.rig.tag * .5)
+
+
 def draw(s, g, f, ports):
     move, age = g.foe_move, age_of(g)
     since = g.t - g.pulse
@@ -44,12 +48,21 @@ def draw(s, g, f, ports):
     if age < 0:
         return
     dt = age - move.impact
+    if move.name == 'Investida':
+        # Poeira nos dois lados do corpo durante o avanço.
+        if -.35 < dt < .3:
+            for j in range(10):
+                u = (age * 3 + j / 10) % 1
+                dot(s, ['b99b78', 'd8bd96', '8c735c'][j % 3], f.x + (30 + 46 * u) * (1 if j % 2 else -1),
+                    f.y - 26 * u, max(2, 9 * (1 - u)))
+        effect(s, move, center_of(g), (dt + .05) / .48, 150)
+        return
     if move.name in SELF_MOVES:
         effect(s, move, body, (dt + .05) / .48, 94)
         if 0 <= dt < .5:
             ripple(s, f, 62 * unit(dt / .5), tint)
         return
-    center = g.foe_aim - g.cam - V(0, g.companion.rig.tag * .5)
+    center = center_of(g)
     if move == WAVE:
         tide(s, sources, g.foe_aim - g.cam, age, g.effects)
         return

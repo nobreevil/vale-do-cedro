@@ -120,7 +120,7 @@ class SpawnManager:
         if mark_defeated:
             sp.alive = False
             sp.hp = 0
-            if getattr(sp, "fished", False) or getattr(sp, "is_boss", False):
+            if getattr(sp, "fished", False) or getattr(sp, "is_boss", False) or getattr(sp, "trainer", None):
                 self.spawns.remove(sp)
             else:
                 sp.respawn_at = g.t + sp.respawn_delay

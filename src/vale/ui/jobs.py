@@ -86,7 +86,7 @@ def draw(g, s):
     shade(s)
     sheet(s, 128, 45, 844, 570)
     heading(s, 158, 73, "Contratos de Pallet", "compass")
-    label(s, 878, 94, f"{j.finished} concluídos", 17, MUTED, "midright")
+    label(s, 878, 94, f"Insígnias {len(g.progress.badges)}/8   •   {j.finished} concluídos", 17, MUTED, "midright")
     symbol(s, "x", 927, 94, 22, MUTED)
     card(s, 156, 136, 788, 67, "18354a", 16)
     level = j.level

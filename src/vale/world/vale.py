@@ -93,7 +93,7 @@ HUNTS = dict(
 )
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
-    leader=(81.5, -26.35, "Líder do ginásio"),
+    leader=(81.5, -26.35, "Falar com Brock"),
     guide=(12.8, 14.9, "Guia de Pallet"),
     ranger=(51, 15, "Treinador da rota"),
     scout=(45.1, -13.32, "Caçador de insetos"),
@@ -209,6 +209,10 @@ def step_residents(g, dt):
     for key, (actor, pos) in getattr(g, "residents", {}).items():
         focus = g.pos - pos
         if focus.length_squared() > 900**2:
+            continue
+        if key == "leader" and g.duel:
+            actor.walking = False
+            actor.look(V(0, 1))
             continue
         destination, rest = ROUNDS[key]
         index, wait = g.rounds[key]
@@ -1165,7 +1169,7 @@ def reception():
 
 
 def near(g):
-    if g.active or g.field.busy or g.attempt:
+    if g.active or g.field.busy or g.attempt or g.duel:
         return None
     for k in BUILDINGS:
         if door(k).distance_to(g.pos) < 90:
@@ -1208,6 +1212,9 @@ def interact(g, key):
         g.fishing.cancel()
         arrive(g, point(81, -10) if key == "gym" else door("gym"))
         g.msg(region(g.pos))
+    elif key == "leader":
+        g.trial = "offer"
+        g.audio("open")
     elif key in DIALOG:
         g.msg(DIALOG[key])
     elif key == "harbor":
@@ -1218,7 +1225,6 @@ def interact(g, key):
 
 
 DIALOG = {
-    "leader": "A arena está aberta para visitas. Os desafios ainda não começaram.",
     "courier": "Levo os recados da praça. O cais fica ao sul, depois da guilda.",
     "gardener": "As borboletas voltam quando as flores se abrem. Veja o canteiro!",
     "geologist": "Levo as amostras ao museu. A entrada fica ao norte da praça.",

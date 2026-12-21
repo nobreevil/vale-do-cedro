@@ -253,7 +253,12 @@ with TemporaryDirectory() as root:
         assert actor.behavior.face.notice > 0.9
         assert pallet.near(g) == key, key
         g.keydown(p.K_RETURN)
-        assert g.note == vale.DIALOG[key]
+        if key == "leader":
+            assert g.trial == "offer"
+            g.keydown(p.K_ESCAPE)
+            assert g.trial is None
+        else:
+            assert g.note == vale.DIALOG[key]
         g.draw()
     assert vale.world().material(g.residents["angler"][1]) == 4
     assert all(g.field.free(vale.point(30, y)) for y in range(-42, -35))

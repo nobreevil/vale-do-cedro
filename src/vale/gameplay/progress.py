@@ -68,6 +68,7 @@ class Growth:
         self.baits: dict[str, int] = {'special': 2, 'supreme': 0}
         self.respawns = {}
         self.cleared = set()
+        self.badges: list[str] = []
         self.crystal_loot = False
         self.starter = None
         self.journal = Journal()
@@ -85,6 +86,7 @@ class Growth:
                         self.respawns = {k:v for k,v in timers.items() if type(v) in (float,int) and 0 < v < 10**11}
                     self.journal = Journal.load(data.get("journal"))
                     self.cleared = set(data.get("cleared", []))
+                    self.badges = [b for b in dict.fromkeys(data.get("badges", [])) if isinstance(b, str)]
                     self.starter = data.get("starter")
                     self.delivered = data.get("delivered") is True
                     self.crystal_loot = data.get("crystal_loot") is True
@@ -374,6 +376,7 @@ class Growth:
                 'starter': self.starter, 'delivered': self.delivered,
                 'respawns': self.respawns,
                 'cleared': sorted(self.cleared),
+                'badges': list(self.badges),
                 'crystal_loot': self.crystal_loot,
                 'partner': self.key,
                 'party': list(self.party_uids),

@@ -697,6 +697,8 @@ def world(g, s, icon):
 
     if not g.bag:
         battle_list(g, s)
+    from vale.ui.gym import score
+    score(g, s)
     sp_name, sp_lv, cur_hp, max_hp, sp_shiny, _ = g.target_info()
     is_boss = bool(hasattr(g, "spawns") and g.spawns.selected is not None and getattr(g.spawns.selected, "is_boss", False))
     engaged = g.active and cur_hp and not g.caught
@@ -803,7 +805,7 @@ def world(g, s, icon):
             from vale.gameplay.fishing import BAITS, fishing_need
             b_cfg = BAITS.get(g.fishing.active_bait, BAITS["simple"])
             msg = f"Pescando ({b_cfg['short']})…   •   Aguarde o !"
-        elif cur_hp * 100 <= max_hp * 30:
+        elif cur_hp * 100 <= max_hp * 30 and not g.duel:
             msg = f"E    Capturar {sp_name.capitalize()}"
         elif getattr(g, "fishing", None) and not g.legacy and not g.active:
             from vale.gameplay.fishing import BAITS, fishing_need, nearest_water
@@ -1494,5 +1496,5 @@ def field_panel(g, s):
         if art is not None:
             s.blit(art, art.get_rect(center=(550 - tw // 2 + 18, 95)))
         label(s, 550 + 11, 95, txt, 13, GOLD)
-    elif not f.casting and not expanded(g):
+    elif not f.casting and not expanded(g) and not g.duel:
         chip(s, 550, 590, "X    Exploração", JADE)

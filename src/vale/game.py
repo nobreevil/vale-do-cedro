@@ -3,7 +3,7 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.ui import jobs
+from vale.ui import jobs, gym as gym_ui
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -245,6 +245,7 @@ class Game:
   self.telegraphs=[]
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
+  self.duel=None;self.trial=None
   self.popups=[]
   self.auto_attack=bool(self.settings.auto_attack)
   self.auto_ready=0.0
@@ -334,6 +335,7 @@ class Game:
   self.options=OptionsMenu(self.settings,self.apply_setting,self.audio)
  def open_shop(self):
   from vale.ui.shop import PokeMart
+  if self.duel:self.msg('O Mart não entrega durante um desafio.');return
   self.bag=False;self.paused=False;self.shop=PokeMart(self);self.audio('open')
  def apply_setting(self,key):
   if key=='effects':self.effects=bool(self.settings.effects)
@@ -347,12 +349,16 @@ class Game:
    if self.shop.closed:self.shop=None
    return
   if self.board:jobs.key(self,k);return
+  if self.trial:gym_ui.key(self,k);return
+  if self.duel and self.duel.phase=='intro':return
   if self.options is not None:
    self.options.key(k)
    if self.options.closed:self.options=None
    return
   if self.paused and k==p.K_o:self.open_options();return
   if self.dex is not None:ux.dex_key(self,k);return
+  if self.duel and k==p.K_x:self.msg('Termine o desafio antes de explorar.');return
+  if self.duel and k==p.K_l:return
   if self.field.key(k):return
   if k==p.K_TAB and not self.area and not self.paused and not self.attempt and not self.swapping and self.growing is None:
    self.hidden=self.bag=False
@@ -391,7 +397,7 @@ class Game:
    self.msg(f'Esquiva em {self.dodge_ready-self.t:.1f} s');return False
   if self.telegraphs:
    tg=self.telegraphs[-1]
-   away=self.pet-tg.center
+   away=self.pet-tg.center if not hasattr(tg,'end') else (tg.end-tg.start_point).rotate(90)
    if away.length()<1:away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)
   else:
    away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)
@@ -522,7 +528,10 @@ class Game:
   return True
 
  def _cam_target(self):
-  if vale.here(self.pos):return vale.camera(self.pos,W,H)
+  if vale.here(self.pos):
+   view=vale.camera(self.pos,W,H)
+   if self.duel:view.y=max(vale.point(0,-32.5).y,view.y+max(-72,min(55,(self.foe.y-self.pos.y)*.4)) if self.active else view.y-72)
+   return view
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
   y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
@@ -550,6 +559,8 @@ class Game:
    if self.shop.closed:self.shop=None
    return
   if self.board:jobs.click(self,q,button);return
+  if self.trial:gym_ui.click(self,q,button);return
+  if self.duel and self.duel.phase=='intro':return
   if self.options is not None:
    if button==1:
     self.options.click(q)
@@ -686,7 +697,7 @@ class Game:
    if self.care is None or k==p.K_ESCAPE:village.control(self,k)
    return
   if self.care is not None and k!=p.K_ESCAPE:return
-  if k==p.K_r and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
+  if k==p.K_r and not self.duel and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
    if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
    new_world=vale.here(self.pos)
    books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,legacy=self.legacy,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour
@@ -777,6 +788,7 @@ class Game:
     self.herd.challenge(self,best.pos-V(0,70),p.K_4)
     return
   if self.pet.distance_to(self.foe)>310 or self.pos.distance_to(self.foe)>405:self.msg('Chegue mais perto');return
+  if k==p.K_e and self.duel:self.msg('Não se captura o Pokémon de outro treinador.');return
   if k==p.K_e:
    from vale.gameplay.capture import BALL_NAMES,catch_chance
    sp_name,_,cur_hp,max_hp,_,_=self.target_info()
@@ -811,6 +823,7 @@ class Game:
   if self.shop is not None:
    self.clock+=dt;self.t+=dt;return
   if self.board:return
+  if self.trial:self.clock+=dt;return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
   self.last_overlay=overlay
@@ -829,6 +842,8 @@ class Game:
     self.fishing.cancel();self.catch_chain=0
     self.telegraphs.clear();self.auto_shots.clear();self.dodge_trail.clear();self.popups.clear()
     self.active=self.caught=self.counter=False;self.pending=0;self.hit=self.pulse=-10
+    beaten=self.duel
+    if beaten:beaten.close(self)
     if vale.here(self.pos):
      vale.arrive(self,vale.door(vale.nearest(self.pos)[1]))
     else:
@@ -840,10 +855,13 @@ class Game:
      else:self.reserve[k]=(pr.max_hp,ready)
     self.hp=self.primary_max_hp
     self.audio('clinic_ok')
-    self.msg('Enfermeira Lia recuperou toda a sua equipe!')
+    self.msg('Brock venceu desta vez. O Centro recuperou a sua equipe!' if beaten else 'Enfermeira Lia recuperou toda a sua equipe!')
    return
   if self.area:village.step(self,dt,d);return
   if self.swapping:party.advance(self,dt);return
+  if self.duel and self.duel.phase=='intro':
+   self.duel.step(self,dt)
+   return
   if self.hitstop>0:
    self.hitstop=max(0.0,self.hitstop-dt)
    return
@@ -877,6 +895,7 @@ class Game:
   self.telegraphs=[tg for tg in self.telegraphs if not tg.resolved and self.t<=tg.impact+0.12]
   self.herd.step(self,dt,walkable)
   self.spawns.step(self,dt,walkable)
+  if self.duel:self.duel.step(self,dt)
   if self.field.step(dt,d):return
   if self.attempt:
    for actor in (self.hero,self.companion,self.wild):
@@ -1038,7 +1057,7 @@ class Game:
        elif not self.legacy:self.spawns.defer_primary(self)
        contracts.victory(self,target)
      elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
-     elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
+     elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.pet)):
       self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
       self.audio('clinic2')
      else:
@@ -1141,6 +1160,7 @@ class Game:
   if self.book_mode and not self.hidden and not self.legacy and self.hp and not self.caught and not self.attempt and (self.target_locked or self.active):
    ux.lock_reticle(ui,f+V(0,2),t,max(30,min(58,self.wild.rig.tag*.42)),max(11,min(19,self.wild.rig.tag*.14)))
   render(ui,self,h,b,f)
+  gym_ui.field(self,ui)
   if vale.here(self.pos) and vale.region(self.pos) in vale.life.OUTDOORS:
    vale.life.street(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
@@ -1234,6 +1254,8 @@ class Game:
    ux.toast(ui,"Enter   •   "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
+  if self.trial:gym_ui.draw(self,ui);return
+  gym_ui.curtain(self,ui)
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
   if self.options is not None:self.options.draw(ui,self.cursor)
  def present(self):

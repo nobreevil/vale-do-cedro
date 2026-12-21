@@ -130,6 +130,9 @@ Leia JORNADA.md antes de expandir o mundo. A praça e a trilha inicial são segu
 ## Golpes e temperamentos dos selvagens
 No modo tático, `gameplay/instinct.py` escolhe os golpes em BOOKS conforme a espécie, o nível, o alcance e a recarga. PSY permanece só nas simulações antigas. Cadastre `temper` por encontro em data/maps.json. Arisco só reage e foge ferido, territorial avisa e defende a área, agressivo ataca primeiro. Mantenha o aviso mínimo de 0,85 s antes do impacto. Sobre a trilha aberta nenhum selvagem toma a iniciativa. Na gruta, mantenha a rota até o baú fora do alcance de percepção. Desenhe os golpes em `engine/foe_fx.py`. Valide com tests/test_instinct.py e grave tools/demos/instintos_demo.py.
 
+## Desafios de ginásio
+`gameplay/gym.py` reúne equipe, prêmio, posições e regras de cada líder em GYMS. O Pokémon do líder é um WildSpawn temporário com `trainer`, usa a IA e os golpes dos selvagens e nunca pode ser capturado, dar saque ou contar para contrato. `g.duel` fica ativo do convite aceito até a vitória ou derrota e `g.trial` abre o convite ou a cerimônia. Ao criar uma ação nova do jogador, decida se ela vale durante `g.duel`. As insígnias ficam em `Growth.badges` e o prêmio inicial é único. Para outro líder, cadastre o golpe de assinatura com aviso de pelo menos 0,85 s, janela de resposta e um caminho para os quatro iniciais. Valide com tests/test_gym.py e grave tools/demos/ginasio_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.
