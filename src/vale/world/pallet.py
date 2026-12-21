@@ -210,7 +210,7 @@ def room_step(g, dt, d):
         return
 
     def permit(q):
-        top = 382 if g.room in viridian.DOORS else 427 if g.room == "lab" else 332
+        top = 382 if g.room in viridian.DOORS else 427 if g.room == "lab" else 368
         return (
             265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
         )
@@ -223,16 +223,24 @@ def room_step(g, dt, d):
         leave(g)
 
 
+# Room backgrounds and counter staff are authored at 550 x 330.
+# Apply the same zoom to every trainer pose, anchored to the floor.
+ROOM_SCALE = 2
+
+
+@lru_cache(1)
+def _room_shadow():
+    shadow = pg.Surface((84, 22), pg.SRCALPHA)
+    pg.draw.ellipse(shadow, (27, 16, 14, 112), shadow.get_rect())
+    return shadow
+
+
 def room_draw(g, s):
     s.blit(interior(g.room), (0, 0))
-    im = g.hero.pose(g.clock)[0]
-    scale = 2 if g.room in viridian.DOORS else 1
-    if scale == 2:
-        im = pg.transform.scale_by(im, scale)
-        shadow = pg.Surface((84, 22), pg.SRCALPHA)
-        pg.draw.ellipse(shadow, (27, 16, 14, 112), shadow.get_rect())
-        s.blit(shadow, (g.indoor.x - 42, g.indoor.y - 13))
-    s.blit(im, (g.indoor.x - im.width // 2, g.indoor.y - scale * g.hero.rig.anchor))
+    im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)
+    x, y = round(g.indoor.x), round(g.indoor.y)
+    s.blit(_room_shadow(), (x - 42, y - 13))
+    s.blit(im, (x - im.width // 2, y - ROOM_SCALE * g.hero.rig.anchor))
     label = (
         "Sair"
         if g.indoor.y > 530
