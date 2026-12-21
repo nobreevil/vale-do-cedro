@@ -10,7 +10,35 @@ from valley import footpaths
 from counters import person, CLOTH
 
 
+def check_woodland():
+    from vale.game import get_floor
+    from valley import plantings, plant_art
+
+    floor = p.Surface((3310, 1024))
+    floor.blit(get_floor(), (0, 0))
+    floor.blit(east.ground("queda"), east.ORIGIN)
+    route = p.mask.from_threshold(floor, "white", (1, 1, 1, 255))
+    crowns = p.mask.Mask(floor.get_size())
+    ferns = p.mask.Mask(floor.get_size())
+    for x, y, w, kind in plantings():
+        sprite = p.transform.scale_by(plant_art(kind, x, w), 2)
+        origin = (2 * (x - w // 2), 2 * y + 1 - sprite.height)
+        mask = p.mask.from_surface(sprite)
+        if kind == "fern":
+            ferns.draw(mask, origin)
+        else:
+            assert not route.overlap(mask, origin), (kind, x, y)
+            # Keep the upper two thirds clear of ground-level props.
+            mask.erase(
+                p.mask.Mask((sprite.width, sprite.height), fill=True),
+                (0, sprite.height * 2 // 3),
+            )
+            crowns.draw(mask, origin)
+    assert not ferns.overlap(crowns, (0, 0)), ferns.overlap(crowns, (0, 0))
+
+
 def check():
+    check_woodland()
     west, loop, bank = footpaths()
     assert loop[0] == loop[-1] and loop[0] in west
     assert west[0][0] == 686 and max(abs(west[-1][1] - 476), abs(bank[0][1] - 476)) <= 1

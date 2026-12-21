@@ -7,7 +7,7 @@ import numpy as np
 from counters import host
 from studies import Ward, STONE, WOOD, LEAVES, ROOF, colors
 from terrain import noise
-from valley import stamp, trail, grotto, cliff, mill, rotor
+from valley import stamp, trail, grotto, cliff, mill, rotor, woodland
 from vale.world.shore import WEST, STREETS, DOCKS, PLACES, LIGHTS, shore
 from vale.paths import MAPS_DIR
 from vale.world.east import MAPS
@@ -192,7 +192,9 @@ class Art(Ward):
             rgb[sand] = [231, 193, 129] + np.round(n[sand, None] * 2) * [5, 6, 5]
             sea = (x < -35) & (d >= 0)
             river = (x >= -35) & (x < 1530)
-            dist = 95 - abs(y - 66 - 17 * np.sin(x * 0.014) - n * 9)
+            dist = 95 - np.hypot(
+                y - 66 - 17 * np.sin(x * 0.014) - n * 9, np.maximum(x - 1420, 0)
+            )
             falls = np.minimum(
                 151
                 + 23 * np.sin(y * 0.022)
@@ -256,7 +258,8 @@ class Art(Ward):
             for v in (-509, -340, -201, 6, 202, 392):
                 if -4600 < u < 1290 and (v < 0 or u > 0 or -360 < u < -205):
                     continue
-                self.tree(*pt(u, v))
+                if u < 1290 or v < 0:
+                    self.tree(*pt(u, v))
         for a in (-3950, -3580, -2820, -2290):
             self.fence(*pt(a, -215), 6)
             self.flowers(*pt(a, -202), 140, 29)
@@ -331,41 +334,6 @@ class Art(Ward):
 
     def woods(self):
         trail(self.im, pt)
-        # Keep crowns clear of routes as well as tree trunks.
-        from vale.game import get_floor
-        from vale.world.east import ground
-
-        avoid = p.Surface((3310, 1024))
-        avoid.blit(get_floor(), (0, 0))
-        avoid.blit(ground("queda"), (1440, 0))
-        for y in range(247, 1220, 54):
-            for x in range(-28, 3110, 71):
-                u = x + self.r.randint(-21, 21)
-                v = y + self.r.randrange(21)
-                if 1990 < u < 2420 or (2630 < u < 2880 and v < 360):
-                    continue
-                if any(
-                    avoid.get_at((u + a, v - j)).r > 0
-                    for a in (-34, 0, 34)
-                    for j in range(0, 196, 24)
-                    if 0 <= u + a < 3310 and 0 <= v - j < 1024
-                ):
-                    continue
-                if v < 357 and u < 1450:
-                    continue
-                if v > 270 and u > 1450 and v < 430:
-                    continue
-                self.k = 1 if 410 < u < 835 and v > 770 else self.r.choice((0, 0, 2))
-                self.leaf = LEAVES[self.r.choice((0, 2))]
-                stamp(
-                    self.im,
-                    "apple" if self.k == 1 else ("fir" if self.k == 2 else "oak"),
-                    *pt(u, v),
-                    82 if self.k == 2 else 95,
-                    u % 2 == 0
-                )
-        self.k = 2
-        self.leaf = LEAVES[2]
         for zone in ["trilha_cedro", "queda"]:
             ox = 1440 if zone == "queda" else 0
             for u, v, w, h in MAPS[zone]["obstacles"]:
@@ -377,53 +345,15 @@ class Art(Ward):
             (484, 603),
             (785, 722),
             (1165, 610),
-            (1786, 717),
+            (1690, 642),
             (2460, 693),
-            (2550, 579),
+            (2500, 599),
             (365, 455),
             (888, 387),
         ]:
             self.flowers(*pt(u, v), 42, 13)
-        for u, v in [
-            (1540, 284),
-            (1630, 179),
-            (1760, 202),
-            (1920, 177),
-            (1535, 710),
-            (1510, 814),
-            (1445, 641),
-            (1360, 723),
-            (381, 810),
-            (692, 1007),
-            (934, 808),
-            (2830, 643),
-        ]:
-            for dx in range(-30, 64, 38):
-                self.crown(*pt(u + dx, v), 20, 15, True)
         cliff(self.im, pt)
-        for u, v in [
-            (1670, 374),
-            (1848, 322),
-            (1930, 349),
-            (1652, 597),
-            (1856, 673),
-            (2415, 645),
-            (2589, 560),
-            (2660, 739),
-        ]:
-            stamp(self.im, "fern", *pt(u, v), 31, u % 3 == 0)
-        for u, v in [
-            (1590, 357),
-            (1715, 234),
-            (1882, 247),
-            (1973, 272),
-            (1498, 775),
-            (1810, 864),
-            (2581, 835),
-        ]:
-            stamp(self.im, "oak", *pt(u, v), 115)
-        for u, v in [(480, 963), (790, 987), (873, 875)]:
-            stamp(self.im, "apple", *pt(u, v), 84)
+        woodland(self.im, pt)
         self.jetty(*pt(686, -38), pt(686, 226)[1], 42)
         for u, v in [(521, -422), (862, -422), (1100, -161), (532, -105), (831, -101)]:
             self.flowers(*pt(u, v), 57, 18)

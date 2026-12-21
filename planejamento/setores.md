@@ -22,3 +22,9 @@ Execute `python tests/test_sectors.py`, `python tests/run_all.py` e `python tool
 A superfície de Pallet começa em (−5120, −923) e mede 8430 × 1947 pixels. A bússola e a câmera consultam a origem no índice dos setores. Os prédios e píeres do oeste compartilham coordenadas entre o desenho e a simulação em `src/vale/world/shore.py`. A arte usa a escala de dois pixels de tela por pixel de desenho, com as peças da opção C de `tools/world/studies.py`.
 
 O comando de compilação acima também gera os interiores e objetos com profundidade em `assets/maps/pallet`. Versione a pasta junto com os três arquivos dos setores. Para conferir os setores contra o desenho integral execute `python tests/test_sectors.py`. O teste `tests/test_waterfront.py` percorre os bairros e verifica as recompensas das entregas.
+
+## Vegetação da trilha de Pallet
+
+Em `tools/world/valley.py`, os grupos de carvalhos seguem as margens e a encosta. As macieiras ficam no pomar. Cada posição marca o pé da planta na grade de desenho, com origem no início da trilha e escala de dois pixels de tela por unidade. Ao acrescentar um grupo, defina primeiro o limite da mata e as clareiras. Confira o solo junto às raízes, a silhueta da copa e a distância até o caminho. Mantenha árvores e vegetação baixa na mesma fila de desenho, ordenada pela altura do pé na tela.
+
+Execute `python tests/test_valley.py` para conferir as silhuetas das árvores contra a área caminhável e a vegetação baixa contra as copas. Depois de compilar, percorra a saída da gruta até o pomar. Pause nas duas cabeceiras da ponte e na borda da gruta para conferir as emendas e as sobreposições na escala do jogo.

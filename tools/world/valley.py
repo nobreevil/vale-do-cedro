@@ -118,9 +118,12 @@ def cliff(im, pt):
         [10, 60, 104, 169, 175, 135, 162, 142, 137, 170, 200],
     )
     mask = np.minimum(x - 193, lower - y) + n * 12
+    # Fade into the eastern grove before the source image ends.
+    mask = np.minimum(mask, 147 - y + np.maximum(710 - x, 0) + n * 6)
+    mask = np.minimum(mask, 737 - x + n * 7)
     # Preserve the banks and the actual rope bridge as a connected feature.
     channel = np.minimum(112 - abs(x - 385), 320 - y) + n * 6
-    bridge = np.minimum(188 - abs(x - 385), 60 - abs(y - 241))
+    bridge = np.minimum(np.where(x > 385, 170, 188) - abs(x - 385), 60 - abs(y - 241))
     mask = np.maximum(mask, np.maximum(channel, bridge))
     alpha = np.clip((mask + 14) / 29, 0, 1)[..., None]
     a = p.surfarray.array3d(art).astype(float)
@@ -227,3 +230,113 @@ def rotor():
     p.draw.circle(out, "#422130", (180, 180), 20)
     out.blit(hub, (161, 161))
     p.image.save(out, MAPS_DIR / "pallet/rotor.png")
+
+
+# Coordinates are on the same half-size drawing grid as the waterfall.
+# Each tuple locates the root, not the centre of the crown.
+GROVES = {
+    "mine": [
+        (1528, 66, 101),
+        (1619, 140, 81),
+        (1475, 153, 80),
+        (1564, 217, 122),
+        (1661, 247, 86),
+    ],
+    "east_bank": [
+        (1456, 318, 81),
+        (1540, 362, 111),
+        (1635, 374, 78),
+        (1386, 379, 94),
+        (1465, 415, 99),
+        (1339, 463, 80),
+        (1518, 514, 100),
+        (1612, 503, 112),
+        (1400, 537, 90),
+        (1246, 505, 86),
+        (1306, 552, 83),
+    ],
+    "headwater": [
+        (799, 65, 89),
+        (863, 83, 96),
+        (935, 88, 75),
+        (724, 142, 82),
+        (788, 159, 95),
+        (636, 169, 81),
+    ],
+    "south_bank": [
+        (710, 351, 96),
+        (631, 405, 76),
+        (765, 427, 97),
+        (670, 485, 104),
+        (552, 509, 107),
+        (848, 473, 90),
+        (944, 506, 94),
+        (774, 546, 95),
+    ],
+    "west": [
+        (56, 178, 93),
+        (133, 182, 84),
+        (13, 248, 85),
+        (79, 264, 87),
+        (26, 361, 99),
+        (93, 542, 80),
+    ],
+}
+ORCHARD = [(237, 471, 76), (431, 501, 70), (157, 541, 73), (342, 556, 71)]
+UNDERSTORY = [
+    (1597, 226),
+    (1210, 509),
+    (889, 97),
+    (759, 173),
+    (619, 177),
+    (682, 359),
+    (856, 483),
+    (173, 192),
+    (94, 275),
+    (205, 485),
+]
+
+
+def plant_art(kind, x, w):
+    art = sprite(kind, 100, bool((x // 13) % 2))
+    return p.transform.smoothscale(art, (w, round(w * art.height / art.width)))
+
+
+def plantings():
+    trees = [(x, y, w, "oak") for stand in GROVES.values() for x, y, w in stand]
+    trees.extend((x, y, w, "apple") for x, y, w in ORCHARD)
+    return trees + [(x, y, 24, "fern") for x, y in UNDERSTORY]
+
+
+def woodland(im, pt):
+    ox, oy = pt(0, 0)
+    # A continuous band of leaf litter beneath each stand. Keep the
+    # lighter turf on paths, and leave the water and cliff untouched.
+    bed = im.subsurface((ox, oy, 1655, 512))
+    u, v = np.indices(bed.get_size())
+    density = np.zeros(bed.get_size())
+    for x, y, w, kind in plantings():
+        if kind == "fern":
+            continue
+        r = p.Rect(x - w, y - w, 2 * w, 2 * w).clip(bed.get_rect())
+        cell = np.s_[r.left : r.right, r.top : r.bottom]
+        distance = np.hypot(u[cell] - x, (v[cell] - y) * 1.4 + w * 0.4)
+        density[cell] = np.maximum(density[cell], 1 - distance / w)
+    grain = noise(u, v, 11, 32) + noise(u, v, 3, 43) * 0.68 + noise(u, v, 1, 22) * 0.43
+    rgb = p.surfarray.pixels3d(bed)
+    lawn = (
+        (rgb[:, :, 1] > rgb[:, :, 0])
+        & (rgb[:, :, 1] > rgb[:, :, 2])
+        & (rgb[:, :, 1] > 119)
+    )
+    weight = np.clip(density * (1.35 + grain), 0, 1) * lawn
+    rgb[:] = rgb * (1 - weight[:, :, None]) + weight[:, :, None] * [44, 93, 58]
+    del rgb
+    for x, y, w, kind in sorted(plantings(), key=lambda item: item[1]):
+        tree = plant_art(kind, x, w)
+        if kind == "oak":
+            rgb = p.surfarray.pixels3d(tree)
+            leaves = rgb[:, :, 1] > rgb[:, :, 0]
+            rgb[leaves] = rgb[leaves] * [0.64, 0.79, 0.86] + [13, 34, 44]
+            del rgb
+        im.blit(tree, tree.get_rect(midbottom=(ox + x, oy + y)))
