@@ -256,7 +256,7 @@ class Game:
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
-  self.goal=None;self.bag=False;self.north=False;self.running=False;self.cursor=V()
+  self.goal=None;self.bag=False;self.bag_tab=0;self.north=False;self.running=False;self.cursor=V()
   self._cam_pos=self._cam_target()
   if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
  def objective(self):
@@ -457,6 +457,24 @@ class Game:
    self.companion=Motion(RIGS[self.progress.form],2,seed=23)
   if self.growing>=4.3:self.growing=None
 
+ def use_stone(self,stone_id):
+  if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:
+   return False
+  ok,info,new_form=self.progress.evolve_with_stone(stone_id)
+  if not ok:
+   self.msg(info);self.audio('dismiss');return False
+  self.bag=False
+  self.old_level=self.progress.level
+  self.award=0
+  self.learned=[]
+  self.evolving=True
+  self.growing=0.0
+  self.companion.walking=False
+  self.companion.facing=2
+  self.audio('evolve')
+  self.msg(f'{info.capitalize()} evoluiu para {new_form.capitalize()}!')
+  return True
+
  def _cam_target(self):
   x=max(0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   y=max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
@@ -510,11 +528,19 @@ class Game:
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
    if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
    elif button==1:
-    from vale.gameplay.capture import BALL_NAMES
-    for bid,rect in ux.bag_ball_rects():
+    for tab_i,rect in ux.bag_tab_rects():
      if rect.collidepoint(q):
-      self.progress.select_ball(bid);self.audio("tick")
-      self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');break
+      self.bag_tab=tab_i;self.audio("tick");return
+    if self.bag_tab==0:
+     from vale.gameplay.capture import BALL_NAMES
+     for bid,rect in ux.bag_ball_rects():
+      if rect.collidepoint(q):
+       self.progress.select_ball(bid);self.audio("tick")
+       self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');break
+    else:
+     for sid,rect in ux.bag_stone_rects():
+      if rect.collidepoint(q):
+       self.use_stone(sid);break
    return
   if visible and not self.bag and not ux.expanded(self) and p.Rect(429,612,242,34).collidepoint(q):
    if button==1 and q.x>=626:self.action(p.K_ESCAPE);return
@@ -816,7 +842,8 @@ class Game:
     self.status_due=False;self.status_move()
    if self.pending and self.t-self.hit>=self.move.impact:
     if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
-    target=self.target_info()[:2]
+    _ti=self.target_info()
+    target=(_ti[0],_ti[1],_ti[4])
     defeated=0
     if self.move.name=='Absorb':
      self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
@@ -1033,7 +1060,8 @@ class Game:
     ux.symbol(ui,'sparkles',342,503,30,ux.GOLD)
    title='Evoluindo…' if self.evolving and a<2.2 else self.progress.form.capitalize()+'   •   Nível '+str(self.progress.level)
    if show_hud and not self.paused:ux.label(ui,568,487,title,24,ux.GOLD,title=True)
-   detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'+{self.award} XP   •   Vida máxima {self.progress.max_hp}'
+   lead=f'+{self.award} XP' if self.award else 'Evolução por pedra'
+   detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'{lead}   •   Vida máxima {self.progress.max_hp}'
    if show_hud and not self.paused:ux.label(ui,568,522,detail,17,ux.JADE)
   elif 0<=t-self.reward<.94:
    text(b.x,b.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)

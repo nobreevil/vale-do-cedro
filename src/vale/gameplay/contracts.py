@@ -122,11 +122,25 @@ def victory(g, target, count=1):
     if g.legacy:
         g.earn(60 * count)
         return
-    species, level = target
+    species, level = target[0], target[1]
+    foe_shiny = bool(target[2]) if len(target) > 2 else False
     journal = g.progress.journal
     changed = journal.record(species, count)
     g.earn(hunt_xp(level) * count)
-    if changed:
+    from vale.gameplay import evolution
+    from pygame import Vector2 as V
+    dropped = None
+    for _ in range(max(1, int(count))):
+        st = evolution.roll_stone_drop(species, shiny=foe_shiny, rng=g.roll)
+        if st:
+            g.progress.add_stone(st, 1)
+            dropped = st
+    if dropped:
+        cfg = evolution.STONES[dropped]
+        g.audio("won")
+        g.popup(g.foe + V(0, -104), f"+1 {cfg['name']}!", cfg["color"], 19, 1.8)
+        g.msg(f"Drop raro!   +1 {cfg['name']}!")
+    elif changed:
         n = journal.counts[journal.active]
         total = JOBS[journal.active].goal
         g.msg(

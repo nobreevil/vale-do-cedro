@@ -166,7 +166,7 @@ def partybar(g, s):
             235 if active else 204,
             GOLD if hover else None,
         )
-        im = party.portrait(pr.form)
+        im = party.portrait(pr.form, 'circle', 48, inst.shiny)
         if active:
             s.blit(im, im.get_rect(center=(46, 44)))
             label(
@@ -495,7 +495,7 @@ def battle_list(g, s):
             255,
             RED if locked else None,
         )
-        im = p.transform.smoothscale_by(party.portrait(e["species"]), 0.5)
+        im = p.transform.smoothscale_by(party.portrait(e["species"], "circle", 48, bool(e["shiny"])), 0.5)
         s.blit(im, im.get_rect(center=(r.x + 21, r.y + 21)))
         name = e["species"].capitalize()
         label(
@@ -628,10 +628,24 @@ def pause(g, s):
     )
 
 
+def bag_tab_rects():
+    """Two tabs inside the Mochila panel: 0 = Itens, 1 = Pedras."""
+    return [(0, p.Rect(804, 250, 128, 24)), (1, p.Rect(940, 250, 128, 24))]
+
+
 def bag_ball_rects():
     """Five clickable Pokeball selector tiles inside the Mochila panel."""
     from vale.gameplay.capture import BALL_IDS
-    return [(bid, p.Rect(804 + i * 54, 277, 48, 50)) for i, bid in enumerate(BALL_IDS)]
+    return [(bid, p.Rect(804 + i * 54, 286, 48, 48)) for i, bid in enumerate(BALL_IDS)]
+
+
+def bag_stone_rects():
+    """Nine clickable elemental evolution stone tiles (3x3 grid) in Mochila -> Pedras."""
+    from vale.gameplay.evolution import STONE_IDS
+    return [
+        (sid, p.Rect(804 + (i % 3) * 90, 284 + (i // 3) * 76, 84, 70))
+        for i, sid in enumerate(STONE_IDS)
+    ]
 
 
 def world(g, s, icon):
@@ -761,45 +775,75 @@ def world(g, s, icon):
         if msg:
             toast(s, msg)
     if g.bag:
-        from vale.gameplay.capture import BALL_IDS, BALL_SHORT, BALL_COLORS
+        from vale.gameplay.capture import BALL_SHORT, BALL_COLORS
+        from vale.gameplay import evolution
         sheet(s, 786, 198, 300, 362)
         heading(s, 805, 214, "Mochila", "backpack")
         button(s, g, 1029, 213, 42, 38, "×")
-        label(s, 806, 263, "Pokébolas  •  Q troca", 13, MUTED, "midleft")
-        sel_ball = getattr(g.progress, "selected_ball", "pokeball")
-        for bid, rect in bag_ball_rects():
-            qty = g.progress.ball_count(bid)
-            active = bid == sel_ball
-            hover = rect.collidepoint(g.cursor)
-            _, spark_hex = BALL_COLORS[bid]
-            card(
-                s,
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                SLATE if active or hover else BASE,
-                9,
-                255,
-                spark_hex if active else (JADE if hover else None),
-            )
-            im = p.transform.smoothscale(shell(0, bid), (26, 26))
-            if qty <= 0:
-                im = im.copy()
-                im.set_alpha(95)
-            s.blit(im, im.get_rect(center=(rect.centerx, rect.y + 18)))
-            label(s, rect.centerx, rect.y + 39, BALL_SHORT[bid], 10, spark_hex if active else PAPER)
-            chip(s, rect.right - 9, rect.y + 10, str(qty), GOLD if qty > 0 else MUTED)
-        # Remaining non-ball items (Poção, Éter, Fruta, Moeda)
-        reg_indices = [idx for idx, it in enumerate(get_catalog().items) if it.get("category") != "ball"]
-        for row_i, idx in enumerate(reg_indices):
-            y = 356 + row_i * 42
-            card(s, 804, y - 18, 264, 36, SLATE if row_i % 2 == 0 else BASE, 10)
-            icon(828, y, ICONS[idx])
-            label(s, 854, y, ITEMS[idx], 15, PAPER, "midleft")
-            label(s, 1049, y, g.progress.pack[idx], 16, GOLD, "midright", True)
-        symbol(s, "monitor", 817, 534, 18, JADE)
-        label(s, 944, 534, "Depósito no Centro Pokémon", 13, MUTED)
+        tab = getattr(g, "bag_tab", 0)
+        total_stones = sum(g.progress.stones.values())
+        tab_labels = ("Itens", f"Pedras ({total_stones})" if total_stones else "Pedras")
+        for ti, trect in bag_tab_rects():
+            sel = ti == tab
+            hov = trect.collidepoint(g.cursor)
+            card(s, trect.x, trect.y, trect.w, trect.h, JADE if sel else (EDGE if hov else SLATE), 8)
+            label(s, trect.centerx, trect.centery, tab_labels[ti], 12, INK if sel else PAPER, title=sel)
+        if tab == 0:
+            sel_ball = getattr(g.progress, "selected_ball", "pokeball")
+            for bid, rect in bag_ball_rects():
+                qty = g.progress.ball_count(bid)
+                active = bid == sel_ball
+                hover = rect.collidepoint(g.cursor)
+                _, spark_hex = BALL_COLORS[bid]
+                card(
+                    s,
+                    rect.x,
+                    rect.y,
+                    rect.w,
+                    rect.h,
+                    SLATE if active or hover else BASE,
+                    9,
+                    255,
+                    spark_hex if active else (JADE if hover else None),
+                )
+                im = p.transform.smoothscale(shell(0, bid), (25, 25))
+                if qty <= 0:
+                    im = im.copy()
+                    im.set_alpha(95)
+                s.blit(im, im.get_rect(center=(rect.centerx, rect.y + 17)))
+                label(s, rect.centerx, rect.y + 38, BALL_SHORT[bid], 10, spark_hex if active else PAPER)
+                chip(s, rect.right - 9, rect.y + 10, str(qty), GOLD if qty > 0 else MUTED)
+            reg_indices = [idx for idx, it in enumerate(get_catalog().items) if it.get("category") != "ball"]
+            for row_i, idx in enumerate(reg_indices):
+                y = 362 + row_i * 40
+                card(s, 804, y - 17, 264, 34, SLATE if row_i % 2 == 0 else BASE, 10)
+                icon(828, y, ICONS[idx])
+                label(s, 854, y, ITEMS[idx], 15, PAPER, "midleft")
+                label(s, 1049, y, g.progress.pack[idx], 16, GOLD, "midright", True)
+            symbol(s, "monitor", 817, 536, 17, JADE)
+            label(s, 944, 536, "Q troca bola  •  PC no Centro", 12, MUTED)
+        else:
+            cur_form = g.progress.form
+            for sid, rect in bag_stone_rects():
+                cfg = evolution.STONES[sid]
+                qty = g.progress.stone_count(sid)
+                can_evo = bool(evolution.stone_target(cur_form, sid))
+                usable = can_evo and qty > 0
+                hover = rect.collidepoint(g.cursor)
+                border = JADE if usable else (cfg["color"] if hover else None)
+                card(s, rect.x, rect.y, rect.w, rect.h, SLATE if usable or hover else BASE, 10, 255, border)
+                ic = evolution.stone_icon(sid, 26)
+                if qty <= 0:
+                    ic = ic.copy()
+                    ic.set_alpha(95)
+                s.blit(ic, ic.get_rect(center=(rect.centerx, rect.y + 22)))
+                label(s, rect.centerx, rect.y + 45, cfg["short"], 11, cfg["accent"] if qty > 0 else MUTED, title=usable)
+                if usable:
+                    label(s, rect.centerx, rect.y + 59, "Evoluir!", 10, JADE, title=True)
+                elif can_evo:
+                    label(s, rect.centerx, rect.y + 59, "Compatível", 9, GOLD)
+                chip(s, rect.right - 10, rect.y + 11, str(qty), GOLD if qty > 0 else MUTED)
+            label(s, 936, 534, "Clique p/ evoluir  •  Drop raro (últ. evo)", 11, MUTED)
     if g.paused and g.options is None:
         pause(g, s)
 
@@ -890,7 +934,7 @@ def depot(s, g, icon):
         else:
             pr, hp, _ = party.stats(g, key)
             inst = g.progress.instance(key)
-            im = party.portrait(pr.form, 'square', 46)
+            im = party.portrait(pr.form, 'square', 46, inst.shiny)
             s.blit(im, im.get_rect(center=(244, y)))
             is_shiny = inst.shiny
             name = f"{pr.form.capitalize()}   Nv. {pr.level}"
@@ -1242,7 +1286,8 @@ def pokedex(g, s):
     label(s, 490, 157, get_catalog().species[form]["name"], 34, PAPER, "midleft", True)
     chip(s,879,157,"Porte "+get_catalog().species[form]["size_class"],JADE)
     label(s, 490, 202, bio, 16, PAPER, "midleft")
-    label(s, 490, 228, evo, 15, JADE, "midleft")
+    from vale.gameplay import evolution
+    label(s, 490, 228, evolution.evolution_hint(form), 14, JADE, "midleft")
     label(s, 490, 269, "GOLPES", 14, MUTED, "midleft", True)
     from vale.gameplay.field import options
     field_moves = options(form)

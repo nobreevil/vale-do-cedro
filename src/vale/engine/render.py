@@ -88,6 +88,10 @@ def render(s,g,h,b,f):
   x,y=round(head.x-b.x+turtle.get_width()/2),round(head.y-b.y+g.companion.rig.anchor)
   if turtle.get_rect().collidepoint(x,y) and turtle.get_at((x,y)).a>100:
    turtle=turtle.copy();turtle.set_alpha(155)
+ from vale.engine import shiny as shiny_fx
+ pet_shiny=bool(g.progress.instance().shiny)
+ if pet_shiny:
+  turtle=shiny_fx.recolor_shiny(turtle,g.progress.form)
  images=field_fx.actors(g,s,h,b,human,turtle)
  extra=[]
  for actor,q,member in g.herd.visible():
@@ -101,15 +105,25 @@ def render(s,g,h,b,f):
     if 0<=stamp<1.55:extra.append(([pt+v for v in ports],stamp))
     if hit:light(s,pt-V(0,55),92,AQUA,hit)
    else:images.append((pt,actor.pose(t)[0],actor))
+ shiny_auras=[]
+ if pet_shiny:
+  shiny_auras.append((b,g.companion.rig.tag))
  if hasattr(g,'spawns'):
   for actor,q,sp in g.spawns.visible(g):
    pt=q-g.cam
    if -150<pt.x<s.get_width()+150 and -30<pt.y<s.get_height()+actor.rig.tag+16:
-    images.append((pt,actor.pose(t)[0],actor))
-    if sp.shiny and g.effects:
-     star(s,pt+V(18*sin(t*3),-sp.actor.rig.tag*.55+8*cos(t*4)),5+2*sin(t*7),'ffe778')
+    sp_im=actor.pose(t)[0]
+    if sp.shiny:
+     sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
+     shiny_auras.append((pt,sp.actor.rig.tag))
+    images.append((pt,sp_im,actor))
  if visible:
   target,orbs=g.wild.pose(t,shock=shock,ram=ram)
+  sp_name,_,_,_,foe_shiny,_=g.target_info()
+  if foe_shiny:
+   target=shiny_fx.recolor_shiny(target,sp_name)
+   if not g.attempt:
+    shiny_auras.append((f,g.wild.rig.tag))
   if g.attempt:
    pose=g.attempt.absorb(target,g.wild.rig.anchor)
    if pose:images.append((f,pose[0],g.wild,pose[1]))
@@ -126,6 +140,9 @@ def render(s,g,h,b,f):
     props.append((pr.image,pt,pr.sort_y-g.cam.y))
  field_fx.props(g,s,props)
  if g.field.flash_until>t:scene.add(h,285,(213,187,116),.77*max(.1,scene.night),casts=False)
+ if g.effects:
+  for spt,sht in shiny_auras:
+   scene.add(spt-V(0,sht*0.35),88,(255,222,96),0.38,casts=False)
  if getattr(g,'tactical',False) and hasattr(g,'statuses') and g.effects:
   from vale.engine import status_vfx
   for key,pos_sc,ht in (('foe',f,g.wild.rig.tag),('pet',b,g.companion.rig.tag)):
@@ -136,6 +153,9 @@ def render(s,g,h,b,f):
    if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
  draw_group(s,images,scene,props)
  scene.apply(s)
+ if g.effects:
+  for spt,sht in shiny_auras:
+   shiny_fx.draw_shiny_aura(s,spt,sht,t)
  field_fx.overlay(g,s,h,b,f)
  if getattr(g,'auto_shots',None):
   for shot in g.auto_shots:

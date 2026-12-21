@@ -42,9 +42,10 @@ def roll_wild_traits(rng: Random | None = None, level_range: tuple[int, int] = (
     r = rng or Random()
     lo, hi = int(level_range[0]), int(level_range[1])
     level = r.randint(lo, hi) if hi >= lo else lo
-    ivs = {k: r.randint(0, 31) for k in STAT_KEYS}
-    nature = r.choice(NATURE_NAMES)
     shiny = r.random() < shiny_chance
+    iv_lo = 15 if shiny else 0
+    ivs = {k: r.randint(iv_lo, 31) for k in STAT_KEYS}
+    nature = r.choice(NATURE_NAMES)
     return {'level': level, 'ivs': ivs, 'nature': nature, 'shiny': shiny}
 
 
@@ -66,6 +67,7 @@ class PokemonInstance:
     nickname: str | None = None
     captured_at: str = 'Pallet • Trilha'
     start_level: int | None = None
+    evolved_form: str | None = None
 
     @property
     def iv_avg(self) -> int:
@@ -84,7 +86,7 @@ class PokemonInstance:
             xp -= need
             level += 1
             need += 20
-        form = _stage_for(level, line_cfg.forms)
+        form = self.evolved_form if self.evolved_form else _stage_for(level, line_cfg.forms)
         skills = {0, 1, 2, 3} | {slot for min_lv, slot in line_cfg.lessons if min_lv <= level}
         max_hp = (
             66
@@ -98,11 +100,12 @@ class PokemonInstance:
     def stat_block(self, level: int, form: str) -> dict[str, int]:
         base = get_catalog().species[form]['base_stats']
         mod = NATURES.get(self.nature)
+        shiny_mult = 1.10 if self.shiny else 1.0
         out = {}
         for k in STAT_KEYS:
             iv = int(self.ivs.get(k, 15))
             if k == 'hp':
-                out[k] = int(((2 * base[k] + iv) * level) / 100) + level + 10
+                val = int(((2 * base[k] + iv) * level) / 100) + level + 10
             else:
                 val = int(((2 * base[k] + iv) * level) / 100) + 5
                 if mod:
@@ -110,11 +113,11 @@ class PokemonInstance:
                         val = int(round(val * 1.1))
                     elif mod[1] == k:
                         val = int(round(val * 0.9))
-                out[k] = max(1, val)
+            out[k] = max(1, int(round(val * shiny_mult)))
         return out
 
     def to_dict(self) -> dict:
-        return {
+        data = {
             'uid': self.uid,
             'line': self.line,
             'xp_total': int(self.xp_total),
@@ -126,6 +129,9 @@ class PokemonInstance:
             'captured_at': self.captured_at,
             'start_level': self.start_level,
         }
+        if self.evolved_form:
+            data['evolved_form'] = self.evolved_form
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> 'PokemonInstance':
@@ -139,9 +145,12 @@ class PokemonInstance:
             box = int(box)
             if not 0 <= box < NUM_BOXES:
                 box = 0
+        evolved = data.get('evolved_form')
+        if evolved is not None and evolved not in get_catalog().species:
+            evolved = None
         return cls(
             uid=str(data['uid']),
-            start_level=max(1,min(100,int(data['start_level']))) if data.get('start_level') else None,
+            start_level=max(1, min(100, int(data['start_level']))) if data.get('start_level') else None,
             line=str(data['line']),
             xp_total=max(0, min(1_000_000, int(data.get('xp_total', 0)))),
             ivs=ivs,
@@ -150,4 +159,5 @@ class PokemonInstance:
             box=box,
             nickname=data.get('nickname'),
             captured_at=str(data.get('captured_at', 'Pallet • Trilha')),
+            evolved_form=evolved,
         )

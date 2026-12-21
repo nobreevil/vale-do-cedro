@@ -61,6 +61,7 @@ class Growth:
         self.pack = get_catalog().starting_pack
         self.vault = [0] * len(self.pack)
         self.selected_ball = 'pokeball'
+        self.stones: dict[str, int] = {}
         self.cleared = set()
         self.crystal_loot = False
         self.starter = None
@@ -180,6 +181,10 @@ class Growth:
         sb = data.get('selected_ball', 'pokeball')
         if sb in self.ball_indices():
             self.selected_ball = sb
+        raw_stones = data.get('stones')
+        if isinstance(raw_stones, dict):
+            from vale.gameplay.evolution import STONES
+            self.stones = {k: int(v) for k, v in raw_stones.items() if k in STONES and type(v) == int and v > 0}
 
     @property
     def captured(self) -> bool:
@@ -352,6 +357,7 @@ class Growth:
                 'pack': list(self.pack),
                 'vault': list(self.vault),
                 'selected_ball': self.selected_ball,
+                'stones': {k: int(v) for k, v in self.stones.items() if v > 0},
             }
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
@@ -408,11 +414,51 @@ class Growth:
         self.refresh()
         self.save()
 
+    def stone_count(self, stone_id: str) -> int:
+        return max(0, int(self.stones.get(stone_id, 0)))
+
+    def add_stone(self, stone_id: str, qty: int = 1):
+        from vale.gameplay.evolution import STONES
+        if stone_id not in STONES or qty <= 0:
+            return
+        self.stones[stone_id] = self.stone_count(stone_id) + int(qty)
+        self.save()
+
+    def evolve_with_stone(self, stone_id: str, uid: str | None = None) -> tuple[bool, str, str]:
+        """Attempt to evolve `uid` (default active partner) with `stone_id`.
+
+        Returns (ok, old_form_or_error, new_form).
+        """
+        from vale.gameplay.evolution import STONES, stone_target
+        if stone_id not in STONES:
+            return False, 'Pedra inválida.', ''
+        if self.stone_count(stone_id) <= 0:
+            return False, f'Sem {STONES[stone_id]["name"]}.', ''
+        target_uid = uid or self.key
+        inst = self.instances[target_uid]
+        _, _, _, cur_form, _, _ = inst.compute(LINES)
+        nxt = stone_target(cur_form, stone_id)
+        if not nxt:
+            return False, f'{cur_form.capitalize()} não evolui com {STONES[stone_id]["name"]}.', ''
+        self.stones[stone_id] = self.stone_count(stone_id) - 1
+        if self.stones[stone_id] <= 0:
+            self.stones.pop(stone_id, None)
+        inst.evolved_form = nxt
+        self.refresh()
+        self.save()
+        return True, cur_form, nxt
+
     def gain(self, amount):
         before = self.form, self.level, self.skills, self.max_hp
         inst = self.instances[self.key]
         inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
         self.total[self.key] = inst.xp_total
         self.refresh()
+        if self.level > before[1]:
+            from vale.gameplay.evolution import resolve_level_form
+            evolved = resolve_level_form(self.form, self.level)
+            if evolved != self.form:
+                inst.evolved_form = evolved
+                self.refresh()
         self.save()
         return before
