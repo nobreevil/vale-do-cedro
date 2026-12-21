@@ -1,0 +1,474 @@
+{
+  "status": "Proposta 1.2 • simulação fora do jogo",
+  "start_level": 5,
+  "gym_order": [
+    "pewter",
+    "cerulean",
+    "vermilion",
+    "celadon",
+    [
+      "fuchsia",
+      "saffron"
+    ],
+    [
+      "fuchsia",
+      "saffron"
+    ],
+    "cinnabar",
+    "viridian"
+  ],
+  "bands": [
+    5,
+    13,
+    20,
+    25,
+    32,
+    39,
+    44,
+    50,
+    56,
+    65
+  ],
+  "wins": [
+    8,
+    10,
+    10,
+    12,
+    12,
+    10,
+    12,
+    12,
+    16
+  ],
+  "gyms": {
+    "pewter": {
+      "leader": "Brock",
+      "type": "Rocha",
+      "badge": "Pedra",
+      "team": [
+        "geodude",
+        "onix"
+      ],
+      "title": "O museu de Pewter",
+      "quest": "Siga as marcas de fósseis da floresta até o museu. Brock ensina a reconhecer o avanço de Onix.",
+      "tactic": "Saia da linha da investida e contra-ataque enquanto Onix se recupera.",
+      "reward": "Carta do museu para examinar fósseis no Monte Lua.",
+      "return": "Retorne com um fóssil identificado e compare as camadas da mina.",
+      "landmark": "Viridian e entrada da floresta"
+    },
+    "cerulean": {
+      "leader": "Misty",
+      "type": "Água",
+      "badge": "Cascata",
+      "team": [
+        "staryu",
+        "starmie"
+      ],
+      "title": "O moinho parado",
+      "quest": "A água da mina trouxe cascalho até Cerulean. Redirecione a corrente e reative o moinho das piscinas.",
+      "tactic": "Cruze as passarelas antes da onda de Starmie e ataque pelas laterais.",
+      "reward": "Convite de Bill para o S.S. Anne ao concluir o desvio ao norte.",
+      "return": "Restaure a roda menor com Bill para abrir um atalho à ponte.",
+      "landmark": "Ponte Nugget e Casa do Bill"
+    },
+    "vermilion": {
+      "leader": "Lt. Surge",
+      "type": "Elétrico",
+      "badge": "Trovão",
+      "team": [
+        "voltorb",
+        "pikachu",
+        "raichu"
+      ],
+      "title": "A carga do S.S. Anne",
+      "quest": "No S.S. Anne, uma remessa de Poké Bolas traz o selo falso da Silph. Siga o registro até o cais.",
+      "tactic": "As faixas de cobre anunciam a descarga de Raichu. Troque de faixa antes do clarão.",
+      "reward": "Lanterna de bordo para o Túnel Rochoso, mesmo sem Flash.",
+      "return": "Use a Caverna de Diglett para regressar à Rota 2 e localizar a origem do cobre.",
+      "landmark": "Caverna de Diglett"
+    },
+    "celadon": {
+      "leader": "Erika",
+      "type": "Planta",
+      "badge": "Arco-Íris",
+      "team": [
+        "victreebel",
+        "tangela",
+        "vileplume"
+      ],
+      "title": "O selo falsificado",
+      "quest": "Os sinos de Lavender apontam para um carregamento perdido. Siga a Rota 8 e a passagem até o mercado de Celadon.",
+      "tactic": "A brisa move o pó de Vileplume. Procure as faixas de piso limpo entre os canteiros.",
+      "reward": "Recupere o Silph Scope no esconderijo Rocket. Use-o na Torre Pokémon para obter a Poké Flauta com o Sr. Fuji.",
+      "return": "A flauta permite acordar os Snorlax dos dois caminhos de Fuchsia.",
+      "landmark": "Torre Pokémon em Lavender"
+    },
+    "fuchsia": {
+      "leader": "Koga",
+      "type": "Veneno",
+      "badge": "Alma",
+      "team": [
+        "koffing",
+        "muk",
+        "weezing"
+      ],
+      "title": "Os guardas da Zona Safari",
+      "quest": "Acorde Snorlax junto à ponte ou na costa. Na Zona Safari, siga as pegadas até o guarda perdido.",
+      "tactic": "A fumaça de Weezing denuncia barreiras ocultas. Guarde uma saída antes de avançar.",
+      "reward": "Carta náutica das Seafoam e acesso à barca dos guardas para quem viaja sem Surf.",
+      "return": "Volte pela costa oposta para abrir o segundo percurso entre Fuchsia e Celadon.",
+      "landmark": "Reserva e cais de Fuchsia"
+    },
+    "saffron": {
+      "leader": "Sabrina",
+      "type": "Psíquico",
+      "badge": "Pântano",
+      "team": [
+        "kadabra",
+        "mr-mime",
+        "alakazam"
+      ],
+      "title": "As oficinas da Silph",
+      "quest": "Compare o selo falso com a matriz da guilda. Liberte os artesãos da Silph Co. antes do desafio de Sabrina.",
+      "tactic": "Observe o reflexo de Alakazam no piso. Só a posição verdadeira produz sombra.",
+      "reward": "Lente da Silph para decifrar o diário da Mansão Pokémon.",
+      "return": "Leve a matriz de volta ao cais de Vermilion para fechar a investigação do contrabando.",
+      "landmark": "Oficinas da Silph Co."
+    },
+    "cinnabar": {
+      "leader": "Blaine",
+      "type": "Fogo",
+      "badge": "Vulcão",
+      "team": [
+        "growlithe",
+        "ponyta",
+        "rapidash",
+        "arcanine"
+      ],
+      "title": "O diário da mansão",
+      "quest": "Siga a carta de Koga pelas Seafoam. A lente de Sabrina revela no diário onde está a Chave Secreta do ginásio.",
+      "tactic": "O piso brilha antes da erupção. Conduza Arcanine para longe dos corredores em brasa.",
+      "reward": "O símbolo na chave identifica o responsável pelos selos. Reabra a linha de barcos da Rota 21.",
+      "return": "Volte com as notas de Blaine para restaurar o fóssil do Monte Lua.",
+      "landmark": "Mansão Pokémon e cais de Pallet"
+    },
+    "viridian": {
+      "leader": "Giovanni",
+      "type": "Terra",
+      "badge": "Terra",
+      "team": [
+        "dugtrio",
+        "nidoqueen",
+        "nidoking",
+        "rhydon"
+      ],
+      "title": "O último portão",
+      "quest": "A Rota 21 devolve você a Pallet. Apresente a prova na cidade que visitou no início e confronte Giovanni.",
+      "tactic": "As rachaduras indicam o alcance do tremor. Mantenha espaço para trocar de parceiro.",
+      "reward": "Complete as oito insígnias e atravesse os postos da Rota 23.",
+      "return": "Uma revanche no ginásio testa uma segunda equipe sem repetir a recompensa inicial.",
+      "landmark": "Portões da Rota 22"
+    }
+  },
+  "paths": {
+    "pewter": [
+      "pallet",
+      "viridian",
+      "forest",
+      "tunnel",
+      "pewter"
+    ],
+    "cerulean": [
+      "pewter",
+      "moon",
+      "cerulean"
+    ],
+    "bill": [
+      "cerulean",
+      "bridge",
+      "bill",
+      "bridge",
+      "cerulean"
+    ],
+    "vermilion": [
+      "cerulean",
+      "vermilion"
+    ],
+    "dig": [
+      "vermilion",
+      "dig",
+      "tunnel"
+    ],
+    "celadon": [
+      "vermilion",
+      "cerulean",
+      "powergate",
+      "rock",
+      "lavender",
+      "celadon"
+    ],
+    "flute": [
+      "celadon",
+      "lavender"
+    ],
+    "east": [
+      "lavender",
+      "east",
+      "bend",
+      "coast",
+      "south",
+      "fuchsia"
+    ],
+    "west": [
+      "lavender",
+      "celadon",
+      "bike",
+      "cross",
+      "fuchsia"
+    ],
+    "silph": [
+      "lavender",
+      "saffron"
+    ],
+    "south_first": [
+      "fuchsia",
+      "south",
+      "coast",
+      "bend",
+      "east",
+      "lavender",
+      "saffron"
+    ],
+    "north_first": [
+      "saffron",
+      "celadon",
+      "bike",
+      "cross",
+      "fuchsia"
+    ],
+    "return_south": [
+      "saffron",
+      "lavender",
+      "east",
+      "bend",
+      "coast",
+      "south",
+      "fuchsia"
+    ],
+    "cinnabar": [
+      "fuchsia",
+      "surf",
+      "seafoam",
+      "cinnabar"
+    ],
+    "viridian": [
+      "cinnabar",
+      "pallet",
+      "viridian"
+    ],
+    "league": [
+      "viridian",
+      "gate",
+      "victory",
+      "indigo"
+    ],
+    "post": [
+      "cerulean",
+      "cave"
+    ],
+    "back_east": [
+      "saffron",
+      "lavender"
+    ]
+  },
+  "routes": {
+    "1": [
+      5,
+      7,
+      "Registrar polinizadores e aprender a recuar."
+    ],
+    "2": [
+      7,
+      12,
+      "Seguir lampiões na mata e formar a primeira dupla."
+    ],
+    "3": [
+      13,
+      15,
+      "Reconhecer fósseis com a carta do museu."
+    ],
+    "4": [
+      15,
+      19,
+      "Descer a mina e encontrar a causa da água turva."
+    ],
+    "5": [
+      20,
+      22,
+      "Encontrar a entrada da passagem subterrânea."
+    ],
+    "6": [
+      22,
+      24,
+      "Seguir a carga para o cais de Vermilion."
+    ],
+    "7": [
+      27,
+      31,
+      "Investigar o mercado e o selo dos artesãos."
+    ],
+    "8": [
+      26,
+      30,
+      "Ligar a Torre Pokémon ao entreposto de Celadon."
+    ],
+    "9": [
+      25,
+      28,
+      "Escolher a estrada alta ou o desvio para a Usina."
+    ],
+    "10": [
+      27,
+      30,
+      "Orientar-se no Túnel Rochoso e sair em Lavender."
+    ],
+    "11": [
+      22,
+      26,
+      "Descobrir o retorno à Rota 2 pela Caverna de Diglett."
+    ],
+    "12": [
+      32,
+      35,
+      "Acordar Snorlax no caminho da costa."
+    ],
+    "13": [
+      34,
+      37,
+      "Cruzar passarelas entre os pescadores."
+    ],
+    "14": [
+      35,
+      38,
+      "Escolher a margem segura antes da maré."
+    ],
+    "15": [
+      36,
+      39,
+      "Escoltar o guarda pela última curva até Fuchsia."
+    ],
+    "16": [
+      32,
+      35,
+      "Acordar Snorlax na saída de Celadon."
+    ],
+    "17": [
+      34,
+      38,
+      "Cruzar a ponte a pé ou com Ride."
+    ],
+    "18": [
+      36,
+      39,
+      "Reunir os patrulheiros da Zona Safari."
+    ],
+    "19": [
+      44,
+      46,
+      "Partir de barco ou com Surf."
+    ],
+    "20": [
+      46,
+      49,
+      "Ler as correntes das Seafoam e alcançar Cinnabar."
+    ],
+    "21": [
+      48,
+      52,
+      "Retornar a Pallet e seguir a pista da chave."
+    ],
+    "22": [
+      5,
+      9,
+      "Avistar os postos da Liga cedo. Reencontrar o rival no retorno, em duelo de nível 56."
+    ],
+    "23": [
+      56,
+      60,
+      "Apresentar as insígnias e atravessar a Estrada da Vitória."
+    ],
+    "24": [
+      18,
+      21,
+      "Vencer os desafios opcionais da Ponte Nugget."
+    ],
+    "25": [
+      19,
+      22,
+      "Ajudar Bill e garantir o convite para o navio."
+    ]
+  },
+  "league": [
+    [
+      "Lorelei",
+      "Gelo",
+      "lapras",
+      60,
+      "Gelo móvel reduz o espaço seguro."
+    ],
+    [
+      "Bruno",
+      "Lutador",
+      "machamp",
+      61,
+      "Espere o fim do combo antes de se aproximar."
+    ],
+    [
+      "Agatha",
+      "Fantasma",
+      "gengar",
+      62,
+      "Identifique a sombra que não acompanha a ilusão."
+    ],
+    [
+      "Lance",
+      "Dragão",
+      "dragonite",
+      64,
+      "Alterne cobertura e pressão durante os voos."
+    ],
+    [
+      "Rival",
+      "Equipe mista",
+      null,
+      65,
+      "Adapte a equipe ao parceiro escolhido em Pallet."
+    ]
+  ],
+  "rival": {
+    "pikachu": "jolteon",
+    "squirtle": "venusaur",
+    "bulbasaur": "charizard",
+    "charmander": "blastoise"
+  },
+  "post": [
+    [
+      "Caverna de Cerulean",
+      65,
+      70,
+      "Cartografar as galerias e investigar Mewtwo em encontro único."
+    ],
+    [
+      "Revanche dos oito ginásios",
+      70,
+      75,
+      "Completar oito provas com padrões de ataque alternativos."
+    ],
+    [
+      "Planalto Índigo",
+      75,
+      80,
+      "Defender o título com uma segunda formação e obter um brasão cosmético."
+    ]
+  ]
+}

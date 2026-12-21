@@ -40,3 +40,7 @@ python tools/atlas/viagem.py
 ```
 
 A música instrumental original foi preparada para a prévia. O teste do atlas verifica a numeração, a conectividade, a correspondência com a área de Pallet e o terreno das estradas, exceto a travessia elevada das Rotas 17 e 18. A continuidade jogável de cada rota depende da construção dos setores.
+
+## Etapa 1.2 · Progressão
+
+O [plano da jornada](../JORNADA.md) descreve a investigação, escolhas e condições de avanço. Edite [progressao.json](progressao.json) e execute `python tools/atlas/progressao.py` para conferir os percursos e gerar [desafios.md](desafios.md). O simulador combina quatro iniciais, duas ordens dos ginásios centrais, dois caminhos para Fuchsia e duas formas de navegação. Execute `python tools/atlas/jornada.py` para gravar o vídeo com a música da etapa 1.1. Os valores não alteram os arquivos de progresso nem a economia em produção.
