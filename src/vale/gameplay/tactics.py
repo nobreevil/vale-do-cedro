@@ -9,11 +9,14 @@ from vale.engine.forest import C, blank
 
 # Status metadata: key -> (PT-BR short label, hex color, default duration, tick interval)
 STATUS_META = {
-    'sleep': ('SONO', 'd79eff', 3.5, 0.0),
+    'sleep': ('SONO', '8ad6ff', 3.5, 0.0),
     'confusion': ('CONFUSO', 'ffe070', 5.0, 0.0),
     'burn': ('QUEIM.', 'ff7e4a', 6.0, 1.5),
-    'paralysis': ('PARAL.', '66ecff', 6.0, 0.0),
+    'paralysis': ('PARAL.', 'ffe45c', 6.0, 0.0),
     'poison': ('VENENO', 'c86eff', 6.5, 1.5),
+    'freeze': ('CONGEL.', '78ecff', 3.5, 0.0),
+    'stun': ('ATORDO.', 'ffd95e', 2.5, 0.0),
+    'heal_buff': ('CURA', '6ef5a4', 2.0, 0.0),
 }
 
 MOVE_STATUS_CHANCE = {

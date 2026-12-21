@@ -136,26 +136,14 @@ def render(s,g,h,b,f):
    dot(s,shot.color,pt.x,pt.y,6);dot(s,white,pt.x,pt.y,3)
    if g.effects:light(s,pt,26,C(shot.color)[:3],0.55)
  if getattr(g,'tactical',False) and hasattr(g,'statuses'):
+  from vale.engine import status_vfx
   for key,pos_sc,ht in (('foe',f,g.wild.rig.tag),('pet',b,g.companion.rig.tag)):
    if key=='foe' and not visible:continue
    eff=g.statuses.get(key,t)
    if eff is None:continue
-   if eff.kind=='confusion':
-    for j in range(3):
-     ang=t*5.0+j*2.094
-     star(s,pos_sc+V(22*cos(ang),-ht+4+6*sin(ang)),5,'ffe070')
-   elif eff.kind=='burn':
-    for j in range(3):
-     u=(t*1.8+j*0.33)%1.0
-     dot(s,'ff7e4a' if j%2 else 'ffcf5c',pos_sc.x+16*sin(j*2+t*4),pos_sc.y-20-ht*0.65*u,3)
-   elif eff.kind=='paralysis':
-    for j in range(2):
-     ang=t*14+j*3.14
-     p.draw.line(s,C('66ecff'),pos_sc+V(18*cos(ang),-ht*0.5+12*sin(ang)),pos_sc+V(26*cos(ang+0.3),-ht*0.5+16*sin(ang+0.3)),2)
-   elif eff.kind=='poison':
-    for j in range(3):
-     u=(t*1.4+j*0.33)%1.0
-     dot(s,'c86eff',pos_sc.x-14+14*j,pos_sc.y-ht*0.3-42*u,4-int(2*u))
+   status_vfx.draw(s,eff.kind,pos_sc,ht,t)
+  if g.active and getattr(g,'move',None) is not None and g.move.power<0 and 0<=age<1.1:
+   status_vfx.draw(s,'heal_buff',b,g.companion.rig.tag,age)
  if g.swapping:
   party.flash(s,g,h,b)
   return
