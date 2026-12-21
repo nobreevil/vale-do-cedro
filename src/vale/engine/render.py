@@ -126,6 +126,14 @@ def render(s,g,h,b,f):
     props.append((pr.image,pt,pr.sort_y-g.cam.y))
  field_fx.props(g,s,props)
  if g.field.flash_until>t:scene.add(h,285,(213,187,116),.77*max(.1,scene.night),casts=False)
+ if getattr(g,'tactical',False) and hasattr(g,'statuses') and g.effects:
+  from vale.engine import status_vfx
+  for key,pos_sc,ht in (('foe',f,g.wild.rig.tag),('pet',b,g.companion.rig.tag)):
+   if key=='foe' and not visible:continue
+   eff=g.statuses.get(key,t)
+   if eff is None:continue
+   ls=status_vfx.light_spec(eff.kind,t)
+   if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
  draw_group(s,images,scene,props)
  scene.apply(s)
  field_fx.overlay(g,s,h,b,f)

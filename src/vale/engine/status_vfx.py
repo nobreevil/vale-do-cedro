@@ -1,5 +1,6 @@
 """Looping 4-frame PokeXGames-style status & battle VFX spritesheets (assets/vfx/*.png)."""
 from functools import lru_cache
+from math import sin
 import pygame as p
 from pygame import Vector2 as V
 from vale.paths import vfx_path
@@ -33,17 +34,27 @@ STATUS_TO_VFX = {
 # Playback speed (frames per second) per effect
 _FPS = {
     'poison': 6.0,
-    'burn': 9.0,
-    'freeze': 5.0,
-    'paralyze': 10.0,
+    'burn': 9.5,
+    'freeze': 4.5,
+    'paralyze': 11.0,
     'sleep': 4.5,
     'confusion': 7.5,
     'stun': 8.0,
     'heal_buff': 6.5,
 }
 
-# Effects rendered above the head rather than around the body
+# Anchor categories: overhead (above head), grounded (midbottom at feet), body (centered on torso)
 _OVERHEAD = {'confusion', 'stun', 'sleep'}
+_GROUNDED = {'burn', 'freeze', 'poison', 'heal_buff'}
+
+# Subtle colored ambient light per effect: (radius, (r, g, b), base_power)
+_LIGHTS = {
+    'burn': (92, (255, 118, 36), 0.52),
+    'freeze': (84, (110, 224, 255), 0.42),
+    'paralyze': (82, (255, 228, 76), 0.44),
+    'poison': (76, (176, 68, 232), 0.36),
+    'heal_buff': (88, (92, 240, 156), 0.45),
+}
 
 
 @lru_cache(None)
@@ -59,8 +70,20 @@ def frames(name: str) -> tuple:
 def scaled_frame(name: str, idx: int, size: int):
     im = frames(name)[idx % FRAME_COUNT]
     if size != FRAME_SIZE:
-        return p.transform.smoothscale(im, (size, size))
+        # Crisp nearest-neighbor scaling keeps pixel-art outlines sharp
+        return p.transform.scale(im, (size, size))
     return im
+
+
+def light_spec(kind: str, t: float):
+    """Optional (radius, rgb, power) for dynamic scene lighting under/around the Pokémon."""
+    key = STATUS_TO_VFX.get(kind)
+    spec = _LIGHTS.get(key)
+    if spec is None:
+        return None
+    radius, rgb, power = spec
+    pulse = 0.85 + 0.15 * sin(t * (14.0 if key in ('burn', 'paralyze') else 5.0))
+    return radius, rgb, power * pulse
 
 
 def draw(surface, kind: str, pos_sc: V, ht: float, t: float, alpha: int = 255) -> bool:
@@ -70,15 +93,28 @@ def draw(surface, kind: str, pos_sc: V, ht: float, t: float, alpha: int = 255) -
         return False
     fps = _FPS.get(key, 7.0)
     idx = int(t * fps) % FRAME_COUNT
+
     if key in _OVERHEAD:
-        size = max(48, min(76, round(ht * 0.72)))
-        offset = V(12, -ht - 10) if key == 'sleep' else V(0, -ht - 4)
+        size = max(48, min(72, round(ht * 0.68)))
+        im = scaled_frame(key, idx, size)
+        if alpha < 255:
+            im = im.copy()
+            im.set_alpha(alpha)
+        offset = V(12, -ht - 8) if key == 'sleep' else V(0, -ht - 2)
+        surface.blit(im, im.get_rect(center=(round(pos_sc.x + offset.x), round(pos_sc.y + offset.y))))
+    elif key in _GROUNDED:
+        scale_k = 1.06 if key == 'freeze' else 0.96
+        size = max(56, min(104, round(ht * scale_k)))
+        im = scaled_frame(key, idx, size)
+        if alpha < 255:
+            im = im.copy()
+            im.set_alpha(alpha)
+        surface.blit(im, im.get_rect(midbottom=(round(pos_sc.x), round(pos_sc.y + 8))))
     else:
-        size = max(58, min(112, round(ht * 1.12)))
-        offset = V(0, -ht * 0.44)
-    im = scaled_frame(key, idx, size)
-    if alpha < 255:
-        im = im.copy()
-        im.set_alpha(alpha)
-    surface.blit(im, im.get_rect(center=(round(pos_sc.x + offset.x), round(pos_sc.y + offset.y))))
+        size = max(56, min(96, round(ht * 0.94)))
+        im = scaled_frame(key, idx, size)
+        if alpha < 255:
+            im = im.copy()
+            im.set_alpha(alpha)
+        surface.blit(im, im.get_rect(center=(round(pos_sc.x), round(pos_sc.y - ht * 0.46))))
     return True
