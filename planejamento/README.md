@@ -24,7 +24,7 @@ O jogo usa os nomes novos no guia, na seleção de inicial, nas áreas e em novo
 | Fuchsia → Ilha Cinnabar → Pallet | Rotas 19 a 21 | As Ilhas Seafoam guardam as cavernas de gelo. A Mansão Pokémon de Cinnabar foi construída com rocha vulcânica. |
 | Viridian → Planalto Índigo | Rotas 22 e 23, Estrada da Vitória | Portões para a verificação das insígnias, seguidos pela cidadela da Liga Pokémon. |
 
-Cada ginásio mantém seu tipo e sua cidade. As insígnias, a ordem recomendada e os requisitos de travessia ainda serão definidos na etapa 1.2. A etapa 1.3 tratará das populações. Johto a oeste e as Ilhas Sevii por via marítima são reservas para expansões.
+Cada ginásio mantém seu tipo e sua cidade. A jornada sugere uma ordem para os ginásios. Johto a oeste e as Ilhas Sevii por via marítima são reservas para expansões.
 
 ## Registro geográfico
 
@@ -45,4 +45,8 @@ A música instrumental original foi preparada para a prévia. O teste do atlas v
 
 O [plano da jornada](../JORNADA.md) descreve a investigação, escolhas e condições de avanço. Edite [progressao.json](progressao.json) e execute `python tools/atlas/progressao.py` para conferir os percursos e gerar [desafios.md](desafios.md). O simulador combina quatro iniciais, duas ordens dos ginásios centrais, dois caminhos para Fuchsia e duas formas de navegação. Execute `python tools/atlas/jornada.py` para gravar o vídeo com a música da etapa 1.1. Os valores não alteram os arquivos de progresso nem a economia em produção.
 
-Além dos 32 itinerários sugeridos, há 12 simulações até o nível 65 sem XP de campanha. A etapa 1.3 deve prever acesso livre às hunts de cada habitat. As recompensas narrativas podem encurtar a viagem.
+Além dos 32 itinerários sugeridos, há 12 simulações até o nível 65 sem XP de campanha. As hunts são independentes da história. As recompensas narrativas podem encurtar a viagem.
+
+## Etapa 1.3 · Populações
+
+O [guia de habitats](habitats.md) distingue as áreas jogáveis do planejamento das 25 rotas. Execute `python tools/atlas/habitats.py` para atualizar o guia e validar a cobertura dos 151 Pokémon, incluindo evoluções e encontros especiais. Os encontros de Pallet vêm do catálogo do jogo e das tabelas de pesca. Os trajetos da cachoeira e da gruta usam coordenadas locais relativas ao mapa. O teste de habitats confere o piso ao longo de cada trecho.

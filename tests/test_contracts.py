@@ -79,6 +79,10 @@ g.pet = g.pos.copy()
 g.spawns.focus(g, rock)
 g.hp = rock.hp = 1
 g.keydown(p.K_1)
-walk(g, 48)
+for _ in range(48):
+    walk(g, 1)
+    if not rock.alive:
+        break
 assert not rock.alive and g.progress.journal.counts["quarry"] == 1
+assert g.loot and g.loot[-1].pos.distance_to(rock.pos) < 5
 assert g.progress.journal.xp == hunt_xp(rock.level)

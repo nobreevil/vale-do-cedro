@@ -33,7 +33,13 @@ O progresso local fica em `progresso.json` e as preferências em `configuracoes.
 
 ## Caças e contratos de Pallet
 
-Caçar dá XP para Kaio e o parceiro ativo desde a escolha do inicial. Use **L** fora de combate no exterior para abrir o mural. Clique ou use **1**, **2** ou **3** para aceitar, pausar, retomar ou receber a recompensa. Cada contrato pode ser repetido. Para a ronda, caminhe da ponte sul à ponte da cachoeira e volte. **J** consulta a história opcional da Lia.
+Caçar dá XP para Kaio e o parceiro ativo desde a escolha do inicial. Use **L** fora de combate no exterior para abrir o mural. Clique ou use **1**, **2** ou **3** para aceitar, pausar, retomar ou receber a recompensa. Use as setas esquerda e direita ou clique nas abas para alternar entre Pallet, Trilha e Gruta e águas. Cada contrato pode ser repetido.
+
+Consulte o [guia de habitats](planejamento/habitats.md). A pesca com **K** considera a posição da boia. As espécies marinhas ficam reservadas para o litoral. Para o contrato de Poliwag, pesque e derrote o alvo. Capturá-lo conta para a sequência de capturas, sem registrar vitória na tarefa.
+
+Use **N** perto do pomar, das margens de Surf ou da pedreira para rastrear Snorlax, Gyarados ou Onix Alfa. Os Alfas de Charizard e Gengar ficam reservados para áreas futuras. A praça permanece segura.
+
+Para a ronda, caminhe da ponte sul à ponte da cachoeira e volte. **J** consulta a história opcional da Lia.
 
 ## Desenvolvimento e Testes
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):

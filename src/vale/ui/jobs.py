@@ -19,6 +19,17 @@ from vale.ui.design import (
     SLATE,
 )
 
+TABS = ("Pallet", "Trilha", "Gruta e águas")
+PAGES = (
+    ("forest", "quarry", "patrol"),
+    ("campina", "capim", "pomar"),
+    ("margem", "galeria", "fishing"),
+)
+
+
+def tab(i):
+    return pg.Rect(161 + 262 * i, 548, 254, 40)
+
 
 def row(i):
     return pg.Rect(156, 218 + 108 * i, 788, 98)
@@ -28,8 +39,11 @@ def key(g, k):
     if k in (pg.K_l, pg.K_ESCAPE):
         g.board = False
         g.audio("dismiss")
-    elif pg.K_1 <= k < pg.K_1 + len(JOBS):
-        code = tuple(JOBS)[k - pg.K_1]
+    elif k in (pg.K_LEFT, pg.K_RIGHT, pg.K_TAB):
+        g.board_page = (g.board_page + (-1 if k == pg.K_LEFT else 1)) % len(PAGES)
+        g.audio("tick")
+    elif pg.K_1 <= k < pg.K_1 + 3:
+        code = PAGES[g.board_page][k - pg.K_1]
         journal = g.progress.journal
         reward = journal.select(code)
         g.board = False
@@ -56,7 +70,12 @@ def click(g, q, button):
         return
     if pg.Rect(895, 60, 62, 65).collidepoint(q):
         key(g, pg.K_ESCAPE)
-    for i in range(len(JOBS)):
+    for i in range(len(PAGES)):
+        if tab(i).collidepoint(q):
+            g.board_page = i
+            g.audio("tick")
+            return
+    for i in range(3):
         if row(i).collidepoint(q):
             key(g, pg.K_1 + i)
             return
@@ -89,7 +108,8 @@ def draw(g, s):
         card(s, x, 179, 344, 7, INK, 3)
         if value:
             card(s, x, 179, max(3, round(344 * value / goal)), 7, c, 3)
-    for i, (code, job) in enumerate(JOBS.items()):
+    for i, code in enumerate(PAGES[g.board_page]):
+        job = JOBS[code]
         rect = row(i)
         y = rect.centery
         count = j.counts.get(code, 0)
@@ -127,19 +147,19 @@ def draw(g, s):
         label(
             s, 843, y, f"{i+1}   {verb}", 17, INK if active else PAPER, "center", True
         )
+    for i, title in enumerate(TABS):
+        rect = tab(i)
+        current = i == g.board_page
+        card(s, *rect, JADE if current else INK, 12)
+        mark = "  •" if j.active in PAGES[i] else ""
+        label(
+            s, *rect.center, title + mark, 17, INK if current else PAPER, "center", True
+        )
     label(
         s,
         550,
-        555,
-        "Caçar sem contrato também rende XP. Troque de tarefa sem perder o progresso.",
-        17,
-        PAPER,
-    )
-    label(
-        s,
-        550,
-        584,
-        "L   Fechar     •     Contratos repetíveis     •     J   História de Lia",
-        15,
+        601,
+        "←  →   Mudar página      •      L   Fechar      •      Trocar de tarefa mantém o progresso",
+        14,
         MUTED,
     )

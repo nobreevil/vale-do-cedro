@@ -2,7 +2,7 @@
 
 ## Liberdade de progressão
 
-Em Pallet, o jogador pode sair para caçar assim que escolher o inicial. O mural de contratos (L) oferece duas caçadas e uma ronda a pé. Trocar de tarefa preserva a contagem. A história de Lia fica disponível em J.
+Em Pallet, o jogador pode sair para caçar assim que escolher o inicial. O mural de contratos (L) oferece oito caçadas e uma ronda a pé. Trocar de tarefa preserva a contagem. A história de Lia fica disponível em J.
 
 Para os próximos mapas de Kanto, toda zona de caça deve ter um caminho público independente da campanha. O perigo dos encontros orienta a escolha da rota. Se Snorlax bloquear a estrada, haverá um desvio. Se a costa exigir Surf, haverá transporte público. A investigação pode render atalhos, descontos e descobertas. Os ginásios são opcionais para quem quer treinar e explorar. As oito insígnias dão acesso à Liga.
 
@@ -13,9 +13,9 @@ A praça de Pallet é o ponto de partida e o lugar ao qual o jogador tem motivo 
 | Trecho | Decisão do jogador | Encontros |
 | --- | --- | --- |
 | Praça e ponte sul | Conhecer o Centro e seguir a trilha de terra para leste | Área segura |
-| Trilha de Pallet | Aprender a conduzir o parceiro e reconhecer o caminho de volta | Sem selvagens |
-| Bosque da cachoeira | Observar, desafiar ou contornar o primeiro selvagem | Um Stantler pacífico, níveis 5 a 7 |
-| Gruta de Pallet | Seguir pelo centro até o baú ou explorar a pedreira lateral | Um Geodude opcional, níveis 12 a 17 |
+| Trilha de Pallet | Aprender a conduzir o parceiro e reconhecer o caminho de volta | Pidgey a oeste, Rattata a leste e Caterpie ao sul |
+| Bosque da cachoeira | Pescar ou explorar a margem | Stantler no bosque e Oddish na margem leste |
+| Gruta de Pallet | Seguir pelo centro até o baú ou explorar a pedreira lateral | Zubat a oeste e Geodude na pedreira |
 | Retorno ao Centro | Entregar o estojo à Lia e receber um Éter uma vez | Cura e depósito |
 
 O jogador pode consultar a tarefa com J durante o percurso. A entrega é opcional. O arquivo de progresso registra a escolha, o baú e a entrega. As equipes anteriores permanecem disponíveis em Continuar.
@@ -81,4 +81,8 @@ Para levar o inicial do nível 5 ao 13 são necessários 2.000 XP. Três opçõe
 
 A simulação cobre 32 itinerários e mais 12 combinações dos quatro iniciais com caça livre, ronda ou caça com contratos até o parceiro atingir o nível 65. Ela verifica a curva de XP sem medir tempo de combate, dificuldade ou disponibilidade de spawns.
 
-Na etapa 1.3, distribuir as espécies por habitat e estabelecer alternativas para as primeiras desvantagens de tipo. Medir depois, para cada inicial, derrotas, minutos até Brock, diferença de nível entre o primeiro e o segundo parceiro e repetições de encontros. Reavaliar se for obrigatório repetir o mesmo encontro ou capturar uma espécie específica para avançar.
+## Etapa 1.3 · Habitats e hunts
+
+O [guia de habitats](planejamento/habitats.md) separa os encontros de Pallet das populações futuras. Há dois parceiros acessíveis antes de Brock com golpes eficazes contra Pedra e Terra desde o primeiro nível. É possível pescar Poliwag ou procurar Oddish a pé.
+
+Quando a viagem até Pewter estiver jogável, medir para cada inicial, derrotas, minutos até Brock, diferença de nível entre o primeiro e o segundo parceiro e repetições de encontros. Reavaliar se for obrigatório repetir o mesmo encontro ou capturar uma espécie específica para avançar.

@@ -240,9 +240,9 @@ class Game:
   self.primary_max_hp=100
   self.primary_traits=roll_wild_traits(self.roll,self.primary_spec['level_range'],shiny_chance=0.0)
   self.primary_level=self.primary_traits['level']
-  self.board=False
+  self.board=False;self.board_page=0
   self.primary_respawn_at=None
-  self.spawns=SpawnManager([] if legacy else _MAP_TRAIL.get('extra_spawns',[])+east.cave_specs(),self.roll)
+  self.spawns=SpawnManager([] if legacy else east.cave_specs()+_MAP_TRAIL['extra_spawns']+east.waterfall_specs(),self.roll)
   self.weather=Weather();self.damage=0
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
@@ -673,8 +673,8 @@ class Game:
    self.msg(info);return
   if k==p.K_n and not self.legacy:
    if not self.active and not self.attempt and self.life:
-    from vale.gameplay.boss import spawn_alpha
-    spawn_alpha(self)
+    from vale.gameplay.boss import track_alpha
+    track_alpha(self)
    else:
     self.msg('Saia do combate para rastrear um Alfa.')
    return
@@ -911,9 +911,7 @@ class Game:
     self.status_due=False;self.status_move()
    if self.pending and self.t-self.hit>=self.move.impact:
     if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
-    _ti=self.target_info()
-    _sel=self.spawns.selected if hasattr(self,'spawns') else None
-    target=(_ti[0],_ti[1],_ti[4],bool(getattr(_sel,'is_boss',False)),getattr(_sel,'boss_stone',None))
+    target=contracts.encounter(self)
     defeated=0
     if self.move.name=='Absorb':
      self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
@@ -963,9 +961,7 @@ class Game:
       self.popup(self.foe+V(0,-self.wild.rig.tag-12),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
      elif self.field.consume_blind():pass
      elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
-      _ti=self.target_info()
-      _sel=self.spawns.selected if hasattr(self,'spawns') else None
-      target=(_ti[0],_ti[1],_ti[4],bool(getattr(_sel,'is_boss',False)),getattr(_sel,'boss_stone',None))
+      target=contracts.encounter(self)
       self.hp=max(0,self.hp-10)
       self.popup(self.foe+V(0,-self.wild.rig.tag-10),'CONFUSO! -10','ffe070',17,1.0)
       if self.hp==0:
@@ -994,9 +990,7 @@ class Game:
   # Status DoT ticks (burn / poison)
   if self.tactical and self.hp and self.life and not self.caught:
    for key,kind,dmg in self.statuses.step(self.t):
-    _ti=self.target_info()
-    _sel=self.spawns.selected if hasattr(self,'spawns') else None
-    target=(_ti[0],_ti[1],_ti[4],bool(getattr(_sel,'is_boss',False)),getattr(_sel,'boss_stone',None))
+    target=contracts.encounter(self)
     col='ff7e4a' if kind=='burn' else 'c86eff'
     if key=='foe':
      self.hp=max(0,self.hp-dmg)
@@ -1031,7 +1025,7 @@ class Game:
     if not shot.resolved and self.t-shot.born>=shot.duration:
      shot.resolved=True
      if self.hp and not self.caught and self.active:
-      target=self.target_info()[:2]
+      target=contracts.encounter(self)
       self.hp=max(0,self.hp-shot.dmg)
       self.popup(self.foe+V(22,-self.wild.rig.tag+10),str(shot.dmg),shot.color,15,0.65)
       if self.hp==0:

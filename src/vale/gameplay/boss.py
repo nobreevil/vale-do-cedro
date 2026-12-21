@@ -26,6 +26,26 @@ def active_boss(g) -> WildSpawn | None:
     return None
 
 
+def track_alpha(g):
+    """Keep the public tracker tied to a local den, even after leaving combat."""
+    from vale.world import east
+    from vale.gameplay.field import BANKS
+    existing = active_boss(g)
+    if existing:
+        if east.inside(existing.pos) != east.inside(g.pos) or existing.pos.distance_to(g.pos) > 385:
+            g.msg(f"Alfa {existing.species.capitalize()} ainda na área anterior.")
+            return
+        return spawn_alpha(g, existing.species)
+    if east.inside(g.pos) and g.pos.distance_to((2880,-130)) <= 275:
+        return spawn_alpha(g, "onix", V(2880,-130))
+    if g.pos.distance_to((515,731)) <= 210:
+        return spawn_alpha(g, "snorlax", V(515,731))
+    for shore, water in BANKS:
+        if g.pos.distance_to(shore) <= 115:
+            return spawn_alpha(g, "gyarados", V(water))
+    g.msg("Rastros de Alfa no pomar, nas margens de Surf e na pedreira.")
+
+
 def spawn_alpha(g, species: str | None = None, pos: V | None = None) -> WildSpawn:
     """Spawn (or refocus if already active) a crowned Alpha wild boss near the player."""
     existing = active_boss(g)

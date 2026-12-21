@@ -9,10 +9,10 @@ def population(g):
     assert not g.herd.members
     actors = [(g.wild, g.foe, g.target_info()[0])]
     actors.extend((a, q, sp.species) for a, q, sp in g.spawns.visible(g))
-    assert sorted(name for _, _, name in actors) == ["geodude", "stantler"]
+    assert sorted(name for _, _, name in actors) == ["caterpie", "geodude", "oddish", "pidgey", "rattata", "stantler", "zubat"]
     for actor, q, name in actors:
         assert actor.rig is RIGS[name]
-        assert east.inside(q) if name == "geodude" else q.x > east.SEAM
+        assert east.inside(q) == (name in ("geodude","zubat"))
 
 
 with TemporaryDirectory() as d:
@@ -52,10 +52,11 @@ with TemporaryDirectory() as d:
         population(g)
         g.pos = V(635, 433)
         g.action(p.K_t)
-        assert not g.spawns.targets(g) and not g.target_locked
+        assert g.spawns.selected.species == "pidgey" and g.target_locked
+        g.spawns.release(g)
         g.pos = g.foe + V(-50, 0)
         walk(g, 80)
-        assert not g.active and len(g.spawns.targets(g)) == 1
+        assert not g.active and g.spawns.targets(g)[0]["species"] == "stantler"
         g.hp = 0
         g.primary_respawn_at = g.t + 0.1
         walk(g, 10)

@@ -34,6 +34,26 @@ JOBS = {
 }
 
 
+def field_jobs():
+    from vale.catalog import get_catalog
+
+    for area in get_catalog().maps.values():
+        for spec in area.get("extra_spawns", []):
+            if "contract" in spec:
+                lo, hi = spec["level_range"]
+                name = spec["species"]
+                yield spec["id"], Job(
+                    name.capitalize(),
+                    f"{spec['contract']}  •  Nv. {lo}–{hi}",
+                    spec["reward"],
+                    name,
+                )
+
+
+JOBS.update(field_jobs())
+JOBS["fishing"] = Job("Poliwag", "Pesca na cachoeira  •  Nv. 7–12", 100, "poliwag", 2)
+
+
 def hunt_xp(level):
     return 60 + 5 * max(0, level - 7)
 
@@ -118,11 +138,26 @@ def patrol(g):
         g.audio("tick")
 
 
+def encounter(g):
+    # Releasing a defeated target restores g.foe to the primary forest encounter.
+    species, level, _, _, shiny, _ = g.target_info()
+    sp = g.spawns.selected
+    return (
+        species,
+        level,
+        shiny,
+        bool(getattr(sp, "is_boss", False)),
+        getattr(sp, "boss_stone", None),
+        g.foe.copy(),
+    )
+
+
 def victory(g, target, count=1):
     if g.legacy:
         g.earn(60 * count)
         return
     species, level = target[0], target[1]
+    site = target[5] if len(target) > 5 else g.foe
     foe_shiny = bool(target[2]) if len(target) > 2 else False
     is_boss = bool(target[3]) if len(target) > 3 else False
     boss_stone = target[4] if len(target) > 4 else None
@@ -130,13 +165,14 @@ def victory(g, target, count=1):
     changed = journal.record(species, count)
     from vale.gameplay import boss, capture, economy, evolution
     from pygame import Vector2 as V
+
     chain = int(getattr(g, "catch_chain", 0))
     cb = capture.chain_bonuses(chain)
     xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0))
     g.earn(xp_gain)
     if hasattr(g, "loot"):
         for _ in range(max(1, int(count))):
-            drop = economy.roll_loot(g.foe, level, g.t, shiny=foe_shiny, rng=g.roll)
+            drop = economy.roll_loot(site, level, g.t, shiny=foe_shiny, rng=g.roll)
             if is_boss:
                 drop.coins *= 3
                 drop.items.append((economy.POTION_IDX, 1))
@@ -157,11 +193,13 @@ def victory(g, target, count=1):
     if dropped:
         cfg = evolution.STONES[dropped]
         g.audio("won")
-        g.popup(g.foe + V(0, -104), f"+1 {cfg['name']}!", cfg["color"], 19, 1.8)
+        g.popup(site + V(0, -104), f"+1 {cfg['name']}!", cfg["color"], 19, 1.8)
         g.msg(f"Drop raro!   +1 {cfg['name']}!")
     elif is_boss:
         g.audio("won")
-        g.msg(f"Alfa {species.capitalize()} derrotado!   +{xp_gain} XP   •   Loot triplicado!")
+        g.msg(
+            f"Alfa {species.capitalize()} derrotado!   +{xp_gain} XP   •   Loot triplicado!"
+        )
     elif changed:
         n = journal.counts[journal.active]
         total = JOBS[journal.active].goal

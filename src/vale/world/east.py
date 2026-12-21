@@ -24,6 +24,11 @@ def inside(q):
     return q.x >= CAVE.x and q.y < LIP
 
 
+def waterfall_specs():
+    return [dict(sp, route=[tuple(ORIGIN + V(pt)) for pt in sp["route"]])
+            for sp in MAPS["queda"]["extra_spawns"]]
+
+
 def cave_specs():
     return [
         dict(spec, route=[tuple(CAVE + V(pt)) for pt in spec["route"]])

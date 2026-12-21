@@ -30,7 +30,7 @@ for species in ("bulbasaur", "geodude"):
 g = Game()
 from vale.world import east
 g.pos = east.CAVE + V(550,485)
-rock = g.spawns.spawns[-1]
+rock = next(sp for sp in g.spawns.spawns if sp.id == "cristais")
 assert rock.species == "geodude"
 start = rock.pos.copy()
 walk(g, 55)

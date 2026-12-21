@@ -156,10 +156,22 @@ def nearest_water(pos: V, max_dist: float = 148.0) -> V | None:
     return None
 
 
-def pick_catch(rng: Random, fish_lv: int = 1, bait_id: str = 'simple') -> tuple[str, tuple[int, int], int]:
+RIVER = {
+    "Ponte": {"magikarp", "goldeen", "poliwag", "psyduck", "slowpoke"},
+    "Poço fundo": {"magikarp", "goldeen", "poliwag", "psyduck", "gyarados"},
+}
+
+
+def fishing_spot(point):
+    return "Ponte" if point.y < 665 else "Poço fundo"
+
+
+def pick_catch(rng: Random, fish_lv: int = 1, bait_id: str = 'simple', spot=None) -> tuple[str, tuple[int, int], int]:
     """Select an unlocked aquatic species weighted by bait rare multiplier."""
     bait = BAITS.get(bait_id, BAITS['simple'])
     pool = unlocked_pool(fish_lv, bait_id)
+    if spot:
+        pool = [row for row in pool if row[0] in RIVER[spot]]
     rare_mult = float(bait['rare_mult'])
     weights = [w * (rare_mult if min_lv >= 5 else 1.0) for _, w, _, min_lv, _, _ in pool]
     total = sum(weights)
@@ -244,7 +256,7 @@ class Fishing:
         g.hero.walking = False
         g.goal = None
         g.audio('toss')
-        g.msg(f"Linha lançada ({cfg['name']})! Aguarde o '!' e aperte K / Espaço")
+        g.msg(f"{fishing_spot(spot)} • {cfg['name']} • Aguarde o '!' e aperte K / Espaço")
         return True
 
     def step(self, g, now: float):
@@ -272,18 +284,24 @@ class Fishing:
         fish_lv = max(1, int(getattr(pr, 'fishing_lv', 1)))
         bait_id = self.active_bait if self.active_bait in BAITS else 'simple'
         bait_cfg = BAITS[bait_id]
-        species, lv_range, fish_xp = pick_catch(g.roll, fish_lv=fish_lv, bait_id=bait_id)
+        species, lv_range, fish_xp = pick_catch(g.roll, fish_lv=fish_lv, bait_id=bait_id, spot=fishing_spot(self.bobber))
         # Land the hooked Pokémon right beside Kaio on walkable ground
         dir_to_water = (self.bobber - g.pos) if self.bobber is not None else V(1, 0)
         if dir_to_water.length() > 1:
             dir_to_water = dir_to_water.normalize()
         cand = g.pos + dir_to_water * 68
-        land = cand if not water(cand) else g.pos + V(0, 62)
+        from vale.game import walkable
+        land = next((q for q in (cand, g.pos + V(85,0), g.pos - V(85,0),
+                                 g.pos + V(0,65), g.pos - V(0,65))
+                     if walkable(q) and not water(q)), g.pos)
+        end = land + V(28, 0)
+        if not walkable(end) or water(end):
+            end = land
         spec = {
             'id': f'fish_{_FISH_SEQ}_{species}',
             'species': species,
             'level_range': list(lv_range),
-            'route': [(land.x, land.y), (land.x + 28, land.y + 12)],
+            'route': [(land.x, land.y), tuple(end)],
             'aggro': False,
             'respawn': 9999.0,
         }
@@ -303,6 +321,7 @@ class Fishing:
         gained, unlocks = add_fishing_xp(pr, fish_xp + (12 if sp.shiny else 0))
         tag = ' Shiny!' if sp.shiny else '!'
         g.popup(land + V(0, -82), f'Fisgou {species.capitalize()}{tag}', '7ee6ff' if not sp.shiny else 'ffe680', 21, 1.45)
+        unlocks = [n for n in unlocks if n.lower() in RIVER[fishing_spot(self.bobber)]]
         if gained > 0:
             ul_txt = f"  •  Liberou {', '.join(unlocks)}!" if unlocks else ''
             g.popup(g.pos + V(0, -96), f'PESCA NV. {pr.fishing_lv}!', 'ffd85a', 20, 1.6)
