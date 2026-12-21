@@ -648,6 +648,16 @@ def bag_stone_rects():
     ]
 
 
+def bag_item_rects():
+    """Clickable usable item rows (Poção, Éter, Fruta) inside Mochila -> Itens."""
+    return [(idx, p.Rect(804, 362 + row_i * 40 - 17, 264, 34)) for row_i, idx in enumerate((1, 2, 3))]
+
+
+def bag_shop_rect():
+    """Clickable Poké Mart shortcut button inside the Mochila footer."""
+    return p.Rect(974, 522, 94, 26)
+
+
 def world(g, s, icon):
     if g.hidden:
         if g.paused and g.options is None:
@@ -655,6 +665,8 @@ def world(g, s, icon):
         return
     partybar(g, s)
     compass(g, s)
+    if getattr(g, "berry_buff", False) and not g.bag and not g.paused:
+        chip(s, 298, 31, "Fruta: +20% cap.", "ff96a8")
     if not g.bag:
         card(
             s,
@@ -814,14 +826,37 @@ def world(g, s, icon):
                 label(s, rect.centerx, rect.y + 38, BALL_SHORT[bid], 10, spark_hex if active else PAPER)
                 chip(s, rect.right - 9, rect.y + 10, str(qty), GOLD if qty > 0 else MUTED)
             reg_indices = [idx for idx, it in enumerate(get_catalog().items) if it.get("category") != "ball"]
+            from vale.gameplay import economy
+            usable_map = dict(bag_item_rects())
+            short_hints = {
+                economy.POTION_IDX: "+HP",
+                economy.ETHER_IDX: "zera CD",
+                economy.BERRY_IDX: "+20% cap.",
+            }
+            berry_on = bool(getattr(g, "berry_buff", False))
             for row_i, idx in enumerate(reg_indices):
                 y = 362 + row_i * 40
-                card(s, 804, y - 17, 264, 34, SLATE if row_i % 2 == 0 else BASE, 10)
+                qty = g.progress.pack[idx]
+                u_rect = usable_map.get(idx)
+                hov = bool(u_rect and u_rect.collidepoint(g.cursor))
+                active_berry = idx == economy.BERRY_IDX and berry_on
+                border = (
+                    "ff96a8" if active_berry
+                    else (JADE if (hov and qty > 0) else (EDGE if hov else None))
+                )
+                card(s, 804, y - 17, 264, 34, SLATE if (hov or row_i % 2 == 0) else BASE, 10, 255, border)
                 icon(828, y, ICONS[idx])
-                label(s, 854, y, ITEMS[idx], 15, PAPER, "midleft")
-                label(s, 1049, y, g.progress.pack[idx], 16, GOLD, "midright", True)
-            symbol(s, "monitor", 817, 536, 17, JADE)
-            label(s, 944, 536, "Q troca bola  •  PC no Centro", 12, MUTED)
+                label(s, 854, y, ITEMS[idx], 15, PAPER if (qty > 0 or idx == economy.COIN_IDX) else MUTED, "midleft")
+                if idx in short_hints:
+                    hint_txt = "Ativa!" if active_berry else short_hints[idx]
+                    hint_col = "ff96a8" if active_berry else (JADE if (hov and qty > 0) else MUTED)
+                    label(s, 1018, y, hint_txt, 10, hint_col, "midright")
+                label(s, 1054, y, qty, 16, GOLD if qty > 0 else MUTED, "midright", True)
+            label(s, 808, 535, "Q bola  •  PC no Centro", 11, MUTED, "midleft")
+            sr = bag_shop_rect()
+            s_hov = sr.collidepoint(g.cursor)
+            card(s, sr.x, sr.y, sr.w, sr.h, GOLD if s_hov else EDGE, 8, 255, GOLD)
+            label(s, sr.centerx, sr.centery, "Loja (M)", 12, INK if s_hov else GOLD, title=True)
         else:
             cur_form = g.progress.form
             is_shiny = bool(g.progress.instance().shiny)
@@ -1091,6 +1126,7 @@ def hall(g, s, here, icon):
         label(s, 144, 38, "Centro Pokémon", 18, PAPER, title=True)
         hints = {
             "guide": "Ler o guia",
+            "mart": "Abrir Poké Mart",
             "talk": "Falar com Lia",
             "depot": "Abrir depósito",
         }
@@ -1427,4 +1463,4 @@ def field_panel(g, s):
             s.blit(art, art.get_rect(center=(550 - tw // 2 + 18, 95)))
         label(s, 550 + 11, 95, txt, 13, GOLD)
     elif not f.casting and not expanded(g):
-        chip(s, 550, 568, "X    Exploração", JADE)
+        chip(s, 550, 590, "X    Exploração", JADE)

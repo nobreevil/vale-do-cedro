@@ -48,15 +48,16 @@ BALL_COLORS = {
 }
 
 
-def catch_chance(ball: str, hp_pct: float) -> float:
-    """Return capture probability in [0, 1] for the given ball and target HP%."""
+def catch_chance(ball: str, hp_pct: float, berry: bool = False) -> float:
+    """Return capture probability in [0, 1] for the given ball, target HP%, and Berry buff."""
     ball = _normalize_ball(ball)
     if ball == 'masterball':
         return 1.0
     base = 0.85 - 0.01 * hp_pct
-    if ball == 'pokeball':
-        return base
-    return min(0.98, max(0.05, base * BALL_CATCH_RATE[ball]))
+    chance = base if ball == 'pokeball' else base * BALL_CATCH_RATE[ball]
+    if berry:
+        chance += 0.20
+    return chance if (ball == 'pokeball' and not berry) else min(0.98, max(0.05, chance))
 
 
 def _normalize_ball(ball: str) -> str:

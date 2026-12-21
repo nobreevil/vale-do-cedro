@@ -127,8 +127,12 @@ def victory(g, target, count=1):
     journal = g.progress.journal
     changed = journal.record(species, count)
     g.earn(hunt_xp(level) * count)
-    from vale.gameplay import evolution
+    from vale.gameplay import economy, evolution
     from pygame import Vector2 as V
+    if hasattr(g, "loot"):
+        for _ in range(max(1, int(count))):
+            drop = economy.roll_loot(g.foe, level, g.t, shiny=foe_shiny, rng=g.roll)
+            g.loot.append(drop)
     dropped = None
     for _ in range(max(1, int(count))):
         st = evolution.roll_stone_drop(species, shiny=foe_shiny, rng=g.roll)

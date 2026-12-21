@@ -32,6 +32,7 @@ def spot(g):
  x,y=g.local
  if x>794 and y<412:return 'depot'
  if x<307 and y<412:return 'guide'
+ if 330<=x<=430 and y<408:return 'mart'
  if abs(x-548)<=104 and y<=408:return 'talk'
 def tell(g,message):
  g.message=message;g.until=g.clock+1.6
@@ -130,11 +131,13 @@ def control(g,k):
     g.page=g.row//5;g.until=0
   elif k in (p.K_LEFT,p.K_RIGHT):transfer(g,k==p.K_RIGHT)
   return
+ if k==p.K_m and not g.menu:g.open_shop();return
  if k not in ACCEPT:return
  if g.menu=='delivery':g.menu='talk';return
  if g.menu=='talk':clinic.begin(g);return
  if g.menu:g.menu=None;return
  here=spot(g)
+ if here=='mart':g.open_shop();return
  if here:
   if here=='talk' and g.progress.starter and g.progress.crystal_loot and not g.progress.delivered:
    g.progress.delivered=True;g.progress.pack[2]+=1;g.progress.save()
@@ -169,6 +172,7 @@ def draw(g,screen,font,icon):
  a=warm_indoor(g.nurse.pose(t,order=greeting)[0])
  hero_img=warm_indoor(g.hero.pose(t)[0])
  ux.chip(s,550,164,'Lia')
+ ux.chip(s,380,164,'Loja (M)',ux.GOLD)
  ux.chip(s,167,138,'Guia');ux.chip(s,933,138,'Depósito')
  for x in (167,933):light(s,V(x,189),61,AQUA,.24+.1*sin(t*4))
  if g.care is not None:

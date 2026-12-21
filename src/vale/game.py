@@ -256,7 +256,7 @@ class Game:
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
-  self.goal=None;self.bag=False;self.bag_tab=0;self.north=False;self.running=False;self.cursor=V()
+  self.goal=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.north=False;self.running=False;self.cursor=V()
   self._cam_pos=self._cam_target()
   if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
  def objective(self):
@@ -300,12 +300,19 @@ class Game:
  def open_options(self):
   from vale.ui.options import OptionsMenu
   self.options=OptionsMenu(self.settings,self.apply_setting,self.audio)
+ def open_shop(self):
+  from vale.ui.shop import PokeMart
+  self.bag=False;self.paused=False;self.shop=PokeMart(self);self.audio('open')
  def apply_setting(self,key):
   if key=='effects':self.effects=bool(self.settings.effects)
   elif key=='auto_attack':self.auto_attack=self.settings.auto_attack
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def keydown(self,k):
+  if self.shop is not None:
+   self.shop.key(k)
+   if self.shop.closed:self.shop=None
+   return
   if self.board:jobs.key(self,k);return
   if self.options is not None:
    self.options.key(k)
@@ -493,6 +500,10 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.shop is not None:
+   self.shop.click(q,button)
+   if self.shop.closed:self.shop=None
+   return
   if self.board:jobs.click(self,q,button);return
   if self.options is not None:
    if button==1:
@@ -532,6 +543,15 @@ class Game:
      if rect.collidepoint(q):
       self.bag_tab=tab_i;self.audio("tick");return
     if self.bag_tab==0:
+     if ux.bag_shop_rect().collidepoint(q):
+      self.open_shop();return
+     from vale.gameplay import economy
+     for idx,rect in ux.bag_item_rects():
+      if rect.collidepoint(q):
+       ok,info=economy.use_item(self,idx)
+       if info:self.msg(info)
+       if not ok:self.audio("dismiss")
+       return
      from vale.gameplay.capture import BALL_NAMES
      for bid,rect in ux.bag_ball_rects():
       if rect.collidepoint(q):
@@ -558,6 +578,11 @@ class Game:
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
   pt=self.cam+q
+  if button==1 and self.loot:
+   from vale.gameplay.economy import collect_loot
+   for drop in self.loot:
+    if not drop.collected and pt.distance_to(drop.pos-V(0,10))<34:
+     collect_loot(self,drop);return
   if button==1 and east.spot(self) and pt.distance_to(east.CAVE+east.CHEST)<48:east.interact(self);return
   if button==3:
    if walkable(pt) and pt.distance_to(self.pos)<335:self.goal=pt
@@ -663,6 +688,7 @@ class Game:
    self.msg(f'{self.progress.form.capitalize()}   •   Nível {self.progress.level}')
    return
   if k==p.K_i:self.hidden=False;self.bag=not self.bag;self.audio('bag' if self.bag else 'dismiss');return
+  if k==p.K_m and not self.legacy:self.open_shop();return
   if k==p.K_q and not self.legacy:
    from vale.gameplay.capture import BALL_NAMES
    bid=self.progress.cycle_ball();self.audio('tick')
@@ -694,7 +720,9 @@ class Game:
     self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
    idx=self.progress.ball_indices()[ball]
    self.bag=False;self.progress.pack[idx]-=1;self.progress.save()
-   self.attempt=Attempt(self.roll.random()<catch_chance(ball,hp_pct),ball=ball)
+   use_berry=bool(self.berry_buff)
+   self.berry_buff=False
+   self.attempt=Attempt(self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry),ball=ball)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
    self.audio('toss')
@@ -753,6 +781,16 @@ class Game:
   self.hour=(self.hour+24*dt/self.day_seconds)%24
   self.wet=[item for item in self.wet if self.t-item[1]<4.5]
   self.popups=[pp for pp in self.popups if self.t-pp.born<pp.duration]
+  if self.loot:
+   from vale.gameplay.economy import collect_loot
+   alive_loot=[]
+   for drop in self.loot:
+    if drop.collected or self.t-drop.born>drop.ttl:continue
+    if self.pos.distance_to(drop.pos)<84 or self.pet.distance_to(drop.pos)<58:
+     collect_loot(self,drop)
+    else:
+     alive_loot.append(drop)
+   self.loot=alive_loot
   self.dodge_trail=[(pt,exp) for pt,exp in self.dodge_trail if self.t<exp]
   self.telegraphs=[tg for tg in self.telegraphs if not tg.resolved and self.t<=tg.impact+0.12]
   self.herd.step(self,dt,walkable)
@@ -1079,6 +1117,7 @@ class Game:
   return self.present()
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
+  if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
   if self.options is not None:self.options.draw(ui,self.cursor)

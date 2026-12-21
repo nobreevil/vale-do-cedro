@@ -70,6 +70,10 @@ def render(s,g,h,b,f):
   if g.active and not g.attempt and not g.telegraphs:
    for w,c in [(49,'612711'),(47,'ff5026'),(45,'ffb440')]:ring(s,f-V(0,6),w,17,c)
   f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)
+ if getattr(g,'loot',None):
+  from vale.gameplay.economy import draw_loot
+  for drop in g.loot:
+   if not drop.collected:draw_loot(s,drop,g.cam,t)
  if getattr(g,'telegraphs',None):
   from vale.gameplay.tactics import draw_telegraph
   for tg in g.telegraphs:
