@@ -247,7 +247,7 @@ class Game:
   self.telegraphs=[]
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
-  self.duel=None;self.trial=None
+  self.duel=None;self.trial=None;self.last_scene=None;self.veil=0.
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.auto_attack=bool(self.settings.auto_attack)
@@ -600,7 +600,7 @@ class Game:
      if button==1:party.choose(self,key)
      return
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
-   if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
+   if p.Rect(1029,205,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
    elif button==1:
     for tab_i,rect in ux.bag_tab_rects():
      if rect.collidepoint(q):
@@ -821,6 +821,7 @@ class Game:
   index=k-p.K_1
   self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
+  self.veil=max(0.,self.veil-dt)
   self._advance(dt,d)
   tutorial.tick(self,dt)
   self.world_state=self.observers.snapshot(self)
@@ -1020,18 +1021,18 @@ class Game:
       from vale.gameplay.tactics import effectiveness_label,move_status_chance,STATUS_META
       res=self.last_result
       p_col='ffe259' if res.crit else ('7aff92' if res.effectiveness>=1.5 else '78eeff')
-      self.popup(self.foe+V(34,-self.wild.rig.tag-6),str(res.amount),p_col,24 if res.crit else 21)
+      self.popup(self.foe+V(66,-self.wild.rig.tag-6),str(res.amount),p_col,24 if res.crit else 21)
       if res.crit:
-       self.popup(self.foe+V(0,-self.wild.rig.tag-28),'CRITICO!','ffe259',17,1.0)
+       self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CRITICO!','ffe259',17,1.0)
       eff_lbl=effectiveness_label(res.effectiveness)
       if eff_lbl:
-       self.popup(self.foe+V(0,-self.wild.rig.tag-(48 if res.crit else 28)),eff_lbl[0],eff_lbl[1],15,1.05)
+       self.popup(self.foe+V(0,-self.wild.rig.tag-(72 if res.crit else 52)),eff_lbl[0],eff_lbl[1],15,1.05)
       if res.crit or res.effectiveness>=1.5 or res.amount>=30:
        self.hitstop=0.055 if self.effects else 0.0
       st_info=move_status_chance(self.move.name)
       if st_info and self.hp>0 and self.roll.random()<st_info[1]:
        eff=self.statuses.apply('foe',st_info[0],self.t)
-       self.popup(self.foe+V(-28,-self.wild.rig.tag-44),STATUS_META[eff.kind][0],eff.color,15,1.1)
+       self.popup(self.foe+V(-66,-self.wild.rig.tag-6),STATUS_META[eff.kind][0],eff.color,15,1.1)
      if self.spawns.selected is not None:
       self.spawns.selected.hp=self.hp
       if self.hp==0:
@@ -1051,12 +1052,12 @@ class Game:
      tg=self.telegraphs[-1] if self.telegraphs else None
      if tg:tg.resolved=True
      if foe_frozen or foe_stunned:
-      self.popup(self.foe+V(0,-self.wild.rig.tag-12),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
+      self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
      elif self.field.consume_blind():pass
      elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
       target=contracts.encounter(self)
       self.hp=max(0,self.hp-10)
-      self.popup(self.foe+V(0,-self.wild.rig.tag-10),'CONFUSO! -10','ffe070',17,1.0)
+      self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONFUSO! -10','ffe070',17,1.0)
       if self.hp==0:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
@@ -1064,7 +1065,7 @@ class Game:
        contracts.victory(self,target)
      elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
      elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.pet)):
-      self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
+      self.popup(self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
       self.audio('clinic2')
      else:
       if instinct.land(self) and self.effects:self.hitstop=0.04
@@ -1081,7 +1082,7 @@ class Game:
     col='ff7e4a' if kind=='burn' else 'c86eff'
     if key=='foe':
      self.hp=max(0,self.hp-dmg)
-     self.popup(self.foe+V(-16,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
+     self.popup(self.foe+V(-66,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
      if self.hp==0:
       self.statuses.clear('foe');self.telegraphs.clear()
       if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
@@ -1089,7 +1090,7 @@ class Game:
       contracts.victory(self,target)
     elif key=='pet':
      self.life=max(0,self.life-dmg)
-     self.popup(self.pet+V(-16,-self.companion.rig.tag-6),f'-{dmg}',col,15,0.85)
+     self.popup(self.pet+V(-66,-self.companion.rig.tag-6),f'-{dmg}',col,15,0.85)
      if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
       self.whiteout_age=0.0
       self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
@@ -1115,7 +1116,7 @@ class Game:
       target=contracts.encounter(self)
       shot.dmg=instinct.soften(self,shot.dmg,True)
       self.hp=max(0,self.hp-shot.dmg)
-      self.popup(self.foe+V(22,-self.wild.rig.tag+10),str(shot.dmg),shot.color,15,0.65)
+      self.popup(self.foe+V(62,-self.wild.rig.tag+4),str(shot.dmg),shot.color,15,0.65)
       if self.hp==0:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
@@ -1131,6 +1132,7 @@ class Game:
    actor.react(dt,engaged,hp,focus)
  def draw(self,show_hud=True):
   ui=get_ui()
+  self.crossing()
   if self.room:
    pallet.room_draw(self,ui)
    if self.menu=="depot":ux.depot(ui,self,icon)
@@ -1258,7 +1260,7 @@ class Game:
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
   site=pallet.near(self)
-  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area):
+  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options):
    ux.toast(ui,"Enter   •   "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
@@ -1266,8 +1268,16 @@ class Game:
   gym_ui.curtain(self,ui)
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
   if self.options is not None:self.options.draw(ui,self.cursor)
+ def crossing(self):
+  """Clareia a cena depois de atravessar uma porta ou uma passagem."""
+  scene=(self.room,self.area)
+  if self.last_scene and self.effects and (self.last_scene[0]!=scene or self.last_scene[1].distance_to(self.pos)>420):self.veil=.42
+  self.last_scene=(scene,self.pos.copy())
  def present(self):
   screen,ui=ensure_display()
+  k=1-self.veil/.42
+  if 0<=k<1:
+   v=round(255*k);ui.fill((v,v,v),special_flags=p.BLEND_RGB_MULT)
   dst=ui.get_rect().fit(screen.get_rect())
   if dst.size==ui.get_size():screen.blit(ui,(0,0))
   else:

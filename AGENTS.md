@@ -142,6 +142,9 @@ Um Novo jogo usa `journey_qty` em data/items.json. `starting_qty` serve só à e
 ## Aulas de Carvalho
 `gameplay/tutorial.py` observa o estado do jogo e avança uma aula por vez (LESSONS), guardada em `Growth.lesson`. None significa concluído, inclusive em arquivos antigos. Nada fica bloqueado e Backspace encerra. `spare` mantém de pé só o Pokémon da aula enquanto houver Pokébolas. A seta usa `waypoint`, que desvia de obstáculos. Dicas avulsas entram em `hint`, uma vez cada. Ao mudar uma tecla ou o balcão do Centro, atualize os textos e rode tests/test_tutorial.py, que joga as aulas com os quatro iniciais. Grave tools/demos/aulas_demo.py.
 
+## Noite e vida do cenário
+`engine/nightlife.py` acende postes, janelas e letreiros no Vale. `Valley.place` registra em `g.vale_lights` o que está em cena. Ao cadastrar uma fachada nova em BUILDINGS, acrescente suas regiões em GLOW e confira se só vidro, lanterna ou letreiro acende. As luzes são recortadas pelo que passa na frente. Plantas baixas (GRASS) inclinam perto de Kaio e do parceiro, vaga-lumes só aparecem sobre grama em noite sem chuva. Números de dano ficam ao lado da etiqueta e os textos de nome usam `design.fit`. A transição entre cenas usa `Game.veil`, contada em `step`. Valide com tests/test_nightlife.py e grave tools/demos/noite_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

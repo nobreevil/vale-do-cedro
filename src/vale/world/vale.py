@@ -7,6 +7,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
+from vale.engine import nightlife
 from vale.paths import MAPS_DIR, DATA_DIR
 
 ROOT = MAPS_DIR / "vale"
@@ -989,6 +990,7 @@ class Valley:
     def paint(self, g, s, cam):
         x, y = cell(cam)
         g.vale_props = []
+        g.vale_lights = []
         if cell(g.pos)[0] > 68 and cell(g.pos)[1] > 0:
             draw_grotto(g, s, cam)
             return
@@ -1079,6 +1081,10 @@ class Valley:
                 rect = a.get_rect(midbottom=foot)
             if i in life.CHIMNEYS:
                 life.smoke(g, rect, i)
+        nightlife.register(g, i, w, rect, foot)
+        if i in nightlife.GRASS and w < 76 and g.effects:
+            a, reach = nightlife.rustle(g, a, foot)
+            rect = rect.move(-reach, 0)
         if i == MILL:
             from vale.world.shore import rotor
 

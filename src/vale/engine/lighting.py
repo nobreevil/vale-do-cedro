@@ -8,12 +8,12 @@ from functools import lru_cache
 DAY_SECONDS=1440
 # hour, surface response, air tint
 SKY=[
- (0,(53,75,128),(4,9,28)),(4.5,(54,74,128),(5,9,28)),
+ (0,(78,101,150),(5,10,25)),(4.5,(78,100,150),(6,10,25)),
  (5.5,(116,91,139),(23,15,36)),(6.5,(224,156,138),(29,16,13)),
  (8,(250,221,190),(9,8,6)),(11,(255,255,255),(0,0,0)),
  (15,(255,251,238),(2,2,1)),(17,(254,202,148),(13,6,2)),
  (18.2,(240,156,117),(23,10,9)),(19,(132,90,138),(19,10,32)),
- (20.25,(61,80,137),(5,9,29)),(24,(53,75,128),(4,9,28))]
+ (20.25,(82,103,154),(6,10,26)),(24,(78,101,150),(5,10,25))]
 LAMPS=tuple(tuple(pt) for pt in get_catalog().maps['trilha_cedro']['lamps'])
 PLAZA_LAMPS=tuple(tuple(pt) for pt in get_catalog().maps['praca_cedro']['lamps'])
 def sky(hour):
@@ -124,6 +124,8 @@ class Lighting:
    self.lamps.append(q)
    power=self.night*(.94+.03*sin(g.t*7+x)+.03*sin(g.t*11+y))
    self.add(q-V(0,26),214,(225,133,34),power)
+  from vale.engine import nightlife
+  nightlife.pools(self,g)
 
  def add(self,q,radius,color,strength=1,casts=True):
   if strength<.02:return

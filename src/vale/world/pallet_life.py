@@ -136,7 +136,7 @@ def sunlight(s, g):
             s.blit(a, (u, v), special_flags=pg.BLEND_ALPHA_SDL2)
 
 
-def speech(s, point, txt, avoid=()):
+def speech(s, point, txt, avoid=(), panels=()):
     x, y = map(round, point)
     w = ui.face(17).size(txt)[0] + 30
     if not 0 < x < s.width or not 44 < y < s.height:
@@ -154,6 +154,8 @@ def speech(s, point, txt, avoid=()):
         pointer = False
     else:
         pointer = True
+    if pg.Rect(center - w // 2, y - 41, w, 41).collidelist(list(panels)) != -1:
+        return
     ui.card(s, center - w // 2, y - 41, w, 34, r=10, alpha=239, stroke="b69c64")
     if pointer:
         pg.draw.polygon(s, "#" + ui.BASE, [(x - 6, y - 9), (x + 6, y - 9), (x, y)])
@@ -358,6 +360,7 @@ def street(g, s):
     if elapsed is not None:
         line_out(g, s, elapsed)
     if g.chat_left > 0:
+        from vale.ui.interface import hud_rects
         first = g.chat_left > TALK / 2
         who = g.chat_pair[0 if first else 1]
         pair = LINES[g.chat_city]
@@ -366,6 +369,7 @@ def street(g, s):
             g.residents[who][1] - g.cam - V(0, 82),
             pair[g.chat_count % 2][0 if first else 1],
             (g.pos - g.cam, g.pet - g.cam),
+            hud_rects(g),
         )
 
 

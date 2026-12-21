@@ -151,7 +151,7 @@ def land(g):
                 key = g.progress.key, skill.move
                 g.cooldowns[key] = max(g.cooldowns.get(key, 0), g.t + 1.6)
             g.auto_ready = max(g.auto_ready, g.t + 1.6)
-            g.popup(head, 'ATRASADO!', 'e8dcae', 16, 1.)
+            g.popup(head - V(0, 44), 'ATRASADO!', 'e8dcae', 16, 1.)
         return 0
     af, al, ast = g._tactical_stats(False)
     df, _, dst = g._tactical_stats(True)
@@ -164,11 +164,11 @@ def land(g):
     if move.name == 'Absorb':
         g.hp = min(g.target_max_hp, g.hp + damage // 2)
     if damage:
-        g.popup(head + V(-30, 0), f'-{damage}', 'ff82c8', 22)
+        g.popup(head + V(-66, 2), f'-{damage}', 'ff82c8', 22)
     label = effectiveness_label(res.effectiveness)
     if label:
         text, tint = label
-        g.popup(head - V(0, 20), text, 'ff9a7a' if res.effectiveness > 1 else tint, 15, 1.05)
+        g.popup(head - V(0, 44), text, 'ff9a7a' if res.effectiveness > 1 else tint, 15, 1.05)
     chance = move_status_chance(move.name)
     if damage and chance and g.roll.random() < chance[1]:
         afflict(g, chance[0])

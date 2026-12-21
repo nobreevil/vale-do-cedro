@@ -1,5 +1,5 @@
 from vale.gameplay import party
-from vale.engine import field_fx, foe_fx
+from vale.engine import field_fx, foe_fx, nightlife
 from vale.gameplay.growth_fx import pulse_attack
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
@@ -19,13 +19,16 @@ def _contact_shadow(w,h):
 
 def ground(s,q,w,h):
  s.blit(_contact_shadow(int(w),int(h)),(round(q.x-w),round(q.y-h-1)))
-def dust(s,q,phase,scale):
+TRAIL={'grass':('4f7d2c','7fb044','b6d873'),'stone':('8d8271','b3a995','d2c9b6')}
+def dust(s,q,phase,scale,floor=None):
+ tones=TRAIL.get(floor,('b28e5a','dec08a','e9ca92'))
+ count=2 if floor=='stone' else 4
  for i in [-1,1]:
   k=(phase/(2*m.pi)+(i+1)*.25)%1
   if k<.42:
-   for j in range(4):
+   for j in range(count):
     loc=q+V(scale*(i*(23+38*k+j*2)),scale*(-3-k*(24+j*7)))
-    dot(s,['b28e5a','dec08a','e9ca92'][j%3],*loc,max(1,int(scale*(4-8*k))))
+    dot(s,tones[j%3],*loc,max(1,int(scale*(4-8*k))))
 def ring(s,q,w,h,c):
  p.draw.ellipse(s,C(c),(q.x-w,q.y-h,w*2,h*2),2)
 def render(s,g,h,b,f):
@@ -172,8 +175,10 @@ def render(s,g,h,b,f):
    if eff is None:continue
    ls=status_vfx.light_spec(eff.kind,t)
    if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
- draw_group(s,images,scene,props)
+ drawn=draw_group(s,images,scene,props)
  scene.apply(s)
+ nightlife.windows(s,scene,g,drawn)
+ if g.effects:nightlife.fireflies(s,scene,g)
  if g.effects:
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
@@ -248,12 +253,14 @@ def draw_group(s,images,scene=None,props=()):
   anchor=override[0] if override else motion.rig.anchor
   if not override or anchor==motion.rig.anchor:ground(s,q,*motion.rig.shadow)
   if scene:scene.add(q-V(0,anchor*.4),135,(67,61,50),scene.night,casts=False)
-  if motion.walking and not motion.rig.hovering:dust(s,q,motion.phase,motion.rig.shadow[0]/71)
+  if motion.walking and not motion.rig.hovering:dust(s,q,motion.phase,motion.rig.shadow[0]/71,nightlife.footing(q+scene.cam) if scene else None)
   if not override:
    if scene:scene.shadow(s,q,img,anchor)
    else:shade(s,q,img,anchor)
   drawables.append((q.y,img,(round(q.x-img.get_width()/2),round(q.y-anchor))))
  for prop_img,prop_pos,sort_y in props:
   drawables.append((sort_y,prop_img,(round(prop_pos.x),round(prop_pos.y))))
- for _,img,dest in sorted(drawables,key=lambda item:item[0]):
+ drawables.sort(key=lambda item:item[0])
+ for _,img,dest in drawables:
   s.blit(img,dest)
+ return drawables

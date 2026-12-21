@@ -61,7 +61,7 @@ def arrow(g, s):
         return
     way = goal - g.pos
     q = goal - g.cam
-    bob = 5 * sin(g.clock * 5) if g.effects else 0
+    bob = 5 * sin(g.t * 5) if g.effects else 0
     if pg.Rect(60, 120, 980, 420).collidepoint(q):
         height = g.wild.rig.tag + 34 if goal is g.foe else 74
         tip, d = q - V(0, height + bob), V(0, 1)

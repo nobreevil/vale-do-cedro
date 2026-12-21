@@ -29,6 +29,13 @@ def words(txt, size, c, title):
     return face(size, title).render(txt, True, C(c))
 
 
+def fit(txt, width, size, title=True, least=11):
+    """Maior corpo de letra em que o texto cabe na largura."""
+    while size > least and face(size, title).size(txt)[0] > width:
+        size -= 1
+    return size
+
+
 def label(s, x, y, txt, size=16, c=PAPER, anchor="center", title=False):
     # Arrow glyphs are provided by the bundled icon set on controls.
     txt = (

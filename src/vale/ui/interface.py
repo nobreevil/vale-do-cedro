@@ -174,7 +174,7 @@ def partybar(g, s):
                 78,
                 35,
                 pr.form.capitalize(),
-                16,
+                fit(pr.form.capitalize(), 119 - face(12).size(f"Nv.{pr.level}")[0], 16),
                 GOLD if inst.shiny else PAPER,
                 "midleft",
                 True,
@@ -830,8 +830,8 @@ def world(g, s, icon):
         from vale.gameplay.capture import BALL_SHORT, BALL_COLORS
         from vale.gameplay import evolution
         sheet(s, 786, 198, 300, 362)
-        heading(s, 805, 214, "Mochila", "backpack")
-        button(s, g, 1029, 213, 42, 38, "×")
+        heading(s, 805, 203, "Mochila", "backpack")
+        button(s, g, 1029, 205, 42, 38, "×")
         tab = getattr(g, "bag_tab", 0)
         total_stones = sum(g.progress.stones.values())
         tab_labels = ("Itens", f"Pedras ({total_stones})" if total_stones else "Pedras")
