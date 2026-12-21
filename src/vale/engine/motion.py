@@ -29,6 +29,7 @@ class Rig:
     pre_finished: bool = False
     hovering: bool = False
     cardinal: bool = False
+    gait_frames: int = 4
 
     def contains(self, origin, point):
         return (abs(point.x-origin.x) <= max(26,self.shadow[0]*1.4)
@@ -75,8 +76,8 @@ class Motion:
     def pose(self, t, **action):
         face = self.behavior.face
         if self.rig.pre_finished:
-            # Crisp 4-frame stride cadence + grounded inhale toggle with >99% cache hit rate
-            ph_b = int(((self.phase % tau) / tau) * 4) % 4 if self.walking else 0
+            # Match the number of distinct stride poses in this rig.
+            ph_b = int((self.phase % tau) * self.rig.gait_frames / tau) if self.walking else 0
             mood_key = (
                 face.breath > 0.25,
                 bool(face.blink),

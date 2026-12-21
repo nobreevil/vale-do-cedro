@@ -77,3 +77,11 @@ A escolha visual está em aberto. O comando `python tools/demos/kanto.py --direc
 | 00:33 | Comparação | Fachadas lado a lado na mesma escala |
 
 As peças de `tools/world/studies.py` usam duas unidades de tela por pixel de arte. O vídeo usa os atores do jogo com um percurso programado. Portas, colisões de objetos e iluminação dinâmica ficam para a integração da direção escolhida.
+
+## Pallet · Estudos C, D e E
+
+Execute `python tools/demos/kanto.py --harbor` para gravar `previews/pallet-cde.mp4` a 60 fps. Cada trecho dura 11 segundos e o último quadro compara as três saídas da casa. A opção C usa a vila costeira em pixel art. D usa uma vista ortográfica alta com câmera girada 36 graus. E aproxima a câmera do chão, acrescenta o farol e usa luz quente e árvores de pomar.
+
+As versões D e E usam cenários modelados no Blender e pré-renderizados para o cliente 2D. O trajeto dos atores é projetado a partir das câmeras de cada cena. Para reconstruir os dois arquivos em `assets/maps/studies`, execute `blender -b -t 4 -P tools/world/harbor.py`. Mantenha a escala e os ângulos de `project` em `tools/demos/directions.py` sincronizados com o Blender. Os dois cenários são estudos com câmera fixa em cada direção, sem rotação interativa, navegação livre ou oclusão dinâmica.
+
+A animação a pé de Kaio usa o tronco da folha original e um ciclo de 16 poses vinculado à distância percorrida, em oito direções. O teste `tests/test_port_studies.py` verifica a altura do pé de apoio, variação das poses, posição das setas e continuidade dos três trajetos.

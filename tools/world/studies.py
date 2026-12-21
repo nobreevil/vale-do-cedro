@@ -408,12 +408,13 @@ class Ward:
         # Direction post at the bend.
         self.post(431, 332, 46)
         for j in range(2):
+            board_y = 290 + 13 * j
             for z, c in enumerate([WOOD[0], WOOD[4], WOOD[3]]):
                 u = 412 + z
-                v = 290 + 13 * j + z
+                v = board_y + z
                 b(c, u, v, 44 - 2 * z, 13 - 2 * z, 2)
             u = 434
-            v = 276 + j * 13
+            v = board_y + 6
             self.line("#ffe9ac", u - 9, v, u + 9, v, 2)
             for i in [-1, 1]:
                 self.line(

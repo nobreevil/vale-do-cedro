@@ -132,7 +132,10 @@ def main(tmp):
     sectors = "--sectors" in sys.argv
     library = "--library" in sys.argv
     pallet = "--pallet" in sys.argv
-    studies = "--directions" in sys.argv
+    harbor = "--harbor" in sys.argv
+    studies = harbor or "--directions" in sys.argv
+    fps = 60 if harbor else 30
+    samples = 44100 // fps
     jobs = studies or pallet or "--contratos" in sys.argv or fauna or sectors or library
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
@@ -160,11 +163,13 @@ def main(tmp):
         out = PREVIEWS_DIR / "pallet-16.mp4"
     if studies:
         out = PREVIEWS_DIR / "pallet-abc.mp4"
+    if harbor:
+        out = PREVIEWS_DIR / "pallet-cde.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     rate, buffer = ("5400k", "9M") if studies or library or pallet else ("1800k", "3M")
     pipe = subprocess.Popen(
-        f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r 30 -i - -c:v libx264 -threads 5 -preset veryfast -crf 20 -maxrate {rate} -bufsize {buffer} -pix_fmt yuv420p".split()
+        f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1100x660 -r {fps} -i - -c:v libx264 -threads 5 -preset veryfast -crf 20 -maxrate {rate} -bufsize {buffer} -pix_fmt yuv420p".split()
         + [str(raw)],
         stdin=subprocess.PIPE,
     )
@@ -178,20 +183,20 @@ def main(tmp):
 
     def cue(key):
         wave = read(AUDIO_DIR / (key + ".wav"))[1]
-        a = frame * 1470
+        a = frame * samples
         audio[a : a + len(wave)] += wave[:, None] * cfg.sfx
         print(frame, key, flush=True)
 
     def write_frame():
         nonlocal frame
         pipe.stdin.write(p.image.tobytes(ui, "RGB"))
-        level[frame * 1470 : (frame + 1) * 1470] = cfg.music
+        level[frame * samples : (frame + 1) * samples] = cfg.music
         frame += 1
 
     cfg = Settings(None)
     if studies:
-        from directions import demo
-        demo(ui, write_frame)
+        from directions import demo, compare_ports
+        (compare_ports if harbor else demo)(ui, write_frame)
     elif pallet:
         from pallet_demo import demo
         demo(ui, cue, write_frame)
@@ -256,7 +261,7 @@ def main(tmp):
             write_frame()
     pipe.stdin.close()
     assert pipe.wait() == 0
-    n = frame * 1470
+    n = frame * samples
     mix = audio[:n] + bed[:n] * level[:n, None]
     mix[-44100:] *= np.linspace(1, 0, 44100)[:, None]
     write(snd, 44100, np.int16(30000 * np.tanh(mix / 20500)))
@@ -284,7 +289,7 @@ def main(tmp):
         ],
         check=True,
     )
-    print(out, frame / 30)
+    print(out, frame / fps)
 
 
 if __name__ == "__main__":

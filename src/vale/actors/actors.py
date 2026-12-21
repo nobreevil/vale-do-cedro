@@ -927,6 +927,7 @@ def _rig(name, fallback_draw):
    pre_finished=True,
    hovering=meta.get("hovering", False),
    cardinal=meta.get("layout")=="cardinal",
+   gait_frames=16 if name=="trainer" else 4,
   )
  if fallback_draw is None:raise FileNotFoundError(f"Sprites obrigatórios para {name}")
  return Rig(

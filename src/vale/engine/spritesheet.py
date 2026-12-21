@@ -216,6 +216,9 @@ def make_spritesheet_draw(actor_id: str):
                 rows, phase, walking, attack_val, hurt_val, e.breath
             )
         base_img = frames[view][frame_name]
+        if actor_id == "trainer" and walking and frame_name.startswith("walk"):
+            from vale.engine.gait import walk
+            base_img = walk(frames[view]["idle"],view,phase)
 
         f = lean_map.get(view, {"east": 1, "west": -1}.get(view, 0))
         # No artificial walk bob or squash-stretch: the drawn multi-frame strip drives the motion!

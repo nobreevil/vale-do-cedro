@@ -186,7 +186,7 @@
   "actors": {
     "trainer": {
       "speed": 160,
-      "stride": 38,
+      "stride": 60,
       "anchor": 78,
       "shadow": [18, 7],
       "tag": 76,
