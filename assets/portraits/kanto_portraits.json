@@ -1,0 +1,757 @@
+[
+  {
+    "dex": 1,
+    "id": "001_bulbasaur",
+    "type": "grass"
+  },
+  {
+    "dex": 2,
+    "id": "002_ivysaur",
+    "type": "grass"
+  },
+  {
+    "dex": 3,
+    "id": "003_venusaur",
+    "type": "grass"
+  },
+  {
+    "dex": 4,
+    "id": "004_charmander",
+    "type": "fire"
+  },
+  {
+    "dex": 5,
+    "id": "005_charmeleon",
+    "type": "fire"
+  },
+  {
+    "dex": 6,
+    "id": "006_charizard",
+    "type": "fire"
+  },
+  {
+    "dex": 7,
+    "id": "007_squirtle",
+    "type": "water"
+  },
+  {
+    "dex": 8,
+    "id": "008_wartortle",
+    "type": "water"
+  },
+  {
+    "dex": 9,
+    "id": "009_blastoise",
+    "type": "water"
+  },
+  {
+    "dex": 10,
+    "id": "010_caterpie",
+    "type": "bug"
+  },
+  {
+    "dex": 11,
+    "id": "011_metapod",
+    "type": "bug"
+  },
+  {
+    "dex": 12,
+    "id": "012_butterfree",
+    "type": "bug"
+  },
+  {
+    "dex": 13,
+    "id": "013_weedle",
+    "type": "bug"
+  },
+  {
+    "dex": 14,
+    "id": "014_kakuna",
+    "type": "bug"
+  },
+  {
+    "dex": 15,
+    "id": "015_beedrill",
+    "type": "bug"
+  },
+  {
+    "dex": 16,
+    "id": "016_pidgey",
+    "type": "normal"
+  },
+  {
+    "dex": 17,
+    "id": "017_pidgeotto",
+    "type": "normal"
+  },
+  {
+    "dex": 18,
+    "id": "018_pidgeot",
+    "type": "normal"
+  },
+  {
+    "dex": 19,
+    "id": "019_rattata",
+    "type": "normal"
+  },
+  {
+    "dex": 20,
+    "id": "020_raticate",
+    "type": "normal"
+  },
+  {
+    "dex": 21,
+    "id": "021_spearow",
+    "type": "normal"
+  },
+  {
+    "dex": 22,
+    "id": "022_fearow",
+    "type": "normal"
+  },
+  {
+    "dex": 23,
+    "id": "023_ekans",
+    "type": "poison"
+  },
+  {
+    "dex": 24,
+    "id": "024_arbok",
+    "type": "poison"
+  },
+  {
+    "dex": 25,
+    "id": "025_pikachu",
+    "type": "electric"
+  },
+  {
+    "dex": 26,
+    "id": "026_raichu",
+    "type": "electric"
+  },
+  {
+    "dex": 27,
+    "id": "027_sandshrew",
+    "type": "ground"
+  },
+  {
+    "dex": 28,
+    "id": "028_sandslash",
+    "type": "ground"
+  },
+  {
+    "dex": 29,
+    "id": "029_nidoran_f",
+    "type": "poison"
+  },
+  {
+    "dex": 30,
+    "id": "030_nidorina",
+    "type": "poison"
+  },
+  {
+    "dex": 31,
+    "id": "031_nidoqueen",
+    "type": "poison"
+  },
+  {
+    "dex": 32,
+    "id": "032_nidoran_m",
+    "type": "poison"
+  },
+  {
+    "dex": 33,
+    "id": "033_nidorino",
+    "type": "poison"
+  },
+  {
+    "dex": 34,
+    "id": "034_nidoking",
+    "type": "poison"
+  },
+  {
+    "dex": 35,
+    "id": "035_clefairy",
+    "type": "fairy"
+  },
+  {
+    "dex": 36,
+    "id": "036_clefable",
+    "type": "fairy"
+  },
+  {
+    "dex": 37,
+    "id": "037_vulpix",
+    "type": "fire"
+  },
+  {
+    "dex": 38,
+    "id": "038_ninetales",
+    "type": "fire"
+  },
+  {
+    "dex": 39,
+    "id": "039_jigglypuff",
+    "type": "fairy"
+  },
+  {
+    "dex": 40,
+    "id": "040_wigglytuff",
+    "type": "fairy"
+  },
+  {
+    "dex": 41,
+    "id": "041_zubat",
+    "type": "poison"
+  },
+  {
+    "dex": 42,
+    "id": "042_golbat",
+    "type": "poison"
+  },
+  {
+    "dex": 43,
+    "id": "043_oddish",
+    "type": "grass"
+  },
+  {
+    "dex": 44,
+    "id": "044_gloom",
+    "type": "grass"
+  },
+  {
+    "dex": 45,
+    "id": "045_vileplume",
+    "type": "grass"
+  },
+  {
+    "dex": 46,
+    "id": "046_paras",
+    "type": "bug"
+  },
+  {
+    "dex": 47,
+    "id": "047_parasect",
+    "type": "bug"
+  },
+  {
+    "dex": 48,
+    "id": "048_venonat",
+    "type": "bug"
+  },
+  {
+    "dex": 49,
+    "id": "049_venomoth",
+    "type": "bug"
+  },
+  {
+    "dex": 50,
+    "id": "050_diglett",
+    "type": "ground"
+  },
+  {
+    "dex": 51,
+    "id": "051_dugtrio",
+    "type": "ground"
+  },
+  {
+    "dex": 52,
+    "id": "052_meowth",
+    "type": "normal"
+  },
+  {
+    "dex": 53,
+    "id": "053_persian",
+    "type": "normal"
+  },
+  {
+    "dex": 54,
+    "id": "054_psyduck",
+    "type": "water"
+  },
+  {
+    "dex": 55,
+    "id": "055_golduck",
+    "type": "water"
+  },
+  {
+    "dex": 56,
+    "id": "056_mankey",
+    "type": "fighting"
+  },
+  {
+    "dex": 57,
+    "id": "057_primeape",
+    "type": "fighting"
+  },
+  {
+    "dex": 58,
+    "id": "058_growlithe",
+    "type": "fire"
+  },
+  {
+    "dex": 59,
+    "id": "059_arcanine",
+    "type": "fire"
+  },
+  {
+    "dex": 60,
+    "id": "060_poliwag",
+    "type": "water"
+  },
+  {
+    "dex": 61,
+    "id": "061_poliwhirl",
+    "type": "water"
+  },
+  {
+    "dex": 62,
+    "id": "062_poliwrath",
+    "type": "water"
+  },
+  {
+    "dex": 63,
+    "id": "063_abra",
+    "type": "psychic"
+  },
+  {
+    "dex": 64,
+    "id": "064_kadabra",
+    "type": "psychic"
+  },
+  {
+    "dex": 65,
+    "id": "065_alakazam",
+    "type": "psychic"
+  },
+  {
+    "dex": 66,
+    "id": "066_machop",
+    "type": "fighting"
+  },
+  {
+    "dex": 67,
+    "id": "067_machoke",
+    "type": "fighting"
+  },
+  {
+    "dex": 68,
+    "id": "068_machamp",
+    "type": "fighting"
+  },
+  {
+    "dex": 69,
+    "id": "069_bellsprout",
+    "type": "grass"
+  },
+  {
+    "dex": 70,
+    "id": "070_weepinbell",
+    "type": "grass"
+  },
+  {
+    "dex": 71,
+    "id": "071_victreebel",
+    "type": "grass"
+  },
+  {
+    "dex": 72,
+    "id": "072_tentacool",
+    "type": "water"
+  },
+  {
+    "dex": 73,
+    "id": "073_tentacruel",
+    "type": "water"
+  },
+  {
+    "dex": 74,
+    "id": "074_geodude",
+    "type": "rock"
+  },
+  {
+    "dex": 75,
+    "id": "075_graveler",
+    "type": "rock"
+  },
+  {
+    "dex": 76,
+    "id": "076_golem",
+    "type": "rock"
+  },
+  {
+    "dex": 77,
+    "id": "077_ponyta",
+    "type": "fire"
+  },
+  {
+    "dex": 78,
+    "id": "078_rapidash",
+    "type": "fire"
+  },
+  {
+    "dex": 79,
+    "id": "079_slowpoke",
+    "type": "water"
+  },
+  {
+    "dex": 80,
+    "id": "080_slowbro",
+    "type": "water"
+  },
+  {
+    "dex": 81,
+    "id": "081_magnemite",
+    "type": "electric"
+  },
+  {
+    "dex": 82,
+    "id": "082_magneton",
+    "type": "electric"
+  },
+  {
+    "dex": 83,
+    "id": "083_farfetchd",
+    "type": "normal"
+  },
+  {
+    "dex": 84,
+    "id": "084_doduo",
+    "type": "normal"
+  },
+  {
+    "dex": 85,
+    "id": "085_dodrio",
+    "type": "normal"
+  },
+  {
+    "dex": 86,
+    "id": "086_seel",
+    "type": "water"
+  },
+  {
+    "dex": 87,
+    "id": "087_dewgong",
+    "type": "water"
+  },
+  {
+    "dex": 88,
+    "id": "088_grimer",
+    "type": "poison"
+  },
+  {
+    "dex": 89,
+    "id": "089_muk",
+    "type": "poison"
+  },
+  {
+    "dex": 90,
+    "id": "090_shellder",
+    "type": "water"
+  },
+  {
+    "dex": 91,
+    "id": "091_cloyster",
+    "type": "water"
+  },
+  {
+    "dex": 92,
+    "id": "092_gastly",
+    "type": "ghost"
+  },
+  {
+    "dex": 93,
+    "id": "093_haunter",
+    "type": "ghost"
+  },
+  {
+    "dex": 94,
+    "id": "094_gengar",
+    "type": "ghost"
+  },
+  {
+    "dex": 95,
+    "id": "095_onix",
+    "type": "rock"
+  },
+  {
+    "dex": 96,
+    "id": "096_drowzee",
+    "type": "psychic"
+  },
+  {
+    "dex": 97,
+    "id": "097_hypno",
+    "type": "psychic"
+  },
+  {
+    "dex": 98,
+    "id": "098_krabby",
+    "type": "water"
+  },
+  {
+    "dex": 99,
+    "id": "099_kingler",
+    "type": "water"
+  },
+  {
+    "dex": 100,
+    "id": "100_voltorb",
+    "type": "electric"
+  },
+  {
+    "dex": 101,
+    "id": "101_electrode",
+    "type": "electric"
+  },
+  {
+    "dex": 102,
+    "id": "102_exeggcute",
+    "type": "grass"
+  },
+  {
+    "dex": 103,
+    "id": "103_exeggutor",
+    "type": "grass"
+  },
+  {
+    "dex": 104,
+    "id": "104_cubone",
+    "type": "ground"
+  },
+  {
+    "dex": 105,
+    "id": "105_marowak",
+    "type": "ground"
+  },
+  {
+    "dex": 106,
+    "id": "106_hitmonlee",
+    "type": "fighting"
+  },
+  {
+    "dex": 107,
+    "id": "107_hitmonchan",
+    "type": "fighting"
+  },
+  {
+    "dex": 108,
+    "id": "108_lickitung",
+    "type": "normal"
+  },
+  {
+    "dex": 109,
+    "id": "109_koffing",
+    "type": "poison"
+  },
+  {
+    "dex": 110,
+    "id": "110_weezing",
+    "type": "poison"
+  },
+  {
+    "dex": 111,
+    "id": "111_rhyhorn",
+    "type": "ground"
+  },
+  {
+    "dex": 112,
+    "id": "112_rhydon",
+    "type": "ground"
+  },
+  {
+    "dex": 113,
+    "id": "113_chansey",
+    "type": "normal"
+  },
+  {
+    "dex": 114,
+    "id": "114_tangela",
+    "type": "grass"
+  },
+  {
+    "dex": 115,
+    "id": "115_kangaskhan",
+    "type": "normal"
+  },
+  {
+    "dex": 116,
+    "id": "116_horsea",
+    "type": "water"
+  },
+  {
+    "dex": 117,
+    "id": "117_seadra",
+    "type": "water"
+  },
+  {
+    "dex": 118,
+    "id": "118_goldeen",
+    "type": "water"
+  },
+  {
+    "dex": 119,
+    "id": "119_seaking",
+    "type": "water"
+  },
+  {
+    "dex": 120,
+    "id": "120_staryu",
+    "type": "water"
+  },
+  {
+    "dex": 121,
+    "id": "121_starmie",
+    "type": "water"
+  },
+  {
+    "dex": 122,
+    "id": "122_mr_mime",
+    "type": "psychic"
+  },
+  {
+    "dex": 123,
+    "id": "123_scyther",
+    "type": "bug"
+  },
+  {
+    "dex": 124,
+    "id": "124_jynx",
+    "type": "ice"
+  },
+  {
+    "dex": 125,
+    "id": "125_electabuzz",
+    "type": "electric"
+  },
+  {
+    "dex": 126,
+    "id": "126_magmar",
+    "type": "fire"
+  },
+  {
+    "dex": 127,
+    "id": "127_pinsir",
+    "type": "bug"
+  },
+  {
+    "dex": 128,
+    "id": "128_tauros",
+    "type": "normal"
+  },
+  {
+    "dex": 129,
+    "id": "129_magikarp",
+    "type": "water"
+  },
+  {
+    "dex": 130,
+    "id": "130_gyarados",
+    "type": "water"
+  },
+  {
+    "dex": 131,
+    "id": "131_lapras",
+    "type": "water"
+  },
+  {
+    "dex": 132,
+    "id": "132_ditto",
+    "type": "normal"
+  },
+  {
+    "dex": 133,
+    "id": "133_eevee",
+    "type": "normal"
+  },
+  {
+    "dex": 134,
+    "id": "134_vaporeon",
+    "type": "water"
+  },
+  {
+    "dex": 135,
+    "id": "135_jolteon",
+    "type": "electric"
+  },
+  {
+    "dex": 136,
+    "id": "136_flareon",
+    "type": "fire"
+  },
+  {
+    "dex": 137,
+    "id": "137_porygon",
+    "type": "normal"
+  },
+  {
+    "dex": 138,
+    "id": "138_omanyte",
+    "type": "rock"
+  },
+  {
+    "dex": 139,
+    "id": "139_omastar",
+    "type": "rock"
+  },
+  {
+    "dex": 140,
+    "id": "140_kabuto",
+    "type": "rock"
+  },
+  {
+    "dex": 141,
+    "id": "141_kabutops",
+    "type": "rock"
+  },
+  {
+    "dex": 142,
+    "id": "142_aerodactyl",
+    "type": "rock"
+  },
+  {
+    "dex": 143,
+    "id": "143_snorlax",
+    "type": "normal"
+  },
+  {
+    "dex": 144,
+    "id": "144_articuno",
+    "type": "ice"
+  },
+  {
+    "dex": 145,
+    "id": "145_zapdos",
+    "type": "electric"
+  },
+  {
+    "dex": 146,
+    "id": "146_moltres",
+    "type": "fire"
+  },
+  {
+    "dex": 147,
+    "id": "147_dratini",
+    "type": "dragon"
+  },
+  {
+    "dex": 148,
+    "id": "148_dragonair",
+    "type": "dragon"
+  },
+  {
+    "dex": 149,
+    "id": "149_dragonite",
+    "type": "dragon"
+  },
+  {
+    "dex": 150,
+    "id": "150_mewtwo",
+    "type": "psychic"
+  },
+  {
+    "dex": 151,
+    "id": "151_mew",
+    "type": "psychic"
+  }
+]

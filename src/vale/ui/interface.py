@@ -888,7 +888,7 @@ def depot(s, g, icon):
         else:
             pr, hp, _ = party.stats(g, key)
             inst = g.progress.instance(key)
-            im = party.portrait(pr.form)
+            im = party.portrait(pr.form, 'square', 46)
             s.blit(im, im.get_rect(center=(244, y)))
             is_shiny = inst.shiny
             name = f"{pr.form.capitalize()}   Nv. {pr.level}"
@@ -1271,7 +1271,7 @@ def pokedex(g, s):
         active = idx == g.dex
         hot = p.Rect(x, 502, 186, 70).collidepoint(g.cursor)
         card(s, x, 502, 186, 70, GOLD if active else EDGE if hot else SLATE, 14)
-        im = party.portrait(k)
+        im = party.portrait(k, 'square', 48)
         s.blit(im, im.get_rect(center=(x + 34, 537)))
         label(
             s, x + 68, 524, f"#{DEX[k][0]:03}", 13, INK if active else MUTED, "midleft"

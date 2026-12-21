@@ -85,9 +85,12 @@ def flash(s,g,h,b):
  ripple(s,b,78*k,c)
  star(s,point,22*energy,white)
 @lru_cache(None)
-def portrait(form):
+def portrait(form, style='circle', size=48):
+ from vale.engine.portraits import get_portrait
+ framed=get_portrait(form, style, size)
+ if framed is not None:return framed
  from vale.engine.spritesheet import gallery
- return gallery(form,2,48,48)
+ return gallery(form,2,size,size)
 def cards(g,s,font):
  def label(x,y,t,size,c):
   s.blit(font(size).render(t,True,C(c)),(x,y))
