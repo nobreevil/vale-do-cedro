@@ -1,4 +1,4 @@
-"""Passe record para gravar. Com --gruta, visite a praça, o Centro e a gruta."""
+"""Use record para gravar. --detalhes mostra a casa e o guia, --gruta visita o Centro e o baú."""
 
 from pathlib import Path
 import sys
@@ -17,6 +17,9 @@ g.expire = 0
 show = "record" in sys.argv
 grotto = "--gruta" in sys.argv
 filename = "Visita-ao-Vale.mp4" if grotto else "Vale-do-Cedro.mp4"
+details = "--detalhes" in sys.argv
+if details:
+    filename = "Caminho-da-Gruta.mp4"
 if show:
     out = subprocess.Popen(
         [
@@ -58,6 +61,10 @@ def tick(d):
         assert g.field.free(g.pet)
     if show:
         g.draw()
+        if details and g.note == vale.DIALOG["ranger"] and g.expire > g.t:
+            from vale.ui import interface as ux
+
+            ux.toast(get_ui(), g.note, 560)
         out.stdin.write(p.image.tobytes(get_ui(), "RGB"))
 
 
@@ -97,7 +104,36 @@ def enter(k):
     pause(11)
 
 
-if grotto:
+if details:
+    vale.arrive(g, vale.point(9, 16))
+    pause(42)
+    walk((9, 13.55))
+    assert pallet.near(g) == "home"
+    pause(45)
+    g.keydown(p.K_RETURN)
+    assert g.room == "home"
+    pause(40)
+    g.keydown(p.K_ESCAPE)
+    walk((9, 16))
+    pause(20)
+    vale.arrive(g, vale.point(48.4, 16.25))
+    pause(20)
+    for _ in range(180):
+        if g.pos.distance_to(g.guide_pos) < 81:
+            break
+        tick(V(1, 0))
+    assert pallet.near(g) == "ranger"
+    g.hero.look(g.guide_pos - g.pos)
+    g.keydown(p.K_RETURN)
+    pause(63)
+    walk((57.58, 16.25), (57.58, 13.1), (57, 10))
+    pause(92)
+    assert pallet.near(g) == "cave_in"
+    g.keydown(p.K_RETURN)
+    pause(40)
+    walk((81, 17.6))
+    pause(25)
+elif grotto:
     pause(66)
     walk((16, 11.64))
     enter("care")

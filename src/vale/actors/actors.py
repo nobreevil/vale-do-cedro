@@ -1,3 +1,4 @@
+from dataclasses import replace
 from vale.engine.motion import Rig
 from vale.engine.behavior import Temperament, Expression
 from vale.engine.forest import *
@@ -954,3 +955,21 @@ RIGS={
 
 for sid in get_catalog().species:
  if sid not in RIGS:RIGS[sid]=_rig(sid,None)
+
+
+# A younger trail guide uses the trainer gait with a green field uniform.
+def route_guide(*args, **kwargs):
+    import pygame as pg
+    image, _ = RIGS["trainer"].draw(*args, **kwargs)
+    image = pg.transform.scale_by(image, 0.875)
+    pixels = pg.surfarray.pixels3d(image)
+    red, green, _ = pixels.transpose(2, 0, 1)
+    scarf = (red > green * 2.65) & (red > 60)
+    red[scarf], green[scarf] = green[scarf], red[scarf] * 0.77
+    return image, []
+
+
+RIGS["route_guide"] = replace(
+    RIGS["trainer"], draw=route_guide, anchor=68, tag=58,
+    shadow=(17, 6), speed=85, stride=RIGS["trainer"].stride * 0.875,
+)

@@ -899,12 +899,15 @@ class Game:
   if self.field.menu or self.field.aim:d=V()
   previous=east.region(self)
   def permit(q):
+   if vale.here(q) and hasattr(self,'guide_pos') and q.distance_to(self.guide_pos)<30:
+    return False
    if village.threshold(q) or east.inside(q)!=east.inside(self.pos):
     if self.life and self.hp and not self.caught and (self.active or self.pending or self.herd.selected):
      self.msg('Afaste-se do combate para passar');return False
    return walkable(q) if village.threshold(q) else self.field.free(q)
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.hero.move(self.pos,d,dt,permit)
+  if vale.here(self.pos):vale.step_guide(self,dt)
   contracts.patrol(self)
   pallet.observe(self,dt)
   if village.threshold(self.pos):

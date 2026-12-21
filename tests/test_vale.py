@@ -44,6 +44,10 @@ with TemporaryDirectory() as root:
         if vale.here(bank):
             assert vale.cell(bank) in outside and water(water_pos), (bank, water_pos)
     for key, (x, y, *_) in vale.BUILDINGS.items():
+        # A faixa de acesso deve ficar livre dos dois lados do eixo da porta.
+        for dx in range(-36, 37, 2):
+            for dy in range(16, 81, 2):
+                assert g.field.free(vale.point(x, y) + V(dx, dy)), (key, dx, dy)
         assert (x, y + 1) in outside, key
         vale.arrive(g, vale.point(x, y + 1))
         assert pallet.near(g) == key, key
@@ -175,3 +179,25 @@ with TemporaryDirectory() as root:
         for index, _, pos in row:
             if index != 144:
                 assert not water(pos), (index, vale.cell(pos))
+
+    # O guia patrulha a estrada e conversa na posição atual, sem interação fantasma.
+    vale.arrive(g, vale.point(48, 16))
+    origin = g.guide_pos.copy()
+    for _ in range(90):
+        g.step(1 / 30, V())
+        assert g.field.free(g.guide_pos)
+    stop = g.guide_pos.copy()
+    assert stop.x > origin.x + 180 and g.route_guide.walking
+    vale.arrive(g, origin)
+    assert pallet.near(g) != "ranger"
+    vale.arrive(g, stop + V(0, 64))
+    g.step(1 / 30, V())
+    assert pallet.near(g) == "ranger"
+    assert g.guide_pos == stop and not g.route_guide.walking
+    assert g.route_guide.facing == 2
+
+    # A encosta fecha a passagem atrás da entrada.
+    for x in (55, 56, 57, 58, 59):
+        for y in range(1, 9):
+            assert not g.field.free(vale.point(x, y)), (x, y)
+    assert all(g.field.free(vale.point(57, y)) for y in range(10, 17))

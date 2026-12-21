@@ -11,6 +11,7 @@ from vale.paths import MAPS_DIR, DATA_DIR
 ROOT = MAPS_DIR / "vale"
 ORIGIN = V(-16000, 5120)
 SIZE = 64
+CLIFF = 200  # Library sprite. Its scale is a percentage of the atlas span.
 
 
 def point(x, y):
@@ -158,7 +159,35 @@ def arrive(g, pos):
     g.world_state = g.observers.snapshot(g)
 
 
+def step_guide(g, dt):
+    if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
+        return
+    actor = g.route_guide
+    focus = g.pos - g.guide_pos
+    actor.walking = False
+    if focus.length() < 105:
+        actor.look(focus)
+    elif g.guide_wait > 0:
+        g.guide_wait -= dt
+        actor.look(V(0, -1 if g.guide_stop == 0 else 1))
+    else:
+        delta = point((50.7, 56.55)[g.guide_stop], 15.25) - g.guide_pos
+        if delta.length() < 1:
+            g.guide_stop ^= 1
+            g.guide_wait = 1.3
+        else:
+            actor.move(g.guide_pos, delta, dt, g.field.free, delta.length())
+    actor.react(dt, focus=focus)
+
+
 def start(g):
+    from vale.actors.actors import RIGS
+    from vale.engine.motion import Motion
+
+    g.route_guide = Motion(RIGS["route_guide"], seed=71)
+    g.guide_pos = point(51, 15.25)
+    g.guide_stop = 1
+    g.guide_wait = 0
     from vale.gameplay.spawns import SpawnManager
     from vale.world import east
 
@@ -181,6 +210,10 @@ def start(g):
 
 @lru_cache(None)
 def sprite(i, w):
+    if abs(i) == CLIFF:
+        from vale.world.library import sprite as art
+
+        return art("cliff", w, flip=i < 0)
     if i < 0:
         return pg.transform.flip(sprite(-i, w), True, False)
     a = pg.image.load(ROOT / f"{i}.png").convert_alpha()
@@ -231,6 +264,9 @@ def camera(pos, w, h):
     """Keep the camera inside its own painted region, with room for combat shake."""
     result = pos - V(w / 2, h / 2 + 45)
     if cell(pos)[0] < 68:
+        # Look up towards the ridge as the path climbs north.
+        x, y = (pos - ORIGIN) / SIZE
+        result.y -= 145 * max(0, min(1, (14 - y) / 4, (y + 1) / 6, (x - 50) / 5))
         result.x = max(point(-31, 0).x, min(result.x, point(63.9, 0).x - w))
     else:
         gym = cell(pos)[1] < 0
@@ -476,7 +512,6 @@ class Valley:
             (39, 14.75, 86, 60, 20, 18),
             (47, -15, 87, 90, 28),
             (12.8, 14.9, 2, 51, 17, 32),
-            (51, 15, 9, 48, 14, 26),
             (44.5, -13, 8, 52, 14, 28),
             (13, -58, 5, 54, 14, 29),
             (-7, 31, 6, 50, 14, 26),
@@ -488,8 +523,6 @@ class Valley:
             (19.2, 23.14, 129, 48, 10),
             (23.6, 24, 86, 59, 18, 19),
             (6.8, 13.44, 87, 66, 18),
-            (8.2, 14.08, 91, 57, 20),
-            (9.8, 14.08, 91, 57, 20),
             (81.5, -16, 138, 435),
             (81.5, -26, 141, 275, 89),
             (81, -27, 4, 60, 13),
@@ -512,7 +545,7 @@ class Valley:
             add(x, -11, 139, 145, 55)
         for x, y in [(43, -16), (12, -54), (12, -61)]:
             for side in (-1, 1):
-                for offset in (-1.46, 1.46):
+                for offset in ((1.46,) if x == 43 else (-1.46, 1.46)):
                     add(x + side * 2.8, y + offset, 91, 78, 20)
                     add(x + side * 3.48, y + offset, 88, 41, 12, 18)
         # Fences use shared posts. Leave openings at the actual walking lines.
@@ -547,15 +580,22 @@ class Valley:
         # A wooded shoulder on the west, a broken outcrop on the east.
         # The mine mouth opens onto the last two metres of the dirt path.
         for item in [
+            (53.38, 3.8, 73, 164, 32, 44),
+            (52.52, 4.8, 72, 185, 40, 55),
+            (60.45, 3.62, 73, 151, 29, 37),
+            (61.82, 4.59, 72, 217, 39, 49),
             (52.3, 7.8, 72, 203, 32, 49),
             (53.5, 6.7, 73, 152, 29, 39),
-            (55.2, 6.8, -81, 191, 68),
-            (57, 6.7, 80, 231, 71),
-            (58.7, 7.2, 81, 247, 96),
+            (56.4, 5.8, CLIFF, 203, 425, 397),
+            (53.8, 7.47, -CLIFF, 138, 265, 292),
+            (59.65, 7.86, CLIFF, 164, 311, 324),
+            (56.83, 8.33, -CLIFF, 200, 370, 421),
+            (54.81, 8.53, 81, 155, 61),
+            (59.15, 8.47, -81, 152, 74),
             (60.3, 7.8, 73, 166, 34, 45),
             (61.6, 8.3, 72, 191, 31, 46),
             (54.1, 8.32, 80, 156, 52),
-            (57, 9, 130, 318, 155),
+            (57, 9, 130, 225, 121),
             (59.65, 8.87, -80, 133, 49),
             (60.56, 9.63, -81, 106, 51),
             (53.25, 9.38, 73, 147, 31, 36),
@@ -641,7 +681,7 @@ class Valley:
         r = self.rng
         reserved = list(BUILDINGS.values())
         for x, y in sorted(self.tiles):
-            if x > 68 or (52 <= x <= 62 and 5 <= y <= 10):
+            if x > 68 or (52 <= x <= 62 and 0 <= y <= 10):
                 continue
             t = self.material(point(x, y))
             if t != 0:
@@ -780,7 +820,7 @@ class Valley:
             s.blit(a, rect)
         else:
             # Keep the silhouette readable without blinking an entire tree on and off.
-            if w > 46:
+            if w > 46 and abs(i) != CLIFF:
                 for at in (g.pos, g.pet):
                     local = at - g.cam
                     hole = reveal().get_rect(center=local - V(0, 34))
@@ -863,7 +903,10 @@ def near(g):
         if door(k).distance_to(g.pos) < 90:
             return k
     for k, (x, y, _) in SPECIAL.items():
-        if point(x, y).distance_to(g.pos) < 100:
+        target = (
+            g.guide_pos if k == "ranger" and hasattr(g, "guide_pos") else point(x, y)
+        )
+        if target.distance_to(g.pos) < 100:
             return k
 
 
@@ -900,7 +943,7 @@ def interact(g, key):
 DIALOG = {
     "leader": "A arena está aberta para visitas. Os desafios ainda não começaram.",
     "guide": "A rua a leste cruza o lago. Para o cais, siga ao sul.",
-    "ranger": "A gruta fica a nordeste. Para Viridian, volte à placa e siga ao norte.",
+    "ranger": "No fim desta estrada, vire ao norte para subir até a gruta.",
     "scout": "Siga ao norte e vire a oeste na floresta para chegar a Pewter.",
     "miner": "O museu fica ao norte. O ginásio está à direita dele.",
     "angler": "Use K perto da água. Com U você escolhe a isca.",
