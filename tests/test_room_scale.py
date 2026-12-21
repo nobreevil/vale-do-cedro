@@ -1,9 +1,9 @@
-"""The same pose at the same floor point must match across both towns."""
+"""The same pose at the same floor point must match across towns."""
 
 from unittest.mock import patch
 
 from test_clinic import Game, V, p
-from vale.world import pallet, shore, viridian
+from vale.world import pallet, shore
 
 
 def check():
@@ -23,7 +23,7 @@ def check():
                 reference, (550 - reference.width // 2, 448 - 2 * g.hero.rig.anchor)
             )
             region = p.Rect(400, 200, 300, 310)
-            for room in ("lab", "home", "herbs", *shore.PLACES, *viridian.DOORS):
+            for room in ("lab", "home", "herbs", *shore.PLACES, *pallet.TOWN_ROOMS):
                 g.room = room
                 pallet.room_draw(g, screen)
                 assert p.image.tobytes(

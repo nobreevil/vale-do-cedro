@@ -504,7 +504,7 @@ class Game:
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
   y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
-  if self.pos.y < -1900:y=max(limit,y-98*fade(-self.pos.y,1900,2470)+165*fade(-self.pos.y,3350,4100))
+  if self.pos.y < -1900:y=max(limit,y-98*fade(-self.pos.y,1900,2470)+165*fade(-self.pos.y,3350,4100)-139*fade(-self.pos.y,7660,8080)-67*fade(-self.pos.y,8220,8650))
   if self.pos.x < -3000:y=max(-923,y-173*fade(-self.pos.x,3000,3900))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)

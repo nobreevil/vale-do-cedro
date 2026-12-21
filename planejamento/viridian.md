@@ -24,7 +24,7 @@ Compile com `PYTHONPATH=src python tools/world/bake.py` antes de iniciar o clien
 
 ## 1.8 · Dos campos à Floresta de Viridian
 
-A estrada continua sem portões ou missões obrigatórias. As espécies deste trecho só entram em combate se provocadas. O caminho oeste segue a nascente, enquanto o leste passa pelo tronco com uma colmeia. As duas trilhas se encontram na clareira do arco de pedra. O arco é uma ruína e ainda não existe acesso a Pewter.
+A estrada continua sem portões ou missões obrigatórias. As espécies deste trecho só entram em combate se provocadas. O caminho oeste segue a nascente, enquanto o leste passa pelo tronco com uma colmeia. As duas trilhas se encontram na clareira do arco de pedra. Para chegar a [Pewter](pewter.md), contorne a ruína pelo lado leste e siga ao norte.
 
 | Trecho | Encontros e níveis |
 |---|---|

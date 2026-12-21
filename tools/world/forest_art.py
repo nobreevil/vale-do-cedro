@@ -11,18 +11,19 @@ from vale.world import woodlands as zone
 from vale.world.shore import WEST
 
 
-@lru_cache(1)
-def atlas():
-    return p.image.load(MAPS_DIR / "library/bosque.png")
+@lru_cache(2)
+def atlas(name):
+    return p.image.load(MAPS_DIR / f"library/{name}.png")
 
 
 @lru_cache(32)
-def detail(i, w):
+def detail(i, w, name="bosque"):
     bounds = sorted(
-        p.mask.from_surface(atlas(), 140).get_bounding_rects(), key=lambda r: -r.w * r.h
+        p.mask.from_surface(atlas(name), 140).get_bounding_rects(),
+        key=lambda r: -r.w * r.h,
     )[:6]
     rect = next(r for r in bounds if (r.centerx // 512 + 3 * (r.centery // 512)) == i)
-    art = atlas().subsurface(rect)
+    art = atlas(name).subsurface(rect)
     im = p.transform.smoothscale(art, (w, round(w * rect.h / rect.w)))
     a = p.surfarray.pixels_alpha(im)
     a[:] = np.where(a > 140, 255, 0)
@@ -75,7 +76,9 @@ def expand(base, old_top):
         x = a + left
         depth = np.clip((zone.TOP - 2 * b - 3970) / 840, 0, 1)
         grain = (
-            noise(x, b, 29, 27) + noise(x, b, 9, 28) * 0.56 + noise(x, b, 2, 29) * 0.42
+            noise(x, b - 1280, 29, 27)
+            + noise(x, b - 1280, 9, 28) * 0.56
+            + noise(x, b - 1280, 2, 29) * 0.42
         )
         d = p.surfarray.array_red(verge.subsurface(rect)) / 255
         light = np.clip(d * 2.4 + 0.22 * grain, 0, 1)
@@ -83,6 +86,9 @@ def expand(base, old_top):
         rgb = rgb - depth[:, :, None] * (
             [49, 62, 28] - light[:, :, None] * [35, 36, 11]
         )
+        altitude = np.clip((zone.TOP - 2 * b - 6400) / 750, 0, 1)[:, :, None]
+        gravel = np.clip((grain + 0.38) * 0.65 + 0.38, 0, 1)[:, :, None]
+        rgb = rgb * (1 - altitude) + altitude * ([103, 135, 75] + gravel * [66, 14, 34])
         pixels = p.surfarray.pixels3d(s.subsurface(rect))
         fade = np.clip((b - extra // 2) / 56, 0, 1)[:, :, None]
         rgb = rgb * (1 - fade) + pixels * fade
@@ -93,11 +99,12 @@ def expand(base, old_top):
             + np.round(grain * 2)[:, :, None] * [8, 7, 5]
             - depth[:, :, None] * [28, 28, 18]
         )
+        dirt = dirt + altitude * [35, 34, 29]
         pixels[:] = np.clip(rgb * (1 - amount) + dirt * amount, 0, 255)
         del pixels
     rng = Random(181)
     for _ in range(29500):
-        x, y = rng.randrange(730, 3020), rng.randrange(340, 1765)
+        x, y = rng.randrange(730, 3020), rng.randrange(1620, 3045)
         c = s.get_at((x, y))
         if c.g > c.r:
             stage.line((c.r + 13, c.g + 17, c.b - 4), x, y, x + 1, y - 2, 1)
@@ -126,7 +133,7 @@ def expand(base, old_top):
         (-1690, -4480, 5, 91),
         (-970, -5300, 5, 80),
         (-570, -5660, 5, 100),
-        (-1100, -6120, 3, 87),
+        (-1170, -6250, 3, 77),
         (-1554, -6212, 5, 85),
     ]:
         art = detail(i, width // 2)
@@ -161,6 +168,9 @@ def expand(base, old_top):
                 special_flags=p.BLEND_RGB_MULT,
             )
             objects.append((v, art.get_rect(midbottom=pt(u, v)), art))
+    from highlands import decorate
+
+    decorate(stage, pt, detail, track, objects)
     shadow = p.Surface(s.get_size(), p.SRCALPHA)
     for y, r, art in objects:
         p.draw.ellipse(

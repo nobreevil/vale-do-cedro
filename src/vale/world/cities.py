@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from vale.gameplay import clinic
-from vale.world import viridian
+from vale.world import viridian, pewter
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,8 @@ PALLET = City("Pallet", tuple(clinic.DOOR), (-435, 122))
 VIRIDIAN = City(
     "Viridian", viridian.DOORS["vr_care"][:2], viridian.DOORS["vr_shop"][:2]
 )
-CITIES = (PALLET, VIRIDIAN)
+PEWTER = City("Pewter", pewter.DOORS["pw_care"][:2], pewter.DOORS["pw_shop"][:2])
+CITIES = (PALLET, VIRIDIAN, PEWTER)
 
 
 def nearest(pos):

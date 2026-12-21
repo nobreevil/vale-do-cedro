@@ -18,6 +18,8 @@ def pt(x, y):
 
 
 def interiors(out):
+    import highlands
+    highlands.interiors(out)
     sheets = [
         p.image.load(MAPS_DIR / "library" / (name + ".png"))
         for name in ("shops", "services")

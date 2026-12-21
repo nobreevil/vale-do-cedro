@@ -1,7 +1,7 @@
 """Pallet's west ward. Coordinates here are global, except for room interiors."""
 
 from functools import lru_cache
-from vale.world import shore, viridian, cities
+from vale.world import shore, viridian, cities, pewter
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -25,6 +25,8 @@ SITES.update({key: ((x, y), title) for key, (x, y, title, _) in shore.PLACES.ite
 SITES.update(
     {key: ((x, y), title) for key, (x, y, title, *_) in viridian.DOORS.items()}
 )
+SITES.update({k: ((x, y), title) for k, (x, y, title, *_) in pewter.DOORS.items()})
+TOWN_ROOMS = set(viridian.DOORS) | set(pewter.DOORS)
 SITES["harbor"] = ((-3020, 744), "Píer dos pescadores")
 
 
@@ -86,9 +88,7 @@ def interact(g):
         return False
     if key == "harbor":
         g.msg("O rio do Salto é um bom ponto de pesca. Use K na margem.")
-    elif (
-        key in viridian.DOORS or key in shore.PLACES or key in ("home", "lab", "herbs")
-    ):
+    elif key in TOWN_ROOMS or key in shore.PLACES or key in ("home", "lab", "herbs"):
         g.room = key
         g.indoor = V(550, 540)
         g.hero.look(V(0, -1))
@@ -135,6 +135,10 @@ SURVEY = (
 )
 
 
+def counter_limit(room):
+    return 492 if room in ("pw_museum", "pw_mason") else 430
+
+
 def room_key(g, k):
     if g.menu == "depot":
         from vale.world import village
@@ -152,12 +156,12 @@ def room_key(g, k):
             "Carvalho   •   Observe Pidgey e Caterpie ao sul do Centro, sem lutar."
         )
         g.audio("accept")
-    elif g.room in viridian.DOORS and g.indoor.y <= 530:
-        if g.indoor.y > 430 or abs(g.indoor.x - 550) > 190:
+    elif g.room in TOWN_ROOMS and g.indoor.y <= 530:
+        if g.indoor.y > counter_limit(g.room) or abs(g.indoor.x - 550) > 190:
             if k == pg.K_RETURN:
                 g.room_note = "Aproxime-se do balcão."
             return
-        if g.room == "vr_care" and k == pg.K_p:
+        if g.room in ("vr_care", "pw_care") and k == pg.K_p:
             g.menu = "depot"
             g.row = g.tab = g.page = g.until = 0
             g.room_note = ""
@@ -210,13 +214,17 @@ def room_step(g, dt, d):
         return
 
     def permit(q):
-        top = 382 if g.room in viridian.DOORS else 427 if g.room == "lab" else 368
+        top = (
+            counter_limit(g.room) - 48
+            if g.room in TOWN_ROOMS
+            else 427 if g.room == "lab" else 368
+        )
         return (
             265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
         )
 
     g.hero.move(g.indoor, d, dt, permit)
-    if (g.room in viridian.DOORS or g.room == "lab") and d.length_squared():
+    if (g.room in TOWN_ROOMS or g.room == "lab") and d.length_squared():
         g.room_note = ""
     g.hero.react(dt)
     if g.indoor.y > 640:
@@ -236,7 +244,7 @@ def _room_shadow():
 
 
 def room_draw(g, s):
-    s.blit(interior(g.room), (0, 0))
+    s.blit(interior(pewter.ROOMS.get(g.room, g.room)), (0, 0))
     im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)
     x, y = round(g.indoor.x), round(g.indoor.y)
     s.blit(_room_shadow(), (x - 42, y - 13))
@@ -254,10 +262,10 @@ def room_draw(g, s):
             )
         )
     )
-    if g.room in viridian.DOORS and g.indoor.y <= 530:
+    if g.room in TOWN_ROOMS and g.indoor.y <= 530:
         label = (
             viridian.prompt(g)
-            if g.indoor.y <= 430 and abs(g.indoor.x - 550) <= 190
+            if g.indoor.y <= counter_limit(g.room) and abs(g.indoor.x - 550) <= 190
             else "Aproxime-se do balcão"
         )
     if g.room in shore.PLACES and g.indoor.y <= 530:

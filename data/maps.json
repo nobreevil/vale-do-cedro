@@ -189,6 +189,24 @@
           -525,
           -5340
         ]
+      },
+      "pw_pedra": {
+        "kind": "scree",
+        "bounds": [
+          -1940,
+          -7160,
+          -1620,
+          -6840
+        ]
+      },
+      "pw_areia": {
+        "kind": "gravel",
+        "bounds": [
+          -1280,
+          -7560,
+          -960,
+          -7240
+        ]
       }
     },
     "extra_spawns": [
@@ -358,6 +376,50 @@
           ]
         ],
         "respawn": 58,
+        "aggro": false
+      },
+      {
+        "id": "pw_pedra",
+        "species": "geodude",
+        "habitat": "pw_pedra",
+        "area": "Rota 2 • Escarpa",
+        "level_range": [
+          14,
+          17
+        ],
+        "route": [
+          [
+            -1780,
+            -7000
+          ],
+          [
+            -1660,
+            -7110
+          ]
+        ],
+        "respawn": 33,
+        "aggro": false
+      },
+      {
+        "id": "pw_areia",
+        "species": "sandshrew",
+        "habitat": "pw_areia",
+        "area": "Rota 2 • Cascalho",
+        "level_range": [
+          12,
+          16
+        ],
+        "route": [
+          [
+            -1120,
+            -7400
+          ],
+          [
+            -1010,
+            -7480
+          ]
+        ],
+        "respawn": 29,
         "aggro": false
       }
     ]

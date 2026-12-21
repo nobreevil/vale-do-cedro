@@ -135,7 +135,8 @@ def main(tmp):
     harbor = "--harbor" in sys.argv
     review = "--review" in sys.argv
     services = "--services" in sys.argv
-    routes = "--routes" in sys.argv
+    mountains = "--pewter" in sys.argv
+    routes = mountains or "--routes" in sys.argv
     city = routes or services or "--viridian" in sys.argv
     coastal = city or review or "--coastal" in sys.argv
     studies = coastal or harbor or "--directions" in sys.argv
@@ -177,6 +178,7 @@ def main(tmp):
     if city:out=PREVIEWS_DIR / "viridian.mp4"
     if services:out=PREVIEWS_DIR / "servicos.mp4"
     if routes:out=PREVIEWS_DIR / "rotas.mp4"
+    if mountains:out=PREVIEWS_DIR / "pewter.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     rate, buffer = ("5400k", "9M") if studies or library or pallet else ("1800k", "3M")
@@ -208,7 +210,7 @@ def main(tmp):
     cfg = Settings(None)
     if coastal:
         from coastal_demo import demo
-        demo(ui,cue,write_frame,review,city,services,routes)
+        demo(ui,cue,write_frame,review,city,services,routes,mountains)
     elif studies:
         from directions import demo, compare_ports
         (compare_ports if harbor else demo)(ui, write_frame)

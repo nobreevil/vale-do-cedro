@@ -15,5 +15,9 @@
     "butterfree": "flowers",
     "kakuna": "underbrush",
     "beedrill": "hive"
+  },
+  "pewter": {
+    "geodude": "scree",
+    "sandshrew": "gravel"
   }
 }

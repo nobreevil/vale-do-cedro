@@ -19,6 +19,8 @@
 | Floresta • Flores | Butterfree | 11–14 | 52 s |
 | Floresta • Tronco | Kakuna | 8–10 | 32 s |
 | Floresta • Colmeia | Beedrill | 12–16 | 58 s |
+| Rota 2 • Escarpa | Geodude | 14–17 | 33 s |
+| Rota 2 • Cascalho | Sandshrew | 12–16 | 29 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 

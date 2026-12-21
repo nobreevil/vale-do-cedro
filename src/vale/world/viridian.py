@@ -3,7 +3,7 @@
 import pygame as p
 from vale.gameplay import economy as eco
 
-from vale.world import woodlands
+from vale.world import woodlands, pewter
 
 NORTH = woodlands.TOP
 CENTER = -1370
@@ -59,6 +59,8 @@ def prompt(g):
     if g.room == "vr_bees" and "vr_seed" in g.progress.cleared:
         return "Entregar as mudas"
     return {
+        "pw_museum": "Ouvir a curadora",
+        "pw_mason": "Conversar com o artesão",
         "vr_forge": "Reforjar 2 Pokébolas + 65 moedas em 1 Great Ball",
         "vr_bees": "Trocar 1 fruta por 1 isca especial",
         "vr_care": "Curar equipe     •     P   PC e depósito",
@@ -67,7 +69,7 @@ def prompt(g):
         "vr_inn": "Pedir informações",
         "vr_guard": "Conversar com a guarda",
         "vr_garden": "Consultar a horticultora",
-    }[g.room]
+    }[pewter.ROOMS.get(g.room, g.room)]
 
 
 OFFER = "A patrulha cuida das colmeias e das trilhas.   T   Ajudar o apiário"
@@ -76,7 +78,11 @@ OFFER = "A patrulha cuida das colmeias e das trilhas.   T   Ajudar o apiário"
 def serve(g, k):
     pr = g.progress
     flags = pr.cleared
-    r = g.room
+    r = pewter.ROOMS.get(g.room, g.room)
+    if r == "pw_museum":
+        return "Vê a espiral na rocha? É um fóssil de Helix. Aqui já foi fundo de mar."
+    if r == "pw_mason":
+        return "Antes de cortar uma pedra, bato nela. Se ela revidar, é um Geodude!"
     if r == "vr_dojo":
         return "Meu primeiro parceiro foi um Mankey. Foi ele que me ensinou a cair."
     elif r == "vr_guard":

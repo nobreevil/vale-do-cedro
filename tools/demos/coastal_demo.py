@@ -6,7 +6,7 @@ from vale.ui.design import face
 from vale.ui.title import TitleScreen
 
 
-def demo(ui, cue, write, review=False, city=False, services=False, routes=False):
+def demo(ui, cue, write, review=False, city=False, services=False, routes=False, mountains=False):
     with TemporaryDirectory() as folder:
         title = TitleScreen(audio=cue)
         title.key(p.K_RETURN)
@@ -61,6 +61,39 @@ def demo(ui, cue, write, review=False, city=False, services=False, routes=False)
             g.keydown(p.K_ESCAPE)
 
         caption = ""
+        if mountains:
+            from vale.world import pewter, woodlands
+
+            cut("Floresta de Viridian  •  Arco de pedra", *woodlands.GLADE)
+            tick(65)
+            for point in pewter.PASS[1:]:
+                go(*point)
+                caption = woodlands.region(*point)
+                if point in [(-1550,-7150),(-1230,-7540),pewter.PASS[-1]]:
+                    tick(74)
+            for key in ("pw_care","pw_shop","pw_mason","pw_museum"):
+                x,y,title,*_=pewter.DOORS[key]
+                go(-1370,y+130)
+                go(x,y+130)
+                caption = title
+                go(x,y+43)
+                tick(75)
+                g.keydown(p.K_RETURN)
+                assert g.room==key
+                tick(55,V(0,-1))
+                tick(27)
+                g.keydown(p.K_RETURN)
+                assert g.room_note or g.shop
+                tick(165 if key in ("pw_mason","pw_museum") else 86)
+                if g.shop:
+                    g.keydown(p.K_ESCAPE)
+                g.keydown(p.K_ESCAPE)
+                tick(12)
+                caption="Pewter"
+                go(x,y+130)
+                go(-1370,y+130)
+            tick(60)
+            return
         if routes:
             from vale.world import viridian, woodlands as woods
 

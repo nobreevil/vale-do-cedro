@@ -12,7 +12,7 @@ def population(g):
     assert sorted(name for _, q, name in actors if q.x>=0) == ["caterpie", "geodude", "oddish", "pidgey", "rattata", "stantler", "zubat"]
     for actor, q, name in actors:
         assert actor.rig is RIGS[name]
-        assert east.inside(q) == (name in ("geodude","zubat"))
+        assert east.inside(q) == (q.x >= 0 and name in ("geodude","zubat"))
 
 
 with TemporaryDirectory() as d:

@@ -4,7 +4,9 @@ from functools import lru_cache
 from math import sin
 import pygame as pg
 
-TOP = 7323
+from vale.world import pewter
+
+TOP = 9883
 EDGE = -4600
 FORK = (-1370, -4750)
 GLADE = (-1370, -6070)
@@ -41,10 +43,11 @@ EAST_PATH = [
     (-1170, -6030),
     GLADE,
 ]
-PATHS = (APPROACH, WEST_PATH, EAST_PATH)
+PATHS = (APPROACH, WEST_PATH, EAST_PATH, pewter.PASS, *pewter.STREETS)
 # Habitat centres stay off the through road. World units are native pixels.
 MEADOWS = [(-754, -1185, 115, 96), (-1265, -1590, 108, 99)]
 CLEARINGS = [
+    *pewter.HUNTS,
     (-1350, -4070, 155, 110),
     (-1590, -4360, 151, 112),
     (-1740, -4820, 156, 99),
@@ -55,12 +58,12 @@ CLEARINGS = [
 ]
 POOL = (-1940, -5030, 408)
 LAMPS = [(-1490, -3730), (-1250, -3730), (-1480, -4660), (-1260, -4660)]
-ORIGIN = (-3200, -6800)
+ORIGIN = (-3200, -9400)
 
 
 @lru_cache(2)
 def track(wide=False):
-    mask = pg.Surface((3200, 3600), depth=8)
+    mask = pg.Surface((3200, 6200), depth=8)
     mask.set_palette_at(1, (255, 255, 255))
 
     def local(x, y):
@@ -72,6 +75,8 @@ def track(wide=False):
             if wide
             else (52 if path == APPROACH else 38)
         )
+        if path in pewter.STREETS:
+            radius = 74 if wide else 82
         for a, b in zip(path, path[1:]):
             n = int(pg.Vector2(a).distance_to(b) / 13) + 1
             for j in range(n + 1):
@@ -90,12 +95,20 @@ def allowed(x, y):
         )
     if y > -3260:
         return False
+    if y < -8000 and any(
+        abs(x - u) < 110 and v - 100 < y < v + 14 for u, v, *_ in pewter.DOORS.values()
+    ):
+        return False
     point = (round(x - ORIGIN[0]), round(y - ORIGIN[1]))
     mask = track(True)
     return mask.get_rect().collidepoint(point) and bool(mask.get_at_mapped(point))
 
 
 def region(x, y):
+    if y <= -7800:
+        return "Pewter"
+    if y < -6560:
+        return "Rota 2 • Encostas de Pewter"
     if y > EDGE:
         return "Rota 2"
     if y < -5900:
