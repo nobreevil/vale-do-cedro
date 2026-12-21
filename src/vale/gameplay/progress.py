@@ -62,6 +62,10 @@ class Growth:
         self.vault = [0] * len(self.pack)
         self.selected_ball = 'pokeball'
         self.stones: dict[str, int] = {}
+        self.fishing_lv: int = 1
+        self.fishing_xp: int = 0
+        self.selected_bait: str = 'simple'
+        self.baits: dict[str, int] = {'special': 2, 'supreme': 0}
         self.cleared = set()
         self.crystal_loot = False
         self.starter = None
@@ -185,6 +189,21 @@ class Growth:
         if isinstance(raw_stones, dict):
             from vale.gameplay.evolution import STONES
             self.stones = {k: int(v) for k, v in raw_stones.items() if k in STONES and type(v) == int and v > 0}
+        flv = data.get('fishing_lv', 1)
+        if type(flv) == int and flv >= 1:
+            self.fishing_lv = flv
+        fxp = data.get('fishing_xp', 0)
+        if type(fxp) == int and fxp >= 0:
+            self.fishing_xp = fxp
+        sbait = data.get('selected_bait', 'simple')
+        if sbait in ('simple', 'special', 'supreme'):
+            self.selected_bait = sbait
+        raw_baits = data.get('baits')
+        if isinstance(raw_baits, dict):
+            self.baits = {
+                k: max(0, int(raw_baits.get(k, 0)))
+                for k in ('special', 'supreme')
+            }
 
     @property
     def captured(self) -> bool:
@@ -359,6 +378,10 @@ class Growth:
                 'vault': list(self.vault),
                 'selected_ball': self.selected_ball,
                 'stones': {k: int(v) for k, v in self.stones.items() if v > 0},
+                'fishing_lv': int(self.fishing_lv),
+                'fishing_xp': int(self.fishing_xp),
+                'selected_bait': self.selected_bait,
+                'baits': {k: max(0, int(self.baits.get(k, 0))) for k in ('special', 'supreme')},
             }
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
@@ -465,3 +488,33 @@ class Growth:
                 self.refresh()
         self.save()
         return before
+
+    def bait_count(self, bait_id: str) -> int:
+        if bait_id == 'simple':
+            return 999
+        return max(0, int(self.baits.get(bait_id, 0)))
+
+    def consume_bait(self, bait_id: str) -> bool:
+        if bait_id == 'simple':
+            return True
+        cnt = self.bait_count(bait_id)
+        if cnt <= 0:
+            return False
+        self.baits[bait_id] = cnt - 1
+        self.save()
+        return True
+
+    def cycle_bait(self) -> tuple[str, str]:
+        """Cycle through unlocked & available fishing baits (simple is always available)."""
+        from vale.gameplay.fishing import BAIT_IDS, BAITS
+        lv = max(1, int(self.fishing_lv))
+        pool = [
+            bid for bid in BAIT_IDS
+            if bid == 'simple' or (self.bait_count(bid) > 0 and lv >= BAITS[bid]['min_lv'])
+        ]
+        cur = pool.index(self.selected_bait) if self.selected_bait in pool else -1
+        nxt = pool[(cur + 1) % len(pool)]
+        self.selected_bait = nxt
+        self.save()
+        qty_txt = '∞' if nxt == 'simple' else str(self.bait_count(nxt))
+        return nxt, f"{BAITS[nxt]['name']} equipada ({qty_txt})"

@@ -668,6 +668,9 @@ class Game:
   if k==p.K_c:self.msg('Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k==p.K_k and not self.legacy:
    self.fishing.toggle(self);return
+  if k==p.K_u and not self.legacy:
+   _,info=self.progress.cycle_bait();self.audio('tick')
+   self.msg(info);return
   if k==p.K_n and not self.legacy:
    if not self.active and not self.attempt and self.life:
     from vale.gameplay.boss import spawn_alpha

@@ -169,6 +169,11 @@ def test_pokemart_modal_and_hall_counter():
         assert g.progress.pack[economy.POKEBALL_IDX] == before_ball + 1
         assert economy.coins(g.progress) == 400
 
+        # Render page 2 of Comprar (baits) to verify icons & colors
+        g.click(V(shop_ui.PAGE_NEXT.center), 1)
+        assert g.shop.page == 1
+        g.draw()
+
         # Switch to Vender tab, paginate to page 2 where Fire Stone sits, and sell it
         g.click(V(shop_ui.TAB_SELL.center), 1)
         assert g.shop.tab == 1

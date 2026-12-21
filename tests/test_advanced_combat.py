@@ -106,6 +106,64 @@ def test_fishing_system_at_cachoeira():
         assert not g.fishing.active
 
 
+def test_fishing_levels_and_baits():
+    # Beginners (Lv.1) can NEVER fish Gyarados, Lapras, Slowpoke, Shellder — even with Supreme bait!
+    lv1_simple = {r[0] for r in fishing.unlocked_pool(1, 'simple')}
+    assert lv1_simple == {'magikarp', 'poliwag', 'goldeen', 'tentacool'}
+    lv1_supreme = {r[0] for r in fishing.unlocked_pool(1, 'supreme')}
+    assert 'gyarados' not in lv1_supreme and 'lapras' not in lv1_supreme and 'slowpoke' not in lv1_supreme
+    rng = Random(42)
+    for _ in range(300):
+        sp, _, _ = fishing.pick_catch(rng, fish_lv=1, bait_id='simple')
+        assert sp in lv1_simple
+
+    # Level 5 unlocks mid-tier; Level 12 + Supreme unlocks Gyarados & Lapras; Level 15 unlocks all even with Simple
+    lv5 = {r[0] for r in fishing.unlocked_pool(5, 'simple')}
+    assert {'krabby', 'horsea', 'staryu', 'psyduck'} <= lv5
+    assert 'gyarados' not in lv5 and 'lapras' not in lv5
+    lv12_sup = {r[0] for r in fishing.unlocked_pool(12, 'supreme')}
+    assert 'gyarados' in lv12_sup and 'lapras' in lv12_sup
+    lv15_sim = {r[0] for r in fishing.unlocked_pool(15, 'simple')}
+    assert 'gyarados' in lv15_sim and 'lapras' in lv15_sim
+
+    with TemporaryDirectory() as d:
+        path = Path(d) / 'save.json'
+        g = arena(Growth(path), tactical=True)
+        g.progress.pack[economy.COIN_IDX] = 600
+        g.progress.save()
+        assert g.progress.fishing_lv == 1
+        assert g.progress.bait_count('special') == 2
+
+        # Buy Special and Supreme baits at Poké Mart
+        ok, _ = fishing.buy_bait(g.progress, 'special', 1)
+        assert ok and g.progress.bait_count('special') == 3
+        ok, _ = fishing.buy_bait(g.progress, 'supreme', 1)
+        assert ok and g.progress.bait_count('supreme') == 1
+
+        # At Lv.1, cycling with U skips Supreme (requires Lv.5) and toggles Simple <-> Special
+        g.action(p.K_u)
+        assert g.progress.selected_bait == 'special'
+        g.action(p.K_u)
+        assert g.progress.selected_bait == 'simple'
+
+        # Level fishing from 1 -> 5 unlocks Krabby, Horsea, Staryu, Psyduck and unlocks Supreme bait
+        gained, unlocks = fishing.add_fishing_xp(g.progress, 40 + 60 + 80 + 100)
+        assert g.progress.fishing_lv == 5 and gained == 4
+        assert 'Krabby' in unlocks and 'Staryu' in unlocks
+        g.action(p.K_u)  # simple -> special
+        g.action(p.K_u)  # special -> supreme
+        assert g.progress.selected_bait == 'supreme'
+
+        # Casting consumes 1 Supreme bait; reloading preserves fishing progress & baits
+        g.pos = V(field.BANKS[0][0])
+        assert g.fishing.toggle(g) is True
+        assert g.progress.bait_count('supreme') == 0
+        reloaded = Growth(path)
+        assert reloaded.fishing_lv == 5
+        assert reloaded.bait_count('special') == 3
+        assert reloaded.bait_count('supreme') == 0
+
+
 def test_alpha_boss_spawn_ui_and_rewards():
     assert boss.boss_stone_drop('water_stone', shiny=False, rng=Random(1)) in (None, 'water_stone')
     # Deterministic drop check with a fixed low-value seed
@@ -141,5 +199,6 @@ if __name__ == '__main__':
     test_freeze_stun_and_status_capture_bonus()
     test_catch_chain_bonuses_and_reset()
     test_fishing_system_at_cachoeira()
+    test_fishing_levels_and_baits()
     test_alpha_boss_spawn_ui_and_rewards()
-    print('Combate e Captura Avançados (Freeze/Stun, Chain, Pesca, Alfa) OK')
+    print('Combate e Captura Avançados (Freeze/Stun, Chain, Pesca Nv./Iscas, Alfa) OK')

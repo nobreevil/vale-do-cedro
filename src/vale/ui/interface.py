@@ -798,13 +798,22 @@ def world(g, s, icon):
         elif getattr(g, "fishing", None) and g.fishing.phase == "bite":
             msg = "K / Espaço    Puxar agora!"
         elif getattr(g, "fishing", None) and g.fishing.phase == "waiting":
-            msg = "Pescando…   •   Aguarde o !"
+            from vale.gameplay.fishing import BAITS, fishing_need
+            b_cfg = BAITS.get(g.fishing.active_bait, BAITS["simple"])
+            msg = f"Pescando ({b_cfg['short']})…   •   Aguarde o !"
         elif cur_hp * 100 <= max_hp * 30:
             msg = f"E    Capturar {sp_name.capitalize()}"
         elif getattr(g, "fishing", None) and not g.legacy and not g.active:
-            from vale.gameplay.fishing import nearest_water
+            from vale.gameplay.fishing import BAITS, fishing_need, nearest_water
             if nearest_water(g.pos) is not None:
-                msg = "K    Pescar na Cachoeira"
+                lv = max(1, int(getattr(g.progress, "fishing_lv", 1)))
+                xp = int(getattr(g.progress, "fishing_xp", 0))
+                need = fishing_need(lv)
+                bid = getattr(g.progress, "selected_bait", "simple")
+                b_cfg = BAITS.get(bid, BAITS["simple"])
+                b_qty = "∞" if bid == "simple" else str(g.progress.bait_count(bid))
+                chip(s, 550, 108 if (engaged or locked) else 66, f"Pesca Nv.{lv} ({xp}/{need} XP)  •  {b_cfg['short']} ({b_qty})", "7ee6ff")
+                msg = "K    Pescar   •   U    Trocar isca"
         if msg:
             toast(s, msg)
     if g.bag:

@@ -44,7 +44,12 @@ class PokeMart:
 
     def _entries(self):
         if self.tab == 0:
-            return [('buy', idx, price, desc) for idx, price, desc in economy.SHOP_BUY]
+            from vale.gameplay import fishing
+            out = [('buy', idx, price, desc) for idx, price, desc in economy.SHOP_BUY]
+            for bid in ('special', 'supreme'):
+                cfg = fishing.BAITS[bid]
+                out.append(('bait', bid, cfg['price'], cfg['desc']))
+            return out
         return self._sell_entries()
 
     @staticmethod
@@ -112,6 +117,9 @@ class PokeMart:
             if self.action_rect(vis).collidepoint(q) or self.row_rect(vis).collidepoint(q):
                 if entry[0] == 'buy':
                     ok, msg = economy.buy_item(self.g.progress, entry[1], 1)
+                elif entry[0] == 'bait':
+                    from vale.gameplay import fishing
+                    ok, msg = fishing.buy_bait(self.g.progress, entry[1], 1)
                 elif entry[0] == 'item':
                     ok, msg = economy.sell_item(self.g.progress, entry[1], 1)
                 else:
@@ -173,6 +181,19 @@ class PokeMart:
                     icon_fn(r.x + 26, r.centery, cat.item_icons[idx])
                 ux.label(s, r.x + 54, r.centery - 8, name, 15, ux.PAPER, 'midleft', True)
                 ux.label(s, r.x + 54, r.centery + 10, f'{desc}   •   Na mochila: {qty}', 11, ux.MUTED, 'midleft')
+                can_afford = bal >= price
+                ux.card(s, ar.x, ar.y, ar.w, ar.h, ux.JADE if (can_afford and ar.collidepoint(cursor)) else (ux.EDGE if can_afford else ux.INK), 9)
+                ux.label(s, ar.centerx, ar.centery, f'{price} m', 13, ux.INK if (can_afford and ar.collidepoint(cursor)) else (ux.GOLD if can_afford else ux.MUTED), title=True)
+            elif kind == 'bait':
+                from vale.gameplay import fishing
+                bid, price, desc = entry[1], entry[2], entry[3]
+                cfg = fishing.BAITS[bid]
+                qty = pr.bait_count(bid)
+                ic = fishing.bait_icon(bid, 30)
+                s.blit(ic, ic.get_rect(center=(r.x + 26, r.centery)))
+                ux.label(s, r.x + 54, r.centery - 8, cfg['name'], 15, cfg['color'], 'midleft', True)
+                req = f"  •  Req. Pesca Nv.{cfg['min_lv']}" if cfg['min_lv'] > 1 else ''
+                ux.label(s, r.x + 54, r.centery + 10, f'{desc}{req}   •   Na mochila: {qty}', 11, ux.MUTED, 'midleft')
                 can_afford = bal >= price
                 ux.card(s, ar.x, ar.y, ar.w, ar.h, ux.JADE if (can_afford and ar.collidepoint(cursor)) else (ux.EDGE if can_afford else ux.INK), 9)
                 ux.label(s, ar.centerx, ar.centery, f'{price} m', 13, ux.INK if (can_afford and ar.collidepoint(cursor)) else (ux.GOLD if can_afford else ux.MUTED), title=True)
