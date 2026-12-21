@@ -141,8 +141,8 @@ def render(s,g,h,b,f):
  if g.impact_position is not None and age<move.duration:aim=g.impact_position-g.cam
  scene.combat(g,b,f,muzzles,orbs if visible else [],aim)
  scene.ground(s)
- props=[]
- for map_id in ('trilha_cedro','praca_cedro'):
+ props=list(getattr(g,'vale_props',()))
+ for map_id in (() if hasattr(g,'vale_props') else ('trilha_cedro','praca_cedro')):
   for pr in load_map_props(map_id):
    pt=pr.pos-g.cam
    if pt.x+pr.image.get_width()>-20 and pt.x<s.get_width()+20 and pt.y+pr.image.get_height()>-20 and pt.y<s.get_height()+20:

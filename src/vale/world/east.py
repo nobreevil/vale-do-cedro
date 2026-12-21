@@ -6,6 +6,7 @@ import pygame as p
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
 from vale.paths import map_path
+from vale.world import vale
 from vale.gameplay.combat import star, light, fade, ripple
 
 MAPS = get_catalog().maps
@@ -21,6 +22,7 @@ LIP = CAVE.y + 660
 
 
 def inside(q):
+    if vale.here(q):return vale.cell(q)[0]>68
     return q.x >= CAVE.x and q.y < LIP
 
 
@@ -43,6 +45,7 @@ def approach(q):
 
 
 def region(g):
+    if vale.here(g.pos):return vale.region(g.pos)
     if g.pos.x < 0:
         from vale.world.shore import region as district
 
@@ -155,6 +158,7 @@ def ridge():
 
 
 def spot(g):
+    if vale.here(g.pos):return vale.near(g)=="chest"
     return g.pos.distance_to(CAVE + CHEST) < 97
 
 

@@ -197,6 +197,11 @@ def conversation(g):
             g.progress.save()
             g.audio("won")
             return f"Obrigado pela entrega de {parcel}!   +{reward} Pokébolas"
+    from vale.world import vale
+    if vale.here(g.pos):
+        if g.room=="net":return "Há uma caixa no barco encalhado a oeste da casa do pescador."
+        if g.room=="inn":return "Siga ao sul para o cais. A ponte fica a leste da praça."
+        if g.room=="tailor":return "O guia atende na praça, em frente ao Centro."
     return PLACES[g.room][3]
 
 

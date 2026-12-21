@@ -19,16 +19,16 @@ class Job:
 
 
 JOBS = {
-    "forest": Job("Stantler", "Bosque da cachoeira  •  Nv. 5–7", 75, "stantler"),
+    "forest": Job("Stantler", "Bosque da Rota 1  •  Nv. 5–7", 75, "stantler"),
     "quarry": Job("Geodude", "Pedreira da gruta  •  Nv. 12–17", 120, "geodude"),
     "patrol": Job(
         "Ronda de Pallet",
         "Exploração  •  Sem combate",
         110,
         stops=(
-            ("Ponte sul da praça", (685, 83)),
-            ("Ponte da cachoeira", (2120, 472)),
-            ("Volte à ponte sul da praça", (685, 83)),
+            ("Ponte do lago", (685, 83)),
+            ("Estrada leste da Rota 1", (2120, 472)),
+            ("Volte à ponte do lago", (685, 83)),
         ),
     ),
 }
@@ -51,7 +51,7 @@ def field_jobs():
 
 
 JOBS.update(field_jobs())
-JOBS["fishing"] = Job("Poliwag", "Pesca na cachoeira  •  Nv. 7–12", 100, "poliwag", 2)
+JOBS["fishing"] = Job("Poliwag", "Pesca no lago  •  Nv. 7–12", 100, "poliwag", 2)
 
 
 def hunt_xp(level):
@@ -125,6 +125,9 @@ class Journal:
 def patrol(g):
     journal = g.progress.journal
     stop = journal.next_stop()
+    from vale.world import vale
+    if stop and vale.here(g.pos):
+        stop = (stop[0],vale.point(50 if journal.counts.get('patrol',0)==1 else 31,16))
     if not stop or g.pos.distance_to(stop[1]) > 85:
         return
     if journal.record(""):

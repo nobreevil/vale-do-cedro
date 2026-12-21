@@ -36,6 +36,11 @@ def track_alpha(g):
             g.msg(f"Alfa {existing.species.capitalize()} ainda na área anterior.")
             return
         return spawn_alpha(g, existing.species)
+    from vale.world import vale
+    if vale.here(g.pos):
+        for species,x,y in [('onix',78,10),('snorlax',18,29)]:
+            if g.pos.distance_to(vale.point(x,y))<210:
+                return spawn_alpha(g,species,vale.point(x,y))
     if east.inside(g.pos) and g.pos.distance_to((2880,-130)) <= 275:
         return spawn_alpha(g, "onix", V(2880,-130))
     if g.pos.distance_to((515,731)) <= 210:

@@ -163,6 +163,8 @@ RIVER = {
 
 
 def fishing_spot(point):
+    from vale.world import vale
+    if vale.here(point):return "Ponte" if vale.cell(point)[1]<=18 else "Poço fundo"
     return "Ponte" if point.y < 665 else "Poço fundo"
 
 

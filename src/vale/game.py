@@ -1,6 +1,6 @@
 from vale.ui import interface as ux
 from vale.world.village_art import plaza,bank
-from vale.world import village,east,sectors,pallet
+from vale.world import village,east,sectors,pallet,vale
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs
 from vale.gameplay.progress import Growth
@@ -82,6 +82,7 @@ def source_walkable(q):
  floor=get_floor()
  return floor.get_rect().collidepoint(q) and floor.get_at(q).r==255
 def walkable(q):
+ if vale.here(q):return vale.world().free(q)
  if q.x<202 and pallet.allowed(q):return True
  if q.x<0:return False
  if east.inside(q):return sectors.passable('cave','mine',q)
@@ -277,6 +278,10 @@ class Game:
   self.world_state=self.observers.snapshot(self)
   if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
  def objective(self):
+  if vale.here(self.pos) and not self.progress.delivered:
+   if self.progress.crystal_loot:return 'Leve o estojo à Lia no Centro de Pallet.'
+   if vale.cell(self.pos)[0]>68:return 'O estojo está no extremo norte da gruta.'
+   return 'Atravesse a ponte de Pallet a leste. Procure a gruta ao fim da Rota 1.'
   if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate de Pallet'
   if self.progress.crystal_loot:
    if east.inside(self.pos):return 'Saia ao sul e leve o estojo à Lia no Centro Pokémon.'
@@ -501,6 +506,7 @@ class Game:
   return True
 
  def _cam_target(self):
+  if vale.here(self.pos):return self.pos-V(W/2,H/2+45)
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
   y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
@@ -666,7 +672,10 @@ class Game:
   if self.care is not None and k!=p.K_ESCAPE:return
   if k==p.K_r and not self.swapping and not self.paused and self.growing is None and (self.caught or not self.life or not self.hp):
    if p.mixer.get_init():p.mixer.stop();p.mixer.unpause()
-   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,legacy=self.legacy,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour;return
+   new_world=vale.here(self.pos)
+   books=self.book_mode;effects=self.effects;hour=self.hour;weather=self.weather;tact=self.tactical;self.__init__(self.progress,legacy=self.legacy,tactical=tact,settings=self.settings);self.book_mode=books;self.weather=weather;self.effects=effects;self.hour=hour
+   if new_world:vale.start(self)
+   return
   if k==p.K_ESCAPE:
    self.paused=not self.paused
    if p.mixer.get_init():
@@ -687,6 +696,10 @@ class Game:
     self.msg('Saia do combate para consultar o mural.');return
    self.bag=False;self.board=True;self.audio('open');return
   if k==p.K_j and self.progress.starter:self.msg(self.objective());return
+  if k==p.K_c and vale.here(self.pos):
+   city,key,_=vale.nearest(self.pos)
+   d=vale.door(key)-self.pos
+   self.msg(f'Centro de {city}   •   {abs(round(d.x/64))} passos a {"leste" if d.x>0 else "oeste"} e {abs(round(d.y/64))} ao {"sul" if d.y>0 else "norte"}');return
   if k==p.K_c:self.msg('Siga a rua de pedra para leste até o Centro.' if self.pos.x<0 else 'Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k==p.K_k and not self.legacy:
    self.fishing.toggle(self);return
@@ -800,8 +813,11 @@ class Game:
     self.fishing.cancel();self.catch_chain=0
     self.telegraphs.clear();self.auto_shots.clear();self.dodge_trail.clear();self.popups.clear()
     self.active=self.caught=self.counter=False;self.pending=0;self.hit=self.pulse=-10
-    village.change(self,'hall',548,390,6)
-    self.menu='done'
+    if vale.here(self.pos):
+     vale.arrive(self,vale.door(vale.nearest(self.pos)[1]))
+    else:
+     village.change(self,'hall',548,390,6)
+     self.menu='done'
     for k in party.roster(self):
      pr,_,ready=party.stats(self,k)
      if k==self.progress.key:self.life=pr.max_hp
@@ -1078,28 +1094,31 @@ class Game:
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
    return self.present()
   cam=self.cam
-  self.stream.begin(ui.get_rect(topleft=cam),east.approach(self.pos)<330,self.area or self.pos.distance_to(clinic.DOOR)<285)
-  ui.fill((17,16,22))
-  self.stream.paint(ui,"surface",cam)
-  bank(ui,cam,self.t)
-  if self.area:
-   village.draw(self,ui,font,icon)
-   self.overlays(ui,show_hud)
-   return self.present()
-  east.draw(ui,cam,self.t)
-  pallet.coast(ui,cam,self.t)
-  if cam.y < -4100:pallet.viridian.woodlands.ripples(ui,cam,self.t)
-  if cam.y < -2600:pallet.viridian.garden(ui,cam,self.progress)
+  if vale.here(self.pos):vale.world().paint(self,ui,cam)
+  else:
+   self.stream.begin(ui.get_rect(topleft=cam),east.approach(self.pos)<330,self.area or self.pos.distance_to(clinic.DOOR)<285)
+   ui.fill((17,16,22))
+   self.stream.paint(ui,"surface",cam)
+   bank(ui,cam,self.t)
+   if self.area:
+    village.draw(self,ui,font,icon)
+    self.overlays(ui,show_hud)
+    return self.present()
+   east.draw(ui,cam,self.t)
+   pallet.coast(ui,cam,self.t)
+   if cam.y < -4100:pallet.viridian.woodlands.ripples(ui,cam,self.t)
+   if cam.y < -2600:pallet.viridian.garden(ui,cam,self.progress)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
   if self.goal and self.running:
    x,y=self.goal-cam
    p.draw.ellipse(ui,C('f5d844'),(x-20,y-7,40,14),2)
-  self.weather.ground(ui,cam)
-  woodland(ui,cam,t)
-  east.grotto(self,ui,cam)
-  village.draw(self,ui,font,icon)
+  if not (vale.here(self.pos) and east.inside(self.pos)):self.weather.ground(ui,cam)
+  if not vale.here(self.pos):
+   woodland(ui,cam,t)
+   east.grotto(self,ui,cam)
+   village.draw(self,ui,font,icon)
 
   if self.book_mode and not self.hidden and not self.legacy and self.hp and not self.caught and not self.attempt and (self.target_locked or self.active):
    ux.lock_reticle(ui,f+V(0,2),t,max(30,min(58,self.wild.rig.tag*.42)),max(11,min(19,self.wild.rig.tag*.14)))
@@ -1192,7 +1211,7 @@ class Game:
   if not show_hud:return
   site=pallet.near(self)
   if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area):
-   ux.toast(ui,"Enter   •   "+pallet.SITES[site][1],506)
+   ux.toast(ui,"Enter   •   "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
@@ -1248,7 +1267,7 @@ def main(save_path=None):
  choice,starter=run_title(save_path,settings,clock)
  progress=Growth.begin(save_path,starter) if choice=='new' else Growth(save_path)
  g=Game(progress,tactical=True,settings=settings);g.book_mode=True
- if choice=="new":pallet.start(g)
+ vale.start(g)
  dst=g.draw()
  if progress.error:g.msg('Falha ao salvar o progresso')
  while True:

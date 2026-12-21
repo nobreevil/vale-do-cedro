@@ -130,7 +130,13 @@ def draw(g, s):
         else:
             symbol(s, "footprints", 214, y, 46, JADE)
         label(s, 274, y - 26, job.title, 22, PAPER, "midleft", True)
-        label(s, 274, y, job.habitat, 16, MUTED, "midleft")
+        from vale.world import vale
+        habitat = job.habitat
+        if vale.here(g.pos):
+            zones = {"campina":"Sul de Pallet","capim":"Capim a oeste","margem":"Margem sul do lago","galeria":"Galeria leste da gruta"}
+            if code in zones:
+                habitat = zones[code] + "  •  " + habitat.split("•")[-1].strip()
+        label(s, 274, y, habitat, 16, MUTED, "midleft")
         hint = (
             "Pronto para receber"
             if ready

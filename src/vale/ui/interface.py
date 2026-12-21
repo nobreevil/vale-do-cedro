@@ -263,7 +263,11 @@ def compass(g, s):
     im = blank(130, 130)
     im.fill(C("122127"))
     from vale.world.sectors import LAYERS
-    im.blit(chart(), V(65, 65) - (g.pos - V(LAYERS["surface"]["origin"])) * 0.2)
+    from vale.world import vale
+    if vale.here(g.pos):
+        im.blit(vale.world().chart(),V(65,65)-(g.pos-vale.ORIGIN)*.1875-V(306,906))
+    else:
+        im.blit(chart(), V(65, 65) - (g.pos - V(LAYERS["surface"]["origin"])) * 0.2)
     mask = blank(130, 130)
     dot(mask, "ffffff", 65, 65, 65)
     im.blit(mask, (0, 0), special_flags=p.BLEND_RGBA_MULT)
@@ -271,13 +275,16 @@ def compass(g, s):
     from vale.world.cities import nearest
     city = nearest(g.pos)
     markers = [(V(city.center), JADE, True), (east.DOOR, GOLD, False), (V(-1155,-396), GOLD, False), (V(city.market),JADE,False)]
+    if vale.here(g.pos):
+        _,center,shop=vale.nearest(g.pos)
+        markers=[(vale.door(center),JADE,True),(vale.door(shop),GOLD,False)]
     if not g.caught and g.hp:
         markers.append((g.foe, RED, False))
     if hasattr(g, "spawns"):
         for _, pos, sp in g.spawns.visible(g):
             markers.append((pos, "ffe680" if sp.shiny else "ff7c5e", False))
     for pos, c, clamp in markers:
-        d = (pos - g.pos) * 0.2
+        d = (pos - g.pos) * (.1875 if vale.here(g.pos) else .2)
         if d.length() > 52:
             if not clamp:
                 continue

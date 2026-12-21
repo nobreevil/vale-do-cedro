@@ -1,6 +1,6 @@
 # Vale do Cedro
 
-A aventura começa em Pallet. Consulte o [atlas de Kanto medieval](planejamento/README.md) para a geografia proposta.
+A aventura começa na praça de Pallet. [Vídeo do novo mapa](previews/Vale-do-Cedro.mp4). Os documentos de planejamento e as demonstrações anteriores registram a geografia antiga.
 Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia de sprites é `previews/sprites-originais.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
@@ -31,20 +31,16 @@ python -m venv .venv
 ```
 O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
 
-## Bairro oeste de Pallet
+## Mundo atual
 
-Em Novo jogo, escolha seu parceiro no laboratório. Ao voltar com um arquivo que já tem inicial, siga a rua de pedra para oeste a partir do Centro. Use **Enter** perto de uma porta ou placa. Dentro das casas, ande para cima e use **Enter** para interagir. Desça até a saída ou use **Esc** para voltar à rua.
+Novo jogo e Continuar começam na praça de Pallet. Use WASD para andar, Enter junto à porta ou ao personagem e Esc para sair dos interiores. A bússola aponta para o Centro mais próximo. Pressione C para consultar a direção.
 
-Carvalho oferece uma pesquisa opcional. A boticária troca duas frutas por uma Poção. Na rua ao sul ficam a casa de Kaio e a feira. Examine o poço e leia o mapa em casa para descobrir duas pistas. A placa ao norte e o cais indicam os rumos das futuras rotas 1 e 21. Por enquanto, os caminhos de caça começam na ponte ao sul da praça.
+- **Pallet** · Ao norte fica o Centro e a leste o mercado. Siga para oeste para encontrar a casa de Kaio e o comércio da vila. Ao sul ficam o laboratório, o pomar e o litoral.
+- **Rota 1** · Atravesse a ponte a leste. Continue até a curva ao norte para chegar à gruta. Pegue o estojo na parte norte da gruta e leve-o ao balcão do Centro de Pallet.
+- **Viridian** · Siga para o norte na primeira estrada depois da ponte. O guarda, o viveiro e o apiário fazem parte de uma missão opcional.
+- **Rota 2** · Saia pelo norte de Viridian, siga para oeste na floresta e suba as encostas até Pewter. Há um museu e um ginásio aberto para visitas. A batalha com o líder ainda está pendente.
 
-## Passeio por Pallet
-
-A partir da praça, siga para oeste pela rua do laboratório. Depois do arquivo e da escola ficam a padaria e o moinho. Na rua de baixo, o armazém fica entre a casa das expedições e a casa do pescador. Ao sul, o calçadão liga os píeres.
-
-- **Farinha** — Consulte o moinho e leve a encomenda à padaria para receber duas Pokébolas.
-- **Óleo** — Retire o óleo no armazém e entregue no farol para receber três Pokébolas.
-
-As entregas são opcionais e pagam uma vez por arquivo. Dentro do prédio, avance em direção ao balcão e pressione **Enter**. Para pescar ou usar Surf, procure as margens do Salto. Os píeres de Pallet são pontos de observação. A travessia da Rota 21 continua fechada.
+A planta de partida fica em `data/vale_pilot.txt`. Cada caractere representa 64 pixels no jogo. O módulo `src/vale/world/vale.py` constrói a superfície, a gruta e a arena, distribui os objetos e usa as mesmas posições para colisões, interações e minimapa. A lista de origem dos PNG fica em `assets/maps/vale/origens.json`. Os cenários anteriores continuam disponíveis para os testes e as ferramentas históricas. Execute `python tests/test_vale.py` para verificar a conectividade, os serviços, os pontos de Surf, a entrega e o reinício.
 
 ## Caças e contratos de Pallet
 
@@ -54,7 +50,7 @@ Consulte o [guia de habitats](planejamento/habitats.md). A pesca com **K** consi
 
 Use **N** perto do pomar, das margens de Surf ou da pedreira para rastrear Snorlax, Gyarados ou Onix Alfa. Os Alfas de Charizard e Gengar ficam reservados para áreas futuras. A praça permanece segura.
 
-Para a ronda, caminhe da ponte sul à ponte da cachoeira e volte. **J** consulta a história opcional da Lia.
+Para a ronda, caminhe do meio da ponte do lago até o treinador da Rota 1 e volte. **J** consulta a história opcional da Lia.
 
 ## Desenvolvimento e Testes
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):
@@ -77,9 +73,6 @@ A barra de golpes aparece durante o combate, ao travar um alvo, clicar em Golpes
 
 A música original e os efeitos são arquivos pré-renderizados. Para regenerá-los em Linux, use tools/audio/vale_score.py com NumPy, SciPy, pyFluidSynth, libfluidsynth e TimGM6mb. O jogo só precisa dos WAV. A prévia usa uma mixagem estéreo normalizada para celular.
 
-## Cachoeira de Pallet
-Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Caminhe pela passagem até a gruta de Pallet com seu parceiro. Use Enter ou clique perto do baú para abri-lo e volte pelo caminho ao sul. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
-
 ## Sprites de Kanto
 O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. O bairro e a praça ficam livres de encontros. A trilha tem Pidgey, Caterpie e Rattata. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
 
@@ -99,10 +92,10 @@ Pressione **X** e escolha uma ação com o mouse ou os números de 1 a 9. O cade
 |---|---|---|---|
 | 1 | Ride | 10 | Cavalgar em terra com Stantler e outros quadrúpedes ou Dodrio. |
 | 2 | Fly | 18 | Sobrevoar mata e água na faixa externa do vale. Pousar em chão livre. |
-| 3 | Surf | 16 | Usar as margens sinalizadas ao sul da ponte da cachoeira. |
-| 4 | Teleport | 20 | Voltar à Praça de Pallet após entregar o estojo à Lia, receber a recompensa de um contrato ou atingir nível 5 com Kaio. Recarga de 90 s. |
-| 5 | Cut | 8 | Cortar os espinhos no sudoeste da trilha de Pallet e recolher uma fruta. |
-| 6 | Break | 10 | Quebrar rochas opcionais no sudeste da trilha e a oeste na gruta. Cada uma rende uma moeda. |
+| 3 | Surf | 16 | Usar as boias dos dois lados do lago. |
+| 4 | Teleport | 20 | Voltar ao Centro mais próximo após entregar o estojo à Lia, receber a recompensa de um contrato ou atingir nível 5 com Kaio. Recarga de 90 s. |
+| 5 | Cut | 8 | Cortar os espinhos perto da margem leste do lago e recolher uma fruta. |
+| 6 | Break | 10 | Quebrar rochas opcionais nas encostas da Rota 2. Cada uma rende uma moeda. |
 | 7 | Blind | 12 | Fazer um inimigo em combate errar o próximo ataque em até 5 s. Alcance de 250 px e recarga de 24 s. |
 | 8 | Blink | 15 | Clicar em chão livre na mesma área a até 190 px. Esc cancela. Recarga de 12 s. |
 | 9 | Flash | 8 | Iluminar a área por 30 s. Recarga de 45 s. |

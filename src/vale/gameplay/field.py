@@ -4,7 +4,7 @@ import json
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import data_path
-from vale.world import east, village
+from vale.world import east, village, vale
 from vale.gameplay.combat import fade
 
 ACTIONS = json.loads(data_path("field_actions.json").read_text(encoding="utf8"))
@@ -23,7 +23,11 @@ NODES = {
 }
 
 
+BANKS.extend((vale.point(x,y),vale.point(a,y)) for x,y,a in [(26,10,28),(38,10,36),(27,22,29),(37,22,35)])
+NODES.update(vale_cut=("Cut",vale.point(39,12)),vale_rock=("Break",vale.point(15,-47)))
+
 def water(q):
+    if vale.here(q):return vale.world().tiles.get(vale.cell(q))=="~"
     x, y = q - east.ORIGIN
     if not 564 <= y <= 962:
         return False
@@ -125,6 +129,7 @@ class Field:
         if self.mode == "Surf":
             return water(q)
         if self.mode == "Fly":
+            if vale.here(q):return vale.cell(q) in vale.world().tiles and vale.cell(q)[0]<68
             return 95 < q.x < 2830 and 305 < q.y < 935
         return self.free(q) and not east.inside(q) and q.y > 100
 
@@ -150,7 +155,7 @@ class Field:
             return "Saia do combate primeiro."
         if key in SPEED and (east.inside(g.pos) or g.pos.y <= 100):
             return "Use ao ar livre na trilha."
-        if key == "Fly" and not 305 < g.pos.y < 935:
+        if key == "Fly" and not vale.here(g.pos) and not 305 < g.pos.y < 935:
             return "Procure a clareira na trilha."
         if key == "Teleport" and not (g.progress.delivered or g.progress.journal.finished or g.progress.journal.level >= 5):
             return "Kaio Nv. 5, um contrato ou a entrega de Lia."
@@ -181,11 +186,11 @@ class Field:
             if g.pos.distance_to(bank) > 90:
                 g.msg(ACTIONS[key]["hint"])
                 return
-        elif key == "Fly" and not 95 < g.pos.x < 2830:
+        elif key == "Fly" and not vale.here(g.pos) and not 95 < g.pos.x < 2830:
             g.msg("Procure o centro da trilha.")
             return
         elif key == "Teleport":
-            dest = V(693, -298)
+            dest = vale.door(vale.nearest(g.pos)[1]) if vale.here(g.pos) else V(693, -298)
         elif key == "Blink":
             if target is None:
                 self.aim = True

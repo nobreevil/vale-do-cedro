@@ -139,6 +139,12 @@ def serve(g, k):
                 profile, _, ready = party.stats(g, key)
                 g.reserve[key] = (profile.max_hp, ready)
         g.audio("clinic_ok")
+        from vale.world import vale
+        if vale.here(g.pos) and vale.nearest(g.pos)[0]=='Pallet' and pr.crystal_loot and not pr.delivered:
+            pr.delivered=True
+            pr.pack[2]+=1
+            pr.save()
+            return "Lia   •   Obrigada pelo estojo! Receba um Éter."
         return "Sua equipe está recuperada!    P   PC e depósito"
     elif r == "vr_shop":
         g.open_shop()

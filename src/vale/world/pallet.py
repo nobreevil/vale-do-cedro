@@ -1,7 +1,7 @@
 """Pallet's west ward. Coordinates here are global, except for room interiors."""
 
 from functools import lru_cache
-from vale.world import shore, viridian, cities, pewter
+from vale.world import vale, shore, viridian, cities, pewter
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -75,6 +75,7 @@ def interior(room):
 
 
 def near(g):
+    if vale.here(g.pos):return vale.near(g)
     if g.pos.x > 1310 or g.active or g.field.busy:
         return
     for key, (point, label) in SITES.items():
@@ -86,6 +87,9 @@ def interact(g):
     key = near(g)
     if not key:
         return False
+    if vale.here(g.pos):
+        if vale.interact(g,key):return True
+        key={"care":"vr_care","shop":"vr_shop"}.get(key,key)
     if key == "harbor":
         g.msg("O rio do Salto é um bom ponto de pesca. Use K na margem.")
     elif key in TOWN_ROOMS or key in shore.PLACES or key in ("home", "lab", "herbs"):
@@ -178,7 +182,7 @@ def room_key(g, k):
         elif g.room == "lab":
             flags = g.progress.cleared
             if "survey_paid" in flags:
-                g.room_note = "Carvalho   •   Procure Oddish e Poliwag na cachoeira para enfrentar Geodude."
+                g.room_note = "Carvalho   •   Procure Oddish e Poliwag perto da água."
             elif "survey" not in flags:
                 g.room_note = SURVEY
             elif {"seen_caterpie", "seen_pidgey"} <= flags:
@@ -203,7 +207,7 @@ def room_key(g, k):
                     g.room_note = "Poção guardada na mochila!   •   Enter   Trocar mais duas frutas"
         else:
             g.room_note = (
-                "Mapa de pesca   •   Há uma caixa sob o barco velho a leste do cais."
+                "Mapa de pesca   •   Há uma caixa sob o barco velho na praia."
             )
         g.audio("tick")
 
@@ -244,7 +248,8 @@ def _room_shadow():
 
 
 def room_draw(g, s):
-    s.blit(interior(pewter.ROOMS.get(g.room, g.room)), (0, 0))
+    image = vale.room_image(g.room) if vale.here(g.pos) else interior(pewter.ROOMS.get(g.room, g.room))
+    s.blit(image, (0, 0))
     im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)
     x, y = round(g.indoor.x), round(g.indoor.y)
     s.blit(_room_shadow(), (x - 42, y - 13))
