@@ -64,7 +64,7 @@ class PokemonInstance:
     shiny: bool = False
     box: int | None = None
     nickname: str | None = None
-    captured_at: str = 'Trilha do Cedro'
+    captured_at: str = 'Pallet • Trilha'
     start_level: int | None = None
 
     @property
@@ -149,5 +149,5 @@ class PokemonInstance:
             shiny=bool(data.get('shiny', False)),
             box=box,
             nickname=data.get('nickname'),
-            captured_at=str(data.get('captured_at', 'Trilha do Cedro')),
+            captured_at=str(data.get('captured_at', 'Pallet • Trilha')),
         )

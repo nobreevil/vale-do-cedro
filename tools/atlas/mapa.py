@@ -77,7 +77,7 @@ def terrain():
     rand = np.random.default_rng(816)
     mask = Image.new("L", (W, H))
     m = ImageDraw.Draw(mask)
-    m.polygon(polyline(D["coast"], 0.19, True), 255)
+    m.polygon(polyline(D["coast"], 0.105, True), 255)
     for group, items in D["islands"].items():
         for ring in items:
             m.polygon(polyline(oval(*ring), 0.22, True), 255)
@@ -99,15 +99,15 @@ def terrain():
         f = np.clip(alpha, 0, 1)[:, :, None]
         col += f * (np.array(t) - col)
 
-    sea[:] = [21, 72, 111]
-    tint(sea, [19, 136, 168], (z + 135) / 116)
-    tint(sea, [43, 200, 196], (z + 31) / 29)
+    sea[:] = [31, 62, 77]
+    tint(sea, [36, 111, 128], (z + 135) / 116)
+    tint(sea, [69, 165, 161], (z + 31) / 29)
     tint(sea, [164, 246, 222], (z + 8) / 6)
     sea += (
         (np.sin(z * 0.28 + low * 0.6) + 1) ** 10 * 0.012 + low * 3 + b + grain * 1.6
     )[:, :, None]
     land = np.zeros_like(sea)
-    land[:] = [150, 186, 86]
+    land[:] = [178, 182, 100]
 
     def zone(cx, cy, rx, ry):
         return np.clip(
@@ -118,19 +118,19 @@ def terrain():
         )
 
     trees = (
-        zone(559, 456, 171, 150)
-        + zone(1110, 545, 192, 171)
-        + zone(602, 234, 179, 89)
-        + zone(887, 385, 112, 114)
+        zone(375, 360, 127, 93)
+        + zone(718, 384, 147, 71)
+        + zone(780, 635, 178, 78)
+        + zone(1115, 453, 120, 94)
+        + zone(342, 573, 146, 90) * 0.7
+        + zone(1050, 196, 148, 75)
     )
-    tint(land, [55, 137, 79], trees * 0.81)
-    tint(land, [212, 190, 103], zone(359, 621, 196, 164) * 0.56)
-    tint(land, [54, 138, 117], zone(614, 685, 126, 118))
-    tint(land, [231, 163, 84], zone(294, 333, 178, 170))
-    tint(land, [80, 123, 111], zone(712, 150, 325, 128))
-    tint(land, [205, 232, 226], zone(747, 109, 220, 131))
-    tint(land, [184, 140, 85], zone(1110, 317, 214, 121))
-    tint(land, [98, 86, 91], zone(1446, 250, 174, 254))
+    tint(land, [49, 119, 68], trees * 0.77)
+    tint(land, [120, 91, 71], zone(185, 248, 105, 172) * 0.63)
+    tint(land, [225, 166, 107], zone(596, 224, 241, 115) * 0.85)
+    tint(land, [132, 106, 118], zone(1297, 334, 140, 134) * 0.65)
+    tint(land, [178, 229, 234], zone(641, 855, 149, 91))
+    tint(land, [120, 79, 69], zone(343, 838, 131, 91))
     tint(land, [240, 216, 143], (12 - z) / 7)
     tint(land, [106, 95, 66], (3 - z) * 0.7)
     dy, dx = np.gradient(gaussian_filter(alt, 1.1))
@@ -237,8 +237,13 @@ def terrain():
                     peaks.append(
                         (xx, yy, rng.uniform(9, 27), yy < 210 or xx < 200, False)
                     )
-    for xx, yy in [(1395, 253), (1497, 341), (1385, 148)]:
-        peaks.append((xx, yy, 31 if yy == 253 else 15, False, True))
+    peaks.extend(
+        [
+            (335, 846, 32, False, True),
+            (603, 863, 23, True, False),
+            (690, 856, 22, True, False),
+        ]
+    )
     for _ in range(21000):
         xx = rng.randrange(W)
         yy = rng.randrange(H)
@@ -267,7 +272,7 @@ def terrain():
         for n, (p, q) in enumerate(zip(pts, pts[1:])):
             path = polyline([p, q], 0.105)
             w = 2 + min(6, n * 0.68)
-            if name == "Ramo Oeste":
+            if name == "Cerulean":
                 w += 3
             line(path, "#427866", w + 2)
             line(path, "#4ab1c3", w)
@@ -290,32 +295,143 @@ def terrain():
                         1.35,
                         "#c8fef9" if r["mode"] == "mar" else "#fac3fd",
                     )
-    for k, p in P.items():
-        xx, yy = p["xy"]
-        city = p["kind"] == "cidade"
-        ell(xx + 2, yy + 1, 18 if city else 11, 5, (46, 53, 39, 122))
-        for dx, dy, h in (
-            [(-11, -4, 9), (11, -4, 8), (0, -7, 15), (-6, 1, 7), (6, 1, 8)]
-            if city
-            else [(-5, 0, 8), (5, 1, 6)]
-        ):
-            x = xx + dx
-            y = yy + dy
-            poly([(x - 5, y), (x - 5, y - h), (x + 5, y - h), (x + 5, y)], "#654639")
+
+    # Timber causeway joins the two headlands of the Cycling Road.
+    bridge = [(590, 618), (566, 706), (673, 686)]
+    line(bridge, "#492d2b", 10)
+    line(bridge, "#cf9450", 7)
+    for a, b in zip(bridge, bridge[1:]):
+        steps = math.ceil(math.dist(a, b) / 4)
+        dx = (b[0] - a[0]) / steps
+        dy = (b[1] - a[1]) / steps
+        for j in range(steps):
+            x = a[0] + j * dx
+            y = a[1] + j * dy
+            line([(x - dy, y + dx), (x + dy, y - dx)], "#81503a", 1)
+            if j % 4 == 0:
+                for side in (1, -1):
+                    ell(x + side * dy, y - side * dx, 2, 2, "#492d2b")
+                    ell(x + side * dy, y - side * dx - 1, 1, 1, "#fbe095")
+
+    def tower(x, y, w, h, c, flag=False):
+        dark = "#432935"
+
+        def block(a, b, r, t, col):
+            draw.rectangle(
+                (round(2 * a), round(2 * b), round(2 * r), round(2 * t)), fill=col
+            )
+
+        block(x - w, y - h, x + w, y, dark)
+        block(x - w + 1, y - h, x + w - 1, y - 1, "#f7dda4")
+        block(x + 1, y - h, x + w - 1, y - 1, "#aa795c")
+        for i in range(3, h - 2, 6):
+            line([(x - w + 1, y - i), (x + w - 1, y - i)], (109, 66, 45, 68), 0.6)
+        block(x - 2, y - h + 4, x, y - h + 9, dark)
+        block(x - 2, y - h + 5, x - 1, y - h + 7, "#ffbe48")
+        poly(
+            [(x - w - 2, y - h + 1), (x, y - h - w * 1.85), (x + w + 2, y - h + 1)],
+            dark,
+        )
+        poly([(x - w - 1, y - h), (x, y - h - w * 1.55), (x + w, y - h)], c)
+        poly(
+            [(x - w, y - h), (x, y - h - w * 1.6), (x - w * 0.28, y - h)],
+            (255, 222, 160, 110),
+        )
+        if flag:
+            top = y - h - w * 1.85
+            line([(x, top), (x, top - 11)], dark, 1.3)
             poly(
-                [(x - 4, y - 1), (x - 4, y - h), (x + 1, y - h), (x + 1, y - 1)],
-                "#ffebba",
+                [
+                    (x + 1, top - 11),
+                    (x + 15, top - 9),
+                    (x + 9, top - 6),
+                    (x + 12, top - 4),
+                    (x + 1, top - 5),
+                ],
+                c,
+            )
+            line([(x + 1, top - 11), (x + 15, top - 9)], "#ffe0a3", 0.9)
+
+    def ship(x, y):
+        line([(x - 30, y + 4), (x - 6, y + 6), (x + 26, y + 3)], "#cde3ce", 1.2)
+        poly(
+            [(x - 23, y - 8), (x + 23, y - 8), (x + 11, y + 2), (x - 15, y + 2)],
+            "#482a32",
+        )
+        line([(x - 19, y - 5), (x + 16, y - 5)], "#d49046", 2)
+        for dx, h in [(-10, 26), (4, 40)]:
+            line([(x + dx, y - 5), (x + dx, y - h - 5)], "#4b2b22", 2)
+            poly(
+                [(x + dx + 1, y - h), (x + dx + 15, y - 12), (x + dx + 2, y - 12)],
+                "#fff2c3",
             )
             poly(
-                [(x + 1, y - 1), (x + 1, y - h), (x + 4, y - h), (x + 4, y - 1)],
-                "#ce9768",
+                [(x + dx, y - h - 6), (x + dx + 12, y - h - 5), (x + dx, y - h - 1)],
+                "#dc4337",
             )
-            poly([(x - 6, y - h + 1), (x, y - h - 5), (x + 6, y - h + 1)], "#812e33")
-            poly(
-                [(x - 6, y - h), (x, y - h - 5), (x + 2, y - h)],
-                "#fa5b3c" if city or k == "cedro" else "#496f94",
-            )
-            line([(x - 2, y - 2), (x - 2, y - 4)], "#423836", 1.6)
+
+    for x, y in [(460, 774), (1181, 830)]:
+        ship(x, y)
+    # Three masts, cream sails and a red pennant in Vermilion's harbour.
+    ship(986, 578)
+    ship(960, 578)
+    line([(934, 570), (1010, 570)], "#55302d", 3)
+    for x in range(942, 1004, 6):
+        ell(x, 574, 1, 1, "#ffeab0")
+    for k, place in P.items():
+        x, y = place["xy"]
+        c = {
+            "saffron": "#d58a18",
+            "vermilion": "#cc402a",
+            "pewter": "#515f72",
+            "cerulean": "#187fb1",
+            "lavender": "#94529c",
+            "celadon": "#348253",
+            "viridian": "#256459",
+            "fuchsia": "#c84678",
+            "indigo": "#433485",
+        }.get(k, "#b22f29")
+        if place["kind"] in ("ponto", "gelo", "mata"):
+            continue
+        if place["kind"] == "ponte":
+            for j in range(9):
+                line([(x - 6, 187 + j * 2), (x + 6, 187 + j * 2)], "#5d3b27", 2)
+                line([(x - 5, 187 + j * 2), (x + 5, 187 + j * 2)], "#e7bc76", 1)
+            continue
+        if place["kind"] == "caverna":
+            for w, col in [(12, "#614040"), (10, "#bf905e"), (7, "#32232c")]:
+                draw.pieslice(
+                    ((x - w) * 2, (y - w * 1.3) * 2, (x + w) * 2, (y + w * 1.3) * 2),
+                    180,
+                    360,
+                    fill=col,
+                )
+            ell(x - 4, y - 3, 1.5, 1.5, "#ffb22d")
+            continue
+        grand = k in ("indigo", "saffron")
+        if k in ("bill", "power"):
+            tower(x, y, 7, 15, c)
+            continue
+        ell(x + 3, y + 1, 34, 8, (36, 32, 30, 104))
+        if k == "pallet":
+            for dx, dy in [(-15, -5), (16, -7), (0, 2)]:
+                tower(x + dx, y + dy, 7, 13, c, dx == 0)
+            continue
+        tower(x, y - 4, 11, 44 if grand or k == "lavender" else 27, c, True)
+        if grand:
+            for i in (-1, 1):
+                tower(x + i * 14, y - 4, 6, 30, c)
+        for i in (-1, 1):
+            tower(x + i * 21, y, 7, 19 if grand else 13, c)
+        poly([(x - 19, y), (x - 19, y - 12), (x + 19, y - 12), (x + 19, y)], "#9b6445")
+        for j in range(-18, 19, 5):
+            line([(x + j, y - 10), (x + j, y - 14)], "#f1d6a2", 3)
+        line([(x - 18, y - 10), (x + 18, y - 10)], "#f9dfab", 2)
+        ell(x, y - 5, 5, 5, "#372634")
+        line([(x, y), (x, y - 5)], "#372634", 10)
+        if k == "celadon":
+            for j in (-27, -13, 15, 27):
+                ell(x + j, y, 4, 4, "#327046")
     return art
 
 

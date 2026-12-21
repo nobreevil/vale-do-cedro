@@ -918,7 +918,7 @@ def hall(g, s, here, icon):
     elif g.menu == "guide":
         shade(s)
         sheet(s, 227, 114, 646, 432)
-        heading(s, 262, 146, "Guia da Praça do Cedro", "compass")
+        heading(s, 262, 146, "Guia da Praça de Pallet", "compass")
         for j, (a, b) in enumerate(
             [
                 ("Balcão", "Recupere sua equipe com Lia."),

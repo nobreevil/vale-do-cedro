@@ -256,7 +256,7 @@ class Game:
   self._cam_pos=self._cam_target()
   if self.progress.starter and not self.progress.delivered:self.msg(self.objective())
  def objective(self):
-  if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate do Cedro'
+  if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate de Pallet'
   if self.progress.crystal_loot:
    if east.inside(self.pos):return 'Saia ao sul e leve o estojo à Lia no Centro Pokémon.'
    if self.pos.x>east.SEAM:return 'Volte pela ponte a oeste com o estojo da Lia.'

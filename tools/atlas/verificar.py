@@ -16,44 +16,37 @@ def validate():
             "local"
         ][place]
     assert [a + b for a, b in zip(D["origin_px"], D["local"]["praça"])] == [
-        a * D["pixels_per_unit"] for a in P["cedro"]["xy"]
+        a * D["pixels_per_unit"] for a in P["pallet"]["xy"]
     ]
-    assert Counter(p["kind"] for p in P.values()) == {"cidade": 11, "vila": 11}
+    assert set(r["number"] for r in D["routes"] if r["number"]) == set(range(1, 26))
+    towns = {k for k, p in P.items() if p["kind"] in ("vila", "cidade", "ilha")}
+    assert towns == set(
+        "pallet viridian pewter cerulean lavender vermilion celadon saffron fuchsia cinnabar".split()
+    )
     terrain()
-    for place in P.values():
+    for k, place in P.items():
         x, y = place["xy"]
-        assert mapa.ground[y, x], place
-    reached = {"cedro"}
-    for modes in [["trilha"], ["trilha", "mar"]]:
+        if k not in ("cross", "surf", "seafoam"):
+            assert mapa.ground[y, x], k
+    reached = {"pallet"}
+    for modes in [("trilha",), ("trilha", "mar", "galeria")]:
         for _ in P:
             for r in D["routes"]:
                 ends = {r["start"], r["end"]}
                 if r["mode"] in modes and ends & reached:
                     reached |= ends
-        assert set(P) - reached == (
-            {"agulha", "brasa", "coral", "sul"} if len(modes) == 1 else set()
-        )
-    stops = []
+        assert towns - reached == ({"cinnabar"} if len(modes) == 1 else set())
+    assert reached == set(P)
     for r in D["routes"]:
-        path = route(r)
-        if r["mode"] == "mar":
-            stops.extend(path)
-        for a, b in pairwise(path):
+        for a, b in pairwise(route(r)):
             assert math.dist(a, b) > 0
             for x, y in np.rint(
                 np.linspace(a, b, 1 + math.ceil(math.dist(a, b)))
             ).astype(int):
                 assert 0 <= x < W and 0 <= y < H
-                if r["mode"] == "trilha":
+                if r["mode"] == "trilha" and r["number"] not in (17, 18):
                     assert mapa.ground[y, x], (r, x, y)
-    islands = [q for group in D["islands"].values() for q in group]
-    assert len(islands) == 21
-    for x, y, w, h in islands:
-        assert any(((xx - x) / w) ** 2 + ((yy - y) / h) ** 2 < 1 for xx, yy in stops), (
-            x,
-            y,
-        )
-    print("22 localidades, 21 ilhas e", len(D["routes"]), "ligações verificadas")
+    print("Kanto • dez localidades, Liga, Rotas 1 a 25 e pontos de Pallet verificados")
 
 
 if __name__ == "__main__":

@@ -89,7 +89,7 @@ class Growth:
         g.starter = g.key = starter
         xp = xp_for_level(START_LEVEL)
         g.instances = {starter: PokemonInstance(starter, starter, xp, default_ivs(15),
-                                               'Dócil', captured_at='Praça do Cedro')}
+                                               'Dócil', captured_at='Praça de Pallet')}
         g.party_uids = [starter]
         g.total = {starter: xp}
         g.refresh()
@@ -248,7 +248,7 @@ class Growth:
         ivs: dict[str, int] | None = None,
         nature: str | None = None,
         shiny: bool = False,
-        location: str = 'Trilha do Cedro',
+        location: str = 'Pallet • Trilha',
         rng: Random | None = None,
     ) -> tuple[str, str]:
         self._sync_storage()

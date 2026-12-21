@@ -1,4 +1,6 @@
 # Vale do Cedro
+
+A aventura começa em Pallet. Consulte o [atlas de Kanto medieval](planejamento/README.md) para a geografia proposta.
 Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia de sprites é `previews/sprites-originais.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
@@ -50,8 +52,8 @@ A barra de golpes aparece durante o combate, ao travar um alvo, clicar em Golpes
 
 A música original e os efeitos são arquivos pré-renderizados. Para regenerá-los em Linux, use tools/audio/vale_score.py com NumPy, SciPy, pyFluidSynth, libfluidsynth e TimGM6mb. O jogo só precisa dos WAV. A prévia usa uma mixagem estéreo normalizada para celular.
 
-## Salto do Cedro
-Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Caminhe pela passagem até a Gruta de Cristal com seu parceiro. Use Enter ou clique perto do baú para abri-lo e volte pelo caminho ao sul. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
+## Cachoeira de Pallet
+Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Caminhe pela passagem até a gruta de Pallet com seu parceiro. Use Enter ou clique perto do baú para abri-lo e volte pelo caminho ao sul. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
 
 ## Sprites de Kanto
 O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. A praça e a trilha ficam livres de encontros. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
@@ -72,9 +74,9 @@ Pressione **X** e escolha uma ação com o mouse ou os números de 1 a 9. O cade
 |---|---|---|---|
 | 1 | Ride | 10 | Cavalgar em terra com Stantler e outros quadrúpedes ou Dodrio. |
 | 2 | Fly | 18 | Sobrevoar mata e água na faixa externa do vale. Pousar em chão livre. |
-| 3 | Surf | 16 | Usar as margens sinalizadas ao sul da ponte do Salto. |
-| 4 | Teleport | 20 | Voltar à Praça do Cedro depois de entregar o estojo à Lia. Recarga de 90 s. |
-| 5 | Cut | 8 | Cortar os espinhos no sudoeste da Trilha do Cedro e recolher uma fruta. |
+| 3 | Surf | 16 | Usar as margens sinalizadas ao sul da ponte da cachoeira. |
+| 4 | Teleport | 20 | Voltar à Praça de Pallet depois de entregar o estojo à Lia. Recarga de 90 s. |
+| 5 | Cut | 8 | Cortar os espinhos no sudoeste da trilha de Pallet e recolher uma fruta. |
 | 6 | Break | 10 | Quebrar rochas opcionais no sudeste da trilha e a oeste na gruta. Cada uma rende uma moeda. |
 | 7 | Blind | 12 | Fazer um inimigo em combate errar o próximo ataque em até 5 s. Alcance de 250 px e recarga de 24 s. |
 | 8 | Blink | 15 | Clicar em chão livre na mesma área a até 190 px. Esc cancela. Recarga de 12 s. |

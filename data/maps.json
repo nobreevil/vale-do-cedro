@@ -1,6 +1,6 @@
 {
   "trilha_cedro": {
-    "name": "Trilha do Cedro",
+    "name": "Pallet • Trilha",
     "image": "cedro.png",
     "walkable_polygon": [
       [620, 59], [750, 59], [774, 244], [805, 275], [828, 335],
@@ -36,7 +36,7 @@
     ]
   },
   "praca_cedro": {
-    "name": "Praça do Cedro",
+    "name": "Praça de Pallet",
     "image": "praca_norte.png",
     "offset": [-75, -923],
     "clinic_door": [693, -485],
@@ -64,7 +64,7 @@
     ]
   },
   "queda": {
-    "name": "Salto do Cedro",
+    "name": "Pallet • Cachoeira",
     "image": "queda.png",
     "offset": [1440, 0],
     "door": [1320, 227],
@@ -85,7 +85,7 @@
     "obstacles": [[384,264,48,31],[344,714,36,29],[1098,780,44,30]]
   },
   "gruta": {
-    "name": "Gruta de Cristal",
+    "name": "Pallet • Gruta",
     "image": "gruta.png",
     "offset": [2210, -441],
     "habitats": {"pedreira": {"kind": "cave", "bounds": [620, 235, 844, 410]}},

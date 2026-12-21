@@ -189,7 +189,7 @@ class TitleScreen:
         ux.shade(s, 145)
         ux.card(s, 38, 43, 1024, 572, ux.INK, 30, 239, ux.EDGE)
         ux.badge(s, 448, 82, 11)
-        ux.label(s, 562, 82, "PRAÇA DO CEDRO", 16, ux.JADE, title=True)
+        ux.label(s, 562, 82, "PALLET", 16, ux.JADE, title=True)
         ux.label(s, 550, 121, "Quem vai com você?", 34, ux.PAPER, title=True)
         ux.label(
             s,

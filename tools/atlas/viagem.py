@@ -67,194 +67,229 @@ def compass(d, x, y, r):
     text(d, (x, y - r - 23), "N", round(r * 0.58), PAPER, "serif", stroke=2)
 
 
+# Coordinates are offsets in chart units. The complete chart shows the
+# numbered routes, while each close-up labels just the places on its path.
+NUMBERS = [
+    (367, 548),
+    (365, 414),
+    (481, 269),
+    (739, 264),
+    (901, 321),
+    (924, 461),
+    (798, 395),
+    (1090, 422),
+    (1110, 256),
+    (1297, 356),
+    (1123, 498),
+    (1288, 556),
+    (1188, 620),
+    (1108, 664),
+    (973, 690),
+    (603, 406),
+    (568, 551),
+    (661, 689),
+    (821, 793),
+    (499, 878),
+    (385, 748),
+    (278, 485),
+    (199, 396),
+    (915, 209),
+    (999, 154),
+]
+TOWNS = "pallet viridian pewter cerulean lavender vermilion celadon saffron fuchsia cinnabar indigo"
+
+
+def border(d, w, h):
+    for n, c in [(6, "#704725"), (10, "#efca86"), (15, "#bf9764")]:
+        d.rectangle((n, n, w - n, h - n), outline=c, width=2)
+    for x in (20, w - 20):
+        for y in (20, h - 20):
+            d.polygon(
+                [(x, y - 10), (x + 10, y), (x, y + 10), (x - 10, y)],
+                fill=SAND,
+                outline=INK,
+            )
+
+
+def shield(d, x, y, n, r=18):
+    d.polygon(
+        [
+            (x - r, y - r),
+            (x + r, y - r),
+            (x + r, y + r * 0.45),
+            (x, y + r * 1.35),
+            (x - r, y + r * 0.45),
+        ],
+        fill="#6f2824",
+        outline=SAND,
+        width=2,
+    )
+    text(d, (x, y), str(n), round(r * 1.23), PAPER)
+
+
 def chart():
     a = ART.copy()
     d = ImageDraw.Draw(a, "RGBA")
-    text(d, (90, 97), "KANTO", 94, PAPER, "serif", "lm", 4)
+    border(d, *a.size)
+    text(d, (65, 101), "KANTO", 97, SAND, "serif", "lm", 5)
     text(
         d,
-        (94, 181),
-        "VALE DO CEDRO   /   ATLAS   01.1",
-        27,
-        SAND,
+        (71, 195),
+        "CARTA DE VIAGEM   •   ROTAS 1 A 25",
+        29,
+        PAPER,
         anchor="lm",
-        stroke=2,
+        stroke=3,
     )
-    compass(d, 2980, 108, 54)
-    for k, p in P.items():
-        x, y = p["xy"]
-        badge(
-            d,
-            2 * x,
-            2 * y + 33,
-            p["name"],
-            22,
-            SAND if p["kind"] == "cidade" else PAPER,
-        )
-    for s, x, y in [
-        ("MAR DE AREIA", 282, 380),
-        ("ESPINHA DE PEDRA", 410, 458),
-        ("SERRA DA GEADA", 756, 100),
-        ("TERRAS ALTAS", 557, 192),
-        ("SERRA DO CRISTAL", 645, 315),
-        ("RIO CEDRO", 579, 590),
-        ("VÁRZEA", 567, 698),
-        ("COSTA DA LUA", 817, 814),
-        ("MATA DAS CHUVAS", 1087, 527),
-        ("SERRA DO TROVÃO", 1084, 244),
-        ("AGULHAS", 92, 398),
-        ("BRASA", 1420, 476),
-        ("CORAIS", 1314, 862),
-        ("LAGO DO ESPELHO", 790, 296),
-        ("LAGO DA LUA", 953, 545),
-        ("CAMPOS DO POENTE", 359, 679),
-    ]:
-        text(
-            d,
-            (x * 2, y * 2),
-            s,
-            22 if "LAGO" in s or "RIO" in s else 26,
-            PAPER,
-            "serif",
-            stroke=3,
-        )
-    for s, (x, y), _ in D["expansion"]:
-        text(d, (max(195, x * 2), y * 2 - 67), "↗  " + s.upper(), 24, ICE, stroke=3)
+    compass(d, 3000, 172, 81)
+    for n, (x, y) in enumerate(NUMBERS):
+        shield(d, 2 * x, 2 * y, n + 1)
+    for k in TOWNS.split():
+        x, y = P[k]["xy"]
+        badge(d, 2 * x, 2 * y + 36, P[k]["name"], 27, SAND)
+    for k in "victory forest moon rock seafoam cave power bill safari dig".split():
+        x, y = P[k]["xy"]
+        dx, dy = {
+            "cave": (-25, -20),
+            "moon": (0, -30),
+            "forest": (0, -4),
+            "power": (-32, 12),
+            "dig": (10, -20),
+            "safari": (0, -2),
+            "bill": (42, 17),
+        }.get(k, (0, 20))
+        text(d, ((x + dx) * 2, (y + dy) * 2), P[k]["name"], 25, PAPER, "it", stroke=4)
+    text(d, (2362, 1706), "S.S. Anne", 38, PAPER, "it", stroke=4)
     d.rounded_rectangle(
-        (62, 1699, 1120, 1941), 22, fill=(11, 36, 47, 224), outline=SAND, width=2
+        (2090, 1750, 3100, 1935), 22, fill=(11, 36, 47, 226), outline=SAND, width=2
     )
+    for i, (s, c) in enumerate(
+        [("Estrada", SAND), ("Túnel", PINK), ("Navegação", ICE)]
+    ):
+        x = 2140 + i * 309
+        if i:
+            for j in range(6):
+                d.ellipse((x + 14 * j, 1804, x + 14 * j + 7, 1811), fill=c)
+        else:
+            d.line((x, 1808, x + 78, 1808), fill=c, width=6)
+        text(d, (x + 98, 1808), s, 28, anchor="lm")
     text(
         d,
-        (100, 1751),
-        "PLANO GEOGRÁFICO    /    204.800 × 128.000 px",
+        (2140, 1883),
+        "Escala proposta     •     204.800 × 128.000 px",
         30,
         SAND,
         anchor="lm",
     )
-    for i, (s, c) in enumerate(
-        [("Trilha", SAND), ("Galeria", PINK), ("Rota marítima", ICE)]
-    ):
-        x = 105 + i * 295
-        if i:
-            for j in range(6):
-                d.ellipse((x + 14 * j, 1816, x + 14 * j + 7, 1823), fill=c)
-        else:
-            d.line((x, 1820, x + 78, 1820), fill=c, width=6)
-        text(d, (x + 98, 1819), s, 28, anchor="lm")
-    d.line((106, 1873, 106, 1890, 306, 1890, 306, 1873), fill=PAPER, width=4)
-    text(
-        d, (340, 1886), "12.800 px   •   1 min 20 s a pé em linha reta", 26, anchor="lm"
-    )
     a.save(DATA / "kanto.png")
 
 
-# Center, horizontal span, title, caption, labels and highlighted itinerary.
 pages = [
     (
         800,
         500,
         1600,
-        "Kanto • Vale do Cedro",
-        "Um continente, três arquipélagos e 21 ilhas. O ponto dourado marca a vila inicial.",
-        "cedro neve ocre porto brasa sul",
+        "Kanto medieval",
+        "De Pallet à Liga Pokémon. As cidades mantêm seus nomes e suas rotas ganham muralhas, moinhos e navios a vela.",
+        TOWNS,
         "",
+    ),
+    (
+        360,
+        532,
+        492,
+        "Pallet  •  Rota 1",
+        "No laboratório do Professor Carvalho, pergaminhos registram os Pokémon da região. A estrada ao norte leva a Viridian.",
+        "pallet viridian",
+        "pallet viridian",
+    ),
+    (
+        379,
+        352,
+        568,
+        "Viridian  •  Rota 2",
+        "A floresta separa os portões de Viridian das pedreiras de Pewter. A luz das lanternas marca o caminho entre os troncos.",
+        "viridian forest pewter",
+        "viridian forest tunnel pewter",
+    ),
+    (
+        634,
+        237,
+        812,
+        "Pewter  •  Rotas 3 e 4",
+        "Os fósseis do museu dão pistas sobre o Monte Lua. A trilha passa pelas minas e desce até os canais de Cerulean.",
+        "pewter moon cerulean",
+        "pewter moon cerulean",
+    ),
+    (
+        963,
+        217,
+        562,
+        "Cerulean  •  Rotas 24 e 25",
+        "A Ponte Nugget cruza o rio. Na casa de Bill, um sistema de cartas e mensageiros liga os depósitos das cidades.",
+        "cerulean bridge bill cave",
+        "cerulean bridge bill",
+    ),
+    (
+        881,
+        404,
+        675,
+        "Saffron e Vermilion  •  Rotas 5 e 6",
+        "A passagem subterrânea contorna Saffron. No porto de Vermilion, o S.S. Anne é um grande veleiro de três conveses.",
+        "cerulean saffron vermilion dig",
+        "cerulean vermilion",
+    ),
+    (
+        1113,
+        302,
+        626,
+        "Lavender  •  Rotas 9 e 10",
+        "A trilha segue para o Túnel Rochoso. Ao sair, os viajantes avistam a Torre Pokémon e ouvem os sinos de Lavender.",
+        "cerulean rock lavender power",
+        "cerulean powergate rock lavender",
+    ),
+    (
+        966,
+        393,
+        815,
+        "Celadon e Saffron  •  Rotas 7 e 8",
+        "Os artesãos da Silph Co. fabricam Poké Bolas em Saffron. A oeste, o mercado de Celadon fica entre jardins murados.",
+        "lavender saffron celadon",
+        "lavender saffron celadon",
+    ),
+    (
+        949,
+        569,
+        936,
+        "Dois caminhos para Fuchsia",
+        "As Rotas 12 a 15 contornam a costa leste. Do outro lado, as Rotas 16 a 18 cruzam uma ponte de madeira até Fuchsia.",
+        "celadon lavender fuchsia safari vermilion",
+        "lavender east bend coast south fuchsia cross bike celadon",
+    ),
+    (
+        628,
+        771,
+        721,
+        "Ilha Cinnabar  •  Rotas 19 a 21",
+        "Entre as grutas geladas das Ilhas Seafoam e a Mansão Pokémon, a rota marítima fecha o circuito de volta a Pallet.",
+        "fuchsia seafoam cinnabar pallet",
+        "fuchsia surf seafoam cinnabar pallet",
+    ),
+    (
+        311,
+        365,
+        658,
+        "Planalto Índigo  •  Rotas 22 e 23",
+        "A oeste de Viridian, os portões das insígnias guardam a Estrada da Vitória. A Liga Pokémon ocupa a cidadela do alto.",
+        "viridian gate victory indigo",
+        "viridian gate victory indigo",
     ),
     (
         800,
         500,
         1600,
-        "O caminho que já existe",
-        "Da praça, a ponte sul leva à trilha. A leste ficam o Salto e a entrada da Gruta de Cristal.",
-        "",
-        "",
-    ),
-    (
-        608,
-        465,
-        401,
-        "Do pomar às nascentes",
-        "O canal leva água ao pomar. A trilha sobe até a nascente e a pedreira dá acesso à gruta por cima.",
-        "cedro alto pomar cristal",
-        "pomar cedro alto cristal cedro",
-    ),
-    (
-        680,
-        662,
-        610,
-        "O rio chega ao mar",
-        "Ao sul do Cedro, o terreno alaga. Depois das passarelas de Junco vêm o estuário, a vila de pesca e a costa.",
-        "cedro pomar junco foz porto prado ponte",
-        "cedro pomar junco foz porto",
-    ),
-    (
-        351,
-        452,
-        692,
-        "A oeste da serra",
-        "Os ventos úmidos vêm do leste. Atrás da serra, os pastos dão lugar a um oásis e aos cânions de Barro Alto.",
-        "prado lago ocre pomar oeste pinho",
-        "pomar prado lago ocre",
-    ),
-    (
-        702,
-        220,
-        612,
-        "Nas alturas de Kanto",
-        "Pinhal é o último abrigo antes da neve. O degelo alimenta o Lago do Espelho e o rio Prata.",
-        "pinho neve prata alto",
-        "pinho neve prata",
-    ),
-    (
-        945,
-        431,
-        590,
-        "Dois caminhos para o sul",
-        "De Cidade Prata, siga pelos lagos até Três Pontes ou cruze a serra até Ferrária. As duas rotas chegam a Copa Alta.",
-        "prata ferro ponte mata cristal",
-        "prata ponte mata ferro prata",
-    ),
-    (
-        1280,
-        312,
-        640,
-        "As ilhas de Brasa",
-        "A Vila da Vela protege o embarque para Caldeira. Sete ilhas vulcânicas acompanham a falha da serra.",
-        "brasa vela ferro",
-        "vela brasa brasa",
-    ),
-    (
-        1200,
-        750,
-        800,
-        "Por dentro dos recifes",
-        "Oito ilhas cercam uma lagoa rasa. Uma rota passa por Coralina. A outra contorna os recifes pelo sul.",
-        "coral sul porto mata",
-        "porto coral sul coral",
-    ),
-    (
-        335,
-        317,
-        670,
-        "O farol das Agulhas",
-        "Uma estrada liga Lago Fundo ao Porto do Poente. Dali, o farol de Ponta Fria orienta a travessia entre seis ilhas.",
-        "agulha oeste lago ocre",
-        "lago oeste agulha agulha",
-    ),
-    (
-        800,
-        500,
-        1600,
-        "Espaço para crescer",
-        "O passo ao norte e os mares a oeste e ao sul ficam reservados para futuras regiões.",
-        "cedro neve porto brasa",
-        "",
-    ),
-    (
-        800,
-        500,
-        1600,
-        "Atlas de Kanto • proposta 1.1",
-        "11 cidades e 11 vilas. Em dourado, as trilhas. Em lilás, as galerias. Em azul, as rotas marítimas.",
+        "Kanto  •  Carta de viagem",
+        "O dourado indica estradas, o lilás marca túneis e o azul acompanha a navegação. Esta é a proposta para o mundo aberto.",
         "",
         "",
     ),
@@ -264,113 +299,75 @@ pages = [
 def section(i):
     x, y, w, title, desc, labels, trip = pages[i]
     h = w * 0.625
-    l = x - w / 2
-    t = y - h / 2
+    l = max(0, min(1600 - w, x - w / 2))
+    t = max(0, min(1000 - h, y - h / 2))
 
     def at(q):
         return (round((q[0] - l) * 1440 / w), round((q[1] - t) * 1440 / w))
 
     a = Image.new("RGB", (1440, 1080), INK)
+    source = Image.open(DATA / "kanto.png") if i == 11 else ART
     a.paste(
-        ART.resize(
+        source.resize(
             (1440, 900),
             Image.Resampling.LANCZOS,
             box=(l * 2, t * 2, (l + w) * 2, (t + h) * 2),
         )
     )
     d = ImageDraw.Draw(a, "RGBA")
-    if i == 11:
-        a.paste(
-            Image.open(DATA / "kanto.png").resize((1440, 900), Image.Resampling.LANCZOS)
-        )
-    elif i == 1:
-        for j, (file, label) in enumerate(
-            [
-                ("praca_norte", "01   Praça do Cedro"),
-                ("cedro", "02   Ponte e trilha"),
-                ("queda", "03   Salto do Cedro"),
-                ("gruta", "04   Gruta de Cristal"),
-            ]
-        ):
-            im = (
-                Image.open(ROOT / "assets/maps" / (file + ".png"))
-                .convert("RGB")
-                .resize((716, 477), Image.Resampling.LANCZOS)
-            )
-            x = j % 2 * 724
-            y = j // 2 * 453
-            a.paste(im.crop((0, 0, 716, 447)), (x, y))
-            badge(d, x + 358, y + 396, label, 29)
-    else:
-        compass(d, 1360, 95, 37)
-        if i == 0:
-            for name, x, y in [
-                ("Agulhas", 139, 386),
-                ("Brasa", 1300, 459),
-                ("Corais", 1195, 849),
-            ]:
-                text(d, (x, y), name, 35, PAPER, "it", stroke=3)
-        if i == 10:
-            for s, q, _ in D["expansion"]:
-                x, y = at(q)
-                badge(d, max(182, x), y - 23, "↗   " + s, 26, ICE)
-        if i in (2, 3, 4, 5, 6):
-            tag, x, y = {
-                2: ("Gruta de Cristal", 576, 484),
-                3: ("Várzea", 556, 681),
-                4: ("Espinha de Pedra", 424, 413),
-                5: ("Lago do Espelho", 792, 298),
-                6: ("Lago da Lua", 951, 561),
-            }[i]
-            xx, yy = at((x, y))
-            text(
-                d,
-                (xx + 96 if i == 2 else xx, yy + 54 if i == 2 else yy),
-                tag,
-                27,
-                PAPER,
-                "it",
-                stroke=3,
-            )
-    d.rectangle((0, 900, 1440, 1080), INK)
+    if i != 11:
+        border(d, 1440, 900)
+    if i == 5:
+        text(d, at((998, 590)), "S.S. Anne", 26, PAPER, "it", stroke=3)
     d.line((0, 900, 1440, 900), fill=SAND, width=3)
-    text(d, (48, 946), title, 43, SAND, "serif", "lm")
+    text(d, (48, 946), title, 42, SAND, "serif", "lm")
     text(d, (1390, 947), f"{i+1:02}  /  {len(pages)}", 26, ICE, anchor="rm")
-    words = desc.split()
     lines = [""]
-    for word in words:
-        if d.textlength(lines[-1] + " " + word, font(31)) > 1330:
+    for word in desc.split():
+        if d.textlength(lines[-1] + " " + word, font(30)) > 1340:
             lines.append("")
         lines[-1] = (lines[-1] + " " + word).strip()
     assert len(lines) <= 2
     for j, s in enumerate(lines):
-        text(d, (49, 1001 + j * 42), s, 31, anchor="lm")
+        text(d, (49, 1001 + j * 42), s, 30, anchor="lm")
     layer = Image.new("RGBA", a.size)
     d = ImageDraw.Draw(layer)
-    if i not in (1, 11):
-        badge(d, 190, 45, "01.1    /    GEOGRAFIA", 23, SAND)
+    if i != 11:
+        compass(d, 1350, 105, 35)
+        text(d, (54, 62), "KANTO", 47, SAND, "serif", "lm", 4)
+        text(d, (56, 110), "ATLAS   •   1.1", 21, PAPER, anchor="lm", stroke=3)
     for k in labels.split():
         x, y = at(P[k]["xy"])
-        if k == "cedro":
-            d.ellipse(
-                (x - 14, y - 14, x + 14, y + 14), fill="#ffbd36", outline=PAPER, width=4
-            )
-        ny = y + (37 if w > 750 else 45)
-        if k == "cedro" and i == 2:
-            ny = y - 84
-        if ny > 862:
-            ny = y - 87
-        if k == "cedro" and i == 3:
-            ny = y + 55
-        n = 28 if w < 1000 else 26
-        rad = d.textlength(P[k]["name"], font(n)) * 0.5 + 25
+        ny = y + (33 if i == 0 else 43)
+        if i == 0 and k == "indigo":
+            ny += 47
+        if k == "forest":
+            ny = y - 43
+        if k == "seafoam":
+            ny = y + 66
+        if k == "safari":
+            ny = y - 46
+        if k == "power":
+            x -= 105
+        if k == "bridge":
+            ny = y - 59
+        if k == "cave":
+            x -= 86
+        if k == "dig":
+            x += 60
+        if k == "vermilion" and i == 5:
+            x -= 45
+        if ny > 852:
+            ny = y - 150
+        n = 25 if i == 0 else 30
+        rad = d.textlength(P[k]["name"], font(n)) * 0.5 + 40
         badge(
             d,
             min(1440 - rad, max(rad, x)),
             ny,
             P[k]["name"],
             n,
-            SAND if k == "cedro" else PAPER,
+            SAND if k in TOWNS.split() else PAPER,
         )
     seq = trip.split()
     segments = []
@@ -422,12 +419,12 @@ if __name__ == "__main__":
         for i, shot in enumerate(shots):
             frame(*shot, 1).resize((480, 360)).save("/tmp/a%02d.jpg" % i)
     else:
-        out = ROOT / "previews" / "atlas-kanto.mp4"
+        out = ROOT / "previews" / "kanto-medieval.mp4"
         fps = 20
         duration = 7
         cmd = (
             f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s 1440x1080 -r {fps} -i - -stream_loop -1 -i".split()
-            + [str(ROOT / "assets/audio/cedros.wav")]
+            + [str(ROOT / "assets/audio/atlas_kanto.wav")]
             + f"-t {len(pages)*duration} -af volume=0.47,afade=t=in:d=1,afade=t=out:st=81:d=3 -c:v libx264 -crf 16 -threads 4 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart".split()
             + [str(out)]
         )
