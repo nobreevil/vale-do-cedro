@@ -180,8 +180,9 @@ def partybar(g, s):
                 True,
             )
             label(s, 205, 35, f"Nv.{pr.level}", 12, MUTED, "midright")
-            meter(s, 78, 51, 126, 6, hp / pr.max_hp, color)
-            meter(s, 78, 62, 126, 3, pr.xp / pr.need, "68b7ff")
+            from vale.ui import pxg_hud
+            pxg_hud.bar(s, 78, 47, 128, 10, hp / pr.max_hp, "hp" if hp * 3 > pr.max_hp else "danger")
+            pxg_hud.bar(s, 78, 60, 128, 7, pr.xp / pr.need, "xp")
         else:
             im = p.transform.smoothscale_by(im, 0.64)
             s.blit(im, im.get_rect(center=(r.centerx, 102)))
@@ -669,7 +670,8 @@ def world(g, s, icon):
         label(s, 708, 35, f"{cur_hp} / {max_hp}", 14, PAPER, "midright")
         if sp_shiny:
             star(s, V(425 + face(17, True).size(lbl)[0] + 10, 34), 6, "ffe680")
-        meter(s, 396, 55, 310, 7, cur_hp / max(1, max_hp), RED)
+        from vale.ui import pxg_hud
+        pxg_hud.bar(s, 396, 51, 310, 14, cur_hp / max(1, max_hp), "danger")
         foe_eff = g.statuses.get("foe", g.t) if getattr(g, "tactical", False) else None
         if foe_eff is not None:
             chip(s, 550, 91, foe_eff.label, foe_eff.color)
@@ -1322,6 +1324,7 @@ def field_panel(g, s):
             JADE,
             "midright",
         )
+        from vale.ui import pxg_hud
         for i, (key, info) in enumerate(ACTIONS.items()):
             r = row(i)
             why = f.error(key)
@@ -1329,7 +1332,11 @@ def field_panel(g, s):
             color = GOLD if not why else JADE if valid else MUTED
             card(s, *r, SLATE if r.collidepoint(g.cursor) else BASE, 10)
             label(s, 330, r.centery, str(i + 1), 16, color, title=True)
-            symbol(s, info["icon"], 362, r.centery, 21, color)
+            art = pxg_hud.action_icon(key, 32, dimmed=not valid)
+            if art is not None:
+                s.blit(art, art.get_rect(center=(362, r.centery)))
+            else:
+                symbol(s, info["icon"], 362, r.centery, 21, color)
             label(s, 386, r.centery, key, 18, color, "midleft", True)
             badge_txt = ""
             if valid and not why:
@@ -1363,6 +1370,14 @@ def field_panel(g, s):
         p.draw.circle(s, C(GOLD), g.cursor, 13, 2)
         toast(s, "Blink    •    Clique no destino    /    Esc para cancelar")
     elif f.mode:
-        chip(s, 550, 96, f.mode + "    •    X   Descer", GOLD)
+        from vale.ui import pxg_hud
+        spd = round(mount_speed(f.mode, g.progress.form))
+        txt = f"{f.mode}  {spd} px/s   •   X  Descer"
+        tw = face(13).size(txt)[0] + 46
+        card(s, 550 - tw // 2, 80, tw, 30, INK, 12, 232, EDGE)
+        art = pxg_hud.action_icon(f.mode, 22)
+        if art is not None:
+            s.blit(art, art.get_rect(center=(550 - tw // 2 + 18, 95)))
+        label(s, 550 + 11, 95, txt, 13, GOLD)
     elif not f.casting and not expanded(g):
         chip(s, 550, 568, "X    Exploração", JADE)
