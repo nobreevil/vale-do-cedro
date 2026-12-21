@@ -130,3 +130,7 @@ Leia JORNADA.md antes de expandir o mundo. A praça e a trilha inicial são segu
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.
+
+## Plano de mundo aberto
+
+Antes de iniciar uma subetapa, consulte [a ordem das 12 subetapas](planejamento/mundo-aberto.md). JORNADA.md descreve capítulos narrativos independentes dessa numeração. Ao alterar terreno ou colisões, siga [a compilação de setores](planejamento/setores.md).

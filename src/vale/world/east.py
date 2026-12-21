@@ -90,9 +90,6 @@ def draw(s, cam, t):
     base = ORIGIN - cam
     if base.x >= s.get_width():
         return
-    s.blit(landscape("queda"), base)
-    if base.x + 1440 < s.get_width():
-        s.blit(ridge(), base + V(1440, 0))
     q = FALL - cam
     if not -200 < q.x < 1300:
         return
@@ -258,7 +255,7 @@ def grotto(g, screen, cam):
     alpha = fade(approach(g.pos), 178, 43)
     if not alpha:
         return
-    s = landscape("gruta").copy()
+    s = g.stream.interior("cave")
     t = g.t
     for x, y in [
         (469, 65),

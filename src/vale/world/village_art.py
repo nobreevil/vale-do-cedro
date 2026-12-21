@@ -33,7 +33,6 @@ def plaza(q):
  return True
 def bank(s,cam,t):
  if cam.y>=101:return
- s.blit(scenery(False),OFFSET-cam)
  # Ripples on the basin and droplets falling from the spouts.
  for x,y in [(337,665),(354,677),(377,684),(399,672),(416,664)]:
   q=world(x,y)-cam

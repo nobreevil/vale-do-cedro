@@ -1,5 +1,6 @@
 """Multi-enemy wild spawn manager with targeting ('T' or click) and automatic respawn."""
 from random import Random
+from time import time
 from types import SimpleNamespace
 from pygame import Vector2 as V
 from vale.actors.actors import RIGS
@@ -45,6 +46,32 @@ class SpawnManager:
         self.spawns = [WildSpawn(spec, 90 + i, rng) for i, spec in enumerate(specs)]
         self.selected: WildSpawn | None = None
         self.saved = None
+
+    def restore(self, g):
+        if g.legacy or not g.progress.starter or not g.progress.path:
+            return
+        now = time()
+        timers = g.progress.respawns
+        for sp in self.spawns:
+            remaining = min(sp.respawn_delay, timers.get(sp.id,0)-now)
+            if remaining > 0:
+                sp.alive=False
+                sp.hp=0
+                sp.respawn_at=g.t+remaining
+            else:
+                timers.pop(sp.id,None)
+        key=g.primary_spec["id"]
+        remaining=min(18,timers.get(key,0)-now)
+        if remaining > 0:
+            g.hp=0
+            g.primary_respawn_at=g.t+remaining
+        else:
+            timers.pop(key,None)
+
+    def defer_primary(self,g):
+        g.primary_respawn_at=g.t+18
+        if not g.legacy and g.progress.starter:
+            g.progress.respawns[g.primary_spec["id"]]=time()+18
 
     def _save_primary(self, g):
         if self.saved is None:
@@ -93,6 +120,8 @@ class SpawnManager:
                 self.spawns.remove(sp)
             else:
                 sp.respawn_at = g.t + sp.respawn_delay
+                if g.progress.starter:
+                    g.progress.respawns[sp.id] = time() + sp.respawn_delay
         else:
             self._sync_selected_back(g)
         self.selected = None
@@ -203,11 +232,14 @@ class SpawnManager:
         for sp in self.spawns:
             if not sp.alive:
                 if sp.respawn_at is not None and now >= sp.respawn_at:
+                    g.progress.respawns.pop(sp.id, None)
                     sp.spawn(self.rng, now)
                 continue
             if sp is self.selected:
                 # Active spawn is driven by g.ai in game.py; sync back hp/pos
                 sp.hp = g.hp
+                continue
+            if sp.pos.distance_squared_to(g.pos)>1100**2:
                 continue
             if g.sleeping(sp.actor):
                 sp.actor.walking = False
@@ -229,6 +261,7 @@ class SpawnManager:
             self.respawn_primary(g)
 
     def respawn_primary(self, g):
+        g.progress.respawns.pop(g.primary_spec["id"], None)
         traits = roll_wild_traits(self.rng, g.primary_spec["level_range"], shiny_chance=0.05)
         if self.selected is not None and self.saved is not None:
             saved = list(self.saved)

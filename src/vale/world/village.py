@@ -160,8 +160,7 @@ def draw(g,screen,font,icon):
  alpha=1 if hall else fade(g.pos.distance_to(clinic.DOOR),163,43)
  if not alpha:return
  t=g.clock if hall else g.t
- s=p.Surface((1100,660))
- s.blit(scenery(True),(0,-27))
+ s=g.stream.interior("clinic")
  for x,y in ((165,77),(424,77),(672,77),(936,77),(314,209),(785,209),(186,422),(909,422)):
   light(s,V(x,y),69,(218,112,25),.27+.055*sin(t*5+x))
  greeting=1.0 if (g.menu in ('talk','done','healthy') or g.care is not None) else 0.0

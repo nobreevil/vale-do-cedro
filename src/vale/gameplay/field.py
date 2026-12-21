@@ -98,6 +98,17 @@ class Field:
     def phase(self):
         return min(1, self.age / self.duration) if self.casting else 1
 
+    @property
+    def elevation(self):
+        """Vertical offset in pixels shared by the renderer and world snapshots."""
+        from math import pi, sin
+        if (self.mode or self.casting) != "Fly":
+            return 0
+        factor = fade(self.phase, 0, 1)
+        if self.exiting:
+            factor = 1 - factor
+        return factor * (64 + 5 * sin(self.g.t * 2 * pi * 2.05 - 0.4))
+
     def free(self, q):
         from vale.game import walkable
 

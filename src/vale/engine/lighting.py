@@ -111,16 +111,16 @@ class Lighting:
   self.fx=g.effects
   if self.fx and weather.flash and not shelter:
    self.add(weather.bolt_pos-self.cam,620,(115,152,192),weather.flash)
-  if self.cam.y<0:
-   for x,y in PLAZA_LAMPS:
-    q=V(x-75,y-923)-self.cam
+  from vale.world.sectors import nearby_lamps
+  for zone,pt,x in nearby_lamps(s.get_rect(topleft=self.cam)):
+   q=V(pt)-self.cam
+   if zone=='praca_cedro':
     self.add(q,196,(246,147,51),self.night*(.91+.06*sin(self.t*5+x)),casts=False)
-  if self.cam.x>1350:
-   for pt in east.MAPS['queda']['lamps']:
-    self.add(east.ORIGIN+V(pt)-self.cam,176,(255,151,46),self.night*(.92+.06*sin(self.t*5+pt[0])))
-  for x,y in LAMPS:
-   q=V(x,y)-self.cam
-   if not s.get_rect().inflate(500,500).collidepoint(q):continue
+    continue
+   if zone=='queda':
+    self.add(q,176,(255,151,46),self.night*(.92+.06*sin(self.t*5+x)))
+    continue
+   y=pt[1]
    self.lamps.append(q)
    power=self.night*(.94+.03*sin(g.t*7+x)+.03*sin(g.t*11+y))
    self.add(q-V(0,26),214,(225,133,34),power)

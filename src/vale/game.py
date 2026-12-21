@@ -1,6 +1,6 @@
 from vale.ui import interface as ux
 from vale.world.village_art import plaza,bank
-from vale.world import village,east
+from vale.world import village,east,sectors
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs
 from vale.gameplay.progress import Growth
@@ -71,7 +71,7 @@ def get_floor():
    oval(_floor,'000000',x,y,14,9)
  return _floor
 
-def walkable(q):
+def source_walkable(q):
  if east.inside(q):return east.allowed("gruta",q-east.CAVE)
  if abs(q.x-clinic.DOOR.x)<100 and q.y<=clinic.DOOR.y:return village.threshold(q) and q.y>clinic.DOOR.y-14
  if abs(q.x-east.DOOR.x)<30 and east.LIP<=q.y<=250:return True
@@ -79,6 +79,13 @@ def walkable(q):
  if q.y<101:return plaza(q)
  floor=get_floor()
  return floor.get_rect().collidepoint(q) and floor.get_at(q).r==255
+def walkable(q):
+ if east.inside(q):return sectors.passable('cave','mine',q)
+ if abs(q.x-clinic.DOOR.x)<100 and q.y<=clinic.DOOR.y:return village.threshold(q) and q.y>clinic.DOOR.y-14
+ if abs(q.x-east.DOOR.x)<30 and east.LIP<=q.y<=250:return True
+ if q.x>=east.SEAM:return sectors.passable('surface','falls',q)
+ if q.y<101:return plaza(q)
+ return sectors.passable('surface','trail',q)
 def drift(q,d):
  for v in (V(d.x,0),V(0,d.y)):
   if walkable(q+v):q+=v
@@ -201,6 +208,7 @@ class Game:
   self.options=None;self.fps=0.0;self.target_locked=False
   self.progress=progress or Growth()
   self.dex=None;self.hidden=False;self.folded=True;self.bar_time=0.;self.menu_age=0.;self.last_overlay=None;self.hover_time=0.
+  self.stream=sectors.Stream();self.observers=sectors.Observers()
   village.init(self)
   from vale.gameplay.field import Field
   self.field=Field(self)
@@ -260,6 +268,8 @@ class Game:
   from vale.gameplay.fishing import Fishing
   self.fishing=Fishing()
   self._cam_pos=self._cam_target()
+  self.spawns.restore(self)
+  self.world_state=self.observers.snapshot(self)
   if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
  def objective(self):
   if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate de Pallet'
@@ -753,6 +763,9 @@ class Game:
   index=k-p.K_1
   self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
+  self._advance(dt,d)
+  self.world_state=self.observers.snapshot(self)
+ def _advance(self,dt,d):
   if self.board:return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
@@ -836,7 +849,7 @@ class Game:
       self.caught=False
      else:
       self.caught=True
-      if not self.legacy:self.primary_respawn_at=self.t+18.0
+      if not self.legacy:self.spawns.defer_primary(self)
      from vale.gameplay.capture import chain_bonuses
      self.catch_chain+=1
      cap_xp=round(75*chain_bonuses(self.catch_chain)['xp_mult'])
@@ -946,7 +959,7 @@ class Game:
        self.spawns.release(self,mark_defeated=True)
      elif self.hp==0 and not self.legacy:
       self.statuses.clear('foe');self.telegraphs.clear()
-      self.primary_respawn_at=self.t+18.0
+      self.spawns.defer_primary(self)
     if defeated:contracts.victory(self,target,defeated)
     self.pending=0
     if self.attack==3:
@@ -967,7 +980,7 @@ class Game:
       if self.hp==0:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
-       elif not self.legacy:self.primary_respawn_at=self.t+18.0
+       elif not self.legacy:self.spawns.defer_primary(self)
        contracts.victory(self,target)
      elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and self.pet.distance_to(tg.center)>tg.radius):
       self.popup(self.pet+V(0,-self.companion.rig.tag-14),'ESQUIVOU!','66f6ff',19,0.95)
@@ -998,7 +1011,7 @@ class Game:
      if self.hp==0:
       self.statuses.clear('foe');self.telegraphs.clear()
       if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
-      elif not self.legacy:self.primary_respawn_at=self.t+18.0
+      elif not self.legacy:self.spawns.defer_primary(self)
       contracts.victory(self,target)
     elif key=='pet':
      self.life=max(0,self.life-dmg)
@@ -1031,7 +1044,7 @@ class Game:
       if self.hp==0:
        self.statuses.clear('foe');self.telegraphs.clear()
        if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
-       elif not self.legacy:self.primary_respawn_at=self.t+18.0
+       elif not self.legacy:self.spawns.defer_primary(self)
        contracts.victory(self,target)
     else:
      remaining_shots.append(shot)
@@ -1042,13 +1055,17 @@ class Game:
    focus=None if insect is None else insect-pos+V(0,actor.rig.tag*.7)
    actor.react(dt,engaged,hp,focus)
  def draw(self,show_hud=True):
-  ui=get_ui();terrain=get_terrain()
+  ui=get_ui()
+  cam=self.cam
+  self.stream.begin(ui.get_rect(topleft=cam),east.approach(self.pos)<330,self.area or self.pos.distance_to(clinic.DOOR)<285)
+  ui.fill((17,16,22))
+  self.stream.paint(ui,"surface",cam)
+  bank(ui,cam,self.t)
   if self.area:
-   ui.fill((17,16,22));bank(ui,self.cam,self.t)
    village.draw(self,ui,font,icon)
    self.overlays(ui,show_hud)
    return self.present()
-  cam=self.cam;ui.fill((17,16,22));ui.blit(terrain,-cam);bank(ui,cam,self.t);east.draw(ui,cam,self.t)
+  east.draw(ui,cam,self.t)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit

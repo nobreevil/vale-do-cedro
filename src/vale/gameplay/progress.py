@@ -66,6 +66,7 @@ class Growth:
         self.fishing_xp: int = 0
         self.selected_bait: str = 'simple'
         self.baits: dict[str, int] = {'special': 2, 'supreme': 0}
+        self.respawns = {}
         self.cleared = set()
         self.crystal_loot = False
         self.starter = None
@@ -78,6 +79,9 @@ class Growth:
                 data = json.loads(self.path.read_text(encoding='utf-8'))
                 if data.get('version') == 2 and isinstance(data.get('instances'), list):
                     self._load_v2(data)
+                    timers = data.get("respawns", {})
+                    if isinstance(timers, dict):
+                        self.respawns = {k:v for k,v in timers.items() if type(v) in (float,int) and 0 < v < 10**11}
                     self.journal = Journal.load(data.get("journal"))
                     self.cleared = set(data.get("cleared", []))
                     self.starter = data.get("starter")
@@ -366,6 +370,7 @@ class Growth:
                 'version': 2,
                 'journal': asdict(self.journal),
                 'starter': self.starter, 'delivered': self.delivered,
+                'respawns': self.respawns,
                 'cleared': sorted(self.cleared),
                 'crystal_loot': self.crystal_loot,
                 'partner': self.key,

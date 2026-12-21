@@ -252,15 +252,7 @@ def hover_actor(g, pt, actor):
 
 @lru_cache(1)
 def chart():
-    src = p.image.load(map_path(get_catalog().maps["trilha_cedro"]["image"])).convert()
-    a = p.Surface((int(east.CAVE.x)+1100, 1947))
-    a.fill(C("152f33"))
-    a.blit(src, (0, 923))
-    a.blit(scenery(False), (-75, 0))
-    a.blit(east.landscape("queda"), east.ORIGIN + V(0,923))
-    a.blit(east.ridge(),east.ORIGIN+V(1440,923))
-    east.reveal(a,east.landscape("gruta"),east.CAVE+V(0,923),1,True)
-    return p.transform.smoothscale(a, (round(a.get_width()/5), 389))
+    return p.image.load(map_path("sectors/chart.png")).convert()
 
 
 def compass(g, s):

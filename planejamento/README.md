@@ -50,3 +50,7 @@ Além dos 32 itinerários sugeridos, há 12 simulações até o nível 65 sem XP
 ## Etapa 1.3 · Populações
 
 O [guia de habitats](habitats.md) distingue as áreas jogáveis do planejamento das 25 rotas. Execute `python tools/atlas/habitats.py` para atualizar o guia e validar a cobertura dos 151 Pokémon, incluindo evoluções e encontros especiais. Os encontros de Pallet vêm do catálogo do jogo e das tabelas de pesca. Os trajetos da cachoeira e da gruta usam coordenadas locais relativas ao mapa. O teste de habitats confere o piso ao longo de cada trecho.
+
+## Etapa 1.4 · Fundação técnica
+
+Consulte o [plano do mundo aberto](mundo-aberto.md) e o [guia de setores](setores.md) para atualizar o terreno, verificar o cache e reproduzir a prévia.

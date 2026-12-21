@@ -91,7 +91,7 @@ def mount(g, s, h, human):
     sea = key == "Surf"
     q = (f.start_pet - g.cam).lerp(h, fade(k, 0, 0.46))
     phase = g.t * 2 * pi * 2.05
-    lift = k * (64 + 5 * sin(phase - 0.4)) if air else 0
+    lift = f.elevation
     base = V(260, 382)
     canvas = p.Surface((520, 434), p.SRCALPHA)
     if fs.exists(key, sid):

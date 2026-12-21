@@ -129,7 +129,8 @@ def showcase(ui, cfg, cue, write_frame):
 
 def main(tmp):
     fauna = "--habitats" in sys.argv
-    jobs = "--contratos" in sys.argv or fauna
+    sectors = "--sectors" in sys.argv
+    jobs = "--contratos" in sys.argv or fauna or sectors
     starters = "--starters" in sys.argv
     sizes = "--sizes" in sys.argv
     rapidash = "--rapidash" in sys.argv
@@ -148,6 +149,8 @@ def main(tmp):
         out = PREVIEWS_DIR / "contratos-pallet.mp4"
     if fauna:
         out = PREVIEWS_DIR / "habitats-pallet.mp4"
+    if sectors:
+        out = PREVIEWS_DIR / "setores-pallet.mp4"
     raw = tmp / "clip.mp4"
     snd = tmp / "audio.wav"
     pipe = subprocess.Popen(
@@ -176,7 +179,10 @@ def main(tmp):
         frame += 1
 
     cfg = Settings(None)
-    if fauna:
+    if sectors:
+        from sectors_demo import demo
+        demo(ui, cue, write_frame)
+    elif fauna:
         from habitats_demo import demo
         demo(ui, cue, write_frame)
     elif jobs:

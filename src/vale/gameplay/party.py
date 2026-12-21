@@ -35,7 +35,7 @@ def deploy(g,key):
  shiny=' (Shiny)' if g.progress.instance(key).shiny else ''
  g.msg(f'{profile.form.capitalize()}{shiny}   •   Nível {profile.level}')
 def choose(g,key=None,quick=False):
- if g.swapping or g.attempt or g.paused or g.growing is not None or g.caught or not g.hp:return
+ if g.swapping or g.attempt or g.paused or g.growing is not None or ((g.caught or not g.hp) and not g.primary_respawn_at):return
  order=roster(g)
  if key is None:
   i=order.index(g.progress.key)
