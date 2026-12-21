@@ -8,7 +8,7 @@ Para os próximos mapas de Kanto, toda zona de caça deve ter um caminho públic
 
 ## Capítulo jogável · O estojo de Lia
 
-A praça de Pallet é o ponto de partida e o lugar ao qual o jogador tem motivo para voltar. Kaio escolhe um parceiro no nível 5. Bulbasaur oferece recuperação com Síntese e Squirtle fortalece golpes de água com Dança da Chuva. Pikachu paralisa com Thunder Wave e Charmander pode causar queimadura com Ember. Os quatro podem completar o percurso independentemente do tipo escolhido.
+A jornada começa no laboratório de Carvalho, a oeste da praça de Pallet. A rua de pedra leva ao Centro, de onde partem as trilhas de caça. A praça continua sendo o ponto de retorno. Kaio escolhe um parceiro no nível 5. Bulbasaur oferece recuperação com Síntese e Squirtle fortalece golpes de água com Dança da Chuva. Pikachu paralisa com Thunder Wave e Charmander pode causar queimadura com Ember. Os quatro podem completar o percurso independentemente do tipo escolhido.
 
 | Trecho | Decisão do jogador | Encontros |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ O jogador pode consultar a tarefa com J durante o percurso. A entrega é opciona
 
 A [carta de Kanto medieval](planejamento/README.md) orienta a expansão. O passeio de Lia permanece dentro de Pallet. A rota principal sai para o norte.
 
-1. **Os polinizadores.** Na saída de Pallet para a Rota 1, um apicultor perdeu o rastro dos visitantes do pomar. Flores e casulos levam às clareiras. Observar duas espécies comuns sem exigir captura.
+1. **Os polinizadores.** Em Pallet, volte ao laboratório e fale com Carvalho. Observe Pidgey e Caterpie por 1,2 segundo cada na trilha ao sul do Centro e retorne para receber três Pokébolas uma única vez. A tarefa pode ser feita em paralelo aos contratos.
 2. **Viridian.** A trilha alcança a cidade murada. A oeste, a Rota 22 oferece a primeira vista do caminho da Liga. A jornada segue pela Rota 2.
 3. **A primeira insígnia.** Os lampiões dos guardas marcam a passagem pela Floresta de Viridian. Em Pewter, preparar o desafio de Brock com alternativas para cada inicial.
 4. **O Monte Lua.** Partir do museu de Pewter para a Rota 3, atravessar as galerias e descer pela Rota 4 até Cerulean.

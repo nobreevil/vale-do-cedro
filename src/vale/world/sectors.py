@@ -11,7 +11,7 @@ ROOT = MAPS_DIR / "sectors"
 INDEX = json.loads((ROOT / "index.json").read_text())
 SIZE = INDEX["size"]
 LAYERS = INDEX["layers"]
-FLOORS = {"surface": 0, "cave": -1, "clinic": 1}
+FLOORS = {"herbs":1,"home":1, "lab":1,"surface": 0, "cave": -1, "clinic": 1}
 
 
 def read(block):
@@ -118,6 +118,9 @@ class Stream:
 @lru_cache(1)
 def lamp_grid():
     grid = {}
+    for x,y in [(-862,-598),(-880,-414),(-639,-256),(-880,117),(-651,276),(-668,412),(-1470,116),(-232,-403),(-1465,-281)]:
+        pt=(x+19,y-81)
+        grid.setdefault((pt[0]//SIZE,pt[1]//SIZE),[]).append(("pallet_west",pt,x))
     for zone, m in get_catalog().maps.items():
         ox, oy = m.get("offset", (0, 0))
         for x, y in m.get("lamps", []):
@@ -139,12 +142,13 @@ def nearby_lamps(view):
 def layer_at(g):
     from vale.world.east import inside
 
+    if g.room:return g.room
     return "clinic" if g.area else "cave" if inside(g.pos) else "surface"
 
 
 def interests(layer, pos, radius=1):
     """Logical subscriptions use world coordinates, independent of the camera."""
-    ox, oy = LAYERS[layer]["origin"]
+    ox, oy = LAYERS[layer]["origin"] if layer in LAYERS else (0,0)
     return _neighborhood(
         layer, int((pos.x - ox) // SIZE), int((pos.y - oy) // SIZE), radius
     )
@@ -185,13 +189,14 @@ class Observers:
 
     def snapshot(self, g):
         layer = layer_at(g)
-        self.move("local", layer, g.pos, 2)
+        position=g.indoor if g.room else g.pos
+        self.move("local", layer, position, 2)
         return dict(
             layer=layer,
             floor=FLOORS[layer],
             elevation=round(g.field.elevation, 2),
-            x=round(g.pos.x, 2),
-            y=round(g.pos.y, 2),
+            x=round(position.x, 2),
+            y=round(position.y, 2),
             cleared=sorted(g.progress.cleared),
             chest=g.progress.crystal_loot,
         )

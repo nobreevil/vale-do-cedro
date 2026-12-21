@@ -31,6 +31,12 @@ python -m venv .venv
 ```
 O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Configurações** ou **Sair**. Em jogo: `WASD` move, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço`/`Shift` esquiva tática, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
 
+## Bairro oeste de Pallet
+
+Em Novo jogo, escolha seu parceiro no laboratório. Ao voltar com um arquivo que já tem inicial, siga a rua de pedra para oeste a partir do Centro. Use **Enter** perto de uma porta ou placa. Dentro das casas, ande para cima e use **Enter** para interagir. Desça até a saída ou use **Esc** para voltar à rua.
+
+Carvalho oferece uma pesquisa opcional. A boticária troca duas frutas por uma Poção. Na rua ao sul ficam a casa de Kaio e a feira. Examine o poço e leia o mapa em casa para descobrir duas pistas. A placa ao norte e o cais indicam os rumos das futuras rotas 1 e 21. Por enquanto, os caminhos de caça começam na ponte ao sul da praça.
+
 ## Caças e contratos de Pallet
 
 Caçar dá XP para Kaio e o parceiro ativo desde a escolha do inicial. Use **L** fora de combate no exterior para abrir o mural. Clique ou use **1**, **2** ou **3** para aceitar, pausar, retomar ou receber a recompensa. Use as setas esquerda e direita ou clique nas abas para alternar entre Pallet, Trilha e Gruta e águas. Cada contrato pode ser repetido.
@@ -66,7 +72,7 @@ A música original e os efeitos são arquivos pré-renderizados. Para regenerá-
 Saia pela trilha leste, atravesse a ponte e siga o caminho ao norte entre os dois lampiões. Caminhe pela passagem até a gruta de Pallet com seu parceiro. Use Enter ou clique perto do baú para abri-lo e volte pelo caminho ao sul. O baú concede três Pokébolas e duas Poções uma vez por arquivo de progresso.
 
 ## Sprites de Kanto
-O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. A praça e a trilha ficam livres de encontros. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
+O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. O bairro e a praça ficam livres de encontros. A trilha tem Pidgey, Caterpie e Rattata. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
 
 Na praça, suba os degraus do Centro Pokémon. Seu parceiro aguarda na praça. Use Enter no balcão para falar com Lia ou no terminal da direita para abrir o depósito. Desça pelo tapete para voltar à praça.
 

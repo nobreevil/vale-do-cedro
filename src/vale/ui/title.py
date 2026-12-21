@@ -76,7 +76,7 @@ class TitleScreen:
             self.result = "quit"
 
     starters = STARTERS
-    pick_button = p.Rect(380, 501, 340, 53)
+    pick_button = p.Rect(702, 550, 316, 54)
 
     def select(self, i):
         if self.starter != self.starters[i]:
@@ -129,7 +129,7 @@ class TitleScreen:
         if self.picking:
             if self.pick_button.collidepoint(q):
                 self.key(p.K_RETURN)
-            elif p.Rect(193, 563, 180, 45).collidepoint(q):
+            elif p.Rect(376, 582, 139, 37).collidepoint(q):
                 self.key(p.K_ESCAPE)
             for i in range(len(self.starters)):
                 if self.pick_rect(i).collidepoint(q):
@@ -181,24 +181,16 @@ class TitleScreen:
 
     @staticmethod
     def pick_rect(i):
-        return p.Rect(66 + 245 * i, 170, 233, 286)
+        return p.Rect((278,457,643,819)[i]-85,194,170,217)
 
     def draw_starters(self, s, cursor):
         from vale.engine.spritesheet import gallery
 
-        ux.shade(s, 145)
-        ux.card(s, 38, 43, 1024, 572, ux.INK, 30, 239, ux.EDGE)
-        ux.badge(s, 448, 82, 11)
-        ux.label(s, 562, 82, "PALLET", 16, ux.JADE, title=True)
-        ux.label(s, 550, 121, "Quem vai com você?", 34, ux.PAPER, title=True)
-        ux.label(
-            s,
-            550,
-            154,
-            f"Escolha um parceiro de nível {START_LEVEL} para começar a jornada.",
-            17,
-            ux.MUTED,
-        )
+        from vale.world.pallet import interior
+        s.blit(interior("lab"), (0,0))
+        ux.card(s,24,21,322,67,ux.INK,15,235)
+        ux.label(s,44,42,"PALLET   •   LABORATÓRIO",15,ux.JADE,"midleft",True)
+        ux.label(s,44,67,"Professor Carvalho",21,ux.PAPER,"midleft",True)
         palettes = {
             "pikachu": ("ffdb67", "403529", "Thunder Wave paralisa o adversário."),
             "charmander": (
@@ -218,50 +210,26 @@ class TitleScreen:
             r = self.pick_rect(i)
             x = r.centerx
             selected = self.starter == species
-            border = (
-                ux.GOLD if selected else tint if r.collidepoint(cursor) else ux.EDGE
-            )
-            ux.card(s, *r, border, 21)
-            ux.card(s, *r.inflate(-6, -6), base, 18)
-            types = ux.get_catalog().species[species]["types"]
-            kind = " / ".join(ux.TYPES[k][0] for k in types)
-            ux.label(s, x, 198, kind, 16, tint, title=True)
+            art=gallery(species,2,112,98 if selected else 82)
             if selected:
-                ux.badge(s, r.right - 23, 198, 11)
-            for j, amount in enumerate((0.12, 0.22, 0.08)):
-                color = ux.C(base).lerp(ux.C(tint), amount)
-                p.draw.ellipse(
-                    s, color, (x - 90 + 18 * j, 323 + 3 * j, 180 - 36 * j, 26 - 6 * j)
-                )
-            art = gallery(species, 2, 180, 115 if selected else 99)
-            s.blit(
-                art, art.get_rect(midbottom=(x, 337 + round(2 * sin(self.t * 3 + i))))
-            )
-            ux.label(s, x, 371, species.capitalize(), 26, title=True)
-            skills = [
-                skill for skill in ux.BOOKS[species] if skill.level <= START_LEVEL
-            ]
-            for j, skill in enumerate(skills):
-                icon = ux.skill_art(skill.name, skill.move.element, 36)
-                s.blit(
-                    icon,
-                    icon.get_rect(center=(x + 46 * j - 23 * (len(skills) - 1), 416)),
-                )
-        ux.label(s, 550, 478, palettes[self.starter][2], 18, ux.PAPER)
-        self.cursor = cursor
-        ux.button(
-            s, self, *self.pick_button, "Escolher " + self.starter.capitalize(), True
-        )
-        ux.label(s, 206, 585, "Esc   Voltar", 16, ux.MUTED, "midleft")
-        ux.label(
-            s,
-            892,
-            585,
-            "1–4   Escolher     Enter   Confirmar",
-            16,
-            ux.MUTED,
-            "midright",
-        )
+                ux.light(s,V(x,291),92,ux.C(tint)[:3],.6)
+            s.blit(art,art.get_rect(midbottom=(x,296+round(2*sin(self.t*3+i)))))
+            color=ux.GOLD if selected else ux.JADE if r.collidepoint(cursor) else ux.PAPER
+            ux.card(s,x-80,347,160,38,base if selected else ux.INK,11,239,color if selected else None)
+            ux.label(s,x,366,f"{i+1}  {species.capitalize()}",17,color,title=True)
+        species=self.starter
+        tint,_,tip=palettes[species]
+        kinds=" / ".join(ux.TYPES[k][0] for k in ux.get_catalog().species[species]["types"])
+        ux.card(s,52,455,996,169,ux.INK,21,244,ux.EDGE)
+        ux.label(s,81,486,"Qual deles vai explorar Kanto com você?",24,ux.PAPER,"midleft",True)
+        ux.label(s,81,527,f"{species.capitalize()}   •   {kinds}   •   Nv. {START_LEVEL}",19,tint,"midleft",True)
+        ux.label(s,81,565,tip,17,ux.PAPER,"midleft")
+        ux.label(s,81,599,"1–4   Selecionar      •      Enter   Confirmar      •      Esc   Voltar",15,ux.MUTED,"midleft")
+        for j,skill in enumerate(k for k in ux.BOOKS[species] if k.level<=START_LEVEL):
+            art=ux.skill_art(skill.name,skill.move.element,43)
+            s.blit(art,art.get_rect(center=(804+j*58,505)))
+        self.cursor=cursor
+        ux.button(s,self,*self.pick_button,"Escolher "+species.capitalize(),True)
 
     def draw(self, s, cursor=V()):
         bg = self.backdrop()

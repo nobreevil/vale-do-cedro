@@ -16,3 +16,7 @@ Os setores têm 320 pixels de lado. O cliente antecipa uma célula extra por qua
 ## Verificação
 
 Execute `python tests/test_sectors.py`, `python tests/run_all.py` e `python tools/demos/kanto.py --sectors`. O teste compara os pixels nativos dos setores com a composição anterior, verifica colisões com semente fixa, descarregamento, isolamento por camada e recarga do save. A gravação usa perfil temporário e o percurso de integração até a gruta e de volta ao Centro.
+
+## Extensão oeste de Pallet
+
+A superfície começa em x = −1920. Os setores antigos mantêm suas coordenadas no mundo. O gerador em tools/world/pallet.py mistura a rua com a praça nos primeiros 224 pixels da área antiga. As colisões do bairro estão em src/vale/world/pallet.py. Laboratório, casa e botica usam espaços locais separados no andar +1, com imagens carregadas na primeira visita.

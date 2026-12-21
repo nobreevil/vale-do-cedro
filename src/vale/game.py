@@ -1,6 +1,6 @@
 from vale.ui import interface as ux
 from vale.world.village_art import plaza,bank
-from vale.world import village,east,sectors
+from vale.world import village,east,sectors,pallet
 from vale.gameplay import clinic, party, contracts
 from vale.ui import jobs
 from vale.gameplay.progress import Growth
@@ -72,6 +72,8 @@ def get_floor():
  return _floor
 
 def source_walkable(q):
+ if q.x<202 and pallet.allowed(q):return True
+ if q.x<0:return False
  if east.inside(q):return east.allowed("gruta",q-east.CAVE)
  if abs(q.x-clinic.DOOR.x)<100 and q.y<=clinic.DOOR.y:return village.threshold(q) and q.y>clinic.DOOR.y-14
  if abs(q.x-east.DOOR.x)<30 and east.LIP<=q.y<=250:return True
@@ -80,6 +82,8 @@ def source_walkable(q):
  floor=get_floor()
  return floor.get_rect().collidepoint(q) and floor.get_at(q).r==255
 def walkable(q):
+ if q.x<202 and pallet.allowed(q):return True
+ if q.x<0:return False
  if east.inside(q):return sectors.passable('cave','mine',q)
  if abs(q.x-clinic.DOOR.x)<100 and q.y<=clinic.DOOR.y:return village.threshold(q) and q.y>clinic.DOOR.y-14
  if abs(q.x-east.DOOR.x)<30 and east.LIP<=q.y<=250:return True
@@ -209,6 +213,7 @@ class Game:
   self.progress=progress or Growth()
   self.dex=None;self.hidden=False;self.folded=True;self.bar_time=0.;self.menu_age=0.;self.last_overlay=None;self.hover_time=0.
   self.stream=sectors.Stream();self.observers=sectors.Observers()
+  self.room=None
   village.init(self)
   from vale.gameplay.field import Field
   self.field=Field(self)
@@ -321,6 +326,7 @@ class Game:
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def keydown(self,k):
+  if self.room:pallet.room_key(self,k);return
   if self.shop is not None:
    self.shop.key(k)
    if self.shop.closed:self.shop=None
@@ -495,7 +501,7 @@ class Game:
   return True
 
  def _cam_target(self):
-  x=max(0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
+  x=max(-1920 if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   y=max(-923,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)
@@ -512,6 +518,7 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.room:return
   if self.shop is not None:
    self.shop.click(q,button)
    if self.shop.closed:self.shop=None
@@ -669,13 +676,14 @@ class Game:
    self.msg('Tremor e efeitos de luz '+('ativados' if self.effects else 'desativados'))
    return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
+  if k==p.K_RETURN and pallet.interact(self):return
   if k==p.K_RETURN and east.spot(self):east.interact(self);return
   if k==p.K_l and not self.legacy:
    if (self.active and self.hp and not self.caught) or self.pending or self.counter or self.auto_shots or not self.life:
     self.msg('Saia do combate para consultar o mural.');return
    self.bag=False;self.board=True;self.audio('open');return
   if k==p.K_j and self.progress.starter:self.msg(self.objective());return
-  if k==p.K_c:self.msg('Atravesse a ponte ao norte e caminhe até a porta do Centro');return
+  if k==p.K_c:self.msg('Siga a rua de pedra para leste até o Centro.' if self.pos.x<0 else 'Atravesse a ponte ao norte e caminhe até a porta do Centro');return
   if k==p.K_k and not self.legacy:
    self.fishing.toggle(self);return
   if k==p.K_u and not self.legacy:
@@ -766,6 +774,9 @@ class Game:
   self._advance(dt,d)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
+  if self.room:pallet.room_step(self,dt,d);return
+  if self.shop is not None:
+   self.clock+=dt;self.t+=dt;return
   if self.board:return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
@@ -875,6 +886,7 @@ class Game:
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.hero.move(self.pos,d,dt,permit)
   contracts.patrol(self)
+  pallet.observe(self,dt)
   if village.threshold(self.pos):
    self.fishing.cancel()
    self.companion.walking=False
@@ -894,7 +906,7 @@ class Game:
   if not self.footsteps or self.footsteps[-1].distance_to(self.pos)>12:
    self.footsteps.append(self.pos.copy())
    self.footsteps=self.footsteps[-64:]
-  if remaining and self.goal is None and self.pos.x>east.SEAM-200:
+  if remaining and self.goal is None and (self.pos.x>east.SEAM-200 or self.pos.x<300):
    for point in reversed(self.footsteps):
     if point.distance_to(self.pet)<8:continue
     n=int(point.distance_to(self.pet)/6)+1
@@ -1056,6 +1068,8 @@ class Game:
    actor.react(dt,engaged,hp,focus)
  def draw(self,show_hud=True):
   ui=get_ui()
+  if self.room:
+   pallet.room_draw(self,ui);return self.present()
   cam=self.cam
   self.stream.begin(ui.get_rect(topleft=cam),east.approach(self.pos)<330,self.area or self.pos.distance_to(clinic.DOOR)<285)
   ui.fill((17,16,22))
@@ -1066,6 +1080,7 @@ class Game:
    self.overlays(ui,show_hud)
    return self.present()
   east.draw(ui,cam,self.t)
+  pallet.coast(ui,cam,self.t)
   _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
@@ -1166,6 +1181,9 @@ class Game:
   return self.present()
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
+  site=pallet.near(self)
+  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area):
+   ux.toast(ui,"Enter   •   "+pallet.SITES[site][1],506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
@@ -1220,7 +1238,9 @@ def main(save_path=None):
  clock=p.time.Clock()
  choice,starter=run_title(save_path,settings,clock)
  progress=Growth.begin(save_path,starter) if choice=='new' else Growth(save_path)
- g=Game(progress,tactical=True,settings=settings);g.book_mode=True;dst=g.draw()
+ g=Game(progress,tactical=True,settings=settings);g.book_mode=True
+ if choice=="new":pallet.start(g)
+ dst=g.draw()
  if progress.error:g.msg('Falha ao salvar o progresso')
  while True:
   dt=min(.05,clock.tick(60)/1000)

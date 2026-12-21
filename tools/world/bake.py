@@ -10,6 +10,7 @@ from vale.game import get_floor, get_terrain, ensure_display
 from vale.world import east, village
 from vale.world.village_art import scenery, OFFSET
 from vale.paths import MAPS_DIR
+from pallet import WEST, build
 
 SIZE = 320
 OUT = MAPS_DIR / "sectors"
@@ -18,18 +19,19 @@ OUT = MAPS_DIR / "sectors"
 def bake():
     ensure_display()
     OUT.mkdir(exist_ok=True)
-    base = p.Surface((3310, 1947))
+    base = p.Surface((3310+WEST, 1947))
     base.fill((17, 16, 22))
-    shift = p.Vector2(0, 923)
+    shift = p.Vector2(WEST, 923)
     base.blit(get_terrain(), shift)
     base.blit(scenery(False), OFFSET + shift)
     base.blit(east.landscape("queda"), east.ORIGIN + shift)
     base.blit(east.ridge(), east.ORIGIN + shift + (1440, 0))
     cave = east.landscape("gruta")
     hall = scenery(True).subsurface((0, 27, 1100, 660))
+    build(base,shift)
     atlas = base.copy()
     east.reveal(atlas, cave, east.CAVE + shift, 1, True)
-    p.image.save(p.transform.smoothscale(atlas, (662, 389)), OUT / "chart.png")
+    p.image.save(p.transform.smoothscale(atlas, (662+WEST//5, 389)), OUT / "chart.png")
     index = dict(size=SIZE, layers={})
     with (OUT / "terrain.bin").open("wb") as f:
 
@@ -48,7 +50,7 @@ def bake():
                 for y in range(0, s.get_height(), SIZE):
                     area = p.Rect(x, y, SIZE, SIZE).clip(s.get_rect())
                     im = s.subsurface(area)
-                    if name == "surface" and y + SIZE <= 923 and x >= 1461:
+                    if name == "surface" and y + SIZE <= 923 and x >= WEST+1461:
                         continue
                     cell = {"rgb": block(p.image.tobytes(im, "RGB"))}
                     for kind, mask, at in masks:

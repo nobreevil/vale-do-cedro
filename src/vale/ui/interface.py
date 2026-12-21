@@ -262,12 +262,12 @@ def compass(g, s):
     dot(s, INK, *q, 68)
     im = blank(130, 130)
     im.fill(C("122127"))
-    im.blit(chart(), V(65, 65) - (g.pos + V(0, 923)) * 0.2)
+    im.blit(chart(), V(65, 65) - (g.pos + V(1920, 923)) * 0.2)
     mask = blank(130, 130)
     dot(mask, "ffffff", 65, 65, 65)
     im.blit(mask, (0, 0), special_flags=p.BLEND_RGBA_MULT)
     s.blit(im, q - V(65, 65))
-    markers = [(clinic.DOOR, JADE, True), (east.DOOR, GOLD, False)]
+    markers = [(clinic.DOOR, JADE, True), (east.DOOR, GOLD, False), (V(-1155,-396), GOLD, False), (V(-435,122),JADE,False)]
     if not g.caught and g.hp:
         markers.append((g.foe, RED, False))
     if hasattr(g, "spawns"):

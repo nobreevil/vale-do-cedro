@@ -5,8 +5,8 @@
 | Área | Pokémon | Nível | Retorno |
 |---|---|---|---|
 | Campina a oeste | Pidgey | 3–5 | 14 s |
-| Capim a leste | Rattata | 4–6 | 15 s |
-| Pomar ao sul | Caterpie | 3–5 | 14 s |
+| Capim a leste | Rattata | 5–6 | 15 s |
+| Pomar ao sul | Caterpie | 3–4 | 14 s |
 | Margem leste da cachoeira | Oddish | 6–9 | 19 s |
 | Bosque | Stantler | 5–7 | 18 s |
 | Pedreira | Geodude | 12–17 | 24.0 s |

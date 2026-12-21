@@ -1,0 +1,251 @@
+"""Pallet's west ward. Coordinates here are global, except for room interiors."""
+
+from functools import lru_cache
+from math import sin
+import pygame as pg
+from pygame import Vector2 as V
+from vale.paths import map_path
+from vale.ui import design as ui
+
+SITES = {
+    "lab": ((-1155, -396), "Laboratório do Professor Carvalho"),
+    "home": ((-1256, 129), "Casa de Kaio"),
+    "herbs": ((-430, -402), "Casa da boticária"),
+    "market": ((-435, 122), "Poké Mart • Comprar e vender"),
+    "well": ((-1016, 90), "Examinar o poço"),
+    "hive": ((-1390, 337), "Examinar as colmeias"),
+    "wreck": ((-355, 470), "Inspecionar o barco"),
+    "pier": ((-770, 677), "Cais de Pallet"),
+    "north": ((-770, -686), "Caminho de Viridian"),
+    "east": ((-186, -360), "Placa da praça"),
+}
+
+
+def allowed(q):
+    x, y = q
+    if -1480 <= x <= 207 and -410 <= y <= -266:
+        return True
+    if -835 <= x <= -707 and -727 <= y <= 427:
+        return True
+    if -818 < x < -722 and 416 <= y <= 694:
+        return True
+    if -1442 <= x <= -213 and 114 <= y <= 259:
+        return True
+    if -1390 <= x <= -276 and -272 < y < 114:
+        if -1450 < x < -1090 and y > -124:
+            return False
+        if -597 < x < -214 and y > -107:
+            return False
+        if (x + 1016) ** 2 + (y - 39) ** 2 < 52**2:
+            return False
+        return True
+    if -1442 <= x <= -920 and 259 < y <= 385:
+        return not (-1340 < x < -1210 and 303 < y < 355)
+    if -646 <= x <= -276 and 259 < y <= 456:
+        return not (y < 376 and (x < -550 or x > -385))
+    return False
+
+
+def start(g):
+    g.pos = V(-1155, -359)
+    g.pet = g.pos + V(83, 9)
+    g._cam_pos = g._cam_target()
+    g.world_state = g.observers.snapshot(g)
+    g.msg("Praça e Centro a leste   •   Casa e cais ao sul")
+
+
+@lru_cache(3)
+def interior(room):
+    if room == "herbs":
+        return pg.transform.flip(interior("home"), True, False)
+    name = "lab" if room == "lab" else "cottage"
+    return pg.transform.smoothscale(
+        pg.image.load(map_path(name + ".png")).convert(), (1100, 660)
+    )
+
+
+def near(g):
+    if g.pos.x >= 0 or g.active or g.field.busy:
+        return
+    for key, (point, label) in SITES.items():
+        if g.pos.distance_to(point) < 92:
+            return key
+
+
+def interact(g):
+    key = near(g)
+    if not key:
+        return False
+    if key in ("home", "lab", "herbs"):
+        g.room = key
+        g.indoor = V(550, 540)
+        g.hero.look(V(0, -1))
+        g.hero.walking = False
+        g.room_note = ""
+        g.audio("clinic_in")
+    elif key == "market":
+        g.open_shop()
+    elif key in ("hive", "wreck"):
+        flag = "pallet_" + key
+        if flag in g.progress.cleared:
+            g.msg("Você já recolheu o achado deste lugar.")
+        else:
+            g.progress.cleared.add(flag)
+            if key == "hive":
+                g.progress.pack[3] += 2
+                g.msg("Duas frutas escondidas entre as colmeias!")
+            else:
+                g.progress.baits["special"] += 3
+                g.msg("Na caixa do pescador   •   +3 iscas especiais")
+            g.progress.save()
+            g.audio("won")
+    else:
+        g.msg(
+            {
+                "north": "Rota 1 • Viridian ao norte. Estrada em obras.",
+                "pier": "Rota 21 • Cinnabar ao sul. Travessia indisponível.",
+                "east": "Leste • Centro Pokémon e ponte para as hunts",
+                "well": "Uma abelha saiu do poço e voou para oeste, além do banco.",
+            }[key]
+        )
+    return True
+
+
+def leave(g):
+    g.room = None
+    g.hero.walking = False
+    g.hero.look(V(0, 1))
+    g.audio("clinic_in")
+
+
+def room_key(g, k):
+    if k == pg.K_ESCAPE:
+        leave(g)
+    elif k == pg.K_RETURN:
+        if g.indoor.y > 530:
+            leave(g)
+        elif g.room == "lab":
+            flags = g.progress.cleared
+            if "survey_paid" in flags:
+                g.room_note = "Carvalho   •   Procure Oddish e Poliwag na cachoeira para enfrentar Geodude."
+            elif {"seen_caterpie", "seen_pidgey"} <= flags:
+                flags.add("survey_paid")
+                g.progress.pack[0] += 3
+                g.progress.save()
+                g.audio("won")
+                g.room_note = "Carvalho   •   Agora sei quem visita as flores do pomar. Tome três Pokébolas!"
+            else:
+                flags.add("survey")
+                g.progress.save()
+                g.room_note = "Carvalho   •   Ao sul do Centro, observe Pidgey e Caterpie de perto, sem lutar."
+        elif g.room == "herbs":
+            g.room_note = ""
+            if g.indoor.y <= 530:
+                if g.progress.pack[3] < 2:
+                    g.room_note = "Faltam frutas. Procure perto das colmeias."
+                else:
+                    g.progress.pack[3] -= 2
+                    g.progress.pack[1] += 1
+                    g.progress.save()
+                    g.audio("won")
+                    g.room_note = "Poção guardada na mochila!   •   Enter   Trocar mais duas frutas"
+        else:
+            g.room_note = (
+                "Mapa de pesca   •   Há uma caixa sob o barco velho a leste do cais."
+            )
+        g.audio("tick")
+
+
+def room_step(g, dt, d):
+    g.clock += dt
+
+    def permit(q):
+        top = 427 if g.room == "lab" else 332
+        return (
+            265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
+        )
+
+    g.hero.move(g.indoor, d, dt, permit)
+    g.hero.react(dt)
+    if g.indoor.y > 640:
+        leave(g)
+
+
+def room_draw(g, s):
+    s.blit(interior(g.room), (0, 0))
+    im = g.hero.pose(g.clock)[0]
+    s.blit(im, (g.indoor.x - im.width // 2, g.indoor.y - g.hero.rig.anchor))
+    label = (
+        "Sair"
+        if g.indoor.y > 530
+        else (
+            "Conversar com Carvalho"
+            if g.room == "lab"
+            else (
+                "Trocar 2 frutas por 1 Poção"
+                if g.room == "herbs"
+                else "Ler o mapa de pesca"
+            )
+        )
+    )
+    ui.card(s, 107, 586, 886, 52, ui.INK, 16, 235)
+    ui.label(
+        s,
+        550,
+        612,
+        g.room_note or "Enter   " + label + "     •     Esc   Voltar à rua",
+        18,
+        ui.PAPER,
+    )
+
+
+def coast(s, cam, t):
+    if cam.x >= 0 or cam.y < -230:
+        return
+    for i in range(148):
+        x = -1810 + (i * 233) % 1514
+        if -855 < x < -687:
+            continue
+        y = 490 + 41 * sin(x * 0.009) + 19 * sin(x * 0.017 + 1.5708)
+        age = (i * 0.46 + t * 0.32) % 1
+        a = V(x, y + age * age * 245) - cam
+        pg.draw.line(
+            s,
+            (128, 208, 198) if age < 0.6 else (46, 122, 148),
+            a,
+            a + V(5 + 14 * sin(age * 3), 1),
+            1,
+        )
+
+
+def observe(g, dt):
+    flags = g.progress.cleared
+    if "survey" not in flags or "survey_paid" in flags:
+        return
+    if g.active or g.attempt or g.field.busy:
+        g.sighting = None
+        return
+    for sp in g.spawns.spawns:
+        flag = "seen_" + sp.species
+        if (
+            sp.alive
+            and sp.species in ("pidgey", "caterpie")
+            and flag not in flags
+            and sp.pos.distance_to(g.pos) < 160
+        ):
+            if getattr(g, "sighting", None) != flag:
+                g.sighting = flag
+                g.observe_time = 0
+            g.observe_time += dt
+            if g.observe_time >= 1.2:
+                flags.add(flag)
+                g.progress.save()
+                both = {"seen_pidgey", "seen_caterpie"} <= flags
+                g.msg(
+                    sp.species.capitalize()
+                    + " observado   •   "
+                    + ("2/2   Volte ao laboratório" if both else "1/2")
+                )
+                g.audio("tick")
+            return
+    g.sighting = None

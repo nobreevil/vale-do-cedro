@@ -41,6 +41,7 @@ def approach(q):
 
 
 def region(g):
+    if g.pos.x<0:return "Pallet • Cais" if g.pos.y>310 else "Pallet • Vila"
     if inside(g.pos):
         return MAPS["gruta"]["name"]
     if g.area:

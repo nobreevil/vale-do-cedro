@@ -114,7 +114,7 @@ class Lighting:
   from vale.world.sectors import nearby_lamps
   for zone,pt,x in nearby_lamps(s.get_rect(topleft=self.cam)):
    q=V(pt)-self.cam
-   if zone=='praca_cedro':
+   if zone in ('praca_cedro','pallet_west'):
     self.add(q,196,(246,147,51),self.night*(.91+.06*sin(self.t*5+x)),casts=False)
     continue
    if zone=='queda':

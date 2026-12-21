@@ -58,3 +58,9 @@ Consulte o [plano do mundo aberto](mundo-aberto.md) e o [guia de setores](setore
 ## Etapa 1.5 · Biblioteca visual
 
 Consulte o [guia de montagem](biblioteca.md) para combinar os objetos, gerar terreno contínuo e reproduzir o vídeo de avaliação.
+
+## Etapa 1.6 · Pallet
+
+O bairro a oeste da praça reúne o laboratório, a casa de Kaio, a botica, a feira e o cais. O cruzamento separa a estrada de Viridian do caminho para o mar. As rotas 1 e 21 ainda não são transitáveis. A trilha de caça existente continua acessível pela ponte ao sul do Centro. O bairro é temperado e seguro. A primeira faixa de Caterpie fica nos níveis 3–4 e Rattata nos níveis 5–6.
+
+Execute `python tools/demos/kanto.py --pallet` para gravar o passeio em MP4 com perfil temporário. O teste `tests/test_pallet.py` percorre o trajeto e verifica a troca na botica, a observação de campo e as recompensas persistentes.

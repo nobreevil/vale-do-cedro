@@ -4,8 +4,8 @@
     "image": "cedro.png",
     "extra_spawns": [
       {"id": "campina", "habitat": "campina", "species": "pidgey", "level_range": [3, 5], "route": [[395, 485], [363, 558], [432, 594], [442, 505]], "aggro": false, "respawn": 14, "contract": "Campina a oeste", "reward": 55},
-      {"id": "capim", "habitat": "capim", "species": "rattata", "level_range": [4, 6], "route": [[1075, 525], [1110, 463], [1143, 493], [1124, 549]], "aggro": false, "respawn": 15, "contract": "Capim a leste", "reward": 60},
-      {"id": "pomar", "habitat": "pomar", "species": "caterpie", "level_range": [3, 5], "route": [[627, 806], [590, 748], [655, 728], [666, 796]], "aggro": false, "respawn": 14, "contract": "Pomar ao sul", "reward": 55}
+      {"id": "capim", "habitat": "capim", "species": "rattata", "level_range": [5, 6], "route": [[1075, 525], [1110, 463], [1143, 493], [1124, 549]], "aggro": false, "respawn": 15, "contract": "Capim a leste", "reward": 60},
+      {"id": "pomar", "habitat": "pomar", "species": "caterpie", "level_range": [3, 4], "route": [[627, 806], [590, 748], [655, 728], [666, 796]], "aggro": false, "respawn": 14, "contract": "Pomar ao sul", "reward": 55}
     ],
     "walkable_polygon": [
       [620, 59], [750, 59], [774, 244], [805, 275], [828, 335],
