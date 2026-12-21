@@ -95,7 +95,9 @@ with TemporaryDirectory() as root:
     # Sem voo, atalhos ou passagem através de árvores entre as três cidades.
     path_cells = [
         (16, 13),
-        (16, 16),
+        (16, 14),
+        (18, 14),
+        (18, 16),
         (43, 16),
         (43, -29),
         (35, -29),
@@ -113,3 +115,27 @@ with TemporaryDirectory() as root:
         for i in range(steps + 1):
             q = a.lerp(b, i / steps)
             assert g.field.free(q), vale.cell(q)
+
+    # O poço, a mureta da ponte e o lago não são atalhos.
+    for xy in [(16, 15), (31, 15), (31, 17), (31, 14), (31, 18)]:
+        assert not g.field.free(vale.point(*xy)), xy
+
+    # A escadaria deve permitir passagem entre as duas cotas.
+    assert all(g.field.free(vale.point(8.5, y / 8)) for y in range(24, 73))
+    # Verifica a câmera na borda de cada piso, não só no centro dos mapas.
+    for x, y in [(-23, 19), (62, 31), (26, -70), (90, 22), (90, -30)]:
+        vale.arrive(g, vale.point(x, y))
+        g.draw()
+        for dx in (0, 1099):
+            for dy in (0, 659):
+                u, v = (g.cam + V(dx, dy) - vale.ORIGIN) / 64
+                if x < 68:
+                    assert -32 <= u < 64 and -80 <= v < 48, (u, v)
+                else:
+                    assert 68 <= u < 96, (u, v)
+
+    # Apenas barcos podem ter a base no lago.
+    for row in vale.world().props.values():
+        for index, _, pos in row:
+            if index != 144:
+                assert not water(pos), (index, vale.cell(pos))

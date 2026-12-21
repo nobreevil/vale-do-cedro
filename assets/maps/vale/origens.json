@@ -83,5 +83,6 @@
   "94.png": "pack_mapas_pxg.zip/03_predios_cidade/02_poke_mart/inteiro/transparente/02_poke_mart_256x256.png",
   "96.png": "pack_mapas_pxg.zip/03_predios_cidade/03_laboratorio_professor/inteiro/transparente/03_laboratorio_professor_256x256.png",
   "98.png": "pack_mapas_pxg.zip/03_predios_cidade/04_casas_residenciais/04_casa_terracota/inteiro/transparente/04_casa_terracota_192x192.png",
-  "data/vale_pilot.txt": "pack_mapas_pxg.zip/05_mapa_piloto_cidade_inicial/cidade_inicial_rota1.tmj"
+  "data/vale_pilot.txt": "pack_mapas_pxg.zip/05_mapa_piloto_cidade_inicial/cidade_inicial_rota1.tmj",
+  "10.png": "pack_mundo_pxg.zip/01_npcs_e_treinadores/03_treinadores_rota/128x128/transparente/treinadora_garota.png"
 }

@@ -1,6 +1,6 @@
 # Vale do Cedro
 
-A aventura começa na praça de Pallet. [Vídeo do novo mapa](previews/Vale-do-Cedro.mp4). Os documentos de planejamento e as demonstrações anteriores registram a geografia antiga.
+A aventura começa na praça de Pallet. [Caminhada até a Rota 1](previews/Vale-do-Cedro.mp4) · [Outras regiões](previews/Regioes.mp4). Os documentos de planejamento e as demonstrações anteriores registram a geografia antiga.
 Protótipo 2D local para PC em Python e pygame-ce. Sem servidor multiplayer. Leia `AGENTS.md` para o histórico técnico e os critérios de arte. A prévia de sprites é `previews/sprites-originais.mp4`. O usuário acompanha pelo celular e quer receber vídeos MP4 em português. Preserve o projeto e o estilo detalhado da floresta, da praça e do Centro. Evite estética de GBA e fantasia medieval genérica.
 
 ## Estrutura
@@ -40,7 +40,7 @@ Novo jogo e Continuar começam na praça de Pallet. Use WASD para andar, Enter j
 - **Viridian** · Siga para o norte na primeira estrada depois da ponte. O guarda, o viveiro e o apiário fazem parte de uma missão opcional.
 - **Rota 2** · Saia pelo norte de Viridian, siga para oeste na floresta e suba as encostas até Pewter. Há um museu e um ginásio aberto para visitas. A batalha com o líder ainda está pendente.
 
-A planta de partida fica em `data/vale_pilot.txt`. Cada caractere representa 64 pixels no jogo. O módulo `src/vale/world/vale.py` constrói a superfície, a gruta e a arena, distribui os objetos e usa as mesmas posições para colisões, interações e minimapa. A lista de origem dos PNG fica em `assets/maps/vale/origens.json`. Os cenários anteriores continuam disponíveis para os testes e as ferramentas históricas. Execute `python tests/test_vale.py` para verificar a conectividade, os serviços, os pontos de Surf, a entrega e o reinício.
+A escadaria e o desnível ao norte seguem a planta em `data/vale_pilot.txt`. O gerador `tools/world/vale_land.py` desenha caminhos, calçamento, margens, ponte, píer e pisos subterrâneos. Para reconstruir o terreno após editar o traçado ou mover uma fachada, execute `PYTHONPATH=src python tools/world/vale_land.py` na raiz. Versione os blocos e a máscara de materiais de `assets/maps/vale/ground` juntos. Cada célula representa 64 pixels no jogo. O módulo `src/vale/world/vale.py` constrói a superfície, a gruta e a arena, distribui os objetos e usa as mesmas posições para colisões, interações e minimapa. A lista de origem dos PNG fica em `assets/maps/vale/origens.json`. Os cenários anteriores continuam disponíveis para os testes e as ferramentas históricas. Execute `python tests/test_vale.py` para verificar a conectividade, os serviços, os pontos de Surf, a entrega e o reinício.
 
 ## Caças e contratos de Pallet
 
@@ -51,6 +51,8 @@ Consulte o [guia de habitats](planejamento/habitats.md). A pesca com **K** consi
 Use **N** perto do pomar, das margens de Surf ou da pedreira para rastrear Snorlax, Gyarados ou Onix Alfa. Os Alfas de Charizard e Gengar ficam reservados para áreas futuras. A praça permanece segura.
 
 Para a ronda, caminhe do meio da ponte do lago até o treinador da Rota 1 e volte. **J** consulta a história opcional da Lia.
+
+Para simular a caminhada de Pallet até a Rota 1, rode `python tools/demos/pallet_walk.py`. O roteiro entra no Centro e no mercado, contorna o poço e cruza a ponte usando os controles do jogo. Use `record` como argumento para gravar o vídeo com FFmpeg. A simulação roda com progresso temporário. O vídeo de outras regiões alterna entre locais separados.
 
 ## Desenvolvimento e Testes
 Instale também `numpy`, `scipy` e `pillow` (além de `ffmpeg` e `fonts-liberation` no sistema):

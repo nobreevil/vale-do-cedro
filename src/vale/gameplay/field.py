@@ -23,11 +23,11 @@ NODES = {
 }
 
 
-BANKS.extend((vale.point(x,y),vale.point(a,y)) for x,y,a in [(26,10,28),(38,10,36),(27,22,29),(37,22,35)])
+BANKS.extend((vale.point(x,y),vale.point(a,y)) for x,y,a in [(25,10,27),(38,10,36),(27,22,29),(37,22,35)])
 NODES.update(vale_cut=("Cut",vale.point(39,12)),vale_rock=("Break",vale.point(15,-47)))
 
 def water(q):
-    if vale.here(q):return vale.world().tiles.get(vale.cell(q))=="~"
+    if vale.here(q):return vale.world().material(q)==3
     x, y = q - east.ORIGIN
     if not 564 <= y <= 962:
         return False

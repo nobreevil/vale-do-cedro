@@ -1,0 +1,280 @@
+"""Bake Vale's pixel-art ground and matching material map. PYTHONPATH=src python tools/world/vale_land.py"""
+
+from random import Random
+import numpy as np
+import pygame as pg
+from vale.world.vale import ROOT, BUILDINGS
+
+OUT = ROOT / "ground"
+# Radius and points in world cells. Junctions share endpoints with the door walks.
+PAVING = [
+    (1.23, (-18, 16), (10, 16), (16, 15), (21, 16), (27, 16)),
+    (1.1, (16, 11), (16, 15), (16, 18)),
+    (0.85, (9, 13), (10, 16)),
+    (0.88, (22, 13), (21, 16)),
+    (3.36, (16, 15), (16, 15)),
+    (1.28, (43, -24), (43, -4)),
+    (1.03, (31, -16), (55, -16)),
+    (1.12, (31, -6), (55, -6)),
+    (2.2, (43, -16), (43, -16)),
+    (1.45, (12, -64), (12, -52)),
+    (1.08, (3, -63), (21, -63)),
+    (1.08, (5, -54), (19, -54)),
+    (2.15, (12, -61), (12, -61)),
+]
+TRAILS = [
+    (
+        0.85,
+        (-18, 12),
+        (-18, 16),
+        (-15, 20),
+        (-15, 29),
+        (-10, 30),
+        (-3, 30),
+        (2, 31),
+        (9, 32),
+        (9, 35),
+    ),
+    (0.87, (-15, 23), (5, 23), (8, 21), (10, 16), (8, 9), (8, 5)),
+    (0.84, (16, 17), (15.5, 20), (16, 24), (14, 26), (9, 28), (9, 32)),
+    (0.75, (9, 21), (11, 24), (16, 24), (21, 25), (24, 24), (25, 18), (24, 16)),
+    (0.78, (-4, 16), (-2, 20), (-2, 28), (-3, 30)),
+    (1.1, (23, 16), (57, 16), (57, 9)),
+    (1.05, (43, 22), (43, 17), (43, 5), (42.6, 2), (43, -7)),
+    (
+        0.83,
+        (43, -23),
+        (43, -29),
+        (35, -29),
+        (32, -36),
+        (24, -36),
+        (24, -39),
+        (13, -44),
+        (13, -54),
+    ),
+    (0.64, (32, -6), (32, -16)),
+    (0.64, (54, -6), (54, -16)),
+    (0.67, (10, -48), (13, -47), (17, -48)),
+]
+for name, (x, y, _, _) in BUILDINGS.items():
+    if name in ("home", "care", "shop"):
+        continue
+    dest = 16 if y == 12 else 23 if y == 21 else y + 1.8
+    if y < 0:
+        dest = -6 if y == -9 else y + 2
+    (PAVING if y < 0 else TRAILS).append((0.77, (x, y - 0.4), (x, dest)))
+
+
+def distance(x, y, lines):
+    d = np.full(x.shape, 100, np.float32)
+    x0, x1 = x.min() - 5, x.max() + 5
+    y0, y1 = y.min() - 5, y.max() + 5
+    for width, *pts in lines:
+        for (u, v), (a, b) in zip(pts, pts[1:]):
+            if min(a, u) > x1 or max(a, u) < x0 or min(b, v) > y1 or max(b, v) < y0:
+                continue
+            dx, dy = a - u, b - v
+            t = np.clip(
+                ((x - u) * dx + (y - v) * dy) / max(0.001, dx * dx + dy * dy), 0, 1
+            )
+            d = np.minimum(
+                d, np.sqrt((x - u - t * dx) ** 2 + (y - v - t * dy) ** 2) - width
+            )
+    return d
+
+
+def hash2(i, j):
+    h = (i * 23743 + j * 15485863).astype(np.int64)
+    h = (h ^ (h >> 13)) * 1274126177
+    return (((h ^ (h >> 16)) & 65535) / 32768 - 1).astype("f")
+
+
+def noise(x, y, s):
+    a, b = x / s, y / s
+    i, j = np.floor(a).astype("i"), np.floor(b).astype("i")
+    u, v = a - i, b - j
+    return (
+        ((1 - u) * hash2(i, j) + u * hash2(i + 1, j)) * (1 - v)
+        + ((1 - u) * hash2(i, j + 1) + u * hash2(i + 1, j + 1)) * v
+    ).astype("f")
+
+
+def palette(color, luma):
+    return np.array(color, dtype="f") + luma[..., None]
+
+
+def bake(cx, cy):
+    yy, xx = np.indices((512, 512), dtype="f")
+    X, Y = xx + cx * 512, yy + cy * 512
+    x, y = X / 32 - 32, Y / 32 - 80
+    grain = hash2(X, Y)
+    broad = noise(X, Y, 67)
+    fleck = noise(X, Y, 4)
+    m = noise(X, Y, 17)
+    tint = 9 * grain + 13 * fleck + 14 * m + 16 * broad
+    field = palette((107, 152, 67), tint)
+    woods = np.clip((-y - 26) / 4, 0, 1)
+    field -= woods[..., None] * [42, 42, 22]
+    stone = np.clip((-y - 43 + m) / 3, 0, 1)
+    field = (
+        field * (1 - stone[..., None])
+        + palette((142, 128, 99), tint) * stone[..., None]
+    )
+    mat = np.zeros(x.shape, "uint8")
+    path = distance(x, y, TRAILS) + m * 0.14 + fleck * 0.07 + grain * 0.037
+    road = distance(x, y, PAVING) + m * 0.043 + fleck * 0.026
+
+    def layer(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    layer(path < 0.13, palette((139, 139, 63), tint))
+    layer(path < 0.04, palette((169, 135, 74), tint * 0.83))
+    layer(
+        path < 0,
+        palette((206, 164, 99), tint * 0.68 - np.clip((path + 0.3) * 65, 0, 19)),
+    )
+    mat[path < 0] = 1
+    # Rounded stones with varied lengths, bevels and grass creeping over the curb.
+    row = np.floor(Y / 8)
+    u = X + np.floor(hash2(row, 9) * 9)
+    col = np.floor(u / 12)
+    a = u % 12
+    b = Y % 8
+    var = hash2(row, col)
+    joint = (a == 0) | (b == 0) | ((abs(a - 6) + abs(b - 4)) > 8)
+    light = (
+        7 * grain + 6 * m + var * 13 + np.where(b == 1, 18, np.where(b == 7, -17, 0))
+    )
+    paving = palette((191, 170, 134), light)
+    paving[joint] = palette((136, 119, 91), light * 0.42)[joint]
+    radius = np.hypot(x - 16, y - 15)
+    ring = (abs(radius - 3.14) < 0.12) | (abs(radius - 1.31) < 0.12)
+    paving[ring] = palette((118, 99, 72), light * 0.7)[ring]
+    layer((road < 0.13) & (path > 0), palette((114, 119, 55), tint))
+    layer(road < 0.07, palette((118, 100, 71), tint * 0.62))
+    layer(road < 0.035, palette((215, 189, 144), light))
+    layer(road < 0, paving)
+    mat[road < 0.06] = 2
+    # River banks narrow at the crossing, then fan out into the southern bay.
+    width = (
+        3.65
+        + 1.05 * np.cos((y - 9) * 0.43)
+        + 0.48 * np.sin(y * 0.87)
+        + 1.5 * np.exp(-(((y - 11) / 2) ** 2))
+    )
+    river = abs(x - (31.45 + 0.42 * np.sin(y * 0.61))) - width
+    sea = 33.4 + np.sin(x * 0.41) * 1.06 + 0.45 * np.sin(x * 0.89) - y
+    shore = (
+        np.minimum(np.maximum(river, -y - 5), sea)
+        + 0.23 * broad
+        + 0.16 * m
+        + 0.057 * fleck
+    )
+    shore = np.maximum(shore, x - 65)
+    sand = (shore < 1.05 + 0.26 * m) & (road > 0.15) & (path > 0)
+    layer(sand, palette((230, 195, 130), tint * 0.65))
+    layer(shore < 0.21, palette((194, 158, 101), tint * 0.54))
+    water = shore < 0
+    deep = np.clip(-shore * 0.51, 0, 1)[..., None]
+    waves = noise(X, Y * 3, 11) + 0.52 * noise(X, Y * 3, 4)
+    waves += np.maximum(0, waves - 0.46) * 3
+    lake = palette((74, 184, 170), waves * 15 + 6 * broad + grain * 2) - deep * [
+        45,
+        71,
+        22,
+    ]
+    lake[shore > -0.09] = [189, 235, 204]
+    lake[np.abs(shore + 0.22 + 0.055 * waves) < 0.024] = [128, 217, 201]
+    layer(water, lake)
+    mat[water] = 3
+    # The deck and its shadow are aligned to the same two banks.
+    for cx0, cy0, rx, ry in [(31.5, 16, 4.5, 1.1), (9, 34.25, 1.03, 2.25)]:
+        pier = rx < ry
+        dx = X - round((cx0 + 32) * 32)
+        dy = Y - round((cy0 + 80) * 32)
+        rect = (abs(dx) <= rx * 32) & (abs(dy) <= ry * 32)
+        field[water & (abs(dx + 2) <= rx * 32 + 1) & (abs(dy - 9) <= ry * 32 + 1)] *= [
+            0.54,
+            0.61,
+            0.68,
+        ]
+        u, v = (dy, dx) if pier else (dx, dy)
+        tone = hash2(np.floor(u / 9), 1) * 17 + grain * 6 + noise(u * 5, v, 14) * 15
+        light = tone + np.where(u % 9 == 0, -60, np.where(u % 9 == 1, 28, 0))
+        layer(rect, palette((154, 97, 52), light))
+        layer(rect & (abs(v) > min(rx, ry) * 32 - 4), palette((93, 53, 33), tone))
+        layer(
+            rect & (abs(v) == int(min(rx, ry) * 32) - 3), palette((209, 149, 79), tone)
+        )
+        layer(rect & (u % 9 == 5) & (abs(v) == int(min(rx, ry) * 32) - 6), (59, 45, 35))
+        mat[rect] = 4
+    # Mine and gym floor
+    layer(x > 67, (19, 16, 25))
+    gym = (x >= 72.5) & (x < 90.5) & (y >= -30.5) & (y < -7.5)
+    layer(gym, paving * 0.79)
+    dr = np.hypot(x - 81.5, y + 19)
+    layer(
+        gym
+        & (
+            (abs(dr - 6) < 0.11)
+            | (abs(dr - 5.6) < 0.09)
+            | (abs(x - 81.5) < 1.55) & (dr > 6)
+        ),
+        palette((137, 45, 36), light * 0.57),
+    )
+    layer(
+        gym
+        & ((abs(dr - 6.17) < 0.064) | (abs(abs(x - 81.5) - 1.55) < 0.062) & (dr > 6)),
+        palette((233, 168, 74), tint * 0.5),
+    )
+    mine = (x >= 71.5) & (x < 90.5) & (y >= 2.5) & (y < 23.5)
+    layer(mine, palette((78, 64, 67), tint * 0.86 + np.cos(X * 0.2 + Y * 0.04) * 3))
+    # Irregular grass blades and pebbles are stationary at any frame rate.
+    a = pg.surfarray.make_surface(np.clip(field.swapaxes(0, 1), 0, 255).astype("uint8"))
+    rng = Random(cx * 100 + cy)
+    for _ in range(3900):
+        i, j = rng.randrange(512), rng.randrange(512)
+        if x[j, i] > 67 or mat[j, i] > 1:
+            continue
+        if mat[j, i] == 1 or sand[j, i] or stone[j, i] > 0.5:
+            if rng.random() < 0.74:
+                continue
+            base = a.get_at((i, j))
+            pg.draw.line(a, base.lerp("black", 0.21), (i, j), (i + 2, j))
+            pg.draw.line(a, base.lerp("white", 0.23), (i, j - 1), (i + 1, j - 1))
+        else:
+            base = a.get_at((i, j))
+            color = base.lerp("#26341a", 0.34)
+            pg.draw.line(a, color, (i - 1, j), (i + 1, j))
+            for k in (-1, 1):
+                h = rng.randint(1, 3)
+                pg.draw.line(a, base.lerp("#ece277", 0.31), (i, j - 1), (i + k, j - h))
+    pg.image.save(a, OUT / f"{cx}-{cy}.png")
+    return mat
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    atlas = np.zeros((4096, 4096), "uint8")
+    from concurrent.futures import ThreadPoolExecutor
+
+    def block(c):
+        i, j = c
+        atlas[512 * j : 512 * (j + 1), 512 * i : 512 * (i + 1)] = bake(i, j)
+
+    with ThreadPoolExecutor(3) as pool:
+        list(
+            pool.map(
+                block,
+                [
+                    (i, j)
+                    for i in range(8)
+                    for j in range(8)
+                    if (i < 6 or j in range(2, 7)) and (j >= 3 or i in range(1, 6))
+                ],
+            )
+        )
+    surf = pg.Surface((4096, 4096), depth=8)
+    surf.set_palette([(i, i, i) for i in range(256)])
+    pg.surfarray.blit_array(surf, atlas.T)
+    pg.image.save(surf, OUT / "materials.png")

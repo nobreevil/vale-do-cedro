@@ -506,7 +506,7 @@ class Game:
   return True
 
  def _cam_target(self):
-  if vale.here(self.pos):return self.pos-V(W/2,H/2+45)
+  if vale.here(self.pos):return vale.camera(self.pos,W,H)
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
   y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))

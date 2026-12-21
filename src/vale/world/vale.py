@@ -28,12 +28,12 @@ def here(pos):
 
 # Porta, fachada, largura. As coordenadas indicam o pé da fachada.
 BUILDINGS = {
-    "home": (5, 12, 98, 258),
-    "care": (16, 10, 92, 345),
-    "shop": (23, 13, 94, 288),
-    "lab": (22, 25, 96, 330),
-    "herbs": (5, 22, 102, 260),
-    "inn": (11, 25, 100, 250),
+    "home": (9, 13, 104, 286),
+    "care": (16, 11, 92, 340),
+    "shop": (22, 13, 94, 298),
+    "lab": (21, 23, 96, 360),
+    "herbs": (5, 21, 102, 278),
+    "inn": (11, 23, 100, 279),
     "tailor": (-4, 12, 104, 254),
     "mill": (-11, 12, 100, 259),
     "baker": (-4, 21, 98, 256),
@@ -78,7 +78,7 @@ HUNTS = dict(
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
     leader=(81, -27, "Líder do ginásio"),
-    guide=(14.75, 15, "Guia de Pallet"),
+    guide=(12.8, 14.9, "Guia de Pallet"),
     ranger=(51, 15, "Treinador da rota"),
     scout=(44.5, -13, "Guarda de Viridian"),
     miner=(13, -58, "Mineiro"),
@@ -86,7 +86,7 @@ SPECIAL = dict(
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
-    well=(13, 19, "Poço da praça"),
+    well=(16, 15, "Poço da praça"),
     hive=(2, 25, "Colmeias"),
     wreck=(-14, 31, "Barco encalhado"),
     harbor=(9, 35, "Píer dos pescadores"),
@@ -145,7 +145,14 @@ def arrive(g, pos):
     if g.spawns.selected:
         g.spawns.release(g)
     g.pos = pos.copy()
-    g.pet = g.pos + V(52, 6)
+    g.pet = next(
+        (
+            g.pos + d
+            for d in (V(52, 6), V(-52, 6), V(0, 48), V(0, -48))
+            if g.field.free(g.pos + d)
+        ),
+        g.pos.copy(),
+    )
     g.goal = None
     g._cam_pos = g._cam_target()
     g.world_state = g.observers.snapshot(g)
@@ -166,7 +173,7 @@ def start(g):
     g.foe = g.route[-1].copy()
     g.ai = g.primary_ai(g.foe)
     g.spawns.restore(g)
-    arrive(g, point(16, 13))
+    arrive(g, point(16, 12.8))
     g.msg(
         "Pallet   •   Centro ao norte, laboratório ao sul e Rota 1 pela ponte a leste"
     )
@@ -174,8 +181,118 @@ def start(g):
 
 @lru_cache(None)
 def sprite(i, w):
+    if i < 0:
+        return pg.transform.flip(sprite(-i, w), True, False)
     a = pg.image.load(ROOT / f"{i}.png").convert_alpha()
     return pg.transform.scale(a, (w, round(w * a.height / a.width)))
+
+
+@lru_cache(12)
+def ground(i, j):
+    file = ROOT / "ground" / f"{i}-{j}.png"
+    if i < 0 or j < 0 or i >= 8 or j >= 8 or not file.exists():
+        a = pg.Surface((1024, 1024))
+        a.fill("#131019")
+        return a
+    return pg.transform.scale_by(pg.image.load(file).convert(), 2)
+
+
+@lru_cache(1)
+def rail():
+    s = pg.Surface((592, 70), pg.SRCALPHA)
+    for y in [20, 39]:
+        for d, c in [(0, "#41251c"), (-3, "#8c4e28"), (-5, "#d09450")]:
+            pg.draw.rect(s, c, (8, y + d, 576, 8 if not d else 5))
+    for x in range(8, 585, 72):
+        pg.draw.rect(s, "#3b2119", (x - 8, 8, 16, 53))
+        pg.draw.rect(s, "#ae6c36", (x - 5, 8, 9, 51))
+        pg.draw.rect(s, "#e6ae69", (x - 5, 8, 3, 51))
+        for j in (18, 43):
+            pg.draw.rect(s, "#503531", (x - 8, j, 16, 7))
+            pg.draw.rect(s, "#a29777", (x - 6, j, 12, 2))
+        for w, c in [(16, "#482417"), (13, "#e5b071"), (8, "#ba7136")]:
+            pg.draw.ellipse(s, c, (x - w // 2, 7 - w // 3, w, w * 2 // 3))
+    return s
+
+
+def rails(s, props, pos, pier):
+    if pier:
+        for i in [0, 128]:
+            for j in [-140, -42, 54, 144]:
+                p = pos + V(i, j)
+                pg.draw.rect(s, "#683a20", (p.x - 9, p.y - 26, 18, 36))
+                pg.draw.ellipse(s, "#df9a58", (p.x - 9, p.y - 30, 18, 12))
+        return
+    s.blit(rail(), pos - V(8, 124))
+    props.append((rail(), pos + V(-8, 10), pos.y + 70))
+
+
+def camera(pos, w, h):
+    """Keep the camera inside its own painted region, with room for combat shake."""
+    result = pos - V(w / 2, h / 2 + 45)
+    if cell(pos)[0] < 68:
+        result.x = max(point(-31, 0).x, min(result.x, point(63.9, 0).x - w))
+    else:
+        gym = cell(pos)[1] < 0
+        left, top, right, bottom = (
+            (71, -32.5, 92, -6.4) if gym else (70.4, 2.5, 91.6, 24.6)
+        )
+        result.x = max(point(left, 0).x, min(result.x, point(right, 0).x - w))
+        result.y = max(point(0, top).y, min(result.y, point(0, bottom).y - h))
+    return result
+
+
+@lru_cache(1)
+def gym_panel():
+    s = pg.Surface((64, 128))
+    s.fill("#503631")
+    for y in range(0, 128, 16):
+        for x in range(-16 if y % 32 else 0, 64, 32):
+            pg.draw.rect(s, "#806455", (x, y, 31, 15))
+            pg.draw.line(s, "#a78464", (x, y), (x + 30, y))
+    for y in (5, 102, 118):
+        pg.draw.rect(s, "#462c28", (0, y, 64, 9))
+        pg.draw.line(s, "#cb9552", (0, y), (64, y), 3)
+    return s
+
+
+def rim(s, cam, arena):
+    # Rock and masonry have a full tile of depth beyond the walkable floor.
+    if arena:
+        for x in range(72, 92):
+            s.blit(gym_panel(), point(x, -32.5) - cam - V(32, 0))
+            s.blit(gym_panel(), point(x, -7.5) - cam - V(32, 0))
+            if x in (74, 78, 85, 89):
+                banner = point(x, -32.25) - cam
+                for scale, color in [(1, "#e6b35a"), (0.84, "#a03c2f")]:
+                    pg.draw.polygon(
+                        s,
+                        color,
+                        [
+                            banner + V(i * scale, j * scale)
+                            for i, j in [
+                                (-23, 0),
+                                (23, 0),
+                                (23, 77),
+                                (0, 96),
+                                (-23, 77),
+                            ]
+                        ],
+                    )
+                pg.draw.circle(s, "#edb655", banner + V(0, 44), 11, 3)
+        for y in range(-32, -7, 2):
+            for x in (71, 72, 91, 92):
+                s.blit(gym_panel(), point(x, y) - cam - V(32, 32))
+    else:
+        for x in (70, 71, 91, 92):
+            for y in range(3, 25):
+                pos = point(x, y) - cam
+                s.blit(
+                    sprite(132, 91), sprite(132, 91).get_rect(midbottom=pos + V(0, 34))
+                )
+        for x in range(71, 92):
+            pos = point(x, 24) - cam
+            s.blit(sprite(132, 86), sprite(132, 86).get_rect(midbottom=pos + V(0, 56)))
 
 
 class Valley:
@@ -184,7 +301,11 @@ class Valley:
         self.props = defaultdict(list)
         self.block = defaultdict(list)
         self.rng = Random(704)
+        self.mask = pg.image.load(ROOT / "ground" / "materials.png")
         self.layout()
+        for c, t in self.tiles.items():
+            if c[0] < 67 and t not in ("#", "H"):
+                self.tiles[c] = ".:+~="[self.material(point(*c))]
         self.decorate()
 
     def box(self, x, y, w, h, t):
@@ -192,57 +313,20 @@ class Valley:
             for i in range(x, x + w):
                 self.tiles[i, j] = t
 
-    def road(self, *pts, width=1, t=":"):
-        for (x, y), (a, b) in zip(pts, pts[1:]):
-            n = max(abs(x - a), abs(y - b), 1)
-            for j in range(n + 1):
-                i = round(x + (a - x) * j / n)
-                k = round(y + (b - y) * j / n)
-                self.box(i - width, k - width, 2 * width + 1, 2 * width + 1, t)
-
     def layout(self):
-        # A margem acompanha o lago da planta. O braço oeste se abre para o mar.
-        for y in range(-6, 38):
-            for x in range(-23, 63):
-                edge = 33 + round(1.4 * sin(x * 0.37))
-                self.tiles[x, y] = "~" if y > edge else "s" if y >= edge - 1 else "."
+        # Bounds of the connected outdoor regions. Road and shore contours come from
+        # the same baked material layer that painted the ground, not cell averages.
+        self.box(-23, -6, 86, 44, ".")
+        self.box(28, -24, 32, 23, ".")
+        self.box(35, -31, 18, 7, ".")
+        self.box(14, -45, 24, 18, ".")
+        self.box(6, -52, 16, 10, ".")
+        self.box(-1, -71, 28, 20, ".")
         for y, row in enumerate((DATA_DIR / "vale_pilot.txt").read_text().splitlines()):
             for x, t in enumerate(row):
-                self.tiles[x, y] = t
-        self.box(26, 32, 10, 6, "~")
-        self.box(26, -6, 11, 6, "~")
-        self.road((-19, 16), (11, 16), t="+")
-        self.road((-15, 16), (-15, 29), (9, 29), (9, 32))
-        self.box(8, 32, 3, 5, "=")
-        self.road((9, 16), (9, 20), (16, 20), (16, 26), t="+")
-        self.road((51, 16), (57, 16), (57, 10))
-        self.road((43, 16), (43, -6))
-        self.box(28, -24, 32, 23, ".")
-        self.road((43, -5), (43, -25), t="+")
-        for y in (-16, -6):
-            self.road((31, y), (55, y), t="+")
-        self.box(35, -31, 18, 7, ".")
-        self.box(14, -45, 24, 18, "f")
-        self.box(6, -52, 16, 10, "r")
-        self.box(-1, -71, 28, 20, "r")
-        self.road(
-            (43, -23),
-            (43, -29),
-            (35, -29),
-            (32, -36),
-            (24, -36),
-            (24, -39),
-            (13, -44),
-            (13, -54),
-        )
-        for y in (-63, -54):
-            self.road((3, y), (21, y), t="+")
-        self.road((12, -63), (12, -54), t="+")
-        for key, (x, y, _, _) in BUILDINGS.items():
-            self.box(x - 1, y, 3, 3, "+")
-        for x, y in HUNTS.values():
-            if x < 68:
-                self.box(x - 2, y - 1, 5, 4, "*" if y > -44 else "r")
+                if t in "#H":
+                    self.tiles[x, y] = t
+        self.box(8, 4, 2, 1, "H")
         # Arena 20 × 24 da planta do ginásio, com entrada dupla ao sul.
         self.box(73, -30, 18, 22, "+")
         self.box(81, -8, 2, 1, "H")
@@ -253,326 +337,377 @@ class Valley:
         for c in self.tiles:
             if c[0] > 68 and self.tiles[c] == "#":
                 self.tiles[c] = "R"
-        self.box(27, 15, 10, 3, "=")
-        self.box(26, 15, 1, 3, "s")
-        self.box(37, 15, 1, 3, "s")
-        self.box(47, 15, 5, 3, ":")
 
-    def add(self, x, y, i, w, solid=0):
+    def material(self, pos):
+        x, y = (pos - ORIGIN) / 2
+        u, v = 1024 + floor(x), 2560 + floor(y)
+        if not (0 <= u < 4096 and 0 <= v < 4096):
+            return 0
+        return self.mask.get_at((u, v)).r
+
+    def add(self, x, y, i, w, solid=0, base=None):
+        if 7 <= x <= 10 and 4 <= y <= 7:
+            return
         pos = point(x, y)
+        if i != 144 and self.material(pos) == 3:
+            return
         self.props[cell(pos)].append((i, w, pos))
-        if solid:
-            rect = pg.Rect(0, 0, int(w * 0.84), solid)
-            rect.midbottom = pos
-            for j in range(floor(y - solid / 64) - 1, round(y) + 2):
-                for k in range(floor(x - w / 128) - 1, round(x + w / 128) + 2):
-                    self.block[k, j].append(rect)
+        if not solid:
+            return
+        rect = pg.Rect(0, 0, base or round(w * 0.81), solid)
+        rect.midbottom = pos + V(0, 5)
+        for j in range(cell(V(rect.topleft))[1], cell(V(rect.bottomright))[1] + 1):
+            for k in range(cell(V(rect.topleft))[0], cell(V(rect.bottomright))[0] + 1):
+                self.block[k, j].append(rect)
 
     def free(self, pos):
         c = cell(pos)
-        return self.tiles.get(c) in (
-            ".",
-            "f",
-            "r",
-            "s",
-            "+",
-            ":",
-            "*",
-            "=",
-            "H",
-            "c",
-        ) and not any(r.collidepoint(pos) for r in self.block.get(c, ()))
+        if self.tiles.get(c) in (None, "#", "R"):
+            return False
+        kind = self.material(pos)
+        if kind == 3:
+            return False
+        # Impede caminhar sobre o guarda-corpo, inclusive perto dos acessos.
+        if kind == 4:
+            x, y = (pos - ORIGIN) / 64
+            if y < 20 and abs(y - 16) > 0.86:
+                return False
+            if y > 30 and (abs(x - 9) > 0.86 or y > 36.32):
+                return False
+        return not any(r.collidepoint(pos) for r in self.block.get(c, ()))
 
     def decorate(self):
         r = self.rng
+        add = self.add
         for key, (x, y, i, w) in BUILDINGS.items():
-            self.add(x, y, i, w, round(w * 0.65))
-            self.add(x - 2, y + 0.12, 88, 39, 15)
-            self.add(x + 2, y + 0.12, 91, 68, 21)
-        for item in [
-            (13, 19, 90, 107, 58),
+            add(x, y, i, w, round(w * 0.63), round(w * 0.93))
+            if key in ("care", "shop", "home", "lab"):
+                continue
+            add(x - w / 128 - 0.18, y, 88, 35, 13, 17)
+            if y > -50:
+                add(x + w / 128 - 0.26, y + 0.14, 91, 57, 18)
+        # Pallet: clear sightlines along both streets, planted yards behind the curbs.
+        for a in [
+            (16, 15.52, 90, 124, 68, 97),
             (2, 25, 76, 98, 43),
             (-14, 31, 144, 130, 48),
-            (57, 9, 130, 275, 118),
+            (57, 9, 130, 288, 120),
             (81, 5, 135, 88, 39),
             (81, 22, 131, 95),
-            (9, 35, 145, 61),
-            (12, 13, 89, 98, 31),
-            (20, 13, 89, 98, 31),
-            (25, 17.5, 86, 63),
-            (39, 15, 86, 60),
-            (46, -15, 87, 90, 28),
-            (14.75, 15, 2, 58, 15),
-            (51, 15, 9, 57, 16),
-            (44.5, -13, 8, 64, 17),
-            (13, -58, 5, 60, 14),
-            (-7, 31, 6, 56, 14),
-            (22, -37, 151, 157, 49),
+            (8.45, 35.8, 145, 54, 21),
+            (25.72, 17.83, 86, 60, 18, 17),
+            (39, 14.75, 86, 60, 20, 18),
+            (47, -15, 87, 90, 28),
+            (12.8, 14.9, 2, 51, 17, 32),
+            (51, 15, 9, 48, 14, 26),
+            (44.5, -13, 8, 52, 14, 28),
+            (13, -58, 5, 54, 14, 29),
+            (-7, 31, 6, 50, 14, 26),
+            (22, -37, 151, 157, 46),
             (6, -61, 139, 100, 46),
             (18, -61, 139, 100, 46),
+            (20.35, 13.36, 87, 76, 19),
+            (23.65, 13.27, 91, 69, 20),
+            (19.2, 23.14, 129, 48, 10),
+            (17.58, 11.38, 89, 84, 22),
+            (14.42, 11.38, -89, 84, 22),
+            (14.37, 13.56, 89, 91, 25),
+            (17.63, 13.56, -89, 91, 25),
+            (14.38, 16.97, -89, 91, 25),
+            (17.62, 16.97, 89, 91, 25),
+            (15.06, 15.49, 91, 48, 15),
+            (16.94, 15.49, 91, 48, 15),
+            (23.6, 24, 86, 59, 18, 19),
+            (6.8, 13.44, 87, 66, 18),
+            (8.2, 14.08, 91, 57, 20),
+            (9.8, 14.08, 91, 57, 20),
+            (81.5, -16, 138, 435),
+            (81.5, -26, 141, 275, 89),
+            (81, -27, 4, 60, 13),
+            (43, -15, 138, 174),
+            (12, -60.4, 138, 126),
         ]:
-            self.add(*item)
-        self.add(81.5, -16, 138, 435)
-        self.add(81.5, -26, 141, 275, 90)
-        self.add(81, -27, 4, 72, 12)
+            add(*a)
+        for x in (13.54, 18.46):
+            for y in (14.14, 16.62):
+                add(x, y, 88, 37, 15, 17)
+                add(x, y + 0.15, 77, 45)
+        for x in (26.77, 36.22):
+            for y in (14.72, 17.37):
+                add(x, y, 88, 41, 18, 18)
         for x in (76, 87):
             for y in (-24, -15):
-                self.add(x, y, 140, 80, 35)
-                self.add(x, y - 2, 134, 62)
+                add(x, y, 140, 85, 34)
+                add(x, y - 1.85, 134, 62)
         for x in (78, 84):
-            self.add(x, -11, 139, 145, 52)
-        for x, y in [(16, 16), (43, -16), (12, -54)]:
-            self.add(x, y + 1.46, 138, 207)
-            for side in (-1, 1):
-                for offset in (-2, 2):
-                    self.add(x + side * 3, y + offset, 91, 86, 22)
-                    self.add(x + side * 3.65, y + offset, 88, 43, 13)
-        for x, y in [
-            (10, 11),
-            (19, 11),
-            (7, 19),
-            (-8, 19),
-            (35, -11),
-            (51, -11),
-            (9, -59),
-            (16, -59),
-        ]:
-            self.add(x, y, 74 if y > 0 else 75, 161, 31)
-        for x, y in [(26, 15), (26, 18), (37, 15), (37, 18), (9, 32), (11, 32)]:
-            self.add(x, y, 88, 47, 14)
-        for x in range(-19, 22, 4):
-            if x not in (9, 5):
-                self.add(x, 33.5, 146, r.randint(128, 177), 26)
-        for x in (-10, 1, 15, 20):
-            self.add(x, 36, 144, 135)
-        for x, y in [
-            (10, 13),
-            (21, 18),
-            (1, 14),
-            (-7, 14),
-            (36, -15),
-            (50, -15),
-            (8, -62),
-            (16, -62),
-        ]:
-            for j in range(3):
-                self.add(x + j * 0.8, y, 84, 56, 13)
-                self.add(x + j * 0.8, y - 0.25, 77, 51)
+            add(x, -11, 139, 145, 55)
         for x, y in [(74, 6), (88, 6), (80, 12), (85, 19)]:
-            self.add(x, y, 134, 66, 22)
-        for x, y in [
-            (29, -38),
-            (28, -34),
-            (27, -34),
-            (24, -33),
-            (23, -34),
-            (33, -38),
-            (25, -40),
-            (31, -31),
+            add(x, y, 134, 66, 23)
+        for x, y in [(43, -16), (12, -54), (12, -61)]:
+            for side in (-1, 1):
+                for offset in (-1.46, 1.46):
+                    add(x + side * 2.8, y + offset, 91, 78, 20)
+                    add(x + side * 3.48, y + offset, 88, 41, 12, 18)
+        # Fences use shared posts. Leave openings at the actual walking lines.
+        for x, y, n in [
+            (5.2, 14, 3),
+            (10.9, 14, 2),
+            (19.68, 14.3, 2),
+            (23.63, 14.47, 3),
+            (24.7, 17.61, 2),
+            (36.98, 14.57, 4),
+            (36.85, 17.58, 3),
+            (5, 18.35, 3),
+            (10.1, 18.14, 4),
+            (18.63, 18.23, 4),
+            (34.4, -7.62, 3),
+            (48.8, -7.62, 4),
+            (33, -14, 3),
+            (50, -14, 4),
+            (-10, 14, 5),
+            (-17, 18, 4),
+            (4, -59, 4),
+            (18, -59, 4),
         ]:
-            self.add(x, y, 149, 176, 32)
+            for k in range(n):
+                add(x + k * 0.83, y, 84, 63, 14, 56)
+                if k % 2 == 0:
+                    add(x + k * 0.83, y + 0.18, 77, 47)
+        for x in (-19, -13, -6, 1, 6, 12, 17, 22):
+            add(x, 32.5 + sin(x * 0.41), 146, r.randint(143, 196), 23, 30)
+        for x in (-10, 1, 7.1, 14, 21):
+            add(x, 35.98, 144, 135)
+        # Rock faces anchor the entrance to the hillside.
+        for x in (50, 51.7, 53.4, 55, 57, 59, 60.6, 62):
+            add(x, 7.9 + sin(x) * 0.37, 81, r.randint(192, 254), 75)
+        for x, y in [(54, 9), (59.96, 9), (61.5, 10), (56, 6), (59, 6)]:
+            add(x, y, 80, 128, 55)
+        for x in (6, 7.6, 9.2, 10.7, 15.5, 17, 18.6, 20.2):
+            add(x, -51 + 0.35 * sin(x), 81, 139, 56)
+        # Orchards, pockets of shade, flower beds and the edge of the woods.
+        for x, y, which, w in [
+            (12, 10.65, 72, 210),
+            (19.48, 10.5, 74, 185),
+            (24.8, 12.5, 72, 163),
+            (5.37, 12.3, 72, 207),
+            (3.4, 13, 74, 170),
+            (12.35, 12.28, 73, 102),
+            (19.69, 12.72, 73, 97),
+            (7.32, 18.28, 74, 157),
+            (12.55, 19.12, 72, 127),
+            (19.1, 19.28, 74, 127),
+            (23.77, 18.79, 72, 157),
+            (26.2, 20.52, 73, 108),
+            (37.5, 14, 72, 152),
+            (39.28, 12.72, 73, 104),
+            (37.5, 19.63, 74, 197),
+            (40.3, 18.87, 72, 157),
+            (46.6, 14.6, 72, 175),
+            (46, 19, 74, 158),
+            (17.84, 23.21, 72, 171),
+            (24.45, 23, 73, 109),
+            (12.72, 27.53, 74, 140),
+            (16, 27.8, 74, 169),
+            (19.95, 28, 74, 149),
+            (22, 27.5, 74, 171),
+            (29, -38, 149, 179),
+            (28, -34, 73, 104),
+            (27, -34, 149, 180),
+            (24, -33, 73, 107),
+            (23, -34, 72, 195),
+            (33, -38, 149, 186),
+            (25, -40, 72, 171),
+            (31, -31, 149, 173),
+        ]:
+            add(x, y, which, w, 27, 37)
+            add(x - 0.68, y + 0.12, 76, 63, 16, 43)
+            add(x + 0.5, y + 0.14, 77, 49)
+        for x, y, n in [
+            (11.4, 13, 5),
+            (19.28, 13.78, 4),
+            (23.9, 13.92, 6),
+            (10.4, 18.04, 6),
+            (16.95, 18.5, 5),
+            (4.14, 12.9, 4),
+            (9, 9, 9),
+            (37.23, 13.6, 5),
+        ]:
+            for j in range(n):
+                add(
+                    x + j * 0.41,
+                    y + r.uniform(-0.18, 0.18),
+                    [76, 77, 77][j % 3],
+                    r.randint(39, 57),
+                )
+        for x, y in [
+            (35, -8),
+            (50.5, -8),
+            (36, -18),
+            (50, -18),
+            (30, -12),
+            (56, -11),
+            (40, -12),
+            (47, -12),
+        ]:
+            add(x, y, 74 if x < 43 else 72, 153, 27, 39)
+            add(x - 0.46, y + 0.16, 77, 58)
+        for x, y in [
+            (38.45, -4.43),
+            (50.5, -4),
+            (39, -14.43),
+            (47, -14.43),
+            (9, -56),
+            (15, -56),
+        ]:
+            add(x, y, 89 if x < 42 else -89, 91, 27)
+        self.wilds()
+
+    def wilds(self):
+        r = self.rng
+        reserved = list(BUILDINGS.values())
         for x, y in sorted(self.tiles):
-            t = self.tiles[x, y]
-            if t == "*":
-                self.add(x + r.uniform(-0.3, 0.3), y + 0.26, 79, r.randint(32, 63))
-            if (
-                t not in ".frc"
-                or self.block.get((x, y))
-                or any(abs(x - a) < 3 and abs(y - b) < 3 for a, b in HUNTS.values())
+            if x > 68:
+                if self.tiles[x, y] == "R":
+                    if y <= 4:
+                        self.add(x, y + 0.5, 132, 86)
+                    else:
+                        # Draw a continuous outcrop over the blocked footprint.
+                        self.add(
+                            x,
+                            y + 0.45,
+                            81 if (x + y) % 3 else 80,
+                            95 + int(20 * sin(x * 17 + y)),
+                        )
+                        if (x + 2 * y) % 4 == 0:
+                            self.add(x + 0.17, y + 0.52, 136, 54)
+                elif (
+                    self.tiles[x, y] == "c"
+                    and (x in (72, 90) or y == 5)
+                    and abs(x - 81) > 2
+                ):
+                    self.add(
+                        x, y + 0.3, r.choice([81, 82, 136]), r.randrange(77, 112), 32
+                    )
+                continue
+            t = self.material(point(x, y))
+            if t != 0:
+                continue
+            if any(abs(x - u) < 3.2 and v - 3.2 < y < v + 1.2 for u, v, *_ in reserved):
+                continue
+            if any(
+                abs(x - u) < 1.95 and abs(y - v) < 1.65 for u, v, _ in SPECIAL.values()
             ):
                 continue
-            if any(abs(x - a) < 3 and abs(y - b) < 3 for a, b, _ in SPECIAL.values()):
+            if 5 < x < 26 and 9 <= y < 19 or 5 <= x <= 12 and y >= 31:
                 continue
-            if abs(x - 53) < 3 and abs(y - 20) < 3:
+            if (
+                24 <= x <= 39
+                and 8 <= y <= 25
+                and any(
+                    self.material(point(x + u, y + v)) == 3
+                    for u, v in [(0, 1), (0, -1), (1, 0), (-1, 0)]
+                )
+            ):
                 continue
+            if self.block.get((x, y)):
+                continue
+            if any(
+                abs(x - u) < 2.45 and abs(y - v) < 2.2
+                for u, v in [*HUNTS.values(), (53, 20)]
+            ):
+                for _ in range(r.randrange(1, 4)):
+                    self.add(
+                        x + r.uniform(-0.44, 0.44),
+                        y + r.uniform(-0.25, 0.43),
+                        79 if y > -44 else 80,
+                        r.randrange(20, 46),
+                    )
+                continue
+            forest = -45 < y < -26
             edge = any(
                 (x + i, y + j) not in self.tiles
                 for i, j in [(0, 1), (0, -1), (-1, 0), (1, 0)]
             )
-            if edge or r.random() < (0.58 if t == "f" else 0.18):
+            if (edge or r.random() < (0.63 if forest else 0.175)) and not self.tiles[
+                x, y
+            ] == "#":
                 i = r.choice(
-                    {
-                        "r": [80, 81, 73, 75],
-                        "c": [81, 82, 136, 137],
-                        "f": [73, 149, 72],
-                        ".": [72, 73, 74, 75],
-                    }[t]
+                    [81, 80, 73, 75]
+                    if y < -44
+                    else [73, 149, 72] if forest else [72, 73, 74]
                 )
+                w = r.randint(78, 122) if i in (73, 80, 81) else r.randint(146, 211)
+                if any(
+                    self.material(point(x + u, y - v)) in (1, 2, 4)
+                    for u in (-0.65, 0, 0.65)
+                    for v in (1, 2, 3)
+                ):
+                    self.add(x, y, 77 if y > -44 else 80, 47)
+                else:
+                    self.add(x, y, i, w, 26, 43 if i != 81 else 70)
+            elif r.random() < 0.35:
                 self.add(
                     x,
                     y,
-                    i,
-                    (
-                        r.randint(116, 193)
-                        if i in (72, 73, 74, 75, 149)
-                        else r.randint(76, 117)
-                    ),
-                    32,
+                    r.choice([76, 77, 78, 79] if y > -44 else [80, 83]),
+                    r.randrange(37, 73),
                 )
-            elif r.random() < 0.17:
-                self.add(
-                    x,
-                    y,
-                    r.choice(
-                        [76, 77, 78]
-                        if t == "."
-                        else [80, 150] if t in "fc" else [80, 83]
-                    ),
-                    r.randint(33, 66),
-                )
-
-    def terrain(self, x, y):
-        t = self.tiles.get((x, y))
-        if t:
-            return t
-        if x >= 68:
-            return "X"
-        if y >= 32 or (26 <= x <= 36 and -20 < y < 0):
-            return "~"
-        return "r" if y < -44 else "f" if y < -26 else "."
-
-    @lru_cache(640)
-    def tile(self, t, edges, variant):
-        r = Random(variant)
-        a = pg.Surface((64, 64))
-        if t in ".f*~sr":
-            i = {
-                ".": 16,
-                "*": 16,
-                "f": 157,
-                "~": 32 + variant // 4,
-                "s": 156,
-                "r": 157,
-            }[t]
-            a.blit(pg.transform.scale(sprite(i, 64), (64, 64)), (0, 0))
-            if t == "~":
-                # Normalize the vertical light gradient of the supplied water frames.
-                import numpy as np
-
-                pixels = pg.surfarray.pixels3d(a)
-                light = pixels.mean(axis=0, keepdims=True)
-                pixels[:] = np.clip(
-                    pixels.astype(float) - light + [33, 133, 162], 0, 255
-                )
-                del pixels
-                a = pg.transform.flip(a, bool(variant % 2), bool((variant // 2) % 2))
-            if t == "r":
-                a.fill((125, 125, 125), special_flags=pg.BLEND_RGB_MULT)
-                a.fill((95, 86, 74), special_flags=pg.BLEND_RGB_ADD)
-            elif t in ".*":
-                a.fill((0, 14, 13), special_flags=pg.BLEND_RGB_ADD)
-                a = pg.transform.flip(a, bool(variant % 2), bool(variant // 2))
-        elif t == "=":
-            for j in range(4):
-                x = j * 16
-                pg.draw.rect(a, "#623e29", (x, 0, 16, 64))
-                pg.draw.rect(
-                    a, r.choice(["#b87643", "#bf8850", "#c98e55"]), (x + 1, 0, 14, 64)
-                )
-                for _ in range(5):
-                    pg.draw.line(
-                        a,
-                        "#a56c43",
-                        (x + r.randrange(3, 13), r.randrange(30)),
-                        (x + 8, r.randrange(33, 64)),
-                    )
-                for k in (4, 60):
-                    pg.draw.circle(a, "#634536", (x + 7, k), 2)
-        elif t in "+c":
-            a.fill("#958571" if t == "+" else "#332933")
-            for j in range(4):
-                for i in range(-1, 3):
-                    rect = (32 * i + (j % 2) * 16, 16 * j, 31, 15)
-                    c = r.choice(
-                        ["#cabb9d", "#d3c2a4", "#c4b499", "#cdbda4"]
-                        if t == "+"
-                        else ["#554751", "#61505a", "#493d46"]
-                    )
-                    pg.draw.rect(a, c, rect, border_radius=4)
-                    pg.draw.line(
-                        a,
-                        "#e5d5b4" if t == "+" else "#756570",
-                        (rect[0] + 4, rect[1] + 1),
-                        (rect[0] + 26, rect[1] + 1),
-                    )
-        elif t == "R":
-            a.fill("#362f32")
-            a.blit(pg.transform.scale(sprite(132, 64), (64, 64)), (0, 0))
-        elif t == "#" or t == "H":
-            a.fill("#4a4539")
-            a.blit(
-                pg.transform.scale(sprite(64 if t == "H" else 56, 64), (64, 64)), (0, 0)
-            )
-        else:
-            a.fill("#c49157" if t == ":" else "#191724")
-        if t in ".+:rs":
-            for _ in range(145):
-                x, y = r.randrange(64), r.randrange(64)
-                k = r.randint(-19, 19)
-                c = tuple(max(0, min(255, b + k)) for b in a.get_at((x, y))[:3])
-                pg.draw.rect(a, c, (x, y, r.randrange(2, 6), 2))
-        for side, adj in enumerate(edges):
-            if adj == t:
-                continue
-            a = pg.transform.rotate(a, 90 * side)
-            if t in ":+s" and adj in ".*fr":
-                for x in range(0, 64, 2):
-                    h = round(5 + 3 * sin(x / 10)) + r.randrange(5)
-                    pg.draw.line(a, "#886c41", (x, 0), (x, h + 3), 3)
-                    pg.draw.line(
-                        a,
-                        r.choice(
-                            ["#558130", "#6d9134", "#81a040"]
-                            if adj in ".*"
-                            else ["#665639", "#524b2d"]
-                        ),
-                        (x, 0),
-                        (x, h),
-                        3,
-                    )
-            if t == "~" and adj not in "~=":
-                for x in range(64):
-                    h = round(6 + 3 * sin(x / 5))
-                    pg.draw.line(a, "#81dcd5", (x, 0), (x, h))
-                    a.set_at((x, h), (235, 255, 245))
-            if t == "=" and adj == "~":
-                for j, c in enumerate(["#4b3028", "#93542e", "#ffc378"]):
-                    pg.draw.line(a, c, (0, j * 3), (64, j * 3), 3)
-                pg.draw.circle(a, "#553327", (31, 5), 7)
-                pg.draw.circle(a, "#cc965c", (31, 4), 5)
-            a = pg.transform.rotate(a, -90 * side)
-        return a
 
     def paint(self, g, s, cam):
         x, y = cell(cam)
         g.vale_props = []
-        for j in range(y - 1, y + 13):
+        ox, oy = map(round, cam - ORIGIN)
+        for i in range(ox // 1024, (ox + s.width) // 1024 + 1):
+            for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
+                s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
+        if cell(g.pos)[0] > 68:
+            rim(s, cam, cell(g.pos)[1] < 0)
+        for j in range(y - 3, y + 15):
             for i in range(x - 1, x + 20):
-                t = self.terrain(i, j)
-                edges = tuple(
-                    self.terrain(i + u, j + v)
-                    for u, v in [(0, -1), (1, 0), (0, 1), (-1, 0)]
-                )
-                pt = point(i, j) - cam - V(32, 32)
-                phase = (
-                    (i % 2) + 2 * (j % 2) + 4 * (int(g.t * 2) % 4)
-                    if t == "~"
-                    else (i * 17 + j * 13 + i * j) % 4
-                )
-                s.blit(self.tile(t, edges, phase), pt)
-                if t == "~" and (i + j) % 3 == 0:
-                    ripple = pt + V(30 + 10 * sin(g.t + i), 26 + 6 * sin(g.t * 2 + j))
-                    pg.draw.line(
-                        s,
-                        "#8ed6dc",
-                        ripple,
-                        ripple + V(10 + 6 * sin(i + g.t * 2), 0),
-                        2,
+                if self.tiles.get((i, j)) == "~":
+                    pt = point(i, j) - cam
+                    k = sin(g.t * 1.8 + i * 7.2 + j * 1.7)
+                    if k > 0.2:
+                        a = pt + V(
+                            12 * sin(j * 24) + 6 * k, 11 * sin(i * 72 + j) + 3 * k
+                        )
+                        pg.draw.line(s, "#9ae0d5", a, a + V(13 * k, 0), 2)
+                elif (i, j) == (8, 6):
+                    s.blit(
+                        pg.transform.scale(sprite(64, 128), (128, 196)),
+                        point(8, 6) - cam - V(32, 164),
                     )
-                if (i, j) not in self.tiles and t in ".fr":
-                    self.place(g, s, 73 if t != "r" else 81, 150, pt + V(32, 75))
-        for j in range(y - 1, y + 18):
-            for i in range(x - 3, x + 22):
+                elif j == 6 and self.tiles.get((i, j)) == "#":
+                    height = 192 if i < 18 else 64
+                    s.blit(
+                        pg.transform.scale(sprite(56, 112), (66, height)),
+                        point(i, j) - cam - V(33, height - 32),
+                    )
+                elif j == -8 and self.tiles.get((i, j)) == "H":
+                    s.blit(
+                        pg.transform.scale(sprite(64, 64), (64, 64)),
+                        point(i, j) - cam - V(32, 32),
+                    )
+        for x1, y1, w, pi in [(27, 16, 576, False), (8, 34.25, 128, True)]:
+            start = point(x1, y1) - cam
+            if -w - 50 < start.x < 1160 and -173 < start.y < 850:
+                rails(s, g.vale_props, start, pi)
+        for j in range(y - 1, y + 19):
+            for i in range(x - 4, x + 23):
+                if (
+                    (i, j) not in self.tiles
+                    and i < 67
+                    and j < 32
+                    and self.material(point(i, j)) == 0
+                ):
+                    idx = [72, 73, 149, 73][(i * 7 + j * 3) % 4] if j > -44 else 81
+                    self.place(
+                        g,
+                        s,
+                        idx,
+                        124 + int(32 * sin(i + j)),
+                        point(i, j) - cam + V(18 * sin(i * 7 + j), 24 * sin(j * 5 + i)),
+                    )
                 for idx, w, pos in self.props.get((i, j), ()):
                     self.place(g, s, idx, w, pos - cam)
 
@@ -584,17 +719,22 @@ class Valley:
         if i not in (77, 79, 84, 138):
             shade = shadow(w)
             s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
-        if i in (77, 79, 138):
+        if i in (77, 79, 138, 141):
             s.blit(a, rect)
         else:
-            if (
-                i not in (0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11)
-                and rect.collidepoint(g.pos - g.cam - V(0, 40))
-                and foot.y > (g.pos - g.cam).y + 6
-            ):
-                a = a.copy()
-                a.set_alpha(137)
-            g.vale_props.append((a, V(rect.topleft), foot.y - 6))
+            # Keep the silhouette readable without blinking an entire tree on and off.
+            if w > 46:
+                for at in (g.pos, g.pet):
+                    local = at - g.cam
+                    hole = reveal().get_rect(center=local - V(0, 34))
+                    if foot.y > local.y + 5 and rect.colliderect(hole):
+                        a = a.copy()
+                        a.blit(
+                            reveal(),
+                            (hole.x - rect.x, hole.y - rect.y),
+                            special_flags=pg.BLEND_RGBA_MIN,
+                        )
+            g.vale_props.append((a, V(rect.topleft), foot.y - 5))
 
     @lru_cache(1)
     def chart(self):
@@ -626,79 +766,223 @@ def world():
     return Valley()
 
 
-@lru_cache(100)
-def shadow(w):
-    a = pg.Surface((w, int(w * 0.26)), pg.SRCALPHA)
-    pg.draw.ellipse(a, (15, 18, 22, 73), a.get_rect())
+@lru_cache(1)
+def reveal():
+    a = pg.Surface((158, 158), pg.SRCALPHA)
+    a.fill((255, 255, 255, 255))
+    for radius in range(79, 37, -1):
+        pg.draw.circle(
+            a, (255, 255, 255, 16 + int((radius - 38) * 5.8)), (79, 79), radius
+        )
     return a
 
 
-@lru_cache(28)
+@lru_cache(100)
+def shadow(w):
+    a = pg.Surface((w, int(w * 0.26)), pg.SRCALPHA)
+    for j in range(8):
+        area = a.get_rect().inflate(-w * j * 0.065, -a.height * j * 0.08)
+        pg.draw.ellipse(a, (21, 20, 21, 8 + j * 9), area)
+    return a
+
+
+@lru_cache(12)
 def room_image(key):
-    care = key.endswith("care")
-    shop = key.endswith("shop")
-    lab = key in ("lab", "pw_museum", "school", "archive")
-    arena = key in ("gym", "vr_dojo")
-    color = (
-        "#306077" if shop else "#a74638" if care else "#40604d" if lab else "#694639"
+    """Back walls, joinery and floors are drawn at the same 2x scale as Kaio."""
+    care, shop = key.endswith("care"), key.endswith("shop")
+    lab = key in ("lab", "school", "archive")
+    arena = key == "vr_dojo"
+    stone = key in ("pw_mason", "vr_forge", "pw_museum")
+    accent = (
+        "#b44737"
+        if care
+        else (
+            "#30668e"
+            if shop
+            else "#23766c" if lab else "#7c4540" if stone else "#31594e"
+        )
     )
-    s = pg.Surface((1100, 660))
-    s.fill("#191721")
-    pg.draw.rect(s, color, (145, 28, 810, 586), border_radius=18)
-    for y in range(175, 608, 36):
-        for x in range(155, 944, 60):
-            pg.draw.rect(s, "#decba7" if (x + y) % 8 else "#cdb893", (x, y, 59, 35))
-    for x in range(165, 916, 48):
-        pg.draw.rect(s, "#ecdaba" if not care else "#e4ebe7", (x, 62, 47, 100))
-        pg.draw.rect(s, "#8b6444", (x, 139, 47, 22))
-    for x in (329, 771):
-        pg.draw.rect(s, "#644338", (x - 52, 76, 104, 76), border_radius=7)
-        for j in range(2):
-            for k in range(2):
-                pg.draw.rect(
-                    s,
-                    "#7dbdc5" if k else "#b5e1d9",
-                    (x - 46 + 48 * j, 82 + 33 * k, 44, 30),
+    rng = Random(key)
+    a = pg.Surface((550, 330))
+    a.fill("#121521")
+
+    def box(col, x, y, w, h):
+        pg.draw.rect(a, col, (x, y, w, h))
+
+    for n in range(16):
+        box(
+            pg.Color("#121521").lerp("#36242a", n / 15),
+            42 + n,
+            1 + n,
+            466 - 2 * n,
+            323 - 2 * n,
+        )
+    box("#452c2a", 62, 13, 426, 296)
+    box("#9d633a", 67, 17, 416, 286)
+    # Inlaid floor with sunlit and shaded edges.
+    for row in range(19):
+        for col in range(16):
+            x, y = 75 + 25 * col, 94 + row * 11
+            c = pg.Color(
+                rng.choice(
+                    ["#d3be98", "#e4cda2", "#d6c09a", "#dfc9a6"]
+                    if care or shop or lab
+                    else ["#c49562", "#bc8959", "#c69765"]
                 )
-    pg.draw.rect(s, "#d8a461", (150, 47, 800, 7))
-    pg.draw.rect(s, "#53362d", (150, 158, 800, 20))
-    pg.draw.rect(s, color, (487, 427, 126, 220))
+            )
+            c = c.lerp(
+                "#3c2323", max(0, (3 - min(col, 15 - col, row, 18 - row)) * 0.07)
+            )
+            box(c.lerp("#362031", 0.36), x, y, 25, 11)
+            box(c, x, y, 24, 10)
+            box(c.lerp("#fff5cf", 0.42), x + 1, y, 22, 1)
+            if not (shop or care or lab):
+                for _ in range(4):
+                    box(
+                        c.lerp("#522e22", 0.09),
+                        x + rng.randint(1, 12),
+                        y + rng.randint(1, 9),
+                        rng.randint(2, 10),
+                        1,
+                    )
+    for y in range(18, 101):
+        box(pg.Color("#765137").lerp("#d7aa6c", (y - 18) / 83), 74, y, 402, 1)
+    for y in range(28, 84, 7):
+        box("#eed5a4", 77, y, 396, 6)
+        box("#f9e8bc", 77, y, 396, 1)
+    for x in range(76, 472, 11):
+        box("#764028", x, 81, 10, 17)
+        box("#a46536", x + 1, 82, 8, 14)
+    for y, h, c in [
+        (19, 10, "#572f24"),
+        (24, 6, accent),
+        (29, 2, "#f0bc70"),
+        (79, 3, "#78422b"),
+        (78, 1, "#ffc673"),
+        (97, 4, "#412821"),
+    ]:
+        box(c, 71, y, 408, h)
+    for x in (96, 161, 389, 454):
+        box("#522d1f", x - 25, 39, 50, 40)
+        box("#c98143", x - 23, 41, 46, 36)
+        for sy in (43, 60):
+            for sx in (x - 21, x + 1):
+                box("#274760", sx, sy, 20, 15)
+                box("#8bc5ce", sx + 1, sy + 1, 19, 14)
+                box("#cde7dc", sx + 1, sy + 1, 19, 6)
+                pg.draw.line(a, "#f5ffe6", (sx + 3, sy + 10), (sx + 10, sy + 3), 2)
+        box("#ffd598", x - 27, 75, 54, 2)
+        for dx in (-26, 20):
+            box(accent, x + dx, 38, 7, 37)
+            box("#ecb758", x + dx, 60, 7, 2)
+    for x in (68, 475):
+        box("#482824", x - 2, 16, 10, 289)
+        box("#925631", x, 20, 6, 280)
+        box("#d79956", x, 22, 2, 274)
+        for y in range(26, 300, 46):
+            box("#603021", x - 2, y, 10, 4)
+    for x in (205, 339):
+        box("#75391c", x - 5, 29, 11, 68)
+        box("#bd733a", x - 4, 30, 7, 67)
+        box("#562923", x - 6, 47, 13, 20)
+        box("#ed9737", x - 4, 49, 9, 15)
+        box("#ffefad", x - 3, 50, 7, 12)
+    for x in (74, 315):
+        box("#613322", x, 298, 161, 8)
+        box("#cd8c4c", x, 299, 161, 2)
+    for cx, y, w, h in [(275, 233, 74, 97), (275, 185, 132, 88)]:
+        for j, c in [
+            (0, "#673727"),
+            (1, "#d3a258"),
+            (3, accent),
+            (6, "#fac875"),
+            (7, accent),
+        ]:
+            box(c, cx - w // 2 + j, y + j, w - 2 * j, h - 2 * j)
+    if care or shop:
+        for x in (237, 313):
+            for radius, color in [
+                (12, "#4a2b29"),
+                (10, "#e2af69"),
+                (9, accent),
+                (4, "#ffd693"),
+                (2, accent),
+            ]:
+                pg.draw.circle(a, color, (x, 54), radius)
+    s = pg.transform.scale_by(a, 2)
 
     def put(i, w, x, y):
-        a = sprite(i, w)
-        s.blit(a, a.get_rect(midbottom=(x, y)))
+        art = sprite(i, w)
+        sh = shadow(w)
+        s.blit(sh, sh.get_rect(center=(x, y - w * 0.06)))
+        s.blit(art, art.get_rect(midbottom=(x, y)))
 
-    put(138 if arena else 128, 265, 550, 542)
-    for x in (206, 895):
-        put(129, 90, x, 555)
-        put(109 if care else 117 if shop else 139 if arena else 119, 125, x, 296)
+    for x in (205, 895):
+        put(129, 88, x, 558)
         put(
-            108 if care else 115 if shop else 120 if lab else 140 if arena else 126,
-            125,
+            109 if care else 117 if shop else 139 if arena or stone else 119,
+            114,
             x,
-            438,
+            291,
         )
-    put(1 if care else 0 if shop else 3 if lab else 4 if arena else 2, 89, 550, 209)
-    put(
-        106 if care else 114 if shop else 118 if lab else 141 if arena else 123,
-        240,
-        550,
-        350,
-    )
+        put(
+            (
+                (-89 if x > 550 else 89)
+                if care
+                else 115 if shop else 120 if lab else 140 if arena else 126
+            ),
+            110,
+            x,
+            436,
+        )
     if key == "home":
-        put(122, 155, 331, 309)
-    elif shop:
-        put(116, 132, 331, 285)
-        put(115, 144, 769, 285)
-    elif care:
-        put(107, 115, 331, 294)
-        put(108, 137, 769, 294)
-    elif lab:
-        put(121, 100, 331, 290)
-        put(120, 147, 769, 290)
+        put(122, 151, 330, 314)
+        put(125, 116, 775, 284)
+        put(126, 157, 550, 274)
     else:
-        put(124, 118, 331, 286)
-        put(125, 125, 769, 282)
+        left, right = (
+            (107, 108)
+            if care
+            else (
+                (116, 115)
+                if shop
+                else (121, 120) if lab else (136, 82) if stone else (124, 125)
+            )
+        )
+        put(left, 117, 329, 285)
+        put(right, 126, 774, 285)
+        npc = (
+            1
+            if care
+            else (
+                0
+                if shop
+                else (
+                    3
+                    if lab
+                    else (
+                        4
+                        if arena
+                        else (
+                            10
+                            if key in ("pw_museum", "herbs", "vr_garden", "tailor")
+                            else (
+                                8
+                                if key == "vr_guard"
+                                else 5 if stone else 6 if key in ("net", "wharf") else 2
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        put(npc, 80, 550, 260 if shop else 240)
+        desk = (
+            106
+            if care
+            else 114 if shop else 118 if lab or stone else 141 if arena else 118
+        )
+        put(desk, 204, 550, 351)
     return s
 
 
