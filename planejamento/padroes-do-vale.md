@@ -15,10 +15,16 @@
 
 Registrar cada nova aprovação aqui. Indicar o que foi aprovado, em que situações deve ser repetido, a referência da entrega e a verificação para as próximas revisões. Quando só uma parte for aprovada, registrar apenas essa parte.
 
-Ainda não há confirmação visual explícita das últimas revisões de mapa.
+### Revisão 4e77a01 aprovada com ressalva sobre a caminhada
+
+- Porto e praia. Preservar a amarração e o balanço do veleiro junto ao píer. Manter o naufrágio na faixa de areia, visível durante a interação e com a recompensa acessível.
+- Ginásio de Pewter. Preservar o pódio frontal, as estátuas, a escada e o alinhamento com o tapete e a arena.
+- Moradores. Preservar as rondas, as pausas e o atendimento onde o personagem está. A passada lateral com corpo frontal foi rejeitada. Verificar perfil, costas e frente, contato dos pés, direção dos acessórios e retomada depois da conversa.
+
+Reproduzir os três pontos com `python tools/demos/pallet_walk.py --moradores record` e validar o percurso com `python tests/test_vale.py`.
 
 ## Verificação a cada revisão do mapa
 
-1. Executar `python tests/test_vale.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
-2. Reproduzir os percursos pertinentes com `python tools/demos/pallet_walk.py` e as opções `--detalhes`, `--gruta` ou `--moradores`. Acrescentar `record` para gravar.
+1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
+2. Reproduzir os percursos pertinentes com `python tools/demos/pallet_walk.py` e as opções `--detalhes`, `--gruta`, `--bairros` ou `--moradores`. Acrescentar `record` para gravar.
 3. Assistir aos trechos alterados em escala de jogo. Registrar pendências separadamente das aprovações.

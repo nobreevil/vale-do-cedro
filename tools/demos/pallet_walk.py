@@ -1,4 +1,4 @@
-"""Use record para gravar. --detalhes mostra a casa e o guia, --gruta visita o Centro e o baú."""
+"""Grave com record e uma opção entre --moradores, --bairros, --detalhes e --gruta."""
 
 from pathlib import Path
 import sys
@@ -19,7 +19,11 @@ grotto = "--gruta" in sys.argv
 filename = "Visita-ao-Vale.mp4" if grotto else "Vale-do-Cedro.mp4"
 details = "--detalhes" in sys.argv
 residents = "--moradores" in sys.argv
-if residents:
+districts = "--bairros" in sys.argv
+closeup = None
+if districts:
+    filename = "Bairros-do-Vale.mp4"
+elif residents:
     filename = "Moradores-do-Vale.mp4"
 elif details:
     filename = "Caminho-da-Gruta.mp4"
@@ -68,7 +72,13 @@ def tick(d):
             from vale.ui import interface as ux
 
             ux.toast(get_ui(), g.note, 560)
-        out.stdin.write(p.image.tobytes(get_ui(), "RGB"))
+        frame = get_ui()
+        if closeup is not None:
+            rect = p.Rect(0, 0, 440, 264)
+            rect.center = closeup - g.cam
+            rect.clamp_ip(frame.get_rect())
+            frame = p.transform.scale(frame.subsurface(rect), frame.get_size())
+        out.stdin.write(p.image.tobytes(frame, "RGB"))
 
 
 def pause(n):
@@ -107,7 +117,28 @@ def enter(k):
     pause(11)
 
 
-if residents:
+if districts:
+    for place in (
+        "mill",
+        "beacon",
+        "herbs",
+        "vr_forge",
+        "vr_guard",
+        "vr_dojo",
+        "vr_bees",
+        "vr_inn",
+        "vr_garden",
+        "pw_mason",
+        "pw_museum",
+    ):
+        x, y = vale.BUILDINGS[place][:2]
+        vale.arrive(g, vale.point(x, y + 1.85))
+        g.hero.look(V(0, -1))
+        pause(82 if place == "mill" else 44)
+        walk((x, y + 0.75))
+        assert pallet.near(g) == place
+        pause(11)
+elif residents:
     vale.arrive(g, vale.point(-14, 30.5))
     walk((-14, 32.37))
     assert pallet.near(g) == "wreck"
@@ -121,7 +152,13 @@ if residents:
     ]:
         vale.arrive(g, vale.point(*start))
         g.expire = 0
-        pause(100 if key != "leader" else 158)
+        origin = vale.point(*vale.SPECIAL[key][:2])
+        destination = vale.point(*vale.ROUNDS[key][0])
+        closeup = origin.lerp(destination, 0.5) - V(0, 35)
+        if key == "leader":
+            closeup = origin - V(0, 48)
+        pause({"guide": 167, "leader": 164, "angler": 162}.get(key, 142))
+        closeup = None
         for _ in range(150):
             delta = g.residents[key][1] - g.pos
             if delta.length() < 83:

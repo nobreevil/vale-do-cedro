@@ -12,6 +12,18 @@ ROOT = MAPS_DIR / "vale"
 ORIGIN = V(-16000, 5120)
 SIZE = 64
 WRECK = 201
+MILL, TOWER, HERBS, COTTAGE = 202, 203, 204, 205
+# Fachadas do atlas do projeto. A última coluna indica o desvio da porta.
+FACADES = {
+    210: ("viridian", 0, 0),
+    211: ("viridian", 2, 0),
+    212: ("viridian", 5, 0),
+    213: ("viridian", 7, 0),
+    214: ("viridian", 8, 0),
+    215: ("viridian", 1, 0.10),
+    216: ("pewter", 1, 0),
+    217: ("pewter", 3, -0.11),
+}
 CLIFF = 200  # Library sprite. Its scale is a percentage of the atlas span.
 
 
@@ -34,27 +46,27 @@ BUILDINGS = {
     "care": (16, 11, 92, 340),
     "shop": (22, 13, 94, 298),
     "lab": (21, 23, 96, 360),
-    "herbs": (5, 21, 102, 278),
+    "herbs": (5, 21, HERBS, 278),
     "inn": (11, 23, 100, 279),
     "tailor": (-4, 12, 104, 254),
-    "mill": (-11, 12, 100, 259),
-    "baker": (-4, 21, 98, 256),
+    "mill": (-11, 12, MILL, 259),
+    "baker": (-4, 21, COTTAGE, 256),
     "school": (-11, 21, 96, 306),
     "archive": (-18, 12, 102, 271),
-    "beacon": (-18, 26, 104, 260),
+    "beacon": (-18, 26, TOWER, 260),
     "net": (-10, 28, 100, 241),
     "wharf": (-3, 28, 102, 245),
     "guild": (5, 30, 104, 265),
-    "vr_guard": (39, -18, 104, 254),
-    "vr_forge": (32, -18, 100, 260),
-    "vr_dojo": (47, -18, 142, 321),
-    "vr_bees": (54, -18, 102, 247),
-    "vr_inn": (32, -9, 98, 253),
+    "vr_guard": (39, -18, 210, 254),
+    "vr_forge": (32, -18, 211, 260),
+    "vr_dojo": (47, -18, 212, 321),
+    "vr_bees": (54, -18, 213, 247),
+    "vr_inn": (32, -9, 214, 253),
     "vr_care": (39, -9, 92, 342),
     "vr_shop": (47, -9, 94, 279),
-    "vr_garden": (54, -9, 102, 241),
-    "pw_museum": (12, -65, 96, 373),
-    "pw_mason": (4, -65, 100, 282),
+    "vr_garden": (54, -9, 215, 241),
+    "pw_museum": (12, -65, 216, 373),
+    "pw_mason": (4, -65, 217, 282),
     "pw_care": (6, -56, 92, 318),
     "pw_shop": (18, -56, 94, 280),
     "gym": (20, -65, 142, 354),
@@ -187,11 +199,10 @@ def step_residents(g, dt):
         index, wait = g.rounds[key]
         actor.walking = False
         if focus.length() < 102:
-            if key != "angler":
-                actor.look(V(focus.x, 49))
+            actor.look(focus)
         elif wait > 0:
             wait -= dt
-            actor.look(V(0, 1))
+            actor.look(V(-1, 0) if key == "angler" else V(0, 1))
         else:
             targets = [SPECIAL[key][:2], destination]
             if key == "leader":
@@ -262,6 +273,23 @@ def start(g):
 
 @lru_cache(None)
 def sprite(i, w):
+    if i in FACADES:
+        from vale.world.library import sheet
+
+        name, index, _ = FACADES[i]
+        size = 418 if name == "viridian" else 512
+        tile = sheet(name).subsurface((index % 3 * size, index // 3 * size, size, size))
+        body = pg.mask.from_surface(tile, 115).connected_component()
+        a = tile.subsurface(body.get_bounding_rects()[0])
+        return pg.transform.smoothscale(a, (w, round(w * a.height / a.width)))
+    if i in (TOWER, HERBS, COTTAGE):
+        from vale.world.library import sprite as art
+
+        a = art({TOWER: "tower", HERBS: "apothecary", COTTAGE: "cottage"}[i])
+        return pg.transform.smoothscale(a, (w, round(w * a.height / a.width)))
+    if i == MILL:
+        a = pg.image.load(ROOT / "moinho.png").convert_alpha()
+        return pg.transform.scale(a, (336, 315))
     if i == WRECK:
         from vale.world.library import sprite as art
 
@@ -614,7 +642,8 @@ class Valley:
         r = self.rng
         add = self.add
         for key, (x, y, i, w) in BUILDINGS.items():
-            add(x, y, i, w, round(w * 0.63), round(w * 0.93))
+            offset = FACADES[i][2] if i in FACADES else (0.15 if i == HERBS else 0)
+            add(x + offset * w / SIZE, y, i, w, round(w * 0.63), round(w * 0.93))
             if key in ("care", "shop", "home", "lab"):
                 continue
             add(x - w / 128 - 0.18, y, 88, 35, 13, 17)
@@ -715,8 +744,17 @@ class Valley:
             (61.73, 10.5, 73, 164, 28, 38),
         ]:
             add(*item)
-        for x in (6, 7.6, 9.2, 10.7, 15.5, 17, 18.6, 20.2):
-            add(x, -51 + 0.35 * sin(x), 81, 139, 56)
+        for x, y, i, w in [
+            (6, -51.3, 80, 135),
+            (7.6, -50.75, 81, 164),
+            (9.3, -51.2, -80, 105),
+            (10.5, -51, 81, 86),
+            (15.7, -50.9, -81, 120),
+            (17.25, -51.35, 80, 150),
+            (18.9, -51.15, 81, 166),
+            (20.3, -50.71, 80, 91),
+        ]:
+            add(x, y, i, w, 48)
         # Orchards, pockets of shade, flower beds and the edge of the woods.
         for x, y, which, w in [
             (12, 10.65, 72, 210),
@@ -938,6 +976,12 @@ class Valley:
         rect = a.get_rect(midbottom=foot)
         if not rect.colliderect(s.get_rect()):
             return
+        if i == MILL:
+            from vale.world.shore import rotor
+
+            blades = pg.transform.rotozoom(rotor(), -g.t * 15, 0.73)
+            a = a.copy()
+            a.blit(blades, blades.get_rect(center=(168, 135)))
         if i not in (77, 79, 84, 138):
             shade = shadow(w)
             s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
