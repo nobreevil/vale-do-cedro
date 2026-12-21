@@ -108,23 +108,34 @@ def enter(k):
 
 
 if residents:
-    for key, start, end in [
-        ("guide", (9, 16), (12.45, 16)),
-        ("angler", (9.4, 30.65), (9.4, 33.65)),
-        ("scout", (43, -16), (44, -12.4)),
-        ("miner", (12, -54), (12, -57.4)),
-        ("leader", (81, -22), (81, -25.48)),
+    vale.arrive(g, vale.point(-14, 30.5))
+    walk((-14, 32.37))
+    assert pallet.near(g) == "wreck"
+    pause(52)
+    for key, start in [
+        ("angler", (9.42, 31.2)),
+        ("guide", (11.35, 17.45)),
+        ("scout", (43.65, -15.5)),
+        ("miner", (12, -55.15)),
+        ("leader", (81.5, -22.9)),
     ]:
         vale.arrive(g, vale.point(*start))
         g.expire = 0
-        pause(16)
-        walk(end)
+        pause(100 if key != "leader" else 158)
+        for _ in range(150):
+            delta = g.residents[key][1] - g.pos
+            if delta.length() < 83:
+                break
+            tick(delta)
         g.hero.look(g.residents[key][1] - g.pos)
-        pause(12)
+        pause(8)
         assert pallet.near(g) == key, (key, pallet.near(g))
         g.keydown(p.K_RETURN)
         assert g.note == vale.DIALOG[key]
-        pause(83)
+        pause(57)
+        if key == "angler":
+            walk((9.5, 35.5))
+            pause(42)
 elif details:
     vale.arrive(g, vale.point(9, 16))
     pause(42)

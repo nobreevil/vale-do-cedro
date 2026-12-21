@@ -11,6 +11,7 @@ from vale.paths import MAPS_DIR, DATA_DIR
 ROOT = MAPS_DIR / "vale"
 ORIGIN = V(-16000, 5120)
 SIZE = 64
+WRECK = 201
 CLIFF = 200  # Library sprite. Its scale is a percentage of the atlas span.
 
 
@@ -78,7 +79,7 @@ HUNTS = dict(
 )
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
-    leader=(80.76, -26.33, "Líder do ginásio"),
+    leader=(81.5, -26.35, "Líder do ginásio"),
     guide=(12.8, 14.9, "Guia de Pallet"),
     ranger=(51, 15, "Treinador da rota"),
     scout=(45.1, -12.55, "Caçador de insetos"),
@@ -89,7 +90,7 @@ SPECIAL = dict(
     chest=(81, 5, "Estojo da Lia"),
     well=(16, 15, "Poço da praça"),
     hive=(2, 25, "Colmeias"),
-    wreck=(-14, 31, "Barco encalhado"),
+    wreck=(-14, 33.78, "Barco encalhado"),
     harbor=(9, 35, "Píer dos pescadores"),
 )
 TITLES = dict(
@@ -159,13 +160,50 @@ def arrive(g, pos):
     g.world_state = g.observers.snapshot(g)
 
 
+# Posto inicial, destino da ronda e tempo de observação nas paradas.
+ROUNDS = {
+    "guide": ((10.35, 14.9), 1.5),
+    "scout": ((43.4, -12.55), 0.8),
+    "miner": ((15.2, -58), 1.25),
+    "angler": ((8.49, 34.44), 2.2),
+    "leader": ((83.08, -26.35), 1.1),
+}
+
+
+def occupied(g, q):
+    if hasattr(g, "guide_pos") and q.distance_to(g.guide_pos) < 30:
+        return True
+    return any(
+        q.distance_to(pos) < 30 for _, pos in getattr(g, "residents", {}).values()
+    )
+
+
 def step_residents(g, dt):
     for key, (actor, pos) in getattr(g, "residents", {}).items():
         focus = g.pos - pos
-        if focus.length_squared() < 900**2:
-            if key != "angler" and focus.length_squared() < 135**2:
+        if focus.length_squared() > 900**2:
+            continue
+        destination, rest = ROUNDS[key]
+        index, wait = g.rounds[key]
+        actor.walking = False
+        if focus.length() < 102:
+            if key != "angler":
                 actor.look(V(focus.x, 49))
-            actor.react(dt, focus=focus)
+        elif wait > 0:
+            wait -= dt
+            actor.look(V(0, 1))
+        else:
+            targets = [SPECIAL[key][:2], destination]
+            if key == "leader":
+                targets.extend([(81.5, -26.35), (79.92, -26.35)])
+            delta = point(*targets[index]) - pos
+            if delta.length() < 1:
+                wait = rest
+                index = (index + 1) % len(targets)
+            else:
+                actor.move(pos, delta, dt, g.field.free, delta.length())
+        g.rounds[key] = index, wait
+        actor.react(dt, focus=focus)
 
     if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
         return
@@ -197,6 +235,7 @@ def start(g):
         key: (Motion(RIGS[key], seed=80 + i), point(*SPECIAL[key][:2]))
         for i, key in enumerate(PEOPLE)
     }
+    g.rounds = {key: (1, 0) for key in PEOPLE}
     g.route_guide = Motion(RIGS["route_guide"], seed=71)
     g.guide_pos = point(51, 15.25)
     g.guide_stop = 1
@@ -223,6 +262,10 @@ def start(g):
 
 @lru_cache(None)
 def sprite(i, w):
+    if i == WRECK:
+        from vale.world.library import sprite as art
+
+        return art("wreck", w)
     if abs(i) == CLIFF:
         from vale.world.library import sprite as art
 
@@ -300,6 +343,65 @@ def gym_panel():
     for y in (5, 102, 118):
         pg.draw.rect(s, "#462c28", (0, y, 64, 9))
         pg.draw.line(s, "#cb9552", (0, y), (64, y), 3)
+    return s
+
+
+@lru_cache(1)
+def dais():
+    # Escada frontal e passadeira compartilham o eixo e a largura do tapete da arena.
+    s = pg.Surface((396, 220), pg.SRCALPHA)
+
+    def slab(x, y, w, h):
+        for inset, color in enumerate(("#34252a", "#583f37", "#e7b66b", "#92704c")):
+            pg.draw.rect(
+                s,
+                color,
+                (x + inset, y + inset, w - 2 * inset, h - 2 * inset),
+                border_radius=5 - inset,
+            )
+        for row, j in enumerate(range(y + 4, y + h - 4, 16)):
+            for k in range(x + 4, x + w - 4, 32):
+                pg.draw.rect(
+                    s,
+                    ("#8d7c70", "#938377", "#84746b")[(row * 13 + k // 32) % 3],
+                    (k, j, min(31, x + w - 4 - k), min(15, y + h - 4 - j)),
+                )
+
+    slab(0, 0, 396, 174)
+    slab(8, 0, 380, 161)
+    slab(16, 0, 364, 148)
+    for width, col in [
+        (204, "#432328"),
+        (200, "#ebae55"),
+        (194, "#772129"),
+        (182, "#902e2d"),
+    ]:
+        pg.draw.rect(s, col, (198 - width // 2, 4, width, 142))
+    crest = sprite(138, 134)
+    s.blit(crest, crest.get_rect(center=(198, 75)))
+    for j in range(5):
+        y = 140 + j * 16
+        x = 78 - j * 4
+        for dy, h, c in [
+            (0, 16, "#372426"),
+            (1, 13, "#6a5750"),
+            (1, 8, "#aa9781"),
+            (1, 2, "#ead3a4"),
+        ]:
+            pg.draw.rect(s, c, (x, y + dy, 396 - 2 * x, h))
+        for width, color in [
+            (204, "#462326"),
+            (200, "#dda74c"),
+            (194, "#691c22"),
+            (181, "#822229"),
+        ]:
+            pg.draw.rect(s, color, (198 - width // 2, y, width, 16))
+        pg.draw.rect(s, "#a63833", (102, y, 192, 8))
+        pg.draw.line(s, "#c96143", (102, y), (293, y))
+        pg.draw.line(s, "#481620", (98, y + 15), (298, y + 15), 2)
+    for x, i in [(58, -139), (338, 139)]:
+        statue = sprite(i, 86)
+        s.blit(statue, statue.get_rect(midbottom=(x, 130)))
     return s
 
 
@@ -508,10 +610,7 @@ class Valley:
         return not any(r.collidepoint(pos) for r in self.block.get(c, ()))
 
     def decorate(self):
-        from vale.actors.residents import PEOPLE
-
-        for key in PEOPLE:
-            self.block_base(point(*SPECIAL[key][:2]), 30, 15)
+        self.block_base(point(81.5, -26.9), 390, 220)
         r = self.rng
         add = self.add
         for key, (x, y, i, w) in BUILDINGS.items():
@@ -525,7 +624,7 @@ class Valley:
         for a in [
             (16, 15.52, 90, 124, 68, 97),
             (2, 25, 76, 98, 43),
-            (-14, 31, 144, 130, 48),
+            (*SPECIAL["wreck"][:2], WRECK, 78, 88),
             (8.45, 35.8, 145, 54, 21),
             (25.72, 17.83, 86, 60, 18, 17),
             (39, 14.75, 86, 60, 20, 18),
@@ -539,7 +638,6 @@ class Valley:
             (23.6, 24, 86, 59, 18, 19),
             (6.8, 13.44, 87, 66, 18),
             (81.5, -16, 138, 435),
-            (81.5, -26, 141, 275, 89),
             (43, -15, 138, 174),
             (12, -60.4, 138, 126),
         ]:
@@ -587,8 +685,7 @@ class Valley:
                     add(x + k * 0.83, y + 0.18, 77, 47)
         for x in (-19, -13, -6, 1, 6, 12, 17, 22):
             add(x, 32.5 + sin(x * 0.41), 146, r.randint(143, 196), 23, 30)
-        for x in (-10, 1, 7.1, 14, 21):
-            add(x, 35.98, 144, 135)
+        add(6.52, 35.79, 144, 152)
         # A wooded shoulder on the west, a broken outcrop on the east.
         # The mine mouth opens onto the last two metres of the dirt path.
         for item in [
@@ -775,6 +872,7 @@ class Valley:
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
         if cell(g.pos)[0] > 68:
             gym_walls(s, cam)
+            s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
         for j in range(y - 3, y + 15):
             for i in range(x - 1, x + 20):
                 if self.tiles.get((i, j)) == "~":
@@ -825,6 +923,17 @@ class Valley:
                     self.place(g, s, idx, w, pos - cam)
 
     def place(self, g, s, i, w, foot):
+        if i == 144:
+            mooring = point(8, 35.09375) - g.cam
+            foot += V(2 * sin(g.t * 1.4), 2.5 * sin(g.t * 2.1))
+            bow = foot + V(66, -76)
+            post = mooring - V(0, 15)
+            for color, width in [("#563722", 4), ("#e9c684", 2)]:
+                pg.draw.lines(
+                    s, color, False, [bow, (bow + post) / 2 + V(0, 7), post], width
+                )
+            for dy in (-3, 0, 3):
+                pg.draw.line(s, "#e9c684", post + V(-8, dy), post + V(8, dy + 1), 2)
         a = sprite(i, w)
         rect = a.get_rect(midbottom=foot)
         if not rect.colliderect(s.get_rect()):
@@ -832,11 +941,11 @@ class Valley:
         if i not in (77, 79, 84, 138):
             shade = shadow(w)
             s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
-        if i in (77, 79, 138, 141):
+        if i in (77, 79, 138):
             s.blit(a, rect)
         else:
             # Keep the silhouette readable without blinking an entire tree on and off.
-            if w > 46 and abs(i) != CLIFF:
+            if w > 46 and abs(i) not in (CLIFF, WRECK):
                 for at in (g.pos, g.pet):
                     local = at - g.cam
                     hole = reveal().get_rect(center=local - V(0, 34))
@@ -922,6 +1031,8 @@ def near(g):
         target = (
             g.guide_pos if k == "ranger" and hasattr(g, "guide_pos") else point(x, y)
         )
+        if k in getattr(g, "residents", {}):
+            target = g.residents[k][1]
         if target.distance_to(g.pos) < 100:
             return k
 

@@ -899,7 +899,7 @@ class Game:
   if self.field.menu or self.field.aim:d=V()
   previous=east.region(self)
   def permit(q):
-   if vale.here(q) and hasattr(self,'guide_pos') and q.distance_to(self.guide_pos)<30:
+   if vale.here(q) and vale.occupied(self,q):
     return False
    if village.threshold(q) or east.inside(q)!=east.inside(self.pos):
     if self.life and self.hp and not self.caught and (self.active or self.pending or self.herd.selected):

@@ -202,10 +202,45 @@ with TemporaryDirectory() as root:
             assert not g.field.free(vale.point(x, y)), (x, y)
     assert all(g.field.free(vale.point(57, y)) for y in range(10, 17))
 
-    # Os moradores ficam nos próprios postos e respondem na posição desenhada.
+    # Um veleiro amarrado à estaca e um casco na areia, com usos distintos.
+    boats = [
+        (index, pos)
+        for row in vale.world().props.values()
+        for index, _, pos in row
+        if index in (144, vale.WRECK)
+    ]
+    assert len(boats) == 2
+    boat, wreck = dict(boats)[144], dict(boats)[vale.WRECK]
+    assert water(boat) and boat.distance_to(vale.point(8, 35.1)) < 120
+    assert not water(wreck) and water(wreck + V(0, 40))
+    assert g.field.free(wreck - V(0, 92))
+    vale.arrive(g, wreck - V(0, 92))
+    assert pallet.near(g) == "wreck"
+    g.keydown(p.K_RETURN)
+    assert "pallet_wreck" in g.progress.cleared
+    assert not g.field.free(vale.point(81.5, -27))
+    assert g.field.free(vale.point(81.5, -26.15))
+
+    # A posição e a colisão acompanham a ronda e a conversa interrompe o passo.
     for key, (actor, pos) in g.residents.items():
-        assert pos == vale.point(*vale.SPECIAL[key][:2])
-        assert not g.field.free(pos)
+        origin = vale.point(*vale.SPECIAL[key][:2])
+        vale.arrive(g, origin + V(0, 230))
+        samples = []
+        for _ in range(480):
+            vale.step_residents(g, 1 / 30)
+            assert g.field.free(pos), key
+            samples.append(pos.copy())
+        assert max(q.distance_to(origin) for q in samples) > 80, key
+        assert any(a == b for a, b in zip(samples, samples[1:])), key
+        if key == "miner":
+            assert all(q.x > vale.point(12.5, -58).x for q in samples)
+        if key == "leader":
+            assert all(q.distance_to(vale.point(81, -25.7)) > 30 for q in samples)
+        # A ronda precisa deixar livre o ponto de partida e voltar até ele.
+        far = next(i for i, q in enumerate(samples) if q.distance_to(origin) > 80)
+        assert any(q.distance_to(origin) < 2 for q in samples[far:]), key
+        assert vale.occupied(g, pos)
+        stop = pos.copy()
         approach = next(
             pos + offset
             for offset in (V(0, 65), V(60, 35), V(-60, 35))
@@ -214,6 +249,7 @@ with TemporaryDirectory() as root:
         vale.arrive(g, approach)
         for _ in range(20):
             g.step(1 / 30, V())
+        assert pos == stop and not actor.walking
         assert actor.behavior.face.notice > 0.9
         assert pallet.near(g) == key, key
         g.keydown(p.K_RETURN)
