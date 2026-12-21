@@ -1126,6 +1126,8 @@ class Game:
   if self.book_mode and not self.hidden and not self.legacy and self.hp and not self.caught and not self.attempt and (self.target_locked or self.active):
    ux.lock_reticle(ui,f+V(0,2),t,max(30,min(58,self.wild.rig.tag*.42)),max(11,min(19,self.wild.rig.tag*.14)))
   render(ui,self,h,b,f)
+  if vale.here(self.pos) and vale.region(self.pos) in ("Pallet","Costa de Pallet"):
+   vale.life.street(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
   b+=lunge(self,age)

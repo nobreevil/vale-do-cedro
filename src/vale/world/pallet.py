@@ -102,6 +102,9 @@ def interact(g):
         g.msg("O rio do Salto é um bom ponto de pesca. Use K na margem.")
     elif key in TOWN_ROOMS or key in shore.PLACES or key in ("home", "lab", "herbs"):
         g.room = key
+        if key == "vr_shop":
+            g.shop_arrival = g.clock
+            g.shop_welcome = 0
         g.indoor = V(550, 540)
         g.hero.look(V(0, -1))
         g.hero.walking = False
@@ -246,6 +249,9 @@ def room_step(g, dt, d):
         )
 
     g.hero.move(g.indoor, d, dt, permit)
+    if g.room == "vr_shop":
+        nearby = g.indoor.y <= counter_limit(g.room) and abs(g.indoor.x - 550) <= 190
+        g.shop_welcome = getattr(g, "shop_welcome", 0) + dt if nearby else 0
     if (g.room in TOWN_ROOMS or g.room == "lab") and d.length_squared():
         g.room_note = ""
     g.hero.react(dt)
@@ -276,6 +282,8 @@ def room_draw(g, s):
     else:
         image = interior(room)
     s.blit(image, (0, 0))
+    if vale.here(g.pos) and g.room == "vr_shop" and vale.region(g.pos) == "Pallet":
+        vale.life.merchant(g, s)
     im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)
     x, y = round(g.indoor.x), round(g.indoor.y)
     s.blit(_room_shadow(), (x - 42, y - 13))

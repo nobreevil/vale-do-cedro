@@ -22,19 +22,20 @@ def atlas():
     return pg.image.load(MAPS_DIR / "vale" / "moradores.png")
 
 
-def equipment(s, key, hand, d, ground):
+def equipment(s, key, hand, d, ground, cast=False):
     x, y = hand
 
     def line(a, b, color, w=1):
         pg.draw.line(s, color, a, b, w)
 
     if key == "angler":
-        top = (x + d * 26, y - 49)
+        top = (x + d * (26 + 4 * cast), y - 49 + 3 * cast)
         line((x - d * 3, y + 5), top, "#372230", 3)
         line((x, y), top, "#c58842")
-        line(top, (top[0], y - 23), "#dce2cd")
-        pg.draw.circle(s, "#4b2421", (top[0], y - 23), 3)
-        pg.draw.circle(s, "#ef4a31", (top[0], y - 23), 2)
+        if not cast:
+            line(top, (top[0], y - 23), "#dce2cd")
+            pg.draw.circle(s, "#4b2421", (top[0], y - 23), 3)
+            pg.draw.circle(s, "#ef4a31", (top[0], y - 23), 2)
         pg.draw.circle(s, "#474251", (x + d * 5, y - 4), 4)
         pg.draw.circle(s, "#b2af93", (x + d * 5, y - 4), 2)
     elif key == "guide":
@@ -66,6 +67,9 @@ def equipment(s, key, hand, d, ground):
 
 
 def resident(key, t, phase, walking, view, mood, attention=0, **action):
+    courier = key == "courier"
+    if courier:
+        key = "scout"
     row = tuple(PEOPLE).index(key)
     col = VIEWS.index(view)
     _, _, _, cut, hands = PEOPLE[key]
@@ -116,7 +120,7 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
                 (0, n, 11, 1),
             )
         hx += swing
-    if key != "leader":
+    if key != "leader" and not courier:
         reach = 13 if side else 0
         if reach:
             sleeve = ("#675d36", "#dfac79", "#734230", "#24304a")[row]
@@ -126,7 +130,7 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
             pg.draw.line(s, sleeve, (x + hx, y + hy), (x + hx + reach, y + hy - 4), 6)
             hx += reach
             hy -= 4
-        equipment(s, key, (x + hx, y + hy), d, 92)
+        equipment(s, key, (x + hx, y + hy), d, 92, action.get("cast", False))
         ax, ay = hands[col]
         s.blit(art, (x + hx - 3, y + hy - 3), (ax - 3, ay - 3, 7, 7))
     if mood.blink and col < 3:
@@ -145,6 +149,13 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
                 (x + ex - 2, y + eyes[-1] + 1),
                 (x + ex + 2, y + eyes[-1] + 1),
             )
+    if courier:
+        # Colete azul do aprendiz, mantendo o tecido claro da camisa.
+        for iy in range(y + 53, y + 75):
+            for ix in range(40, 76):
+                r, g, b, a = s.get_at((ix, iy))
+                if a and g > b * 1.15 and r < g * 1.27:
+                    s.set_at((ix, iy), (b // 2, min(255, g + 14), min(255, r + 52), a))
     return s, []
 
 
@@ -162,5 +173,5 @@ def resident_rigs():
             pre_finished=True,
             gait_frames=12,
         )
-        for key, (height, rate, speed, *_) in PEOPLE.items()
+        for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43)).items()
     }

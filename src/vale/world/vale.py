@@ -6,6 +6,7 @@ from math import floor, sin
 from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
+from vale.world import pallet_life as life
 from vale.paths import MAPS_DIR, DATA_DIR
 
 ROOT = MAPS_DIR / "vale"
@@ -96,7 +97,8 @@ SPECIAL = dict(
     ranger=(51, 15, "Treinador da rota"),
     scout=(45.1, -12.55, "Caçador de insetos"),
     miner=(13, -58, "Mineiro"),
-    angler=(8.49, 33, "Pescador"),
+    courier=(6.55, 14.9, "Aprendiz de Pallet"),
+    angler=(9.53, 33, "Pescador"),
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
@@ -177,7 +179,8 @@ ROUNDS = {
     "guide": ((10.35, 14.9), 1.5),
     "scout": ((43.4, -12.55), 0.8),
     "miner": ((15.2, -58), 1.25),
-    "angler": ((8.49, 34.44), 2.2),
+    "courier": ((9, 14.9), 1.5),
+    "angler": ((9.53, 34.44), 2.2),
     "leader": ((83.08, -26.35), 1.1),
 }
 
@@ -191,6 +194,12 @@ def occupied(g, q):
 
 
 def step_residents(g, dt):
+    if getattr(g, "chat_left", 0) > 0:
+        g.chat_left = max(0, g.chat_left - dt)
+        if any(
+            g.pos.distance_to(g.residents[k][1]) < 102 for k in ("courier", "guide")
+        ):
+            g.chat_left = 0
     for key, (actor, pos) in getattr(g, "residents", {}).items():
         focus = g.pos - pos
         if focus.length_squared() > 900**2:
@@ -200,22 +209,49 @@ def step_residents(g, dt):
         actor.walking = False
         if focus.length() < 102:
             actor.look(focus)
+        elif key in ("guide", "courier") and g.chat_left > 0:
+            actor.look(V(1 if key == "courier" else -1, 0))
         elif wait > 0:
             wait -= dt
-            actor.look(V(-1, 0) if key == "angler" else V(0, 1))
+            actor.look(V(1, 0) if key == "angler" and index == 0 else V(0, 1))
         else:
             targets = [SPECIAL[key][:2], destination]
             if key == "leader":
                 targets.extend([(81.5, -26.35), (79.92, -26.35)])
             delta = point(*targets[index]) - pos
             if delta.length() < 1:
-                wait = rest
+                wait = life.CAST if key == "angler" and index == 1 else rest
+                if key == "angler" and index == 1:
+                    actor.look(V(1, 0))
+                if key in ("guide", "courier") and index == 1:
+                    other = "guide" if key == "courier" else "courier"
+                    if g.rounds[other][0] == 1:
+                        # Aguardar o parceiro que parou para atender o jogador.
+                        distance = g.residents[other][1].distance_to(
+                            point(*ROUNDS[other][0])
+                        )
+                        wait = max(
+                            rest, distance / g.residents[other][0].rig.speed + 0.4
+                        )
                 index = (index + 1) % len(targets)
             else:
                 actor.move(pos, delta, dt, g.field.free, delta.length())
         g.rounds[key] = index, wait
         actor.react(dt, focus=focus)
 
+    # Só conversam ao se encontrarem. A aproximação do jogador tem prioridade.
+    if getattr(g, "residents", None) and g.chat_left == 0:
+        pair = ("guide", "courier")
+        if all(
+            g.rounds[k][0] == 0
+            and g.rounds[k][1] > 0
+            and 102 <= g.residents[k][1].distance_to(g.pos) < 900
+            for k in pair
+        ):
+            g.chat_left = life.TALK
+            g.chat_count += 1
+            for key in pair:
+                g.rounds[key] = (0, 0)
     if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
         return
     actor = g.route_guide
@@ -240,13 +276,14 @@ def start(g):
     from vale.actors.actors import RIGS
     from vale.engine.motion import Motion
 
-    from vale.actors.residents import PEOPLE
+    g.chat_left = 0
+    g.chat_count = -1
 
     g.residents = {
         key: (Motion(RIGS[key], seed=80 + i), point(*SPECIAL[key][:2]))
-        for i, key in enumerate(PEOPLE)
+        for i, key in enumerate(ROUNDS)
     }
-    g.rounds = {key: (1, 0) for key in PEOPLE}
+    g.rounds = {key: (1, 0) for key in ROUNDS}
     g.route_guide = Motion(RIGS["route_guide"], seed=71)
     g.guide_pos = point(51, 15.25)
     g.guide_stop = 1
@@ -910,6 +947,13 @@ class Valley:
         for i in range(ox // 1024, (ox + s.width) // 1024 + 1):
             for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
+        g.pallet_fx = region(g.pos) in ("Pallet", "Costa de Pallet") and g.effects
+        if g.pallet_fx and any(
+            self.tiles.get((i, j)) == "~"
+            for j in range(y - 1, y + 13)
+            for i in range(x - 1, x + 20)
+        ):
+            life.currents(s, g, self, cam)
         if cell(g.pos)[0] > 68:
             gym_walls(s, cam)
             s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
@@ -918,7 +962,7 @@ class Valley:
                 if self.tiles.get((i, j)) == "~":
                     pt = point(i, j) - cam
                     k = sin(g.t * 1.8 + i * 7.2 + j * 1.7)
-                    if k > 0.2:
+                    if k > 0.2 and not g.pallet_fx:
                         a = pt + V(
                             12 * sin(j * 24) + 6 * k, 11 * sin(i * 72 + j) + 3 * k
                         )
@@ -978,6 +1022,12 @@ class Valley:
         rect = a.get_rect(midbottom=foot)
         if not rect.colliderect(s.get_rect()):
             return
+        if getattr(g, "pallet_fx", False):
+            if i in life.TREES:
+                a = life.foliage(g, a, i, foot)
+                rect = a.get_rect(midbottom=foot)
+            if i in life.CHIMNEYS:
+                life.smoke(g, rect, i)
         if i == MILL:
             from vale.world.shore import rotor
 
@@ -1089,6 +1139,13 @@ def near(g):
     for k in BUILDINGS:
         if door(k).distance_to(g.pos) < 90:
             return k
+    nearby = [
+        (pos.distance_to(g.pos), k)
+        for k, (_, pos) in getattr(g, "residents", {}).items()
+        if pos.distance_to(g.pos) < 100
+    ]
+    if nearby:
+        return min(nearby)[1]
     for k, (x, y, _) in SPECIAL.items():
         target = (
             g.guide_pos if k == "ranger" and hasattr(g, "guide_pos") else point(x, y)
@@ -1131,6 +1188,7 @@ def interact(g, key):
 
 DIALOG = {
     "leader": "A arena está aberta para visitas. Os desafios ainda não começaram.",
+    "courier": "Levo os recados da praça. O cais fica ao sul, depois da guilda.",
     "guide": "A rua a leste cruza o lago. Para o cais, siga ao sul.",
     "ranger": "No fim desta estrada, vire ao norte para subir até a gruta.",
     "scout": "Procuro insetos na floresta ao norte. A trilha a oeste leva a Pewter.",

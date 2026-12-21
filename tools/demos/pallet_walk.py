@@ -1,4 +1,4 @@
-"""Grave com record e uma opção entre --moradores, --bairros, --detalhes e --gruta."""
+"""Grave com record e uma opção entre --moradores, --bairros, --detalhes, --pallet-viva e --gruta."""
 
 from pathlib import Path
 import sys
@@ -19,9 +19,12 @@ grotto = "--gruta" in sys.argv
 filename = "Visita-ao-Vale.mp4" if grotto else "Vale-do-Cedro.mp4"
 details = "--detalhes" in sys.argv
 residents = "--moradores" in sys.argv
+life = "--pallet-viva" in sys.argv
 districts = "--bairros" in sys.argv
 closeup = None
-if districts:
+if life:
+    filename = "Pallet-viva.mp4"
+elif districts:
     filename = "Bairros-do-Vale.mp4"
 elif residents:
     filename = "Moradores-do-Vale.mp4"
@@ -117,7 +120,31 @@ def enter(k):
     pause(11)
 
 
-if districts:
+if life:
+    vale.arrive(g, vale.point(15.9, 12.55))
+    pause(106)
+    closeup = vale.point(9.67, 14.1)
+    pause(176)
+    closeup = None
+    pause(38)
+    vale.arrive(g, vale.point(8, 31))
+    pause(52)
+    closeup = vale.point(10.15, 33.45)
+    pause(236)
+    closeup = None
+    pause(48)
+    vale.arrive(g, vale.point(22, 13.65))
+    pause(28)
+    g.keydown(p.K_RETURN)
+    assert g.room == "vr_shop"
+    pause(55)
+    for _ in range(22):
+        tick(V(0, -1))
+    pause(134)
+    g.keydown(p.K_RETURN)
+    assert g.shop
+    pause(54)
+elif districts:
     for place in (
         "mill",
         "beacon",
@@ -148,7 +175,7 @@ elif residents:
     assert pallet.near(g) == "wreck"
     pause(52)
     for key, start in [
-        ("angler", (9.42, 31.2)),
+        ("angler", (8.58, 31.2)),
         ("guide", (11.35, 17.45)),
         ("scout", (43.65, -15.5)),
         ("miner", (12, -55.15)),
@@ -177,7 +204,7 @@ elif residents:
         assert g.note == vale.DIALOG[key]
         pause(57)
         if key == "angler":
-            walk((9.5, 35.5))
+            walk((8.95, 35.5))
             pause(42)
 elif details:
     vale.arrive(g, vale.point(9, 16))
