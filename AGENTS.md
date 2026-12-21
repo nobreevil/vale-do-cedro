@@ -134,3 +134,7 @@ Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/v
 ## Plano de mundo aberto
 
 Antes de iniciar uma subetapa, consulte [a ordem das 12 subetapas](planejamento/mundo-aberto.md). JORNADA.md descreve capítulos narrativos independentes dessa numeração. Ao alterar terreno ou colisões, siga [a compilação de setores](planejamento/setores.md).
+
+## Regra permanente de aprovação do usuário
+
+Antes de planejar qualquer alteração, ler [os padrões do Vale](planejamento/padroes-do-vale.md). Toda vez que o usuário aprovar um acerto, registrar nesta mesma etapa o comportamento aprovado, seu alcance e como verificá-lo. Preservá-lo nas entregas seguintes e aplicá-lo a casos equivalentes. Acrescentar um teste de regressão quando o critério for mensurável. Conferir os padrões afetados antes de publicar. Se o usuário mudar a orientação, atualizar o registro indicando a regra substituída. Não inferir aprovação pelo silêncio, pela passagem de etapa ou por testes bem-sucedidos.

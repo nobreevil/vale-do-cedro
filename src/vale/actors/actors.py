@@ -973,3 +973,6 @@ RIGS["route_guide"] = replace(
     RIGS["trainer"], draw=route_guide, anchor=68, tag=58,
     shadow=(17, 6), speed=85, stride=RIGS["trainer"].stride * 0.875,
 )
+
+from vale.actors.residents import resident_rigs
+RIGS.update(resident_rigs())

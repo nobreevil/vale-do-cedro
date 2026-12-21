@@ -907,7 +907,7 @@ class Game:
    return walkable(q) if village.threshold(q) else self.field.free(q)
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.hero.move(self.pos,d,dt,permit)
-  if vale.here(self.pos):vale.step_guide(self,dt)
+  if vale.here(self.pos):vale.step_residents(self,dt)
   contracts.patrol(self)
   pallet.observe(self,dt)
   if village.threshold(self.pos):

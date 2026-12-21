@@ -1,0 +1,21 @@
+# Padrões permanentes do Vale do Cedro
+
+## Exigências diretas do usuário
+
+- Preservar a leitura do cenário na perspectiva de RPG do Vale, com PokéXGames como referência visual. Evitar molduras artificiais em interiores e grutas. Conferir a câmera nas extremidades.
+- Dar função a cada objeto. Revisar a cena inteira antes de repetir bancos, postes ou floreiras. Manter livres as portas, as calçadas e a linha de aproximação. Conferir imagem e colisão com o personagem e o parceiro.
+- Dar função, movimento ou reação aos personagens. Fazer a roupa, as ferramentas, o lugar e o diálogo concordarem. Testar a interação no local visível.
+- Integrar a entrada da gruta à encosta. Verificar a aproximação, as laterais, a parte de trás e a volta ao exterior.
+- Mostrar a revisão em vídeo MP4 em português diretamente no chat, com pausas nos detalhes.
+
+## Acertos com aprovação explícita
+
+Registrar cada nova aprovação aqui. Indicar o que foi aprovado, em que situações deve ser repetido, a referência da entrega e a verificação para as próximas revisões. Quando só uma parte for aprovada, registrar apenas essa parte.
+
+Ainda não há confirmação visual explícita das últimas revisões de mapa.
+
+## Verificação a cada revisão do mapa
+
+1. Executar `python tests/test_vale.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
+2. Reproduzir os percursos pertinentes com `python tools/demos/pallet_walk.py` e as opções `--detalhes`, `--gruta` ou `--moradores`. Acrescentar `record` para gravar.
+3. Assistir aos trechos alterados em escala de jogo. Registrar pendências separadamente das aprovações.

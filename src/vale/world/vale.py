@@ -78,12 +78,12 @@ HUNTS = dict(
 )
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
-    leader=(81, -27, "Líder do ginásio"),
+    leader=(80.76, -26.33, "Líder do ginásio"),
     guide=(12.8, 14.9, "Guia de Pallet"),
     ranger=(51, 15, "Treinador da rota"),
-    scout=(44.5, -13, "Guarda de Viridian"),
+    scout=(45.1, -12.55, "Caçador de insetos"),
     miner=(13, -58, "Mineiro"),
-    angler=(-7, 31, "Pescador"),
+    angler=(8.49, 33, "Pescador"),
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
@@ -159,7 +159,14 @@ def arrive(g, pos):
     g.world_state = g.observers.snapshot(g)
 
 
-def step_guide(g, dt):
+def step_residents(g, dt):
+    for key, (actor, pos) in getattr(g, "residents", {}).items():
+        focus = g.pos - pos
+        if focus.length_squared() < 900**2:
+            if key != "angler" and focus.length_squared() < 135**2:
+                actor.look(V(focus.x, 49))
+            actor.react(dt, focus=focus)
+
     if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
         return
     actor = g.route_guide
@@ -184,6 +191,12 @@ def start(g):
     from vale.actors.actors import RIGS
     from vale.engine.motion import Motion
 
+    from vale.actors.residents import PEOPLE
+
+    g.residents = {
+        key: (Motion(RIGS[key], seed=80 + i), point(*SPECIAL[key][:2]))
+        for i, key in enumerate(PEOPLE)
+    }
     g.route_guide = Motion(RIGS["route_guide"], seed=71)
     g.guide_pos = point(51, 15.25)
     g.guide_stop = 1
@@ -466,9 +479,11 @@ class Valley:
         if i != 144 and self.material(pos) == 3:
             return
         self.props[cell(pos)].append((i, w, pos))
-        if not solid:
-            return
-        rect = pg.Rect(0, 0, base or round(w * 0.81), solid)
+        if solid:
+            self.block_base(pos, base or round(w * 0.81), solid)
+
+    def block_base(self, pos, width, solid):
+        rect = pg.Rect(0, 0, width, solid)
         rect.midbottom = pos + V(0, 5)
         for j in range(cell(V(rect.topleft))[1], cell(V(rect.bottomright))[1] + 1):
             for k in range(cell(V(rect.topleft))[0], cell(V(rect.bottomright))[0] + 1):
@@ -493,6 +508,10 @@ class Valley:
         return not any(r.collidepoint(pos) for r in self.block.get(c, ()))
 
     def decorate(self):
+        from vale.actors.residents import PEOPLE
+
+        for key in PEOPLE:
+            self.block_base(point(*SPECIAL[key][:2]), 30, 15)
         r = self.rng
         add = self.add
         for key, (x, y, i, w) in BUILDINGS.items():
@@ -500,7 +519,7 @@ class Valley:
             if key in ("care", "shop", "home", "lab"):
                 continue
             add(x - w / 128 - 0.18, y, 88, 35, 13, 17)
-            if y > -50:
+            if key in ("herbs", "inn", "baker", "vr_garden", "vr_bees"):
                 add(x + w / 128 - 0.26, y + 0.14, 91, 57, 18)
         # Pallet: clear sightlines along both streets, planted yards behind the curbs.
         for a in [
@@ -511,10 +530,6 @@ class Valley:
             (25.72, 17.83, 86, 60, 18, 17),
             (39, 14.75, 86, 60, 20, 18),
             (47, -15, 87, 90, 28),
-            (12.8, 14.9, 2, 51, 17, 32),
-            (44.5, -13, 8, 52, 14, 28),
-            (13, -58, 5, 54, 14, 29),
-            (-7, 31, 6, 50, 14, 26),
             (22, -37, 151, 157, 46),
             (6, -61, 139, 100, 46),
             (18, -61, 139, 100, 46),
@@ -525,7 +540,6 @@ class Valley:
             (6.8, 13.44, 87, 66, 18),
             (81.5, -16, 138, 435),
             (81.5, -26, 141, 275, 89),
-            (81, -27, 4, 60, 13),
             (43, -15, 138, 174),
             (12, -60.4, 138, 126),
         ]:
@@ -543,11 +557,9 @@ class Valley:
                 add(x, y - 1.85, 134, 62)
         for x in (78, 84):
             add(x, -11, 139, 145, 55)
-        for x, y in [(43, -16), (12, -54), (12, -61)]:
-            for side in (-1, 1):
-                for offset in ((1.46,) if x == 43 else (-1.46, 1.46)):
-                    add(x + side * 2.8, y + offset, 91, 78, 20)
-                    add(x + side * 3.48, y + offset, 88, 41, 12, 18)
+        # Iluminar os cruzamentos sem ocupar o acesso aos prédios.
+        for x, y in [(39.52, -14.54), (46.48, -14.54), (8.52, -59.54), (15.48, -59.54)]:
+            add(x, y, 88, 41, 12, 18)
         # Fences use shared posts. Leave openings at the actual walking lines.
         for x, y, n in [
             (5.2, 14, 3),
@@ -678,10 +690,14 @@ class Valley:
         self.wilds()
 
     def wilds(self):
-        r = self.rng
         reserved = list(BUILDINGS.values())
         for x, y in sorted(self.tiles):
+            # Uma mudança de mobiliário não deve deslocar árvores de outra região.
+            r = Random(704 * 65536 + (x + 32) * 256 + y + 80)
             if x > 68 or (52 <= x <= 62 and 0 <= y <= 10):
+                continue
+            # Passagem entre a trilha e a clareira do ninho.
+            if 29 <= x <= 31 and -39 <= y <= -37:
                 continue
             t = self.material(point(x, y))
             if t != 0:
@@ -944,7 +960,7 @@ DIALOG = {
     "leader": "A arena está aberta para visitas. Os desafios ainda não começaram.",
     "guide": "A rua a leste cruza o lago. Para o cais, siga ao sul.",
     "ranger": "No fim desta estrada, vire ao norte para subir até a gruta.",
-    "scout": "Siga ao norte e vire a oeste na floresta para chegar a Pewter.",
+    "scout": "Procuro insetos na floresta ao norte. A trilha a oeste leva a Pewter.",
     "miner": "O museu fica ao norte. O ginásio está à direita dele.",
     "angler": "Use K perto da água. Com U você escolhe a isca.",
 }

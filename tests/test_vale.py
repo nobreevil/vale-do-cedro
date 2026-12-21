@@ -201,3 +201,23 @@ with TemporaryDirectory() as root:
         for y in range(1, 9):
             assert not g.field.free(vale.point(x, y)), (x, y)
     assert all(g.field.free(vale.point(57, y)) for y in range(10, 17))
+
+    # Os moradores ficam nos próprios postos e respondem na posição desenhada.
+    for key, (actor, pos) in g.residents.items():
+        assert pos == vale.point(*vale.SPECIAL[key][:2])
+        assert not g.field.free(pos)
+        approach = next(
+            pos + offset
+            for offset in (V(0, 65), V(60, 35), V(-60, 35))
+            if g.field.free(pos + offset)
+        )
+        vale.arrive(g, approach)
+        for _ in range(20):
+            g.step(1 / 30, V())
+        assert actor.behavior.face.notice > 0.9
+        assert pallet.near(g) == key, key
+        g.keydown(p.K_RETURN)
+        assert g.note == vale.DIALOG[key]
+        g.draw()
+    assert vale.world().material(g.residents["angler"][1]) == 4
+    assert all(g.field.free(vale.point(30, y)) for y in range(-42, -35))

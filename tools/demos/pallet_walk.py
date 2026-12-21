@@ -18,7 +18,10 @@ show = "record" in sys.argv
 grotto = "--gruta" in sys.argv
 filename = "Visita-ao-Vale.mp4" if grotto else "Vale-do-Cedro.mp4"
 details = "--detalhes" in sys.argv
-if details:
+residents = "--moradores" in sys.argv
+if residents:
+    filename = "Moradores-do-Vale.mp4"
+elif details:
     filename = "Caminho-da-Gruta.mp4"
 if show:
     out = subprocess.Popen(
@@ -61,7 +64,7 @@ def tick(d):
         assert g.field.free(g.pet)
     if show:
         g.draw()
-        if details and g.note == vale.DIALOG["ranger"] and g.expire > g.t:
+        if (residents or details) and g.note in vale.DIALOG.values() and g.expire > g.t:
             from vale.ui import interface as ux
 
             ux.toast(get_ui(), g.note, 560)
@@ -104,7 +107,25 @@ def enter(k):
     pause(11)
 
 
-if details:
+if residents:
+    for key, start, end in [
+        ("guide", (9, 16), (12.45, 16)),
+        ("angler", (9.4, 30.65), (9.4, 33.65)),
+        ("scout", (43, -16), (44, -12.4)),
+        ("miner", (12, -54), (12, -57.4)),
+        ("leader", (81, -22), (81, -25.48)),
+    ]:
+        vale.arrive(g, vale.point(*start))
+        g.expire = 0
+        pause(16)
+        walk(end)
+        g.hero.look(g.residents[key][1] - g.pos)
+        pause(12)
+        assert pallet.near(g) == key, (key, pallet.near(g))
+        g.keydown(p.K_RETURN)
+        assert g.note == vale.DIALOG[key]
+        pause(83)
+elif details:
     vale.arrive(g, vale.point(9, 16))
     pause(42)
     walk((9, 13.55))
