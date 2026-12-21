@@ -63,12 +63,12 @@ def stone_for_species(species_id: str, rng: Random | None = None) -> str:
     return rng.choice(candidates)
 
 
-def roll_stone_drop(species_id: str, shiny: bool = False, rng: Random | None = None) -> str | None:
+def roll_stone_drop(species_id: str, shiny: bool = False, rng: Random | None = None, bonus_chance: float = 0.0) -> str | None:
     """Roll for an ultra-rare elemental stone drop (ONLY from final-evolution Pokémon)."""
     if not is_final_evolution(species_id):
         return None
     r = rng or Random()
-    chance = SHINY_DROP_CHANCE if shiny else DROP_CHANCE
+    chance = (SHINY_DROP_CHANCE if shiny else DROP_CHANCE) + max(0.0, float(bonus_chance))
     if r.random() >= chance:
         return None
     return stone_for_species(species_id, r)

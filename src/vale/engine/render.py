@@ -110,6 +110,7 @@ def render(s,g,h,b,f):
     if hit:light(s,pt-V(0,55),92,AQUA,hit)
    else:images.append((pt,actor.pose(t)[0],actor))
  shiny_auras=[]
+ boss_auras=[]
  if pet_shiny:
   shiny_auras.append((b,g.companion.rig.tag))
  if hasattr(g,'spawns'):
@@ -120,6 +121,8 @@ def render(s,g,h,b,f):
     if sp.shiny:
      sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
      shiny_auras.append((pt,sp.actor.rig.tag))
+    if getattr(sp,'is_boss',False):
+     boss_auras.append((pt,sp.actor.rig.tag))
     images.append((pt,sp_im,actor))
  if visible:
   target,orbs=g.wild.pose(t,shock=shock,ram=ram)
@@ -128,6 +131,8 @@ def render(s,g,h,b,f):
    target=shiny_fx.recolor_shiny(target,sp_name)
    if not g.attempt:
     shiny_auras.append((f,g.wild.rig.tag))
+  if hasattr(g,'spawns') and g.spawns.selected is not None and getattr(g.spawns.selected,'is_boss',False) and not g.attempt:
+   boss_auras.append((f,g.wild.rig.tag))
   if g.attempt:
    pose=g.attempt.absorb(target,g.wild.rig.anchor)
    if pose:images.append((f,pose[0],g.wild,pose[1]))
@@ -160,6 +165,12 @@ def render(s,g,h,b,f):
  if g.effects:
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
+ if boss_auras:
+  from vale.gameplay.boss import draw_boss_aura
+  for bpt,bht in boss_auras:
+   draw_boss_aura(s,bpt,bht,t)
+ if getattr(g,'fishing',None) and g.fishing.active:
+  g.fishing.draw(s,g,g.cam,t)
  field_fx.overlay(g,s,h,b,f)
  if getattr(g,'auto_shots',None):
   for shot in g.auto_shots:

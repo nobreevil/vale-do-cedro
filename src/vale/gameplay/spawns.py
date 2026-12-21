@@ -152,7 +152,7 @@ class SpawnManager:
         if alive:
             out.append({'kind': 'primary', 'obj': None, 'species': g.primary_spec['species'], 'level': lv, 'hp': hp,
                         'max_hp': mx, 'shiny': shiny, 'pos': pos, 'dist': pos.distance_to(g.pos),
-                        'selected': self.selected is None, 'aggro': g.primary_spec['aggro']})
+                        'selected': self.selected is None, 'aggro': g.primary_spec['aggro'], 'boss': False})
         for sp in self.spawns:
             if not sp.alive:
                 continue
@@ -160,7 +160,8 @@ class SpawnManager:
             spos = g.foe if sp is self.selected else sp.pos
             out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
-                        'selected': sp is self.selected, 'aggro': sp.aggro})
+                        'selected': sp is self.selected, 'aggro': sp.aggro,
+                        'boss': bool(getattr(sp, 'is_boss', False))})
         from vale.world.east import inside
         out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or (e['selected'] and g.active))]
         out.sort(key=lambda e: e['dist'])

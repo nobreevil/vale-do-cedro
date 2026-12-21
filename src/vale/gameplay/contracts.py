@@ -124,18 +124,33 @@ def victory(g, target, count=1):
         return
     species, level = target[0], target[1]
     foe_shiny = bool(target[2]) if len(target) > 2 else False
+    is_boss = bool(target[3]) if len(target) > 3 else False
+    boss_stone = target[4] if len(target) > 4 else None
     journal = g.progress.journal
     changed = journal.record(species, count)
-    g.earn(hunt_xp(level) * count)
-    from vale.gameplay import economy, evolution
+    from vale.gameplay import boss, capture, economy, evolution
     from pygame import Vector2 as V
+    chain = int(getattr(g, "catch_chain", 0))
+    cb = capture.chain_bonuses(chain)
+    xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0))
+    g.earn(xp_gain)
     if hasattr(g, "loot"):
         for _ in range(max(1, int(count))):
             drop = economy.roll_loot(g.foe, level, g.t, shiny=foe_shiny, rng=g.roll)
+            if is_boss:
+                drop.coins *= 3
+                drop.items.append((economy.POTION_IDX, 1))
+                drop.items.append((economy.POKEBALL_IDX, 1))
             g.loot.append(drop)
     dropped = None
     for _ in range(max(1, int(count))):
-        st = evolution.roll_stone_drop(species, shiny=foe_shiny, rng=g.roll)
+        st = None
+        if is_boss:
+            st = boss.boss_stone_drop(boss_stone, shiny=foe_shiny, rng=g.roll)
+        if st is None:
+            st = evolution.roll_stone_drop(
+                species, shiny=foe_shiny, rng=g.roll, bonus_chance=cb["stone_bonus"]
+            )
         if st:
             g.progress.add_stone(st, 1)
             dropped = st
@@ -144,6 +159,9 @@ def victory(g, target, count=1):
         g.audio("won")
         g.popup(g.foe + V(0, -104), f"+1 {cfg['name']}!", cfg["color"], 19, 1.8)
         g.msg(f"Drop raro!   +1 {cfg['name']}!")
+    elif is_boss:
+        g.audio("won")
+        g.msg(f"Alfa {species.capitalize()} derrotado!   +{xp_gain} XP   •   Loot triplicado!")
     elif changed:
         n = journal.counts[journal.active]
         total = JOBS[journal.active].goal

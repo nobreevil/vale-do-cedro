@@ -48,8 +48,8 @@ BALL_COLORS = {
 }
 
 
-def catch_chance(ball: str, hp_pct: float, berry: bool = False) -> float:
-    """Return capture probability in [0, 1] for the given ball, target HP%, and Berry buff."""
+def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None) -> float:
+    """Return capture probability in [0, 1] for the given ball, target HP%, Berry buff, and status."""
     ball = _normalize_ball(ball)
     if ball == 'masterball':
         return 1.0
@@ -57,7 +57,20 @@ def catch_chance(ball: str, hp_pct: float, berry: bool = False) -> float:
     chance = base if ball == 'pokeball' else base * BALL_CATCH_RATE[ball]
     if berry:
         chance += 0.20
-    return chance if (ball == 'pokeball' and not berry) else min(0.98, max(0.05, chance))
+    if status:
+        from vale.gameplay.tactics import status_capture_bonus
+        chance += status_capture_bonus(status)
+    return chance if (ball == 'pokeball' and not berry and not status) else min(0.98, max(0.05, chance))
+
+
+def chain_bonuses(chain: int) -> dict[str, float]:
+    """Progressive PXG-style Catch Chain bonuses capped for balance."""
+    n = max(0, int(chain))
+    return {
+        'xp_mult': 1.0 + min(0.50, n * 0.10),
+        'shiny_bonus': min(0.12, n * 0.02),
+        'stone_bonus': min(0.08, n * 0.01),
+    }
 
 
 def _normalize_ball(ball: str) -> str:

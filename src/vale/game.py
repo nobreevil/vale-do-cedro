@@ -256,7 +256,9 @@ class Game:
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
-  self.goal=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.north=False;self.running=False;self.cursor=V()
+  self.goal=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.catch_chain=0;self.north=False;self.running=False;self.cursor=V()
+  from vale.gameplay.fishing import Fishing
+  self.fishing=Fishing()
   self._cam_pos=self._cam_target()
   if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
  def objective(self):
@@ -578,6 +580,8 @@ class Game:
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
   pt=self.cam+q
+  if button==1 and self.fishing.phase=='bite':
+   self.fishing.reel(self);return
   if button==1 and self.loot:
    from vale.gameplay.economy import collect_loot
    for drop in self.loot:
@@ -632,6 +636,7 @@ class Game:
  def action(self,k):
   if self.field.busy and k not in (p.K_ESCAPE,p.K_h,p.K_F8):return
   if k==p.K_F8 and self.area:self.effects=not self.effects;self.settings.set('effects',self.effects);return
+  if k==p.K_ESCAPE and self.fishing.active and not self.paused:self.fishing.cancel(self,'Linha recolhida.');self.audio('dismiss');return
   if k==p.K_ESCAPE and self.bag and not self.paused:self.bag=False;self.audio('dismiss');return
   if k==p.K_h and not self.area and not self.paused:self.hidden=not self.hidden;self.bag=False;return
   if self.area:
@@ -661,6 +666,17 @@ class Game:
    self.bag=False;self.board=True;self.audio('open');return
   if k==p.K_j and self.progress.starter:self.msg(self.objective());return
   if k==p.K_c:self.msg('Atravesse a ponte ao norte e caminhe até a porta do Centro');return
+  if k==p.K_k and not self.legacy:
+   self.fishing.toggle(self);return
+  if k==p.K_n and not self.legacy:
+   if not self.active and not self.attempt and self.life:
+    from vale.gameplay.boss import spawn_alpha
+    spawn_alpha(self)
+   else:
+    self.msg('Saia do combate para rastrear um Alfa.')
+   return
+  if k in (p.K_SPACE,p.K_LSHIFT) and self.fishing.phase=='bite':
+   self.fishing.reel(self);return
   if k in (p.K_SPACE,p.K_LSHIFT) and self.tactical:
    self.dodge();return
   if k==p.K_v and self.tactical:
@@ -722,7 +738,8 @@ class Game:
    self.bag=False;self.progress.pack[idx]-=1;self.progress.save()
    use_berry=bool(self.berry_buff)
    self.berry_buff=False
-   self.attempt=Attempt(self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry),ball=ball)
+   foe_st=self.statuses.get('foe',self.t) if self.tactical else None
+   self.attempt=Attempt(self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None),ball=ball)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
    self.audio('toss')
@@ -749,6 +766,7 @@ class Game:
    if self.whiteout_age>=1.6:
     self.whiteout_age=None
     self.statuses.clear_all()
+    self.fishing.cancel();self.catch_chain=0
     self.telegraphs.clear();self.auto_shots.clear();self.dodge_trail.clear();self.popups.clear()
     self.active=self.caught=self.counter=False;self.pending=0;self.hit=self.pulse=-10
     village.change(self,'hall',548,390,6)
@@ -773,6 +791,7 @@ class Game:
    self.grow(dt)
    if self.growing>=0:return
   self.t+=dt
+  self.fishing.step(self,self.t)
   if self.tactical:
    self._cam_pos=self._cam_pos.lerp(self._cam_target(),min(1.0,dt*9.5))
   else:
@@ -815,13 +834,18 @@ class Game:
      else:
       self.caught=True
       if not self.legacy:self.primary_respawn_at=self.t+18.0
-     self.earn(75)
+     from vale.gameplay.capture import chain_bonuses
+     self.catch_chain+=1
+     cap_xp=round(75*chain_bonuses(self.catch_chain)['xp_mult'])
+     self.earn(cap_xp)
+     ch_txt=f'   •   Chain ×{self.catch_chain}!' if self.catch_chain>=2 else ''
      if dest=='party':
-      self.msg(f'{sp_name.capitalize()} Nv. {sp_lv} entrou na equipe (F{len(self.progress.party_uids)})!')
+      self.msg(f'{sp_name.capitalize()} Nv. {sp_lv} entrou na equipe (F{len(self.progress.party_uids)})!{ch_txt}')
      else:
-      self.msg(f'Equipe cheia (6/6) • {sp_name.capitalize()} foi para {dest}!')
+      self.msg(f'Equipe cheia (6/6) • {sp_name.capitalize()} foi para {dest}!{ch_txt}')
     else:
      self.caught=False
+     self.catch_chain=0
      self.msg('Escapou da Pokébola!')
      self.next=self.t+1.2
    return
@@ -832,9 +856,11 @@ class Game:
     if self.life and self.hp and not self.caught and (self.active or self.pending or self.herd.selected):
      self.msg('Afaste-se do combate para passar');return False
    return walkable(q) if village.threshold(q) else self.field.free(q)
+  if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.hero.move(self.pos,d,dt,permit)
   contracts.patrol(self)
   if village.threshold(self.pos):
+   self.fishing.cancel()
    self.companion.walking=False
    self.area='hall';self.local=self.pos-village.HALL;self.goal=None;self.bag=False;self.until=0
    self.audio('clinic_in');return
@@ -863,7 +889,9 @@ class Game:
   self.running=self.companion.move(self.pet,delta,dt,walkable,remaining)
   if remaining and not self.running:self.goal=None
   prev_counter=self.counter
-  if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)):
+  foe_frozen=self.tactical and self.statuses.has('foe','freeze',self.t)
+  foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
+  if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)) or foe_frozen or foe_stunned:
    self.wild.walking=False
   elif not self.herd.selected:
    self.ai.step(self,dt,walkable)
@@ -881,7 +909,8 @@ class Game:
    if self.pending and self.t-self.hit>=self.move.impact:
     if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
     _ti=self.target_info()
-    target=(_ti[0],_ti[1],_ti[4])
+    _sel=self.spawns.selected if hasattr(self,'spawns') else None
+    target=(_ti[0],_ti[1],_ti[4],bool(getattr(_sel,'is_boss',False)),getattr(_sel,'boss_stone',None))
     defeated=0
     if self.move.name=='Absorb':
      self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
@@ -927,9 +956,13 @@ class Game:
     if self.tactical:
      tg=self.telegraphs[-1] if self.telegraphs else None
      if tg:tg.resolved=True
-     if self.field.consume_blind():pass
+     if foe_frozen or foe_stunned:
+      self.popup(self.foe+V(0,-self.wild.rig.tag-12),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
+     elif self.field.consume_blind():pass
      elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
-      target=self.target_info()[:2]
+      _ti=self.target_info()
+      _sel=self.spawns.selected if hasattr(self,'spawns') else None
+      target=(_ti[0],_ti[1],_ti[4],bool(getattr(_sel,'is_boss',False)),getattr(_sel,'boss_stone',None))
       self.hp=max(0,self.hp-10)
       self.popup(self.foe+V(0,-self.wild.rig.tag-10),'CONFUSO! -10','ffe070',17,1.0)
       if self.hp==0:
@@ -958,7 +991,9 @@ class Game:
   # Status DoT ticks (burn / poison)
   if self.tactical and self.hp and self.life and not self.caught:
    for key,kind,dmg in self.statuses.step(self.t):
-    target=self.target_info()[:2]
+    _ti=self.target_info()
+    _sel=self.spawns.selected if hasattr(self,'spawns') else None
+    target=(_ti[0],_ti[1],_ti[4],bool(getattr(_sel,'is_boss',False)),getattr(_sel,'boss_stone',None))
     col='ff7e4a' if kind=='burn' else 'c86eff'
     if key=='foe':
      self.hp=max(0,self.hp-dmg)

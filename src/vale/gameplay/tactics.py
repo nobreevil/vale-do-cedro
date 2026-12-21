@@ -25,15 +25,38 @@ MOVE_STATUS_CHANCE = {
     'Water Pulse': ('confusion', 0.30),
     'Poison Sting': ('poison', 0.30),
     'Sludge Bomb': ('poison', 0.30),
-    'Thunderbolt': ('paralysis', 0.10),
+    'Thunderbolt': ('paralysis', 0.15),
     'Thunder': ('paralysis', 0.30),
-    'Ember': ('burn', 0.10),
-    'Flamethrower': ('burn', 0.10),
-    'Fire Blast': ('burn', 0.10),
+    'Body Slam': ('paralysis', 0.25),
+    'Ember': ('burn', 0.15),
+    'Flamethrower': ('burn', 0.15),
+    'Fire Blast': ('burn', 0.20),
     'Pulso d’Água': ('confusion', 0.30),
     'Bite': ('paralysis', 0.20),
+    'Ice Beam': ('freeze', 0.20),
+    'Blizzard': ('freeze', 0.22),
+    'Aurora Beam': ('freeze', 0.15),
+    'Headbutt': ('stun', 0.25),
+    'Zen Headbutt': ('stun', 0.25),
+    'Skull Bash': ('stun', 0.25),
+    'Stomp': ('stun', 0.25),
     'Hypnose': ('sleep', 1.00),
 }
+
+# Capture chance bonuses granted by status conditions (official / PXG style)
+STATUS_CAPTURE_BONUS = {
+    'sleep': 0.15,
+    'freeze': 0.15,
+    'paralysis': 0.08,
+    'burn': 0.08,
+    'poison': 0.08,
+    'stun': 0.08,
+    'confusion': 0.08,
+}
+
+
+def status_capture_bonus(status_kind: str | None) -> float:
+    return STATUS_CAPTURE_BONUS.get(status_kind or '', 0.0)
 
 
 def type_multiplier(move_element: str, defender_types) -> float:

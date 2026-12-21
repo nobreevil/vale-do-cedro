@@ -497,6 +497,12 @@ def battle_list(g, s):
         )
         im = p.transform.smoothscale_by(party.portrait(e["species"], "circle", 48, bool(e["shiny"])), 0.5)
         s.blit(im, im.get_rect(center=(r.x + 21, r.y + 21)))
+        is_boss = bool(e.get("boss"))
+        if is_boss:
+            p.draw.rect(s, C("ff5e6c"), (r.x + 3, r.y, r.w - 6, r.h), 1, border_radius=10)
+            cx, cy = r.x + 21, r.y + 7
+            cpts = [(cx - 5, cy + 3), (cx - 6, cy - 2), (cx - 2, cy), (cx, cy - 4), (cx + 2, cy), (cx + 6, cy - 2), (cx + 5, cy + 3)]
+            p.draw.polygon(s, C("ffd84d"), cpts)
         name = e["species"].capitalize()
         label(
             s,
@@ -504,8 +510,9 @@ def battle_list(g, s):
             r.y + 13,
             name,
             13,
-            "ffe680" if e["shiny"] else PAPER,
+            "ff7c88" if is_boss else ("ffe680" if e["shiny"] else PAPER),
             "midleft",
+            title=is_boss,
         )
         if e["shiny"]:
             star(s, V(r.x + 40 + face(13).size(name)[0] + 8, r.y + 13), 5, "ffe680")
@@ -665,8 +672,13 @@ def world(g, s, icon):
         return
     partybar(g, s)
     compass(g, s)
-    if getattr(g, "berry_buff", False) and not g.bag and not g.paused:
-        chip(s, 298, 31, "Fruta: +20% cap.", "ff96a8")
+    berry_on = getattr(g, "berry_buff", False)
+    chain_n = int(getattr(g, "catch_chain", 0))
+    if not g.bag and not g.paused:
+        if berry_on:
+            chip(s, 298, 31, "Fruta: +20% cap.", "ff96a8")
+        if chain_n > 0:
+            chip(s, 298, 57 if berry_on else 31, f"Chain ×{chain_n}", GOLD)
     if not g.bag:
         card(
             s,
@@ -684,15 +696,16 @@ def world(g, s, icon):
     if not g.bag:
         battle_list(g, s)
     sp_name, sp_lv, cur_hp, max_hp, sp_shiny, _ = g.target_info()
+    is_boss = bool(hasattr(g, "spawns") and g.spawns.selected is not None and getattr(g.spawns.selected, "is_boss", False))
     engaged = g.active and cur_hp and not g.caught
     locked = (
         getattr(g, "target_locked", False) and cur_hp and not g.caught and not g.legacy
     )
     if engaged or locked:
-        card(s, 378, 13, 344, 66, INK, 18, 243)
-        symbol(s, "crosshair", 405, 35, 20, RED)
-        lbl = f"{sp_name.capitalize()}   /   Nv. {sp_lv}"
-        label(s, 425, 34, lbl, 17, "ffe680" if sp_shiny else PAPER, "midleft", True)
+        card(s, 378, 13, 344, 66, INK, 18, 243, "ff5e6c" if is_boss else None)
+        symbol(s, "crosshair", 405, 35, 20, GOLD if is_boss else RED)
+        lbl = f"{'Alfa ' if is_boss else ''}{sp_name.capitalize()}   /   Nv. {sp_lv}"
+        label(s, 425, 34, lbl, 16 if is_boss else 17, "ff7c88" if is_boss else ("ffe680" if sp_shiny else PAPER), "midleft", True)
         label(s, 708, 35, f"{cur_hp} / {max_hp}", 14, PAPER, "midright")
         if sp_shiny:
             star(s, V(425 + face(17, True).size(lbl)[0] + 10, 34), 6, "ffe680")
@@ -782,8 +795,16 @@ def world(g, s, icon):
             msg = g.note
         elif east.spot(g):
             msg = "Baú vazio" if g.progress.crystal_loot else "Enter    Abrir baú"
+        elif getattr(g, "fishing", None) and g.fishing.phase == "bite":
+            msg = "K / Espaço    Puxar agora!"
+        elif getattr(g, "fishing", None) and g.fishing.phase == "waiting":
+            msg = "Pescando…   •   Aguarde o !"
         elif cur_hp * 100 <= max_hp * 30:
             msg = f"E    Capturar {sp_name.capitalize()}"
+        elif getattr(g, "fishing", None) and not g.legacy and not g.active:
+            from vale.gameplay.fishing import nearest_water
+            if nearest_water(g.pos) is not None:
+                msg = "K    Pescar na Cachoeira"
         if msg:
             toast(s, msg)
     if g.bag:
