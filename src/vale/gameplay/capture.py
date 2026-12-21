@@ -14,6 +14,30 @@ WORLD_SIZE = 34  # 64px cell -> ~21px sphere, matching RADIUS=9 on the trail
 
 BALL_IDS = ('pokeball', 'greatball', 'ultraball', 'safariball', 'masterball')
 
+BALL_NAMES = {
+    'pokeball': 'Pokébola',
+    'greatball': 'Great Ball',
+    'ultraball': 'Ultra Ball',
+    'safariball': 'Safari Ball',
+    'masterball': 'Master Ball',
+}
+
+BALL_SHORT = {
+    'pokeball': 'Poké',
+    'greatball': 'Great',
+    'ultraball': 'Ultra',
+    'safariball': 'Safari',
+    'masterball': 'Master',
+}
+
+BALL_CATCH_RATE = {
+    'pokeball': 1.0,
+    'greatball': 1.5,
+    'ultraball': 2.0,
+    'safariball': 1.5,
+    'masterball': 999.0,
+}
+
 # Beam / glow accent per ball id: (rgb_glow, hex_spark)
 BALL_COLORS = {
     'pokeball': ((238, 62, 68), 'ff6e62'),
@@ -22,6 +46,17 @@ BALL_COLORS = {
     'safariball': ((68, 224, 126), '82ffae'),
     'masterball': ((232, 92, 232), 'ff96ff'),
 }
+
+
+def catch_chance(ball: str, hp_pct: float) -> float:
+    """Return capture probability in [0, 1] for the given ball and target HP%."""
+    ball = _normalize_ball(ball)
+    if ball == 'masterball':
+        return 1.0
+    base = 0.85 - 0.01 * hp_pct
+    if ball == 'pokeball':
+        return base
+    return min(0.98, max(0.05, base * BALL_CATCH_RATE[ball]))
 
 
 def _normalize_ball(ball: str) -> str:

@@ -384,7 +384,10 @@ def hotbar(g, s, icon):
         if hover or (i == 2 and g.bag):
             card(s, x - 23, 585, 46, 45, EDGE, 12)
         if i == 0:
-            badge(s, x, 606, 17)
+            from vale.gameplay.capture import BALL_NAMES, BALL_CATCH_RATE
+            sel_ball = getattr(g.progress, "selected_ball", "pokeball")
+            b_im = p.transform.smoothscale(shell(0, sel_ball), (28, 28))
+            s.blit(b_im, b_im.get_rect(center=(x, 606)))
             chip(s, x + 15, 620, g.balls, GOLD)
         else:
             symbol(
@@ -397,10 +400,18 @@ def hotbar(g, s, icon):
             )
         label(s, x, 639, key, 13, GOLD if hover else MUTED, title=True)
         if hover:
+            sel_ball = getattr(g.progress, "selected_ball", "pokeball")
+            from vale.gameplay.capture import BALL_NAMES, BALL_CATCH_RATE
+            rate = BALL_CATCH_RATE.get(sel_ball, 1.0)
+            cap_desc = (
+                "100% garantida com qualquer vida  •  Q troca"
+                if sel_ball == "masterball"
+                else f"{rate:g}x chance (alvo ≤30% HP)  •  Q troca"
+            )
             tip = [
-                ("Capturar", "Reduza a vida do alvo para 30% ou menos"),
+                (f"Capturar  •  {BALL_NAMES.get(sel_ball, 'Pokébola')}", cap_desc),
                 ("Seguir", "O parceiro volta a seguir Kaio"),
-                ("Mochila", "Consulte seus itens e quantidades"),
+                ("Mochila", "Consulte seus itens e troque a Pokébola"),
                 ("Pausa", "Atalhos e configurações"),
             ][i]
     if g.bag or g.paused or g.attempt or g.growing is not None:
@@ -616,6 +627,12 @@ def pause(g, s):
     )
 
 
+def bag_ball_rects():
+    """Five clickable Pokeball selector tiles inside the Mochila panel."""
+    from vale.gameplay.capture import BALL_IDS
+    return [(bid, p.Rect(804 + i * 54, 277, 48, 50)) for i, bid in enumerate(BALL_IDS)]
+
+
 def world(g, s, icon):
     if g.hidden:
         if g.paused and g.options is None:
@@ -742,17 +759,45 @@ def world(g, s, icon):
         if msg:
             toast(s, msg)
     if g.bag:
+        from vale.gameplay.capture import BALL_IDS, BALL_SHORT, BALL_COLORS
         sheet(s, 786, 198, 300, 362)
         heading(s, 805, 214, "Mochila", "backpack")
         button(s, g, 1029, 213, 42, 38, "×")
-        for i, item in enumerate(ITEMS):
-            y = 285 + i * 48
-            card(s, 804, y - 21, 264, 42, SLATE if i % 2 == 0 else BASE, 10)
-            icon(830, y, ICONS[i])
-            label(s, 856, y, item, 16, PAPER, "midleft")
-            label(s, 1049, y, g.progress.pack[i], 17, GOLD, "midright", True)
-        symbol(s, "monitor", 817, 526, 18, JADE)
-        label(s, 944, 526, "Depósito no Centro Pokémon", 14, MUTED)
+        label(s, 806, 263, "Pokébolas  •  Q troca", 13, MUTED, "midleft")
+        sel_ball = getattr(g.progress, "selected_ball", "pokeball")
+        for bid, rect in bag_ball_rects():
+            qty = g.progress.ball_count(bid)
+            active = bid == sel_ball
+            hover = rect.collidepoint(g.cursor)
+            _, spark_hex = BALL_COLORS[bid]
+            card(
+                s,
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                SLATE if active or hover else BASE,
+                9,
+                255,
+                spark_hex if active else (JADE if hover else None),
+            )
+            im = p.transform.smoothscale(shell(0, bid), (26, 26))
+            if qty <= 0:
+                im = im.copy()
+                im.set_alpha(95)
+            s.blit(im, im.get_rect(center=(rect.centerx, rect.y + 18)))
+            label(s, rect.centerx, rect.y + 39, BALL_SHORT[bid], 10, spark_hex if active else PAPER)
+            chip(s, rect.right - 9, rect.y + 10, str(qty), GOLD if qty > 0 else MUTED)
+        # Remaining non-ball items (Poção, Éter, Fruta, Moeda)
+        reg_indices = [idx for idx, it in enumerate(get_catalog().items) if it.get("category") != "ball"]
+        for row_i, idx in enumerate(reg_indices):
+            y = 356 + row_i * 42
+            card(s, 804, y - 18, 264, 36, SLATE if row_i % 2 == 0 else BASE, 10)
+            icon(828, y, ICONS[idx])
+            label(s, 854, y, ITEMS[idx], 15, PAPER, "midleft")
+            label(s, 1049, y, g.progress.pack[idx], 16, GOLD, "midright", True)
+        symbol(s, "monitor", 817, 534, 18, JADE)
+        label(s, 944, 534, "Depósito no Centro Pokémon", 13, MUTED)
     if g.paused and g.options is None:
         pause(g, s)
 
@@ -808,11 +853,18 @@ def depot(s, g, icon):
         label(s, 617, 204, "Equipe", 12, MUTED)
         label(s, 799, 204, f"Box {g.box_index+1}", 12, MUTED)
     else:
+        all_items = list(ITEMS)
+        max_page = max(0, (len(all_items) - 1) // 5)
+        if g.page > 0:
+            button(s, g, 744, 171, 40, 25, "<")
+        label(s, 820, 183, f"{g.page+1} / {max_page+1}", 14, MUTED)
+        if g.page < max_page:
+            button(s, g, 855, 171, 40, 25, ">")
         for x, txt in [(349, "Item"), (617, "Mochila"), (799, "Depósito")]:
             label(s, x, 192, txt, 16, GOLD)
-        page_items = list(ITEMS)
+        page_items = all_items[g.page * 5 : g.page * 5 + 5]
     for i, key in enumerate(page_items):
-        abs_i = (g.page * 5 + i) if g.tab == 0 else i
+        abs_i = g.page * 5 + i
         y = 238 + i * 57
         hover = p.Rect(203, y - 26, 693, 53).collidepoint(g.cursor)
         card(
@@ -828,8 +880,8 @@ def depot(s, g, icon):
         )
         if g.tab:
             dot(s, SLATE, 241, y, 20)
-            icon(241, y, ICONS[i])
-            a, b = g.progress.pack[i], g.progress.vault[i]
+            icon(241, y, ICONS[abs_i])
+            a, b = g.progress.pack[abs_i], g.progress.vault[abs_i]
             name = key
             sub = ""
             is_shiny = False

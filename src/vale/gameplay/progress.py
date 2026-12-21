@@ -60,6 +60,7 @@ class Growth:
         self.stored: set[str] = set()
         self.pack = get_catalog().starting_pack
         self.vault = [0] * len(self.pack)
+        self.selected_ball = 'pokeball'
         self.cleared = set()
         self.crystal_loot = False
         self.starter = None
@@ -124,11 +125,15 @@ class Growth:
             self.stored.add(uid)
             if uid in self.party_uids:
                 self.party_uids.remove(uid)
+        defaults = get_catalog().starting_pack
         for field in ('pack', 'vault'):
             items = data.get(field, getattr(self, field))
-            if len(items) != 5 or not all(type(v) == int and v >= 0 for v in items):
+            if not isinstance(items, list) or len(items) not in (5, len(defaults)) or not all(type(v) == int and v >= 0 for v in items):
                 raise ValueError('Inventário inválido')
-            setattr(self, field, list(items))
+            padded = list(items)
+            if len(padded) < len(defaults):
+                padded += defaults[len(padded):] if field == 'pack' else [0] * (len(defaults) - len(padded))
+            setattr(self, field, padded)
 
     def _load_v2(self, data: dict):
         loaded: dict[str, PokemonInstance] = {}
@@ -163,11 +168,18 @@ class Growth:
         self.party_uids = party_raw
         partner = data.get('partner')
         self.key = partner if partner in self.party_uids else self.party_uids[0]
+        defaults = get_catalog().starting_pack
         for field in ('pack', 'vault'):
             items = data.get(field, getattr(self, field))
-            if len(items) != 5 or not all(type(v) == int and v >= 0 for v in items):
+            if not isinstance(items, list) or len(items) not in (5, len(defaults)) or not all(type(v) == int and v >= 0 for v in items):
                 raise ValueError('Inventário inválido')
-            setattr(self, field, list(items))
+            padded = list(items)
+            if len(padded) < len(defaults):
+                padded += defaults[len(padded):] if field == 'pack' else [0] * (len(defaults) - len(padded))
+            setattr(self, field, padded)
+        sb = data.get('selected_ball', 'pokeball')
+        if sb in self.ball_indices():
+            self.selected_ball = sb
 
     @property
     def captured(self) -> bool:
@@ -339,12 +351,42 @@ class Growth:
                 'stored': sorted(self.stored),
                 'pack': list(self.pack),
                 'vault': list(self.vault),
+                'selected_ball': self.selected_ball,
             }
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
             tmp.replace(self.path)
         except OSError:
             self.error = True
+
+    @staticmethod
+    def ball_indices() -> dict[str, int]:
+        return {it['id']: i for i, it in enumerate(get_catalog().items) if it.get('category') == 'ball'}
+
+    def ball_count(self, ball_id: str | None = None) -> int:
+        idx = self.ball_indices().get(ball_id or self.selected_ball)
+        return self.pack[idx] if idx is not None and idx < len(self.pack) else 0
+
+    def available_balls(self) -> list[str]:
+        return [bid for bid, idx in self.ball_indices().items() if idx < len(self.pack) and self.pack[idx] > 0]
+
+    def select_ball(self, ball_id: str) -> bool:
+        if ball_id not in self.ball_indices():
+            return False
+        self.selected_ball = ball_id
+        self.save()
+        return True
+
+    def cycle_ball(self) -> str:
+        from vale.gameplay.capture import BALL_IDS
+        order = [b for b in BALL_IDS if b in self.ball_indices()]
+        avail = [b for b in order if self.ball_count(b) > 0]
+        pool = avail or order
+        cur = pool.index(self.selected_ball) if self.selected_ball in pool else -1
+        nxt = pool[(cur + 1) % len(pool)]
+        self.selected_ball = nxt
+        self.save()
+        return nxt
 
     def refresh(self):
         self._sync_storage()

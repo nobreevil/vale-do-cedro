@@ -10,14 +10,14 @@ from vale.gameplay.skills import BOOKS
 from vale.ui import interface as ux
 
 summary = validate_catalog()
-assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 5, 'maps': 5}, summary
+assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 9, 'maps': 5}, summary
 
 cat = get_catalog()
 assert [row[0] for row in ux.DEX.values()] == [*range(1,152),234]
 assert set(BOOKS.keys()) == set(cat.species.keys())
 assert set(LINES) == set(BOOKS) - {'wartortle'}
 assert len(ux.TYPES) == 18
-assert ux.ITEMS == ('Pokébola', 'Poção', 'Éter', 'Fruta', 'Moeda')
+assert ux.ITEMS == ('Pokébola', 'Poção', 'Éter', 'Fruta', 'Moeda', 'Great Ball', 'Ultra Ball', 'Safari Ball', 'Master Ball')
 
 # Fresh interpreter check: importing vale.catalog and vale.game must not open a display surface.
 env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', PYTHONPATH=str(_bootstrap.ROOT / 'src'))

@@ -128,6 +128,8 @@ def icon(x,y,i):
   for j,c in enumerate(('1c72c3','54d5fd','e3ffff')):
    p.draw.arc(ui,C(c),(x-13,y-9+j*5,27,12),.1,3.1,3)
  elif i==3:ui.blit(ball_sprite(),(x-10,y-10))
+ elif i in (12,13,14,15):
+  ui.blit(ball_sprite(0,('greatball','ultraball','safariball','masterball')[i-12]),(x-10,y-10))
  elif i==4:
   p.draw.polygon(ui,C('e3bd64'),[(x-8,y-13),(x+11,y+3),(x+2,y+4),(x-4,y+12)])
   p.draw.circle(ui,C(white),(x,y),14,1)
@@ -294,7 +296,7 @@ class Game:
  def ready_in(self,skill):
   return max(0,self.cooldowns.get((self.progress.key,skill.move),0)-self.t)
  @property
- def balls(self):return self.progress.pack[0]
+ def balls(self):return self.progress.ball_count()
  def open_options(self):
   from vale.ui.options import OptionsMenu
   self.options=OptionsMenu(self.settings,self.apply_setting,self.audio)
@@ -507,6 +509,12 @@ class Game:
      return
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
    if p.Rect(1029,213,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
+   elif button==1:
+    from vale.gameplay.capture import BALL_NAMES
+    for bid,rect in ux.bag_ball_rects():
+     if rect.collidepoint(q):
+      self.progress.select_ball(bid);self.audio("tick")
+      self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');break
    return
   if visible and not self.bag and not ux.expanded(self) and p.Rect(429,612,242,34).collidepoint(q):
    if button==1 and q.x>=626:self.action(p.K_ESCAPE);return
@@ -629,6 +637,10 @@ class Game:
    self.msg(f'{self.progress.form.capitalize()}   •   Nível {self.progress.level}')
    return
   if k==p.K_i:self.hidden=False;self.bag=not self.bag;self.audio('bag' if self.bag else 'dismiss');return
+  if k==p.K_q and not self.legacy:
+   from vale.gameplay.capture import BALL_NAMES
+   bid=self.progress.cycle_ball();self.audio('tick')
+   self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');return
   if k==p.K_f:self.goal=None;return
   if self.caught or not self.hp or not self.life:return
   if k not in hot[:6] and not (self.book_mode and k in KEYS):return
@@ -644,15 +656,24 @@ class Game:
     return
   if self.pet.distance_to(self.foe)>310 or self.pos.distance_to(self.foe)>405:self.msg('Chegue mais perto');return
   if k==p.K_e:
+   from vale.gameplay.capture import BALL_NAMES,catch_chance
    sp_name,_,cur_hp,max_hp,_,_=self.target_info()
    hp_pct=cur_hp*100/max(1,max_hp)
-   if hp_pct>30:self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
-   if not self.balls:self.msg('Sem Pokébolas');return
-   self.bag=False;self.progress.pack[0]-=1;self.progress.save()
-   self.attempt=Attempt(self.roll.random()<.85-.01*hp_pct)
+   ball=self.progress.selected_ball
+   if self.progress.ball_count(ball)<=0:
+    avail=self.progress.available_balls()
+    if not avail:self.msg('Sem Pokébolas');return
+    ball=avail[0];self.progress.select_ball(ball)
+   if ball!='masterball' and hp_pct>30:
+    self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
+   idx=self.progress.ball_indices()[ball]
+   self.bag=False;self.progress.pack[idx]-=1;self.progress.save()
+   self.attempt=Attempt(self.roll.random()<catch_chance(ball,hp_pct),ball=ball)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
-   self.audio('toss');return
+   self.audio('toss')
+   if ball!='pokeball':self.msg(f'{BALL_NAMES[ball]}!')
+   return
   if self.t-self.hit<self.move.duration:return
   self.cast_move=None
   index=k-p.K_1

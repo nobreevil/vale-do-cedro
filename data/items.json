@@ -5,6 +5,7 @@
     "icon_id": 3,
     "starting_qty": 9,
     "category": "ball",
+    "catch_rate": 1.0,
     "price": 100,
     "description": "Dispositivo padrão para capturar Pokémon selvagens."
   },
@@ -43,5 +44,45 @@
     "category": "currency",
     "price": 1,
     "description": "Moeda utilizada em Kanto."
+  },
+  {
+    "id": "greatball",
+    "name": "Great Ball",
+    "icon_id": 12,
+    "starting_qty": 4,
+    "category": "ball",
+    "catch_rate": 1.5,
+    "price": 300,
+    "description": "Chance 1,5x maior que a Pokébola comum."
+  },
+  {
+    "id": "ultraball",
+    "name": "Ultra Ball",
+    "icon_id": 13,
+    "starting_qty": 2,
+    "category": "ball",
+    "catch_rate": 2.0,
+    "price": 700,
+    "description": "Alta precisão: chance 2,0x maior de captura."
+  },
+  {
+    "id": "safariball",
+    "name": "Safari Ball",
+    "icon_id": 14,
+    "starting_qty": 2,
+    "category": "ball",
+    "catch_rate": 1.5,
+    "price": 400,
+    "description": "Bola camuflada com chance 1,5x de captura."
+  },
+  {
+    "id": "masterball",
+    "name": "Master Ball",
+    "icon_id": 15,
+    "starting_qty": 1,
+    "category": "ball",
+    "catch_rate": 999.0,
+    "price": 0,
+    "description": "Captura garantida (100%) com qualquer vida."
   }
 ]

@@ -86,18 +86,19 @@ def click(g,q,button):
   if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
   elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
    g.tab=int(q.x>550);g.row=0;g.page=0;g.until=0
-  elif g.tab==0 and 171<=q.y<197:
-   for b in range(4):
-    if p.Rect(204+b*116,171,110,25).collidepoint(q):
-     g.box_index=b;tell(g,f'Box {b+1} selecionada');return
-   total=len(owned(g));max_page=max(0,(total-1)//5)
+  elif 171<=q.y<197:
+   if g.tab==0:
+    for b in range(4):
+     if p.Rect(204+b*116,171,110,25).collidepoint(q):
+      g.box_index=b;tell(g,f'Box {b+1} selecionada');return
+   total=len(_depot_list(g));max_page=max(0,(total-1)//5)
    if p.Rect(744,171,40,25).collidepoint(q) and g.page>0:
     g.page-=1;g.row=g.page*5;g.until=0
    elif p.Rect(855,171,40,25).collidepoint(q) and g.page<max_page:
     g.page+=1;g.row=g.page*5;g.until=0
   elif 212<=q.y<497:
    vis=int((q.y-212)//57)
-   abs_row=(g.page*5 if g.tab==0 else 0)+vis
+   abs_row=g.page*5+vis
    items=_depot_list(g)
    if 0<=abs_row<len(items) and 203<=q.x<=896:
     g.row=abs_row
