@@ -41,6 +41,14 @@ Usar Pallet como referência nas próximas cidades. Adaptar os efeitos e as roti
 
 Comparar com `previews/Pallet-viva.mp4` da revisão 51ab499. Observar a cena com o jogador parado, aproximar-se dos moradores e conferir a retomada ao se afastar. Executar `python tests/test_pallet_life.py` e repetir essas verificações nas novas cidades.
 
+### Viridian e Pewter · revisão f20f807 aprovada
+
+- Em Viridian, preservar a conversa da jardineira com o caçador de insetos, a rega da floreira e a observação das borboletas. Manter as abelhas junto às colmeias em tempo seco durante o dia e o fogo, as faíscas e a fumaça na forja.
+- Em Pewter, preservar o encontro do mineiro com a pesquisadora do museu, o impacto da picareta no quartzo, o exame da amostra com a lupa e a queda de folhas das árvores de outono.
+- Nas próximas cidades, adaptar os ofícios e diálogos ao lugar. Usar a jardineira e a pesquisadora de `assets/maps/vale/especialistas.png` como referências visuais. Conferir o contato das ferramentas com as mãos e com o objeto de trabalho, a leitura dos rostos durante as falas, a retomada das tarefas após a interação e o atendimento nas lojas.
+
+Comparar uma ronda completa com `previews/Viridian-e-Pewter.mp4` da revisão f20f807. Executar `python tests/test_city_life.py` e gravar com `python tools/demos/pallet_walk.py --cidades record`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
