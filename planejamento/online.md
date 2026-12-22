@@ -55,6 +55,14 @@ Moradores (`net/folk.py`): quem está por perto há mais tempo diz onde cada um 
 - Troca de até 4 Pokémon e 10 tipos de item, com moedas e pedras. Os dois confirmam a mesma oferta e o servidor grava os dois personagens. Se a conexão cair logo depois, o resultado chega na volta.
 - Limite: um item gasto no instante da troca, antes de o jogo salvar, ainda conta para o servidor.
 
+## Amigos
+
+- Na janela **R**, F pede amizade a quem está no Vale. A aba Amigos mostra quem está online, em que lugar e com qual Pokémon. O pedido espera se a pessoa estiver fora.
+- C manda mensagem privada a um amigo que está no Vale. Na conversa, Tab escolhe entre todos, o grupo e o último amigo.
+- Desfazer a amizade vale para os dois e não avisa o outro. Recusar um pedido também não avisa.
+- O servidor guarda só a lista de nomes. As mensagens privadas não são gravadas, mas passam pelo servidor, e a conexão ainda não é cifrada.
+- Ainda não há bloqueio de jogador: quem foi recusado pode pedir de novo.
+
 ## Antes de abrir para desconhecidos
 
 - O servidor barra um arquivo editado e ganhos impossíveis, mas o dano, a posição e o resultado da captura ainda são calculados em cada jogo. Um jogo modificado ainda consegue trapacear dentro dos limites.

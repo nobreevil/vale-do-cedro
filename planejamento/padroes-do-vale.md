@@ -130,6 +130,10 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 - Em 22/12/2026 o usuário autorizou começar a vida de MMO pelo grupo e pela troca entre jogadores. Verificar com `tests/test_social.py` e `previews/grupo-e-troca.mp4`.
 
+### Amigos, aguardando avaliação
+
+- Em 22/12/2026 o usuário autorizou a lista de amigos com conversa privada e convite para o grupo de longe. Verificar com `tests/test_friends.py` e `previews/amigos.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

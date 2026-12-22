@@ -32,7 +32,7 @@ class Server:
         self.host, self.port = host, port
         self.world = world or World()
         self.log = log or (lambda text: None)
-        self.accounts = Accounts(folder)
+        self.accounts = self.world.friends.store = Accounts(folder)
         self.seats = {}         # conta -> (Player, writer, Seat)
         self.made = {}          # endereço -> horas das contas criadas
         self.waiting = 0

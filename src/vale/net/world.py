@@ -9,7 +9,7 @@ from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
 from vale.net.protocol import clean_folk, clean_look, clean_state, clean_text
-from vale.net import social
+from vale.net import friends, social
 from vale.net.wilds import KINDS, Wilds
 
 SIGHT = 1500            # distância em que um jogador enxerga outro
@@ -43,6 +43,7 @@ class World:
         self.clock = 0.
         self.wilds = Wilds(self)
         self.social = social.Social(self)
+        self.friends = friends.Friends(self)
 
     # ----- entrada e saída ----------------------------------------------
     def named(self, name):
@@ -57,17 +58,28 @@ class World:
         self.wilds.hello(me)
         self.tell(dict(t='join', id=me.id, name=name, look=look), me)
         self.social.hello(me)
+        self.friends.hello(me)
         return me
 
     def leave(self, me):
         if self.players.pop(me.id, None):
             self.tell(dict(t='leave', id=me.id))
             self.social.leave(me)
+            self.friends.leave(me)
 
     def tell(self, msg, but=None):
         for p in list(self.players.values()):
             if p is not but:
                 p.send(msg)
+
+    def breath(self, me):
+        """Conta uma fala. False quando a pessoa está falando depressa demais."""
+        me.talk = [at for at in me.talk if self.t - at < WINDOW]
+        if len(me.talk) >= TALK:
+            me.send(dict(t='note', text='Espere um pouco para falar de novo.'))
+            return False
+        me.talk.append(self.t)
+        return True
 
     # ----- mensagens dos jogadores ---------------------------------------
     def receive(self, me, msg):
@@ -81,13 +93,8 @@ class World:
                 me.state, me.rev = state, me.rev + 1
         elif kind == 'say':
             text = clean_text(msg.get('text'))
-            me.talk = [at for at in me.talk if self.t - at < WINDOW]
-            if not text:
+            if not text or not self.breath(me):
                 return True
-            if len(me.talk) >= TALK:
-                me.send(dict(t='note', text='Espere um pouco para falar de novo.'))
-                return True
-            me.talk.append(self.t)
             if msg.get('g'):
                 group = self.social.group(me)
                 if not group:
@@ -110,6 +117,8 @@ class World:
                     p.send(dict(t='folk', id=me.id, w=msg['w'], c=msg.get('c')))
         elif kind in social.KINDS:
             return self.social.receive(me, msg)
+        elif kind in friends.KINDS:
+            return self.friends.receive(me, msg)
         elif kind in KINDS:
             return self.wilds.receive(me, msg)
         elif kind != 'ping':
@@ -136,6 +145,7 @@ class World:
             self.show(me)
         self.wilds.tick(dt)
         self.social.tick(dt)
+        self.friends.tick(dt)
 
     def near(self, me, other):
         a, b = me.state, other.state

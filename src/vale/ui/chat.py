@@ -15,7 +15,7 @@ FADE = 9.               # segundos até a mensagem sumir com o chat fechado
 SHOWN, OPEN = 4, 9      # linhas com o chat fechado e aberto
 ROW = 20
 SIZE = 15
-INKS = dict(say=PAPER, mine=PAPER, note=MUTED, group='a9ecb4')
+INKS = dict(say=PAPER, mine=PAPER, note=MUTED, group='a9ecb4', whisper='dcc0ff')
 
 
 class Chat:
@@ -23,6 +23,8 @@ class Chat:
         self.net = net
         self.lines = []         # (nome, texto, tipo, instante)
         self.grouped = False    # fala só com o grupo
+        self.to = ''            # ou só com este amigo
+        self.last = ''          # último amigo de conversa privada
         self.text = None        # mensagem em edição, ou None
         self.fresh = False      # ignora a letra da tecla que abriu a conversa
         self.t = self.held = 0.
@@ -36,6 +38,29 @@ class Chat:
         if text:
             self.lines = (self.lines + [(name, text, kind, self.t)])[-KEEP:]
 
+    def private(self, name, text, mine=False):
+        self.last = name
+        self.add(f'Para {name}' if mine else f'{name}, só para você', text, 'whisper')
+
+    def channels(self):
+        """Com quem dá para falar: '' é todo o Vale."""
+        ties = self.net.ties
+        return [''] + ['grupo'] * ties.grouped + [n for n in dict.fromkeys((self.to, self.last)) if n in ties.friends]
+
+    @property
+    def channel(self):
+        return self.to or ('grupo' if self.grouped and self.net.ties.grouped else '')
+
+    def turn(self):
+        names = self.channels()
+        now = names[(names.index(self.channel) + 1) % len(names)] if self.channel in names else ''
+        self.grouped, self.to = now == 'grupo', '' if now == 'grupo' else now
+
+    def write(self, g, name):
+        """Abre a conversa privada com um amigo."""
+        self.to, self.grouped = name, False
+        self.open(g)
+
     def open(self, g=None):
         self.text, self.fresh, self.at = '', True, len(self.sent)
         if g:
@@ -47,10 +72,13 @@ class Chat:
         elif k in (pg.K_RETURN, pg.K_KP_ENTER):
             text, self.text = self.text.strip(), None
             if text:
-                self.net.say(text, self.grouped)
+                if self.to:
+                    self.net.whisper(self.to, text)
+                else:
+                    self.net.say(text, self.grouped)
                 self.sent = (self.sent + [text])[-20:]
         elif k == pg.K_TAB:
-            self.grouped = not self.grouped and self.net.ties.grouped
+            self.turn()
             g.audio('tick')
         elif k == pg.K_BACKSPACE:
             self.text, self.held = self.text[:-1], -.4
@@ -105,17 +133,20 @@ class Chat:
             if rows:
                 box(s, X, y - 8, W, ROW * len(rows) + 10, 214)
             field = pg.Rect(X, base - 30, W, 30)
-            card(s, *field, INK, 0, 240, GOLD)
+            ink = {'': GOLD, 'grupo': INKS['group']}.get(self.channel, INKS['whisper'])
+            card(s, *field, INK, 0, 240, ink)
+            side = 'Tab    ' + ({'': 'Todos', 'grupo': 'Grupo'}.get(self.channel) or f'Só {self.to}') if len(self.channels()) > 1 else ''
+            used = width(side, 13) + 34 if side else 24
             text = self.text + ('|' if self.t % 1 < .55 else '')
             if self.text:
-                while width(text, 16) > W - (96 if self.net.ties.grouped else 24):
+                while width(text, 16) > W - used:
                     text = text[1:]
                 label(s, X + 10, field.centery - 1, text, 16, PAPER, 'midleft')
             else:
                 label(s, X + 10, field.centery - 1, text, 16, PAPER, 'midleft')
-                label(s, X + 18, field.centery - 1, 'Fale com o grupo' if self.grouped else 'Fale com todos no Vale', 15, MUTED, 'midleft')
-            if self.net.ties.grouped:
-                caption(s, X + W - 10, field.centery - 1, 'Tab    ' + ('Todos' if self.grouped else 'Grupo'), 13, SOFT, 'midright')
+                label(s, X + 18, field.centery - 1, {'': 'Fale com todos no Vale', 'grupo': 'Fale com o grupo'}.get(self.channel) or 'Mensagem privada', 15, MUTED, 'midleft')
+            if side:
+                caption(s, X + W - 10, field.centery - 1, side, 13, ink, 'midright')
             for i, row in enumerate(rows):
                 self.line(s, X + 10, y + ROW * i, row)
             return
@@ -134,7 +165,7 @@ class Chat:
         layer = s if alpha >= 1 else blank(W, ROW)
         at = (x, y + ROW // 2) if layer is s else (0, ROW // 2)
         if head:
-            label(layer, *at, head, SIZE, GOLD if kind == 'mine' else JADE, 'midleft', True)
+            label(layer, *at, head, SIZE, GOLD if kind == 'mine' else INKS['whisper'] if kind == 'whisper' else JADE, 'midleft', True)
         label(layer, at[0] + (width(head, SIZE, True) if head else 0), at[1], text, SIZE, INKS[kind], 'midleft')
         if layer is not s:
             layer.set_alpha(round(255 * max(0, alpha)))

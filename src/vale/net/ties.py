@@ -5,7 +5,7 @@ from vale.gameplay import party
 from vale.net import social
 from vale.net.protocol import clean_text, number, clean_name
 
-ASKED = dict(group='chamou você para o grupo', trade='quer trocar com você')
+ASKED = dict(group='chamou você para o grupo', trade='quer trocar com você', friend='quer ser seu amigo')
 PAUSE = 1.5             # depois de uma mudança na oferta, tempo para ler antes de confirmar
 SHOW = 6.               # resultado da troca na tela
 
@@ -16,6 +16,22 @@ class Mate:
     def __init__(self, name, uid):
         self.name, self.uid = name, uid
         self.pos, self.form, self.level, self.hp, self.room, self.shiny = None, None, 0, 0, '', False
+
+
+class Friend:
+    """Amigo da lista. `uid` 0 é quem está fora do mundo."""
+
+    def __init__(self, name, uid, form, level, pos, room):
+        self.name, self.uid, self.form, self.level, self.pos, self.room = name, uid, form, level, V(pos), room
+
+    @property
+    def place(self):
+        from vale.world import vale
+        if not self.uid:
+            return 'Fora do Vale agora'
+        if self.room:
+            return 'Dentro de um prédio'
+        return vale.region(self.pos) if self.form and vale.here(self.pos) else 'No Vale'
 
 
 class Deal:
@@ -41,6 +57,10 @@ class Ties:
         self.net = net
         self.mates = {}         # nome -> Mate, sem o próprio jogador
         self.asks = []          # (jogador, 'group' ou 'trade', instante)
+        self.friends = {}       # nome -> Friend
+        self.hails = {}         # nome de quem pediu amizade -> instante em que chegou
+        self.tab = 0            # Jogadores: 0 no Vale, 1 amigos
+        self.sure = ''          # amizade a desfazer, à espera do segundo toque
         self.deal = None
         self.panel = None       # linha escolhida na janela de jogadores, ou None
 
@@ -54,6 +74,9 @@ class Ties:
 
     def name(self, uid):
         return self.net.people[uid][0] if uid in self.net.people else 'Alguém'
+
+    def uid(self, name):
+        return next((uid for uid, q in self.net.people.items() if q[0] == name), 0)
 
     # ----- pedidos ------------------------------------------------------------
     def send(self, what, **more):
@@ -76,6 +99,13 @@ class Ties:
             return
         g.audio('tick')
         self.send('ask', kind=kind, to=uid)
+
+    def befriend(self, g, name, yes=True):
+        """Pede ou aceita uma amizade, ou a recusa e desfaz."""
+        self.hails.pop(name, None)
+        self.sure = ''
+        g.audio('tick' if yes else 'dismiss')
+        self.send('friend' if yes else 'unfriend', name=name)
 
     def answer(self, g, ask, yes):
         uid, kind, _ = ask
@@ -101,6 +131,14 @@ class Ties:
             if type(uid) is int and uid in self.net.people and what in ASKED:
                 self.asks = [q for q in self.asks if q[:2] != (uid, what)][-3:] + [(uid, what, self.net.t)]
                 g.audio('open')
+        elif kind == 'friends':
+            self.meet(g, msg)
+        elif kind == 'whisper':
+            name, text = clean_name(msg.get('name')), clean_text(msg.get('text'))
+            if name and text:
+                self.net.chat.private(name, text, bool(msg.get('mine')))
+                if not msg.get('mine'):
+                    g.audio('open')
         elif kind == 'group':
             who = msg.get('who')
             rows = [(clean_name(q[0]), q[1]) for q in who if isinstance(q, list) and len(q) == 2 and type(q[1]) is int] if isinstance(who, list) else []
@@ -131,6 +169,23 @@ class Ties:
         else:
             return False
         return True
+
+    def meet(self, g, msg):
+        from vale.actors.actors import RIGS
+        who, asks = msg.get('who'), msg.get('asks')
+        if not isinstance(who, list) or not isinstance(asks, list):
+            return
+        self.friends = {}
+        for q in who[:200]:
+            if (isinstance(q, list) and len(q) == 6 and clean_name(q[0]) and type(q[1]) is int and isinstance(q[2], str) and number(q[3], 0, 100)
+                    and isinstance(q[4], list) and len(q[4]) == 2 and all(number(v, -1e6, 1e6) for v in q[4]) and isinstance(q[5], str)):
+                self.friends[clean_name(q[0])] = Friend(clean_name(q[0]), q[1], q[2] if q[2] in RIGS else '', int(q[3]), q[4], q[5])
+        names = [n for q in asks[:50] if (n := clean_name(q))]
+        if any(n not in self.hails for n in names):
+            g.audio('open')
+        self.hails = {n: self.hails.get(n, self.net.t) for n in names}
+        if self.net.chat.to and self.net.chat.to not in self.friends:
+            self.net.chat.to = ''
 
     def place(self, q):
         from vale.actors.actors import RIGS

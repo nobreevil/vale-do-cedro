@@ -154,6 +154,13 @@ class Online:
         self.look = self.link.hello['look'] = look      # vale também se a conexão cair e voltar
         self.link.send(dict(t='look', look=look))
 
+    def whisper(self, name, text):
+        text = clean_text(text)
+        if text and self.on:
+            self.link.send(dict(t='whisper', name=name, text=text))
+        elif text:
+            self.chat.add('', 'Sem conexão. A mensagem não foi enviada.', 'note')
+
     def say(self, text, group=False):
         text = clean_text(text)
         if text:
