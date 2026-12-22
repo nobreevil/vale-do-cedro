@@ -3,7 +3,7 @@
     python tools/art/bake_outfits.py PASTA_DO_PACOTE [--conferir SAIDA.png]
 
 Limpa restos de fundo, corrige quadros incoerentes, monta as poses que o pacote
-não traz (meia passada, montaria de frente e de costas) e separa cada parte
+não traz (meia passada, piscada e, em `outfit_poses.py`, as de ação) e separa cada parte
 que pode mudar de cor. `sheet.png` guarda o desenho e `parts.png` o número da parte.
 """
 import argparse
@@ -13,6 +13,8 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+
+from outfit_poses import poses
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets/outfits'
@@ -354,38 +356,6 @@ def half_step(pair):
     return out, mark
 
 
-def astride(pair, hip, squash, spread):
-    """Sentado, visto de frente ou de costas: pernas mais curtas e abertas, com a roupa acompanhando."""
-    a, part = pair
-    out, mark = a.copy(), part.copy()
-    out[hip:], mark[hip:] = 0, 0
-    foot = 123
-    end = hip + int((foot - hip) * squash)
-    for y in range(hip, end + 1):
-        k = (y - hip) / (end - hip)
-        sy = min(SIZE - 1, int(round(hip + (foot - hip) * k)))
-        wide = 1 + (spread - 1) * min(1, k * 1.5)
-        xs = np.round(64 + (np.arange(SIZE) - 64) / wide).astype(int)
-        out[y], mark[y] = a[sy, xs], part[sy, xs]
-    return out, mark
-
-
-def lone(name, key, pair):
-    """Sem a ponta solta da arma, que entortaria com as pernas abertas."""
-    a, part = pair[0].copy(), pair[1].copy()
-    y, x = np.mgrid[:SIZE, :SIZE]
-    off = things(name, key) & (y > 90) & (abs(x - 64) > 15)
-    if name == 'maki':
-        off = (y > 90) & (abs(x - 64) > 18)
-    a[off], part[off] = 0, 0
-    marks, n = nd.label(a[..., 3] > 30, np.ones((3, 3)))
-    if n > 1:                   # o que sobrou da arma e não encosta no corpo
-        sizes = np.bincount(marks.ravel())[1:]
-        loose = (marks > 0) & (marks != 1 + sizes.argmax()) & (y > 60)
-        a[loose], part[loose] = 0, 0
-    return a, part
-
-
 def shut(name, key, pair):
     """Olhos fechados, para piscar."""
     a, part = pair[0].copy(), pair[1].copy()
@@ -406,7 +376,7 @@ def shut(name, key, pair):
     return a, part
 
 
-COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'surf', 'blink')
+COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'ride_b', 'fly', 'fly_b', 'surf', 'surf_b', 'warp', 'blink')
 LEFT = {'nezuko', 'maki', 'itadori'}      # quem joga a Pokébola para a esquerda no pacote
 
 
@@ -415,15 +385,15 @@ def build(pack, name):
     g = {k: (a, segment(name, k, a)) for k, a in f.items()}
     flip = lambda q: (q[0][:, ::-1].copy(), q[1][:, ::-1].copy())
     east = flip(g['throw']) if name in LEFT else g['throw']
+    acts = poses(name, {d: g[d] for d in 'sne'})
     rows = {}
     for d in 'snwe':
         idle, a, b = g[d], g[d + 'a'], g[d + 'b']
         side = d in 'we'
         knee = name == 'tanjiro' and side
-        seat = {'e': g['seat'], 'w': flip(g['seat'])}.get(d) or astride(lone(name, d, idle), 91, .52, 1.55)
+        act = [flip(acts[k]['e']) if d == 'w' and 'e' in acts[k] else acts[k].get(d, acts[k]['s']) for k in COLUMNS[6:13]]
         rows[d] = [idle, a, half_step(a) if side else idle, b, (b if knee else half_step(b)) if side else idle,
-                   {'e': east, 'w': flip(east), 's': g['throw'], 'n': a}[d], seat,
-                   seat if side else astride(idle, 91, .86, 1.3), shut(name, d, idle) if d != 'n' else idle]
+                   {'e': east, 'w': flip(east), 's': g['throw'], 'n': a}[d], *act, shut(name, d, idle) if d != 'n' else idle]
     return [rows[d] for d in 'snwe']
 
 

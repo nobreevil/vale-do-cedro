@@ -76,7 +76,7 @@ for i in range(SKINS):
             tops = [im.get_bounding_rect(60).top for im, _ in steps]
             assert max(tops) - min(tops) <= 5, (i, face, 'a cabeça pula', tops)
     tall = [L.rig((i, s) + (0,) * 8).tag for s in range(SIZES)]
-    assert tall == sorted(tall) and tall[-1] - tall[0] >= 12
+    assert tall == sorted(tall) and 6 <= tall[-1] - tall[0] <= 12, tall
 
 # ----- cores: cada parte muda a própria área e nada fora dela
 for i in range(SKINS):
@@ -113,11 +113,29 @@ for i in range(SKINS):
                     im, at = L.rider(look, mode, row, col)
                     box = im.get_bounding_rect(60)
                     assert box.top < at <= box.bottom + 4, (i, size, mode, row, col)
-        for n in range(4):
-            im = L.warp(look, n)
-            assert im is None if look == PLAIN else im.get_width() == 120
+        for n in range(L.WARP):
+            assert L.warp(look, n).get_size() == (120, 97)
+        whole, gone = (int((alpha(L.warp(look, n)) > 60).sum()) for n in (0, L.WARP - 1))
+        assert gone < whole * .1, 'o corpo se desfaz por inteiro'
+        # Ninguém vira gigante: a altura muda pouco e a largura menos ainda.
+        tall = [L.rig((i, n) + (0,) * 8).draw(0, 0, False, 'south' if i else 'front')[0].get_bounding_rect(90) for n in (2, size)]
+        assert abs(tall[1].h - tall[0].h) <= 7 and abs(tall[1].w - tall[0].w) <= 5, (i, size, tall)
     a, b = L.rider(bare(i), 'Ride', 2, 0)[0], L.rider(bare(i), 'Ride', 3, 0)[0]
     assert alpha(a).tobytes() != alpha(b).tobytes(), 'olha para o lado em que vai'
+
+# ----- cada ação tem a própria postura, com braços e pernas do seu jeito
+for i in range(1, SKINS):
+    for view in 'snwe':
+        shapes = {name: alpha(L.cell(bare(i), view, name)) > 60 for name in ('idle', 'ride', 'fly', 'surf')}
+        names = list(shapes)
+        for n, a in enumerate(names):
+            for b in names[n + 1:]:
+                differ = (shapes[a] ^ shapes[b]).sum() / shapes[a].sum()
+                assert differ > .2, (i, view, a, b, 'mesma postura', differ)
+        assert (alpha(L.cell(bare(i), view, 'surf_b')) > 60).tobytes() != shapes['surf'].tobytes(), 'o surfista se equilibra'
+    # No surf fica em pé: o corpo ocupa quase a altura de quem está parado.
+    a, b = (L.cell(bare(i), 'e', name).get_bounding_rect(60).h for name in ('idle', 'surf'))
+    assert b > a * .85, (i, a, b)
 
 # ----- o que vem de fora
 for bad in (None, 5, [], [0] * 9, [0] * 11, [SKINS] + [0] * 9, [0, SIZES] + [0] * 8, [0, 2, 17] + [0] * 7, [0, 2.0] + [0] * 8,

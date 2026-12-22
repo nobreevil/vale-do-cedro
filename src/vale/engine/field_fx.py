@@ -103,26 +103,37 @@ def mount(g, s, h, human):
         r = img.get_bounding_rect()
         foot = V(img.get_width() / 2, actor.rig.anchor)
         seat = V(r.centerx, r.top + r.h * (0.15, 0.36, 0.36, 0.36)[row])
+        if sid == "stantler" and row > 1:      # behind the withers, clear of the antlers
+            seat = V(r.centerx + r.w * (0.13 if row == 2 else -0.13), r.top + r.h * 0.5)
         if sea:
             foot.y -= r.h * 0.2
     at = base - foot - V(0, lift)
     if air and sid == "pidgeotto":
         wings(canvas, at + seat, img.get_bounding_rect().w, phase)
     if sea:
-        # The trainer balances on the supplied board alongside the swimmer.
-        offset = img.get_bounding_rect().w * 0.26 + 12
-        at.x -= offset * k
+        # Broad backs carry the trainer. Smaller swimmers escort the board,
+        # which always stays between them and the camera.
+        back = fs.BACKS.get(sid)
         at.y += 2 * sin(g.t * 5)
+        if back:
+            offset = 0
+            x, y = back[min(row, 2)]
+            y = y[col]
+            carried = at + V(64 - x if row == 3 else x, y) * img.get_width() / 64
+        else:
+            wide = img.get_bounding_rect().w
+            offset = wide * 0.26 + 12 if row < 2 else (-1 if row == 3 else 1) * wide * 0.12
+            at -= V(offset, 0 if row < 2 else 24) * k
         canvas.blit(img, at)
         canvas.fill((0, 0, 0, 0), (0, round(base.y + 6), 520, 46))
         board = fs.scaled("surf_prancha", "player", row * 3 + col, 93)
         pivot = base + V(offset * k, -7 + 2 * sin(g.t * 5 + 0.5))
-        if k > 0.14:
+        if k > 0.14 and not back:
             canvas.blit(board, board.get_rect(center=pivot))
             for i in range(3):
                 age = (g.t * 1.1 + i / 3) % 1
                 ripple(s, q + V(offset, 0), 24 + age * 35, "85dbef", 0.23)
-        saddle = pivot + V(0, 3)
+        saddle = carried if back else pivot + V(0, 12 if row < 2 else 3)
     else:
         saddle = at + seat
         shadow = p.Surface((184, 46), p.SRCALPHA)
@@ -150,11 +161,11 @@ def mount(g, s, h, human):
         rider, anchor = looks.rider(getattr(g, "look", None), key, row, col)
         point = (base + h - q).lerp(saddle, u) - V(0, 42 * sin(pi * u))
         canvas.blit(rider, point - V(rider.get_width() / 2, anchor))
-        if row == 0 and not sea and u > 0.76:
+        if row == 0 and u > 0.76 and (not sea or sid in fs.NECKS):
             # Tails and raised wings pass behind the rider. Only the
             # foreground below the seat can overlap the rider's legs.
             clip = canvas.get_clip()
-            top = round(saddle.y - 6)
+            top = 0 if sea else round(saddle.y - 6)
             if key == "Ride" and sid == "rapidash":
                 # Forelock in front of the torso, legs straddling the neck.
                 radius = round(img.get_width() * 5 / 64)
@@ -292,12 +303,12 @@ def overlay(g, s, h, b, foe):
                     p.transform.scale(ring, (2 * radius, 2 * radius)),
                     center - V(radius, radius),
                 )
-            for i in range(14):
-                a = center + V(radius * 0.7, 0).rotate(360 * u + i * 360 / 14)
-                star(s, a, 7 * sin(pi * u), "a0f4ff")
         for q in (h, b):
             k = sin(pi * u)
-            light(s, q - V(0, 36), 130, (129, 35, 204), k)
+            # The trainer dissolves in light of its own: a strong glow would hide it.
+            light(s, q - V(0, 36), 130, (70, 60, 190), k * (0.22 if q is h else 0.5))
+            if q is h:
+                continue
             for j in range(3):
                 ripple(s, q - V(0, (j * 36 + u * 190) % 110), 54 * k, color)
             for i in range(20):

@@ -112,6 +112,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Toda skin nova passa por parado, andar, montar, voar, surfar, teleporte e lançar, nas quatro vistas, no tamanho do jogo e ampliada.
 - Como verificar. Executar `tests/test_outfits.py` e `tests/test_port_studies.py`, e comparar com `previews/skins.mp4`.
 
+### Poses de ação e altura, aguardando avaliação
+
+- Em 22/12/2026 o usuário rejeitou as animações de montar, voar, surfar e teleporte, com todos sentados na mesma posição, "a de surf principalmente", e o tamanho Muito alto, que parecia gigante no mapa. Substitui as poses da entrega anterior.
+- Alcance. Cada ação tem postura própria, encaixada na sela, no dorso ou na prancha, nas quatro vistas e para toda skin. A altura muda pouco e a largura menos ainda.
+- Como verificar. Executar `tests/test_outfits.py` e comparar com `previews/acoes.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
