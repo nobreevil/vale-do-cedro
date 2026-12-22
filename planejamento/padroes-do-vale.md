@@ -85,10 +85,16 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 - Aprovado em 22/12/2026, na revisão `8e21363`, com "Boa". Vale para selvagens e parceiros de qualquer espécie. Comparar com `previews/repouso-vivo.mp4` e executar `tests/test_idle.py`.
 
-### Água e transparência, aguardando avaliação
+### Água e transparência
 
 - Pedido do usuário em 22/12/2026. A água precisa ser mais bonita, e a transparência ao passar atrás de uma árvore precisava de revisão. A versão anterior apagava pedaços de telhado e tronco.
+- Entregue na revisão `9f4768b`. À pergunta "Gostou da água e da transparência, e posso começar a limpeza visual?", respondeu "Pode". Autoriza a etapa seguinte e não traz ressalva, mas também não traz elogio explícito.
 - Critério atual. O cenário nunca é apagado. Quem está coberto aparece só na parte coberta. Executar `tests/test_water.py` e comparar com `previews/agua-e-transparencia.mp4`.
+
+### Limpeza visual, aguardando avaliação
+
+- Pedido do usuário em 22/12/2026. Corrigir erros visuais e incongruências deixados por outra IA.
+- Critério atual. Cada prédio tem sala própria, coerente com a função e no nível das salas pintadas. Sem anéis chapados, pedra carimbada em fileira, planta fora do clima do lugar ou minimapa em blocos. Executar `tests/test_cleanup.py` e comparar com `previews/limpeza-visual.mp4`.
 
 ## Verificação a cada revisão do mapa
 

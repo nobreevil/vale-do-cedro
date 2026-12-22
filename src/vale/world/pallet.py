@@ -277,8 +277,6 @@ def room_draw(g, s):
         image = vale.reception()
     elif vale.here(g.pos) and room in ("home", "lab"):
         image = pallet_room(room)
-    elif vale.here(g.pos) and room in ("herbs", "inn"):
-        image = interior("vr_garden" if room == "herbs" else "vr_inn")
     else:
         image = interior(room)
     s.blit(image, (0, 0))

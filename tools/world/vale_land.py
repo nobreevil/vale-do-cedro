@@ -3,7 +3,7 @@
 from random import Random
 import numpy as np
 import pygame as pg
-from vale.world.vale import ROOT, BUILDINGS
+from vale.world.vale import ROOT, BUILDINGS, OPEN
 from vale.world import moon, route3
 
 OUT = ROOT / "ground"
@@ -104,6 +104,83 @@ def noise(x, y, s):
 
 def palette(color, luma):
     return np.array(color, dtype="f") + luma[..., None]
+
+
+def roundel(x, y, paving, grain, m):
+    """Praça de Pallet: pedras em leque ao redor do poço, com duas faixas de borda."""
+    dx, dy = (x - 16) * 32, (y - 15) * 32
+    r = np.hypot(dx, dy)
+    ring = np.floor(r / 9)
+    count = np.maximum(6, np.round(ring * 9 * 6.2832 / 15))
+    a = (np.arctan2(dy, dx) / 6.2832 + 0.5) * count + (ring % 2) * 0.5
+    part = np.floor(a) % count
+    u, v = (a - np.floor(a)) * r * 6.2832 / count, r % 9
+    tone = 15 * hash2(ring * 131, part) + 7 * grain + 6 * m
+    joint = (u < 1) | (v < 1)
+    # A luz vem de cima: a aresta clara muda de lado conforme o ângulo.
+    lit = np.where(dy > 0, v < 2, v >= 8)
+    tone = tone + np.where(lit, 15, np.where(np.where(dy > 0, v >= 8, v < 2), -14, 0))
+    band = (ring == 4) | (ring == 10)
+    inner = ring < 4
+    stone = palette((196, 176, 141), tone)
+    stone[inner] = palette((205, 188, 156), tone)[inner]
+    stone[band] = palette((163, 128, 98), tone)[band]
+    stone[joint] = palette((131, 112, 85), tone * 0.35)[joint]
+    disc = r < 99
+    paving[disc] = stone[disc]
+
+
+def massif(x, y, X, Y, field, mat, tint, light):
+    """Serra ao norte: platôs em degraus, com face de pedra voltada para o sul."""
+    def level(up):
+        yy, YY = y - up / 32, Y - up
+        d = np.full(x.shape, 99, np.float32)
+        deep = d.copy()
+        for bx, by, w, h in OPEN:
+            u = np.maximum(np.maximum(bx - 0.5 - x, x - (bx + w - 0.5)), 0)
+            v = np.maximum(np.maximum(by - 0.5 - yy, yy - (by + h - 0.5)), 0)
+            d = np.minimum(d, np.hypot(u, v))
+            deep = np.minimum(deep, np.hypot(u * 0.12, v))   # só sobe para o norte, sem lascas verticais
+        rise = 1 + deep * 0.42 + 0.8 * noise(X, YY, 190) + 0.1 * noise(X, YY, 37)
+        return np.where((d > 0.12 + 0.1 * noise(X, YY, 11)) & (yy < -44.6), np.clip(np.floor(rise), 1, 9), 0), d
+
+    here, d = level(0)
+    if not here.any() and not level(26)[0].any():
+        return
+    drop = np.full(x.shape, 99, np.float32)
+    for k in range(26, 0, -2):
+        drop[level(k)[0] > here] = k
+    rock = (here > 0) | (drop < 27) & (d > 0)
+    face = rock & (drop < 27)
+    top = rock & ~face
+
+    def lay(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    crack = abs(noise(X, Y, 23) + 0.5 * noise(X, Y, 9))
+    flat = tint * 0.7 + 5 * here + np.where(crack < 0.035, -26, np.where(crack < 0.075, 8, 0))
+    lay(top, palette((150, 138, 112), flat - 12))
+    green = top & (noise(X, Y, 61) + 0.35 * noise(X, Y, 13) > 0.18)
+    lay(green, palette((112, 130, 66), tint * 0.8))
+    # Sombra no platô logo abaixo de cada face.
+    near = np.full(x.shape, 99, np.float32)
+    for k in (34, 30, 27):
+        near[(level(k)[0] > here) & ~face] = k
+    field[top & (near < 40)] *= 0.72
+    bend = X + 6 * noise(X, Y, 15) + 3 * noise(X, Y, 5)
+    slab = np.floor(bend / 17)
+    split = 5 + 5 * (hash2(slab, 4) + 1)
+    u = bend - slab * 17
+    part = slab * 2 + (u > split)
+    gap = np.minimum(u, abs(u - split))
+    v = (Y + 9 * hash2(part, 7) + 3 * noise(X, Y, 9)) % 15
+    tone = 15 * hash2(part, 2) + light + np.where(gap < 1, -36, np.where(gap < 2.1, 13, 0))
+    tone = tone + np.where(v < 1.1, -20, np.where(v < 2.4, 11, 0)) + 22 - 1.9 * drop
+    lay(face, palette((134, 121, 101), tone))
+    lay(face & (drop <= 2), palette((211, 200, 160), light))
+    tuft = hash2(np.floor(X / 13), 15) > 0.1
+    lay(face & tuft & (drop < 5 + 3 * hash2(np.floor(X / 3), 12)), palette((110, 138, 60), tint * 0.8))
+    mat[rock & (d > 0.12)] = 5
 
 
 def cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light):
@@ -284,9 +361,7 @@ def bake(cx, cy):
     )
     paving = palette((191, 170, 134), light)
     paving[joint] = palette((136, 119, 91), light * 0.42)[joint]
-    radius = np.hypot(x - 16, y - 15)
-    ring = (abs(radius - 3.14) < 0.12) | (abs(radius - 1.31) < 0.12)
-    paving[ring] = palette((118, 99, 72), light * 0.7)[ring]
+    roundel(x, y, paving, grain, m)
     layer((road < 0.13) & (path > 0), palette((114, 119, 55), tint))
     layer(road < 0.07, palette((118, 100, 71), tint * 0.62))
     layer(road < 0.035, palette((215, 189, 144), light))
@@ -352,6 +427,8 @@ def bake(cx, cy):
     if cx * 16 - 32 >= 16 and cy < 2:
         for line, climb in route3.LEDGES:
             cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light=9 * grain + 6 * m)
+    if cy < 3 and cx * 16 - 32 < 67:
+        massif(x, y, X, Y, field, mat, tint, 8 * grain + 6 * m)
     # Mine and gym floor
     layer(x > 67, (19, 16, 25))
     gym = (x >= 72.5) & (x < 90.5) & (y >= -30.5) & (y < -7.5)

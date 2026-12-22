@@ -40,7 +40,7 @@ MOVE_STATUS_CHANCE = {
     'Zen Headbutt': ('stun', 0.25),
     'Skull Bash': ('stun', 0.25),
     'Stomp': ('stun', 0.25),
-    'Hypnose': ('sleep', 1.00),
+    'Hypnosis': ('sleep', 1.00),
 }
 
 # Capture chance bonuses granted by status conditions (official / PXG style)

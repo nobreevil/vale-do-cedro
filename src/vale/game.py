@@ -785,14 +785,14 @@ class Game:
    amount=min(self.progress.max_hp-self.life,round(self.progress.max_hp*.30))
    if amount<=0:self.msg('Vida cheia');return
    self.life+=amount;self.support_ready=self.t+30
-   self.audio('heal');self.msg(f'Síntese   •   +{amount} de vida')
+   self.audio('heal');self.msg(f'Synthesis   •   +{amount} de vida')
   elif self.progress.form not in ("squirtle","wartortle","blastoise"):
    self.guard_until=self.t+4;self.support_ready=self.t+20
-   self.audio("tick");self.msg("Defesa   •   Dano reduzido por 4 s")
+   self.audio("tick");self.msg("Protect   •   Dano reduzido por 4 s")
   else:
    self.weather.transition('Chuva',1.25)
    self.support_ready=self.t+45
-   self.audio('dance');self.msg('Dança da Chuva   •   Água +25%')
+   self.audio('dance');self.msg('Rain Dance   •   Água +25%')
   self.utility_at=self.t
  def sleeping(self,actor):
   return self.t<self.sleep_until and self.asleep is actor

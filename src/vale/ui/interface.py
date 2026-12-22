@@ -37,17 +37,17 @@ def move_icon(name, element):
         for i in (-1, 1):
             for x in (26, 41, 56):
                 poly([(x, 48 + 21 * i), (x + 14, 48 + 21 * i), (x + 6, 48 + 2 * i)])
-    elif name in ("Confusion", "Psychic", "Hypnose", "Rapid Spin", "Pulso d’Água"):
+    elif name in ("Confusion", "Psychic", "Hypnosis", "Rapid Spin", "Water Pulse", "Pulso d’Água"):
         pts = [
             (48 + 0.22 * j * cos(j * 0.115), 48 + 0.22 * j * sin(j * 0.115))
             for j in range(142)
         ]
         p.draw.lines(s, C(w), False, pts, 6)
-        if name in ("Confusion", "Hypnose"):
+        if name in ("Confusion", "Hypnosis"):
             dot(s, w, 48, 48, 9)
     elif name in ("Aqua Tail", "Megahorn"):
         poly([(17, 70), (39, 50), (51, 16), (57, 43), (78, 40), (52, 65)])
-    elif name in ("Raio de Bolhas", "Dança da Chuva"):
+    elif name in ("Bubble", "Raio de Bolhas", "Rain Dance"):
         for x, y in [(30, 56), (56, 33), (63, 66)]:
             p.draw.circle(s, C(w), (x, y), 12, 4)
             dot(s, w, x - 3, y - 4, 3)
@@ -99,9 +99,10 @@ MOVE_SYMBOLS = {
     "Hydro Pump": "fast-forward",
     "Hydro Cannon": "target",
     "Jato d’Água": "droplet",
+    "Protect": "shield",
     "Tackle": "move-right",
     "Skull Bash": "shield",
-    "Dança da Chuva": "cloud-rain",
+    "Rain Dance": "cloud-rain",
     "Rapid Spin": "tornado",
     "Confusion": "brain",
     "Psychic": "orbit",
@@ -110,7 +111,7 @@ MOVE_SYMBOLS = {
     "Stomp": "footprints",
     "Take Down": "biceps-flexed",
     "Megahorn": "cone",
-    "Hypnose": "eye",
+    "Hypnosis": "eye",
 }
 
 
@@ -342,12 +343,12 @@ def verdict(s, x, y, mult):
 def support_skill(g):
     form = g.progress.form
     if form == "stantler":
-        return "Hypnose", "psychic", 14, "O alvo dorme por 3,5 s. Intimidate reduz o dano recebido em 20%."
+        return "Hypnosis", "psychic", 14, "O alvo dorme por 3,5 s. Intimidate reduz o dano recebido em 20%."
     if form == "bulbasaur":
-        return "Síntese", "grass", 30, "Recupera 30% da vida."
+        return "Synthesis", "grass", 30, "Recupera 30% da vida."
     if form in ("squirtle", "wartortle", "blastoise"):
-        return "Dança da Chuva", "water", 45, "Chuva deixa a água 25% mais forte. Torrent ajuda com pouca vida."
-    return "Defesa", "normal", 20, "Reduz pela metade o dano recebido por 4 s."
+        return "Rain Dance", "water", 45, "Chuva deixa a água 25% mais forte. Torrent ajuda com pouca vida."
+    return "Protect", "normal", 20, "Reduz pela metade o dano recebido por 4 s."
 
 
 def cooling(s, r, wait, cd):

@@ -15,7 +15,7 @@ CONFIRM_OK = p.Rect(330, 398, 212, 46)
 CONFIRM_NO = p.Rect(558, 398, 212, 46)
 TINTS = dict(pikachu='electric', charmander='fire', squirtle='water', bulbasaur='grass')
 TIPS = dict(pikachu='Thunder Wave paralisa o adversário.', charmander='Ember pode deixar o adversário queimado.',
-            squirtle='Dança da Chuva fortalece os golpes de água.', bulbasaur='Síntese recupera até 30% da vida.')
+            squirtle='Rain Dance fortalece os golpes de água.', bulbasaur='Synthesis recupera até 30% da vida.')
 
 
 class TitleScreen:

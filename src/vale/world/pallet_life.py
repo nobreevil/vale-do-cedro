@@ -356,10 +356,6 @@ def street(g, s):
 
 def merchant(g, s):
     age = g.clock - getattr(g, "shop_arrival", 0)
-    if (age + 1.5) % 3.7 < 0.13:
-        for x in (539, 567):
-            pg.draw.ellipse(s, "#f4bb76", (x - 7, 174, 14, 15))
-            pg.draw.arc(s, "#512d21", (x - 7, 176, 14, 9), pi, 2 * pi, 2)
     nearby = g.indoor.y <= 430 and abs(g.indoor.x - 550) <= 190
     if nearby:
         from vale.gameplay.capture import shell

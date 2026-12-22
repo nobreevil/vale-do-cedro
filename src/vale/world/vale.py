@@ -9,7 +9,7 @@ from pygame import Vector2 as V
 from vale.world import pallet_life as life
 from vale.world import areas, moon, route3, water
 from vale.engine import nightlife
-from vale.paths import MAPS_DIR, DATA_DIR
+from vale.paths import ASSETS_DIR, MAPS_DIR, DATA_DIR
 
 ROOT = MAPS_DIR / "vale"
 ORIGIN = V(-16000, 5120)
@@ -136,6 +136,11 @@ CITIES = [
     ("Pewter", "pw_care", "pw_shop"),
     (route3.CAMP, "r3_care", "r3_shop"),
 ]
+
+
+# Caixas abertas da superfície: x, y, largura, altura. Fora delas, ao norte, é maciço de rocha.
+OPEN = [(-23, -6, 86, 44), (28, -24, 32, 23), (35, -31, 18, 7), (14, -45, 24, 18), (6, -52, 16, 10), (-1, -71, 28, 20),
+        *route3.OPEN]
 
 
 def door(key):
@@ -421,6 +426,22 @@ def start(g):
     )
 
 
+def lodging(a):
+    """Placa de pousada, com uma cama, sobre a antiga caneca da fachada."""
+    k = a.width / 150
+    r = pg.Rect(0, 0, round(26 * k), round(20 * k))
+    r.center = round(76 * k), round(95 * k)
+    pg.draw.rect(a, "#3a2116", r, border_radius=3)
+    pg.draw.rect(a, "#7a4a29", r.inflate(-3, -3), border_radius=2)
+    x, y, w, h = r.inflate(-10, -12)
+    pg.draw.rect(a, "#f4e3b5", (x, y - 2, 3, h + 6))
+    pg.draw.rect(a, "#f4e3b5", (x, y + h - 2, w, 3))
+    pg.draw.rect(a, "#f4e3b5", (x + w - 2, y + h - 2, 3, 6))
+    pg.draw.rect(a, "#ffffff", (x + 4, y + h - 8, 6, 5))
+    pg.draw.rect(a, "#5fa8d3", (x + 11, y + h - 9, w - 13, 7))
+    pg.draw.rect(a, "#a9dcf2", (x + 11, y + h - 9, w - 13, 2))
+
+
 @lru_cache(None)
 def sprite(i, w):
     if i == QUARTZ:
@@ -444,7 +465,10 @@ def sprite(i, w):
         tile = sheet(name).subsurface((index % 3 * size, index // 3 * size, size, size))
         body = pg.mask.from_surface(tile, 115).connected_component()
         a = tile.subsurface(body.get_bounding_rects()[0])
-        return pg.transform.smoothscale(a, (w, round(w * a.height / a.width)))
+        a = pg.transform.smoothscale(a, (w, round(w * a.height / a.width)))
+        if i == 214:
+            lodging(a)
+        return a
     if i in (TOWER, HERBS, COTTAGE):
         from vale.world.library import sprite as art
 
@@ -740,13 +764,7 @@ class Valley:
     def layout(self):
         # Bounds of the connected outdoor regions. Road and shore contours come from
         # the same baked material layer that painted the ground, not cell averages.
-        self.box(-23, -6, 86, 44, ".")
-        self.box(28, -24, 32, 23, ".")
-        self.box(35, -31, 18, 7, ".")
-        self.box(14, -45, 24, 18, ".")
-        self.box(6, -52, 16, 10, ".")
-        self.box(-1, -71, 28, 20, ".")
-        for box in route3.OPEN:
+        for box in OPEN:
             self.box(*box, ".")
         for y, row in enumerate((DATA_DIR / "vale_pilot.txt").read_text().splitlines()):
             for x, t in enumerate(row):
@@ -1006,6 +1024,7 @@ class Valley:
 
     def wilds(self):
         reserved = list(BUILDINGS.values())
+        placed = []
         for x, y in sorted(self.tiles):
             # Uma mudança de mobiliário não deve deslocar árvores de outra região.
             r = Random(704 * 65536 + (x + 32) * 256 + y + 80)
@@ -1040,13 +1059,17 @@ class Valley:
                 abs(x - u) < 2.45 and abs(y - v) < 2.2
                 for u, v in [*HUNTS.values(), (53, 20)]
             ):
+                rocky = y <= -44 and x < 27
                 for _ in range(r.randrange(1, 4)):
-                    self.add(
-                        x + r.uniform(-0.44, 0.44),
-                        y + r.uniform(-0.25, 0.43),
-                        79 if y > -44 or x >= 27 else 80,
-                        r.randrange(20, 46),
-                    )
+                    u, v = r.uniform(-0.44, 0.44), r.uniform(-0.25, 0.43)
+                    i, w = 79, r.randrange(20, 46)
+                    # Na encosta, pedras esparsas e capim ralo em vez da mesma pedra em cada casa.
+                    if rocky:
+                        lot = r.random()
+                        if lot > 0.42:
+                            continue
+                        i = 80 if lot < 0.1 else 77 if lot < 0.14 else 79
+                    self.add(x + u, y + v, i, w)
                 continue
             east = x >= 27 and y < -51
             forest = -45 < y < -26
@@ -1074,6 +1097,8 @@ class Valley:
                     if y < -44
                     else [73, 149, 72] if forest else [72, 73, 74]
                 )
+                if y > 23 and i == 73:      # pinheiro não cresce ao lado das palmeiras
+                    i = 74
                 w = r.randint(78, 122) if i in (73, 80, 81) else r.randint(146, 211)
                 if any(
                     self.material(point(x + u, y - v)) in (1, 2, 4)
@@ -1084,12 +1109,13 @@ class Valley:
                 else:
                     self.add(x, y, i, w, 26, 43 if i != 81 else 70)
             elif r.random() < 0.35:
-                self.add(
-                    x,
-                    y,
-                    r.choice([76, 77, 78, 79] if y > -44 else [80, 83]),
-                    r.randrange(37, 73),
-                )
+                i, w = r.choice([76, 77, 78, 79] if y > -44 else [80, 79, 77, 76]), r.randrange(37, 73)
+                # Tronco e arbusto são peças marcantes: nunca dois iguais por perto.
+                gap = {78: 7, 76: 3, 80: 2.5}.get(i)
+                if gap and any(k == i and V(x - u, y - v).length() < gap for k, u, v in placed):
+                    i = 77 if (x + y) % 2 else 79
+                placed.append((i, x, y))
+                self.add(x, y, i, w)
 
     def paint(self, g, s, cam):
         x, y = cell(cam)
@@ -1134,20 +1160,14 @@ class Valley:
                 rails(s, g.vale_props, start, pi)
         for j in range(y - 1, y + 19):
             for i in range(x - 4, x + 23):
-                if (
-                    (i, j) not in self.tiles
-                    and i < 67
-                    and j < 32
-                    and self.material(point(i, j)) == 0
-                ):
-                    idx = [72, 73, 149, 73][(i * 7 + j * 3) % 4] if j > -44 else 81
-                    self.place(
-                        g,
-                        s,
-                        idx,
-                        124 + int(32 * sin(i + j)),
-                        point(i, j) - cam + V(18 * sin(i * 7 + j), 24 * sin(j * 5 + i)),
-                    )
+                if (i, j) not in self.tiles and i < 67 and j < 32:
+                    kind = self.material(point(i, j))
+                    # Mata fechada ao sul. Na rocha, só alguns pinheiros esparsos.
+                    lone = kind == 5 and (i * 73 + j * 151) % 17 < 2
+                    if kind == 0 or lone:
+                        idx = [73, 73, 75][(i + j) % 3] if lone else [72, 73, 149, 73][(i * 7 + j * 3) % 4]
+                        w = (84 if lone else 124) + int(32 * sin(i + j))
+                        self.place(g, s, idx, w, point(i, j) - cam + V(18 * sin(i * 7 + j), 24 * sin(j * 5 + i)))
                 for idx, w, pos in self.props.get((i, j), ()):
                     self.place(g, s, idx, w, pos - cam)
 
@@ -1219,6 +1239,9 @@ class Valley:
                 "#8d3934" if i == 92 else "#563e36",
                 ((x + 23) * 12, (y + 72) * 12, 48, 36),
             )
+        # Ao ar livre vale o desenho real, gerado por tools/art/bake_map.py.
+        art = pg.image.load(ASSETS_DIR / "ui" / "radar.png")
+        a.blit(art, (12, 36), (0, 0, 91 * 12, art.get_height()))
         return a
 
 

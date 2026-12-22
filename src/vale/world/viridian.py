@@ -20,11 +20,11 @@ ROUTE = [
 ROWS = (-3260, -2550)
 # threshold x, y, sign, facade tile, interior tile, width
 DOORS = {
-    "vr_forge": (-2430, -3360, "Forja de Viridian", 2, 2, 354),
-    "vr_guard": (-1770, -3360, "Casa dos guardas", 0, 0, 416),
+    "vr_forge": (-2430, -3360, "Oficina de Pokébolas", 2, 2, 354),
+    "vr_guard": (-1770, -3360, "Posto da patrulha", 0, 0, 416),
     "vr_dojo": (-970, -3360, "Dojo da Folha", 5, 5, 394),
     "vr_bees": (-310, -3360, "Apiário", 7, 6, 340),
-    "vr_inn": (-2430, -2650, "Estalagem", 8, 7, 352),
+    "vr_inn": (-2430, -2650, "Pousada dos viajantes", 8, 7, 352),
     "vr_care": (-1770, -2650, "Centro Pokémon de Viridian", 3, 4, 342),
     "vr_shop": (-970, -2650, "Poké Mart de Viridian", 4, 3, 368),
     "vr_garden": (-310, -2650, "Viveiro", 1, 1, 365),
@@ -61,7 +61,7 @@ def prompt(g):
     return {
         "pw_museum": "Ouvir a curadora",
         "pw_mason": "Conversar com o artesão",
-        "vr_forge": "Reforjar 2 Pokébolas + 65 moedas em 1 Great Ball",
+        "vr_forge": "Montar 1 Great Ball com 2 Pokébolas + 65 moedas",
         "vr_bees": "Trocar 1 fruta por 1 isca especial",
         "vr_care": "Curar equipe     •     P   PC e depósito",
         "vr_shop": "Comprar ou vender",
@@ -125,11 +125,11 @@ def serve(g, k):
             note = "+1 isca especial   •   Enter para trocar mais uma fruta"
     elif r == "vr_forge":
         if pr.pack[0] < 2 or eco.coins(pr) < 65:
-            return "Traga duas Pokébolas e 65 moedas para a forja."
+            return "Traga duas Pokébolas e 65 moedas para a oficina."
         pr.pack[0] -= 2
         pr.pack[eco.COIN_IDX] -= 65
         pr.pack[eco.GREATBALL_IDX] += 1
-        note = "+1 Great Ball   •   Enter para reforjar mais duas por 65 moedas"
+        note = "+1 Great Ball   •   Enter para montar outra com mais duas e 65 moedas"
     elif r == "vr_care":
         from vale.gameplay import party
 
