@@ -27,6 +27,8 @@ class WildSpawn:
         self.engaged = False    # luta fora do alvo principal, ver mob.py
         self.fight = None
         self.struck = -10
+        self.dance = None       # lugar na roda do Monte Lua, ver world/moon.py
+        self.away = False
         self.spawn(rng, now=0.0)
 
     def spawn(self, rng: Random, now: float = 0.0):
@@ -275,7 +277,7 @@ class SpawnManager:
                 sp.actor.react(dt, False, sp.hp / sp.max_hp)
                 continue
             sp.actor.walking = False
-            if now >= sp.wait and sp.route:
+            if sp.dance is None and now >= sp.wait and sp.route:
                 dest = sp.route[sp.waypoint]
                 if not sp.actor.move(sp.pos, dest - sp.pos, dt, allowed, max(0.0, sp.pos.distance_to(dest))) or sp.pos.distance_to(dest) < 1.0:
                     sp.waypoint = (sp.waypoint + 1) % len(sp.route)

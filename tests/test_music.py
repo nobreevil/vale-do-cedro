@@ -81,7 +81,9 @@ assert deck.theme == 'cedros'
 from vale.gameplay import duel, gym
 g.duel, g.active = duel.Duel(g, 'nico'), True
 deck.watch(g, .1)
-assert deck.theme == 'batalha'      # treinador da rota
+assert deck.theme == 'treinador'    # duelo na estrada tem tema próprio
+deck.play(.5)
+assert fight.get_sound() == sound('treinador')
 g.duel = gym.Duel(g)
 run(.5)
 assert deck.theme == 'ginasio'

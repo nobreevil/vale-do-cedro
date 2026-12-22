@@ -24,5 +24,12 @@
     "spearow": "cliff",
     "ekans": "scrub",
     "jigglypuff": "glade"
+  },
+  "monte_lua": {
+    "zubat": "mine",
+    "golbat": "mine",
+    "geodude": "mine",
+    "paras": "mushrooms",
+    "clefairy": "moonlight"
   }
 }

@@ -62,7 +62,9 @@ def render(s,g,h,b,f):
   turtle,muzzles=actor.pose(t,kick=kick,brace=brace,hurt=hurt)
  if g.growing is not None and g.effects and g.growing>0:
   flash=pulse(g.growing-1.5,1.4)
-  if flash:turtle.fill((int(255*flash),)*3,special_flags=p.BLEND_RGB_ADD)
+  if flash:
+   turtle=turtle.copy()  # a pose fica em cache e não pode ser pintada
+   turtle.fill((int(255*flash),)*3,special_flags=p.BLEND_RGB_ADD)
  if g.swapping:turtle=party.returning(turtle,g.companion.rig.anchor,g.swap_age)
  visible=g.hp and not g.caught
  scene=Lighting(g,s)

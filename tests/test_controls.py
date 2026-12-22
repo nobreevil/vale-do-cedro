@@ -149,6 +149,7 @@ for i, place in enumerate(atlas.PLACES):
     assert trip.start(vale.door('care')) is not None, place
     # A gruta é marcada na entrada, que ainda fica na Rota 1.
     where = {'Gruta dos Cristais': 'Rota 1'}.get(place[0], place[0])
+    where = 'Acampamento do Sopé' if where == 'Monte Lua' else where
     assert vale.region(atlas.target(i)) == where, (place, vale.region(atlas.target(i)))
 g.press(p.K_m)
 t = g.t

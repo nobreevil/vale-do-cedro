@@ -174,7 +174,8 @@ with TemporaryDirectory() as tmp:
     vale.arrive(g, vale.point(54.4, -65.6))
     assert pallet.near(g) == 'moon'
     g.keydown(p.K_RETURN)
-    assert 'Centro' in g.note
+    assert vale.region(g.pos) == 'Monte Lua'
+    vale.arrive(g, vale.point(44, -65.4))
     # Derrota, voo e bússola apontam para o Centro mais próximo.
     assert vale.nearest(vale.point(40, -56))[1] == 'r3_care' and vale.nearest(vale.point(24, -62))[1] == 'pw_care'
     assert 'mascate' in vale.directions(g, True)

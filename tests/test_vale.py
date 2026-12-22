@@ -34,12 +34,13 @@ with TemporaryDirectory() as root:
     outside = reachable(g, vale.cell(g.pos))
     cave = reachable(g, (81, 21))
     gym = reachable(g, (81, -10))
-    assert not (outside & cave or outside & gym or gym & cave)
+    moon = reachable(g, (75, -38))
+    assert not (outside & cave or outside & gym or gym & cave or moon & (outside | cave | gym))
     for key, (x, y, *_) in vale.SPECIAL.items():
-        area = (gym if y < 0 else cave) if vale.area(vale.point(x, y)) else outside
+        area = {None: outside, vale.areas.GYM: gym, vale.areas.CAVE: cave, vale.areas.LUA: moon}[vale.area(vale.point(x, y))]
         assert any(vale.point(*c).distance_to(vale.point(x, y)) < 95 for c in area), key
     for sp in g.spawns.spawns:
-        assert all(vale.cell(q) in outside | cave for q in sp.route_pts), sp.id
+        assert all(vale.cell(q) in outside | cave | moon for q in sp.route_pts), sp.id
     for bank, water_pos in BANKS:
         if vale.here(bank):
             assert vale.cell(bank) in outside and water(water_pos), (bank, water_pos)
@@ -264,7 +265,7 @@ with TemporaryDirectory() as root:
         elif key == "vendor":
             assert g.shop
             g.keydown(p.K_ESCAPE)
-        elif key in ("nico", "lara", "tadeu"):
+        elif key in ("nico", "lara", "tadeu", "ivo", "dalia"):
             assert g.trial == "dare" and g.rival == key
             g.draw()
             g.keydown(p.K_ESCAPE)

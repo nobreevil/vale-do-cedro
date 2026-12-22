@@ -7,7 +7,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
-from vale.world import areas, route3
+from vale.world import areas, moon, route3
 from vale.engine import nightlife
 from vale.paths import MAPS_DIR, DATA_DIR
 
@@ -95,6 +95,7 @@ HUNTS = dict(
     pw_pedra=(8, -48),
     pw_areia=(18, -49),
     **route3.HUNTS,
+    **moon.HUNTS,
 )
 GROUP = [(3, 0), (-3, 0), (0, 3), (0, -3), (3, 2), (-3, 2), (3, -2), (-3, -2), (2, 3), (-2, 3), (2, -3), (-2, -3), (4, 0), (-4, 0), (0, 4), (0, -4), (4, 3), (-4, 3), (4, -3), (-4, -3)]
 SPECIAL = dict(
@@ -109,11 +110,14 @@ SPECIAL = dict(
     courier=(6.55, 14.9, "Aprendiz de Pallet"),
     angler=(9.53, 33, "Pescador"),
     vendor=(48.9, -66.3, "Comprar com o mascate"),
-    climber=(52.7, -66.2, "Alpinista"),
+    climber=(52, -66.2, "Alpinista"),
     nico=(41, -54.1, "Duelar com Nico"),
     lara=(44.3, -62.5, "Duelar com Lara"),
     tadeu=(36.6, -68, "Duelar com Tadeu"),
-    moon=(*route3.MOUTH, "Entrada do Monte Lua"),
+    ivo=(78.6, -39.4, "Duelar com Ivo"),
+    dalia=(90.2, -54, "Duelar com Dália"),
+    moon=(*route3.MOUTH, "Entrar no Monte Lua"),
+    **moon.SPECIAL,
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
@@ -213,6 +217,8 @@ def companions(g, specs):
     homes = [cell(V(s["route"][0])) for s in specs]
     out = []
     for s in specs:
+        if "when" in s:      # quem só aparece à noite tem grupo próprio
+            continue
         x, y = HUNTS[s["id"]]
         calm = s.get("temper", "arisco") == "arisco"
         made = 0
@@ -267,10 +273,12 @@ ROUNDS = {
     "angler": ((9.53, 34.44), 2.2),
     "leader": ((83.08, -26.35), 1.1),
     "vendor": ((50.2, -66.3), 1.4),
-    "climber": ((51.4, -66.2), 1.2),
+    "climber": ((50.7, -66.2), 1.2),
     "nico": ((42.7, -54.1), 1.4),
     "lara": ((45.9, -62.5), 1.8),
     "tadeu": ((38.2, -68), 2.),
+    "ivo": ((80.2, -39.4), 1.6),
+    "dalia": ((88.8, -54), 1.8),
 }
 
 
@@ -394,11 +402,14 @@ def start(g):
 
     specs = [
         dict(s, route=patrol_route(*HUNTS[s["id"]]))
-        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3")
+        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3", "monte_lua")
         for s in east.MAPS[k]["extra_spawns"]
     ]
-    g.spawns = SpawnManager(specs, g.roll)
+    g.spawns = SpawnManager([s for s in specs if "when" not in s], g.roll)
     g.spawns.spawns += companions(g, specs)
+    for s in specs:
+        if "when" in s:
+            g.spawns.spawns += moon.ring(s, Random(s["id"]))
     g.route = [V(p) for p in patrol_route(53, 20)]
     g.initial_route = g.route.copy()
     g.foe = g.route[-1].copy()
@@ -745,6 +756,11 @@ class Valley:
         # Arena 20 × 24 da planta do ginásio, com entrada dupla ao sul.
         self.box(73, -30, 18, 22, "+")
         self.box(81, -8, 2, 1, "H")
+        # Monte Lua: chão, trilha, água e rocha saem da máscara pintada.
+        x0, y0, x1, y1 = areas.LUA.bounds
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.tiles[x, y] = {0: "c", 1: ":", 3: "~"}.get(self.material(point(x, y)), "m")
         # Represent the same shoreline and ledges in the chart as in the scene.
         for j in range(3, 24):
             for i in range(69, 96):
@@ -778,7 +794,7 @@ class Valley:
     def free(self, pos):
         c = cell(pos)
         inner = areas.at(c)
-        if inner and inner.cave:
+        if inner is areas.CAVE:
             return grotto_free(pos)
         if self.tiles.get(c) in (None, "#"):
             return False
@@ -983,6 +999,9 @@ class Valley:
             add(x - 0.46, y + 0.16, 77, 58)
         for item in route3.DECOR:
             add(*item)
+        for item in moon.fixed():
+            add(*item)
+        moon.solids(self)
         self.wilds()
 
     def wilds(self):
@@ -1077,7 +1096,7 @@ class Valley:
         g.vale_props = []
         g.vale_lights = []
         inner = area(g.pos)
-        if inner and inner.cave:
+        if inner is areas.CAVE:
             draw_grotto(g, s, cam)
             return
         ox, oy = map(round, cam - ORIGIN)
@@ -1091,6 +1110,8 @@ class Valley:
             for i in range(x - 1, x + 20)
         ):
             life.currents(s, g, self, cam)
+        if inner is areas.LUA:
+            moon.paint(g, s, cam)
         if inner is areas.GYM:
             gym_walls(s, cam)
             s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
@@ -1213,6 +1234,7 @@ class Valley:
                 "r": "#927964",
                 "f": "#255634",
                 "c": "#584254",
+                "m": "#231d2b",
                 "^": "#77684f",
             }.get(t, "#618c43")
             pg.draw.rect(a, color, ((x + 25) * 12, (y + 75) * 12, 12, 12))
@@ -1291,6 +1313,8 @@ def near(g):
     if nearby:
         return min(nearby)[1]
     for k, (x, y, _) in SPECIAL.items():
+        if moon.gone(g, k):
+            continue
         target = (
             g.guide_pos if k == "ranger" and hasattr(g, "guide_pos") else point(x, y)
         )
@@ -1315,6 +1339,12 @@ def interact(g, key):
         g.fishing.cancel()
         arrive(g, point(81, 21) if key == "cave_in" else point(57, 10))
         g.msg(region(g.pos))
+    elif key in ("moon", "lua_out"):
+        g.fishing.cancel()
+        arrive(g, point(*(moon.ENTRY if key == "moon" else areas.LUA.entry)))
+        g.msg(region(g.pos))
+    elif key in moon.SPECIAL:
+        moon.interact(g, key)
     elif key == "chest":
         from vale.world.east import interact
 
@@ -1347,7 +1377,6 @@ DIALOG = {
     "ranger": "No fim desta estrada, vire ao norte para subir até a gruta.",
     "scout": "Procuro insetos na floresta ao norte. A trilha a oeste leva a Pewter.",
     "miner": "O museu fica ao norte. O ginásio está à direita dele.",
-    "climber": "O desmoronamento fechou o Monte Lua. A turma de Pewter já está abrindo passagem.",
-    "moon": "Pedras caídas fecham a entrada. Descanse no Centro do acampamento, logo ao lado.",
+    "climber": "A turma de Pewter abriu o Monte Lua! Siga os braseiros. À noite, ande devagar no último salão.",
     "angler": "Use K perto da água. Com U você escolhe a isca.",
 }

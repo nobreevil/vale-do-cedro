@@ -81,6 +81,10 @@ def cast(s,q,img,anchor,vector,alpha):
  layer.set_alpha(round(alpha))
  s.blit(layer,(round(q.x-offx),round(q.y-offy)))
 
+def underground(pos):
+ from vale.world import areas,vale
+ return vale.here(pos) and vale.area(pos) is areas.LUA
+
 class Lighting:
  def __init__(self,g,s):
   self.cam=g.cam;self.hour=h=g.hour;self.t=g.t
@@ -99,6 +103,10 @@ class Lighting:
    self.base=tuple(round(c+(target-c)*shelter) for c,target in zip(self.base,(238,235,255)))
    self.night*=1-shelter
    self.sunset*=1-shelter
+  # O Monte Lua tem luz própria e não muda com o céu.
+  self.moon=underground(g.pos)
+  if self.moon:
+   self.base,self.fog,self.night,self.sunset=(98,96,140),(5,4,12),1,0
   msize=(s.get_width()//4,s.get_height()//4)
   lmap=_LIGHTMAP_CACHE.get(msize)
   if lmap is None:

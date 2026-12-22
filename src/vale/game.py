@@ -1082,7 +1082,7 @@ class Game:
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.hero.move(self.pos,d,dt*self.pace(),permit)
   if self.hero.walking and self.pace()>1 or self.pos.distance_to(self.pet)>210:self.chasing=True
-  if vale.here(self.pos):vale.step_residents(self,dt)
+  if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt)
   contracts.patrol(self)
   pallet.observe(self,dt)
   if village.threshold(self.pos):
@@ -1270,7 +1270,7 @@ class Game:
   gym_ui.field(self,ui)
   if vale.here(self.pos) and vale.region(self.pos) in vale.life.OUTDOORS:
    vale.life.street(self,ui)
-   duel_ui.marks(self,ui)
+  if vale.here(self.pos):duel_ui.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
   b+=lunge(self,age)

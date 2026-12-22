@@ -1,4 +1,4 @@
-"""Treinadores da Rota 3: convite, dois adversários, área, prêmio único, desistência e derrota."""
+"""Treinadores da Rota 3 e do Monte Lua: convite, dois adversários, área, prêmio único, desistência e derrota."""
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
@@ -97,7 +97,7 @@ if __name__ == '__main__':
             b = vale.point(*q)
             assert 120 < a.distance_to(b) < 300, (key, a.distance_to(b))
             assert all(g.field.free(a.lerp(b, k / 20)) for k in range(21)), key
-        assert vale.region(vale.point(*vale.SPECIAL[key][:2])) in ('Rota 3', 'Acampamento do Sopé')
+        assert vale.region(vale.point(*vale.SPECIAL[key][:2])) in ('Rota 3', 'Acampamento do Sopé', 'Monte Lua')
         # A ronda fica fora do meio da estrada: passar reto é sempre possível.
         assert all(vale.world().material(vale.point(*q)) not in (1, 2) for q in (vale.SPECIAL[key][:2], vale.ROUNDS[key][0])), key
 

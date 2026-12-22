@@ -255,6 +255,20 @@ def highlander(s, y):
             lambda r, g, b: (r * .52, g * .92, b * 1.6 + 8))
 
 
+def caver(s, y):
+    # Jaqueta verde-azulada e gorro laranja do espeleólogo.
+    recolor(s, (28, y + 40, 90, y + 84), lambda r, g, b: r > 120 and g > r * .55 and b < g * .55,
+            lambda r, g, b: (r * .28, g * .72, b * 1.1 + 78))
+    recolor(s, (28, y, 90, y + 36), lambda r, g, b: b > r * 1.15 and b > g * 1.1,
+            lambda r, g, b: (b * 1.5 + 34, g * .95 + 12, r * .5))
+
+
+def naturalist(s, y):
+    # Cabelo ruivo-escuro e jaleco verde da naturalista.
+    recolor(s, (24, y + 40, 92, y + 88), lambda r, g, b: b > r * 1.12,
+            lambda r, g, b: (r * .8, b * .92, g * .62))
+
+
 OUTFITS = {
     "courier": ("scout", apprentice, True),
     "vendor": ("guide", peddler, False),
@@ -262,6 +276,8 @@ OUTFITS = {
     "nico": ("scout", catcher, False),
     "lara": ("gardener", hiker, True),
     "tadeu": ("miner", highlander, True),
+    "ivo": ("angler", caver, True),
+    "dalia": ("geologist", naturalist, True),
 }
 
 
@@ -280,5 +296,5 @@ def resident_rigs():
             gait_frames=12,
         )
         for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48), nico=(66, 24, 60),
-                                                  lara=(72, 17, 50), tadeu=(76, 16, 44)).items()
+                                                  lara=(72, 17, 50), tadeu=(76, 16, 44), ivo=(74, 18, 46), dalia=(73, 18, 48)).items()
     }

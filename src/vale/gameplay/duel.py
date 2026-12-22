@@ -28,6 +28,18 @@ TRAINERS = {
         offer='Quem sobe a montanha precisa de fôlego. Mostre que a sua equipe aguenta!',
         again='A montanha não cansa, e eu também não. Quer mais uma?',
         lost='Isso é que é fôlego! O Monte Lua vai ser fácil para você.'),
+    'ivo': dict(
+        who='ivo', leader='Ivo', role='Espeleólogo', team=(('zubat', 14), ('onix', 15)), field=1,
+        coins=360, xp=140, kaio=(81, -41.5), pet=(82.6, -41.2), foe=((86.6, -41.5),),
+        offer='Conheço cada eco desta galeria. Quer descobrir o que se esconde no escuro?',
+        again='Onix cavou um túnel novo. Vamos estrear com outro duelo?',
+        lost='Nem o eco respondeu desta vez! Siga os braseiros até o lago.'),
+    'dalia': dict(
+        who='dalia', leader='Dália', role='Naturalista', team=(('paras', 16), ('sandshrew', 16)), field=2,
+        coins=420, xp=170, kaio=(76, -51.6), pet=(77.6, -51.5), foe=((81.6, -52.1), (81.3, -50.9)),
+        offer='Estudo quem vive no lago. Paras e Sandshrew sempre lutam juntos. Aceita?',
+        again='Anotei tudo da última luta. Vamos conferir se funciona?',
+        lost='Que anotações! À noite, vá devagar ao salão e veja as Clefairy.'),
 }
 
 
@@ -36,7 +48,7 @@ def beaten(progress, key):
 
 
 class Duel:
-    theme = 'batalha'
+    theme = 'treinador'
     gym = False
 
     def __init__(self, g, key, cfg=None):

@@ -135,4 +135,12 @@ g.bar_time = 1
 g.draw()
 assert ux.versus(g) is None and not drawn
 ux.verdict = real
+
+# O brilho de subir de nível não pode manchar a pose guardada em cache.
+g.companion.facing = 2
+clean = p.image.tobytes(g.companion.pose(g.t)[0], 'RGBA')
+g.growing = 2.2
+g.draw()
+g.growing = None
+assert p.image.tobytes(g.companion.pose(g.t)[0], 'RGBA') == clean
 print('Impacto OK')

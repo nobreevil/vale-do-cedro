@@ -1,6 +1,6 @@
 # Rota 3, Monte Lua e mirante da Rota 4
 
-Situação: **aprovada. Entregas 1 (Rota 3) e 2 (três treinadores da rota) implementadas; entregas 3 e 4 pendentes.** Ficou decidido que treinadores só lutam por convite e que o jogador escolhe um único fóssil, guardado no museu até Cinnabar. Continua a etapa 1.8 e prepara Cerulean. O traçado está em `previews/plano-rota-3.mp4`, gerado por `python tools/demos/plano_rota3.py`.
+Situação: **aprovada. Entregas 1 (Rota 3), 2 (três treinadores da rota) e 3 (Monte Lua) implementadas; entrega 4 pendente.** Ficou decidido que treinadores só lutam por convite e que o jogador escolhe um único fóssil, guardado no museu até Cinnabar. Continua a etapa 1.8 e prepara Cerulean. O traçado está em `previews/plano-rota-3.mp4`, gerado por `python tools/demos/plano_rota3.py`.
 
 ## Por que este trecho
 
@@ -42,7 +42,7 @@ O duelo de Brock já tem equipe, ordem, prêmio e regra de não capturar. A prop
 - Dois deles enviam **dois Pokémon ao mesmo tempo**, para usar golpes em área.
 - Prêmio em moedas e experiência na primeira vitória. A revanche rende só a experiência da luta.
 - Derrota leva ao Centro mais próximo, com a equipe curada.
-- Na Rota 3: Nico (Weedle 11, Butterfree 12), Lara (Pidgey 12 e Jigglypuff 12, juntos) e Tadeu (Geodude 13, Machop 14). A segunda dupla fica para o Monte Lua.
+- Na Rota 3: Nico (Weedle 11, Butterfree 12), Lara (Pidgey 12 e Jigglypuff 12, juntos) e Tadeu (Geodude 13, Machop 14). No Monte Lua: Ivo (Zubat 14, Onix 15) e Dália (Paras 16 e Sandshrew 16, juntos).
 - Desenho novo com o padrão dos moradores aprovados na revisão e19f3bd, nas oito direções.
 
 ## Monte Lua

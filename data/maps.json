@@ -494,5 +494,140 @@
         "aggro": false
       }
     ]
+  },
+  "monte_lua": {
+    "name": "Monte Lua",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "lua_galeria": {
+        "kind": "mine",
+        "bounds": [-10586, 2598, -10458, 2662]
+      },
+      "lua_pedreira": {
+        "kind": "mine",
+        "bounds": [-10624, 2330, -10496, 2394]
+      },
+      "lua_cogumelos": {
+        "kind": "mushrooms",
+        "bounds": [-11034, 1798, -10906, 1862]
+      },
+      "lua_revoada": {
+        "kind": "mine",
+        "bounds": [-10976, 1434, -10848, 1498]
+      },
+      "lua_golbat": {
+        "kind": "mine",
+        "bounds": [-10650, 538, -10522, 602]
+      },
+      "lua_roda": {
+        "kind": "moonlight",
+        "bounds": [-10918, 550, -10790, 614]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "lua_galeria",
+        "species": "zubat",
+        "habitat": "lua_galeria",
+        "area": "Monte Lua",
+        "level_range": [13, 16],
+        "route": [
+          [-10522, 2598],
+          [-10458, 2598],
+          [-10458, 2662],
+          [-10586, 2662],
+          [-10586, 2598]
+        ],
+        "respawn": 26,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lua_pedreira",
+        "species": "geodude",
+        "habitat": "lua_pedreira",
+        "area": "Monte Lua",
+        "level_range": [14, 16],
+        "route": [
+          [-10560, 2330],
+          [-10496, 2330],
+          [-10496, 2394],
+          [-10624, 2394],
+          [-10624, 2330]
+        ],
+        "respawn": 30,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lua_cogumelos",
+        "species": "paras",
+        "habitat": "lua_cogumelos",
+        "area": "Monte Lua",
+        "level_range": [14, 17],
+        "route": [
+          [-10970, 1798],
+          [-10906, 1798],
+          [-10906, 1862],
+          [-11034, 1862],
+          [-11034, 1798]
+        ],
+        "respawn": 28,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "lua_revoada",
+        "species": "zubat",
+        "habitat": "lua_revoada",
+        "area": "Monte Lua",
+        "level_range": [14, 17],
+        "route": [
+          [-10912, 1434],
+          [-10848, 1434],
+          [-10848, 1498],
+          [-10976, 1498],
+          [-10976, 1434]
+        ],
+        "respawn": 28,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lua_golbat",
+        "species": "golbat",
+        "habitat": "lua_golbat",
+        "area": "Monte Lua",
+        "level_range": [16, 18],
+        "route": [
+          [-10586, 538],
+          [-10522, 538],
+          [-10522, 602],
+          [-10650, 602],
+          [-10650, 538]
+        ],
+        "respawn": 90,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lua_roda",
+        "species": "clefairy",
+        "habitat": "lua_roda",
+        "area": "Monte Lua",
+        "level_range": [15, 18],
+        "route": [
+          [-10854, 550],
+          [-10790, 550],
+          [-10790, 614],
+          [-10918, 614],
+          [-10918, 550]
+        ],
+        "respawn": 75,
+        "temper": "arisco",
+        "aggro": false,
+        "when": "night"
+      }
+    ]
   }
 }

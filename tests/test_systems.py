@@ -208,8 +208,12 @@ if __name__ == '__main__':
     pr.badges.append('pewter')
     assert now() == 'Ao pé do Monte Lua'
     pr.cleared.add('r3_camp')
-    assert now() == 'Treinadores da Rota 3'
+    assert now() == 'Luar no Monte Lua'
+    pr.cleared.add('lua_pedra')
+    assert now() == 'Treinadores da estrada' and records.current(g).place(g) == 'Rota 3'
     pr.cleared.update(('duel_nico', 'duel_lara', 'duel_tadeu'))
+    assert records.current(g).place(g) == 'Monte Lua'
+    pr.cleared.update(('duel_ivo', 'duel_dalia'))
     assert now() == 'Trabalho de campo'
     pr.journal.finished = 5
     assert now() == 'Parceiro veterano'

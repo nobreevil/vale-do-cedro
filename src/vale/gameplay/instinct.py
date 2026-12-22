@@ -200,5 +200,6 @@ def provoke(g, spawns):
     if near and g.ai.state not in ('Alerta', 'Retorno'):
         sp = min(near, key=lambda e: e[0])[1]
         spawns.focus(g, sp)
-        way = 'Afaste-se' if inside(g.pos) else 'Volte à trilha'
+        from vale.world import moon, vale
+        way = 'Afaste-se' if inside(g.pos) and vale.region(g.pos) != moon.NAME else 'Volte à trilha'
         g.msg(f'{sp.species.capitalize()} está em alerta!   •   {way} ou prepare-se')

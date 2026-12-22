@@ -4,7 +4,7 @@ from random import Random
 import numpy as np
 import pygame as pg
 from vale.world.vale import ROOT, BUILDINGS
-from vale.world import route3
+from vale.world import moon, route3
 
 OUT = ROOT / "ground"
 # Radius and points in world cells. Junctions share endpoints with the door walks.
@@ -154,6 +154,87 @@ def cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light):
     mat[ramp] = 1
 
 
+def cavern(x, y, X, Y, field, mat, tint, light):
+    """Monte Lua: piso, trilha, água, parede voltada para o sul e teto de rocha."""
+    def edge(lift=0.):
+        v = Y + 32 * lift
+        return distance(x, y + lift, moon.FLOOR) + .2 * noise(X, v, 23) + .34 * noise(X, v, 64) + .07 * noise(X, v, 7)
+
+    def lay(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    gap = edge()
+    if gap.min() > 6:
+        return
+    floor = gap < 0
+    north = -y - 62.5                   # o último salão tem pedra azulada
+    hall = np.clip(north / 2.5, 0, 1)[..., None]
+    broad, m = noise(X, Y, 61), noise(X, Y, 17)
+    # Lajes gastas de tamanhos irregulares.
+    warp, wide = X + 6 * noise(X, Y, 19), Y + 5 * noise(X + 90, Y, 15)
+    row = np.floor(wide / 22)
+    col = np.floor((warp + 17 * hash2(row, 3)) / 31)
+    seam = ((wide % 22) < 1.1) | (((warp + 17 * hash2(row, 3)) % 31) < 1.1)
+    tone = tint * .55 + 7 * hash2(row, col) + 9 * broad
+    base = palette((126, 112, 108), tone) * (1 - hall) + palette((112, 118, 146), tone) * hall
+    base[seam] *= .8
+    lay(floor, base)
+    way = distance(x, y, moon.PATH) + .1 * m + .05 * noise(X, Y, 5)
+    lay(floor & (way < .1), palette((126, 102, 82), tint * .6))
+    lay(floor & (way < 0), palette((176, 143, 103), tint * .7 - 10 * np.clip(way + .3, 0, .3) / .3))
+    # Trilho da mina: dormentes e dois perfis de ferro.
+    x0, x1, ry = moon.RAIL
+    dy = (y - ry) * 32
+    rail = floor & (x > x0) & (x < x1)
+    tie = rail & (abs(dy) < 11) & (X % 15 < 6)
+    lay(tie, palette((98, 66, 46), light + np.where(X % 15 < 1, 24, 0)))
+    for side in (-7, 6):
+        lay(rail & (dy > side + 1) & (dy < side + 3), (44, 38, 44))
+        lay(rail & (dy >= side - 1) & (dy <= side + 1), palette((146, 150, 162), 9 * m))
+        lay(rail & (dy >= side - 1) & (dy < side), (206, 212, 222))
+    # Clareira redonda sob a abertura do teto, com musgo na borda.
+    r = np.hypot(x - moon.RING.x, (y - moon.RING.y) * 1.32)
+    lay(floor & (r < 2.75 + .3 * m), palette((92, 122, 104), tint * .9))
+    lay(floor & (r < 2.35 + .2 * m), palette((150, 156, 176), tone))
+    ring = floor & ((abs(r - 1.98) < .05) | (abs(r - 1.2) < .04))
+    lay(ring, palette((104, 110, 140), light))
+    # Lago: margem clara, água funda azul-esverdeada e brilho nas ondas.
+    lake = distance(x, y, moon.LAKE) + .3 * noise(X, Y, 37) + .1 * m
+    lay(floor & (lake < .34), palette((112, 104, 116), tint * .5))
+    lay(floor & (lake < .1), palette((80, 80, 98), light))
+    deep = np.clip(-lake * .8, 0, 1)[..., None]
+    wave = noise(X, Y * 3, 12) + .5 * noise(X, Y * 3, 5)
+    water = palette((66, 156, 168), wave * 14) - deep * [38, 76, 52]
+    water[lake > -.08] = [150, 214, 214]
+    lay(floor & (lake < 0), water)
+    # Parede: a menor distância até o piso ao sul dá a altura em cada ponto.
+    high = np.full(x.shape, 9., np.float32)
+    for k in np.linspace(moon.FACE, 0, 34):
+        high[edge(k) < 0] = k
+    wall = ~floor & (high < moon.FACE)
+    up = high / moon.FACE               # 0 no pé, 1 na borda
+    bend = X + 5 * noise(X, Y, 13) + 3 * noise(X, Y, 5)
+    slab = np.floor(bend / 21)
+    split = 7 + 6 * (hash2(slab, 4) + 1)
+    u = bend - slab * 21
+    part = slab * 2 + (u > split)
+    near = np.minimum(u, abs(u - split))
+    v = (Y + 9 * hash2(part, 7) + 3 * noise(X, Y, 9)) % 19
+    rock = 12 * hash2(part, 2) + 10 * m + light * .7 + 40 * up - 22
+    rock += np.where(near < 1, -30, np.where(near < 2.2, 11, 0)) + np.where(v < 1.2, -20, np.where(v < 2.6, 10, 0))
+    lay(wall, palette((112, 98, 98), rock) * (1 - hall) + palette((98, 102, 130), rock) * hall)
+    lay(wall & (up < .06), (40, 33, 42))
+    lay(wall & (up > .93), palette((178, 164, 156), light * .5))
+    foot = floor & (edge(-.32) > 0)
+    field[foot] *= .72
+    # Teto: rocha escura que se perde no fundo, com um fio de luz na borda.
+    roof = ~floor & ~wall
+    depth = np.clip(gap / 2.6, 0, 1)[..., None]
+    lay(roof, palette((58, 50, 66), 8 * hash2(slab, np.floor(Y / 15)) + 9 * m + light * .4) * (1 - depth) + np.array([19, 16, 25]) * depth)
+    lay(roof & (gap < .09), palette((120, 108, 118), light * .5))
+    mat[...] = np.where(floor, np.where(lake < .04, 3, np.where(way < 0, 1, 0)), 5)
+
+
 def bake(cx, cy):
     yy, xx = np.indices((512, 512), dtype="f")
     X, Y = xx + cx * 512, yy + cy * 512
@@ -288,6 +369,8 @@ def bake(cx, cy):
     )
     mine = (x >= 71.5) & (x < 90.5) & (y >= 2.5) & (y < 23.5)
     layer(mine, palette((78, 64, 67), tint * 0.86 + np.cos(X * 0.2 + Y * 0.04) * 3))
+    if cx >= 6 and cy < 3:
+        cavern(x, y, X, Y, field, mat, tint, 9 * grain + 6 * m)
     # Irregular grass blades and pebbles are stationary at any frame rate.
     a = pg.surfarray.make_surface(np.clip(field.swapaxes(0, 1), 0, 255).astype("uint8"))
     rng = Random(cx * 100 + cy)
@@ -329,7 +412,7 @@ if __name__ == "__main__":
                     (i, j)
                     for i in range(8)
                     for j in range(8)
-                    if (i < 6 or j in range(2, 7)) and (j >= 3 or i in range(1, 6))
+                    if (i < 6 or j < 7) and (j >= 3 or i >= 1)
                 ],
             )
         )

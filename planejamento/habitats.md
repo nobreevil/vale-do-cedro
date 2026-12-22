@@ -24,6 +24,12 @@
 | Rota 3 | Spearow | 11–14 | 30 s |
 | Rota 3 | Ekans | 12–14 | 34 s |
 | Rota 3 | Jigglypuff | 12–14 | 75 s |
+| Monte Lua | Zubat | 13–16 | 26 s |
+| Monte Lua | Geodude | 14–16 | 30 s |
+| Monte Lua | Paras | 14–17 | 28 s |
+| Monte Lua | Zubat | 14–17 | 28 s |
+| Monte Lua | Golbat | 16–18 | 90 s |
+| Monte Lua | Clefairy | 15–18 | 75 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 
@@ -133,7 +139,6 @@ Cada rota admite caça livre. Os níveis indicam o perigo local. A Rota 21 conce
 - Staryu → Starmie
 - Voltorb → Electrode
 - Vulpix → Ninetales
-- Zubat → Golbat
 - Charmeleon → Charizard
 - Dragonair → Dragonite
 - Ivysaur → Venusaur

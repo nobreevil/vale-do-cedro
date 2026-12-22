@@ -54,7 +54,7 @@ s = p.Surface((400, 400))
 g.vale_lights = [(92, 340, V(20, 20), V(190, 314))]
 cover = p.Surface((400, 400), p.SRCALPHA)
 cover.fill('#102030')
-fake = type('S', (), dict(night=1))()
+fake = type('S', (), dict(night=1, moon=False))()
 nightlife.windows(s, fake, g, [(500, cover, (0, 0))])
 assert p.transform.average_color(s)[:3] == (0, 0, 0)
 nightlife.windows(s, fake, g, [(0, cover, (0, 0))])

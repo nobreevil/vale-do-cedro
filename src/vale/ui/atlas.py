@@ -1,5 +1,5 @@
 """Mapa da região: lugares, Pokémon de cada área e destino marcado com seta."""
-from collections import deque
+from heapq import heappop, heappush
 from functools import lru_cache
 from math import sin
 import pygame as pg
@@ -19,7 +19,9 @@ CLOSE = pg.Rect(826, 562, 140, 46)
 PLACES = [
     ('Pewter', (12, -60), ('door', 'pw_care'), ()),
     ('Rota 3', (32, -54), ('spot', (40, -55.5)), ('r3_ninho', 'r3_fenda', 'r3_mirante')),
-    ('Acampamento do Sopé', (47, -68), ('door', 'r3_care'), ()),
+    ('Acampamento do Sopé', (45, -66), ('door', 'r3_care'), ()),
+    ('Monte Lua', (57, -70.6), ('spot', (54, -65.8)),
+     ('lua_galeria', 'lua_pedreira', 'lua_cogumelos', 'lua_revoada', 'lua_golbat', 'lua_roda')),
     ('Encostas da Rota 2', (13, -48), ('spot', (13, -47)), ('pw_pedra', 'pw_areia')),
     ('Floresta de Viridian', (26, -37), ('spot', (30, -36)), ('vf_casulo', 'vf_flores', 'vf_ninho', 'vf_colmeia')),
     ('Rota 2', (43, -26), ('spot', (43, -25)), ('r2_folhas', 'r2_moita')),
@@ -32,7 +34,7 @@ PLACES = [
 
 
 def row(i):
-    return pg.Rect(596, 140 + 26 * i, 370, 24)
+    return pg.Rect(596, 134 + 24 * i, 370, 22)
 
 
 def screen(pos):
@@ -183,14 +185,16 @@ def draw(g, s):
         label(s, 596, y + 34, text, 15, SOFT, 'midleft')
     from vale.gameplay.progress import LINES
     owned = {q.compute(LINES)[3] for q in g.progress.instances.values()}
-    for n, (species, (low, high)) in enumerate(list(found.items())[:4]):
-        x, top = 596 + 188 * (n % 2), y + 22 + 47 * (n // 2)
+    cols = 2 if len(found) < 5 else 3
+    span = 376 // cols
+    for n, (species, (low, high)) in enumerate(list(found.items())[:6]):
+        x, top = 596 + span * (n % cols), y + 22 + 47 * (n // cols)
         s.blit(portrait(species, 42), (x, top))
         name = species.capitalize()
-        label(s, x + 52, top + 12, name, fit(name, 104, 16), PAPER, 'midleft', True)
+        label(s, x + 52, top + 12, name, fit(name, span - 60 - 22 * (cols < 3), 16), PAPER, 'midleft', True)
         label(s, x + 52, top + 31, f'Nv. {low} a {high}', 14, MUTED, 'midleft')
         if species in owned:
-            badge(s, x + 168, top + 13, 6)
+            badge(s, x + (168 if cols < 3 else 36), top + (13 if cols < 3 else 36), 6)
     marked = g.trip and g.trip.name == PLACES[i][0]
     button(s, g, *MARK, 'Enter    ' + ('Remover destino' if marked else 'Marcar destino'), True)
     button(s, g, *CLOSE, 'Esc    Voltar')
@@ -201,21 +205,29 @@ class Route:
 
     def __init__(self, name, goal):
         self.name, self.goal = name, V(goal)
-        free = vale.world().free
-        self.steps = {(0, 0): 0}
-        queue = deque(self.steps)
+        self.inner = vale.area(self.goal)
+        world = vale.world()
+        free = world.free
+        self.steps, self.back = {(0, 0): 0}, {}
+        # Dentro da gruta a trilha iluminada custa menos, para a seta não levar aos selvagens.
+        queue = [(0, 0, (0, 0))]
         while queue:
-            at = queue.popleft()
+            cost, _, at = heappop(queue)
+            if cost > self.steps[at]:
+                continue
             q = self.spot(at)
             for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 to = at[0] + d[0], at[1] + d[1]
-                if to in self.steps:
-                    continue
                 r = self.spot(to)
-                if vale.area(r) or not all(free(q.lerp(r, i / 4)) for i in (1, 2, 3, 4)):
+                if to in self.steps and (not self.inner or self.steps[to] <= cost + 1):
                     continue
-                self.steps[to] = self.steps[at] + 1
-                queue.append(to)
+                if vale.area(r) is not self.inner or not (straight(q, r, 6) if self.inner else all(free(q.lerp(r, i / 4)) for i in (1, 2, 3, 4))):
+                    continue
+                far = cost + (4 if self.inner and world.material(r) != 1 else 1)
+                if far < self.steps.get(to, far + 1):
+                    self.steps[to] = far
+                    self.back[to] = at
+                    heappush(queue, (far, len(self.steps), to))
 
     def spot(self, c):
         return self.goal + V(c) * 64
@@ -230,35 +242,46 @@ class Route:
 
     def trail(self, pos):
         inner = vale.area(pos)
-        if inner:
+        if inner and not self.inner:
             pos = vale.point(*inner.entry)
         at = self.start(pos)
         path = []
         while at is not None:
             path.append(self.spot(at))
-            left = self.steps[at]
-            at = next((c for d in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                       if self.steps.get(c := (at[0] + d[0], at[1] + d[1]), left) < left), None)
+            at = self.back.get(at)
         return path
+
+    def lit(self, a, b):
+        """Na gruta, quem está na trilha não corta caminho por fora dela."""
+        ground = vale.world().material
+        return not self.inner or ground(a) != 1 or all(ground(a.lerp(b, k / 10)) == 1 for k in range(1, 11))
 
     def ahead(self, pos):
         """Ponto mais adiante do caminho que Kaio alcança andando reto."""
         inner = vale.area(pos)
-        if inner:
-            return vale.point(*vale.SPECIAL[inner.leave][:2])
+        if inner is not self.inner:
+            return way_out(inner).ahead(pos)
         if pos.distance_to(self.goal) < 330 and straight(pos, self.goal):
             return self.goal
         path = self.trail(pos)[:9]
         for q in reversed(path):
-            if q.distance_to(pos) > 20 and straight(pos, q):
+            if q.distance_to(pos) > 20 and straight(pos, q, 6 if self.inner else 0) and self.lit(pos, q):
                 return q
-        return path[0] if path else self.goal
+        return next((q for q in path if q.distance_to(pos) > 1), self.goal)
 
 
-def straight(a, b):
+@lru_cache(4)
+def way_out(inner):
+    """Caminho por dentro da gruta ou do ginásio até a saída."""
+    return Route('Saída', vale.point(*vale.SPECIAL[inner.leave][:2]))
+
+
+def straight(a, b, wide=0):
     free = vale.world().free
-    n = int(a.distance_to(b) / 14) + 1
-    return all(free(a.lerp(b, i / n)) for i in range(1, n + 1))
+    n = int(a.distance_to(b) / (9 if wide else 14)) + 1
+    # Na gruta alterna centro e lados, para uma ponta fina de rocha não passar entre as amostras.
+    side = (b - a).normalize().rotate(90) * wide if a != b else V()
+    return all(free(a.lerp(b, i / n) + side * ((0, 1, -1)[i % 3] if i < n else 0)) for i in range(1, n + 1))
 
 
 def step(g):

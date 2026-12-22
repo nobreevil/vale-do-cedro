@@ -64,6 +64,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Rejeitado. Interface em pixel art, por lembrar jogo antigo de GBA. Molduras metálicas ou douradas, por lembrar jogo genérico de celular. Aparência genérica de painéis iguais em todas as telas.
 - Como verificar. Fotografar com `tools/checks/telas.py`, comparar as telas lado a lado, rodar `tests/test_interface.py` e conferir a prévia `tools/demos/interface_vale_demo.py`.
 
+### Treinadores da Rota 3 aprovados
+
+- Aprovado em 22/12/2026, com "Ficou bom, só faltou a musica mudar no duelo". Vale para os três treinadores: visual, convite, duelo em dupla, prêmio e objetivo.
+- Música. Todo duelo precisa trocar a música ao começar e devolver a do lugar ao terminar, no jogo e nas prévias. A correção (tema próprio `treinador`) ainda aguarda a avaliação do usuário.
+- Como verificar. Executar `tests/test_trainers.py` e `tests/test_music.py` e comparar com `previews/treinadores-rota-3.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

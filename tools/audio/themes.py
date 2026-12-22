@@ -1,4 +1,4 @@
-"""Temas originais de cidade, gruta, batalha e ginásio. Só para a geração.
+"""Temas originais de cidade, gruta, Monte Lua, batalha, duelo e ginásio. Só para a geração.
 
 Requer pyFluidSynth, TimGM6mb, numpy, scipy e ffmpeg, a mesma base de vale_score.py.
 Uso: python tools/audio/themes.py [nome ...]
@@ -255,7 +255,79 @@ def ginasio():
     return t
 
 
-THEMES = {'cidade': cidade, 'gruta': gruta, 'batalha': batalha, 'ginasio': ginasio}
+def treinador():
+    """Mi menor, rápido e dançante: metais curtos, baixo saltado e palmas. Só para duelos na estrada."""
+    t = Track(166, 32, {0: (80, 44, 62), 1: (56, 72, 88), 2: (38, 64, 98), 3: (48, 84, 78), 4: (61, 54, 84), 5: (27, 36, 62), 9: (0, 64, 94)}, reverb=26, seed=33)
+    a = 'Em C D Bm Em C D Em'.split()
+    b = 'G D C G Am Em B7 B7'.split()
+    form = a + a + b + a
+    first = ('e5:.5 -:.5 e5:.5 g5:.5 b5:1 a5:.5 g5:.5  e5:1 c5:.5 e5:.5 g5:2  f#5:.5 -:.5 f#5:.5 a5:.5 d6:1 a5:1  b5:2 f#5:1 d5:1 '
+             'e5:.5 -:.5 e5:.5 g5:.5 b5:1 a5:.5 g5:.5  c6:1 b5:.5 g5:.5 e5:2  d5:.5 f#5:.5 a5:1 f#5:1 d5:1  e5:3 -:1')
+    second = ('b5:1.5 g5:.5 d5:1 g5:1  a5:1.5 f#5:.5 d5:2  e5:1 g5:1 c6:1 e6:1  d6:2 b5:1 g5:1 '
+              'c6:1 a5:1 e5:1 a5:1  b5:1.5 g5:.5 e5:2  d#5:1 f#5:1 a5:1 b5:1  f#5:.5 -:.5 f#5:.5 -:.5 b5:2')
+    t.tune(1, 0, first, 84, 0, .74)
+    t.tune(4, 8, first, 78, -12, .74)
+    t.tune(1, 8, first, 84, 0, .74)
+    t.tune(4, 16, second, 84, 0, .84)
+    t.tune(0, 16, second, 60, 0, .8)
+    t.tune(1, 24, first, 92, 0, .76)
+    t.tune(3, 24, first, 80, 0, .88)
+    for bar, name in enumerate(form):
+        root, shape = chord(name)
+        v = sorted(57 + (root + i - 57) % 12 for i in shape)
+        low, q = 28 + (root - 4) % 12, bar * 4
+        for j, up in ((0, 0), (.75, 0), (1.5, 12), (2, 0), (2.75, 7), (3.5, 12)):
+            t.note(2, q + j, low + up, .4, 90 if j in (0, 2) else 72)
+        for j in (.5, 1.5, 2.5, 3.5):
+            for k in v:
+                t.note(5, q + j, k, .22, 58)
+        for k in v:
+            t.note(3, q, k, 1.6, 48)
+            t.note(3, q + 2.5, k, 1.2, 50)
+        for j in range(8):
+            t.note(9, q + j * .5, 46 if j % 4 == 3 else 42, .1, 58 if j % 2 else 44)
+        for j in (0, .75, 2, 2.5) if bar % 2 else (0, 1.5, 2):
+            t.note(9, q + j, 36, .2, 94)
+        for j in (1, 3):
+            t.note(9, q + j, 38, .2, 82)
+            t.note(9, q + j, 39, .2, 52)
+        if bar % 8 == 0:
+            t.note(9, q, 49, 2, 76)
+        if bar % 8 == 7:
+            for j, k in enumerate((50, 50, 47, 47, 45, 45, 43, 43)):
+                t.note(9, q + 2 + j * .25, k, .2, 72 + 3 * j)
+    return t
+
+
+def lua():
+    """Ré lídio em três tempos: celesta, harpa e cordas. Uma valsa lenta para o Monte Lua."""
+    t = Track(84, 32, {0: (8, 56, 92), 1: (46, 44, 84), 2: (49, 64, 70), 3: (43, 60, 78), 4: (73, 78, 70), 5: (98, 70, 40)}, beats=3, reverb=95, seed=41)
+    form = ('D E D Bm G A DM Bm  D E D F#m G Em A A  Bm G D A Bm G E A  D E D Bm G A D D').split()
+    first = ('f#5:2 a5:1  g#5:2 e5:1  d5:1.5 e5:.5 f#5:1  d5:3  b4:1 d5:1 g5:1  e5:2 c#5:1  f#5:3  -:3 '
+             'f#5:2 a5:1  b5:2 g#5:1  a5:1.5 f#5:.5 d5:1  c#5:3  b4:1 d5:1 g5:1  b5:1 g5:1 e5:1  a5:3  -:3')
+    second = ('d6:1.5 c#6:.5 b5:1  g5:2 b5:1  a5:1.5 f#5:.5 d5:1  e5:3  d5:1 f#5:1 b5:1  d6:2 b5:1  g#5:3  a5:3')
+    last = ('f#5:2 a5:1  g#5:2 e5:1  d5:1.5 e5:.5 f#5:1  d5:3  b4:1 d5:1 g5:1  e5:2 c#5:1  d5:3  -:3')
+    t.tune(0, 0, first, 64)
+    t.tune(4, 16, second, 66)
+    t.tune(0, 16, second, 44, 12)
+    t.tune(0, 24, last, 62)
+    t.tune(4, 24, last, 46, -12)
+    for bar, name in enumerate(form):
+        root, shape = chord(name)
+        v = sorted(54 + (root + i - 54) % 12 for i in shape)
+        low, q = 36 + (root - 4) % 12 + 4, bar * 3
+        t.note(3, q, low, 2.9, 58)
+        for j, k in enumerate((v[0], v[1], v[2], v[0] + 12, v[2], v[1])):
+            t.note(1, q + j * .5, k, 1.2, 50 if j == 0 else 40)
+        for k in v:
+            t.note(2, q, k, 2.95, 44)
+        if bar % 4 == 3:
+            t.note(5, q + 1, v[1] + 24, 1.8, 40)
+            t.note(5, q + 1.5, v[2] + 24, 1.4, 32)
+    return t
+
+
+THEMES = {'cidade': cidade, 'gruta': gruta, 'batalha': batalha, 'ginasio': ginasio, 'treinador': treinador, 'lua': lua}
 
 
 def build(name):

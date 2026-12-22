@@ -100,6 +100,10 @@ def register(g, i, w, rect, foot):
 def pools(scene, g):
     """Luz no chão e nas paredes, somada ao mapa antes de escurecer a cena."""
     k = scene.night
+    if scene.moon:
+        from vale.world import moon
+        moon.lights(scene, g)
+        return
     if k < .02:
         return
     for i, w, top, foot in getattr(g, 'vale_lights', ()):
@@ -116,6 +120,10 @@ def pools(scene, g):
 def windows(s, scene, g, drawn):
     """Acende vidros e letreiros, recortados pelo que está na frente."""
     k = scene.night
+    if scene.moon:
+        from vale.world import moon
+        moon.glow(s, scene, g)
+        return
     if k < .04:
         return
     for i, w, top, foot in getattr(g, 'vale_lights', ()):

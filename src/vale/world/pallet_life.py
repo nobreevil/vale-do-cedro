@@ -237,7 +237,7 @@ LINES = {
         ("Posso levar esta ao museu?", "Pode. Anote o local da coleta."),
     ),
     "Acampamento do Sopé": (
-        ("Vai subir o Monte Lua hoje?", "Só quando tirarem as pedras."),
+        ("Vai subir o Monte Lua hoje?", "À noite! Dizem que as Clefairy dançam."),
         ("Leve corda e Poções!", "Boa ideia. Separe duas para mim."),
     ),
 }

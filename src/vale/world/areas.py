@@ -16,7 +16,7 @@ class Area:
     view: tuple         # limites da câmera: esquerda, topo, direita, base
     theme: str          # música em engine/music.py
     floor: str          # piso para poeira e passos
-    cave: bool = False
+    cave: bool = False  # subterrâneo
 
     def holds(self, c):
         x0, y0, x1, y1 = self.bounds
@@ -27,7 +27,9 @@ GYM = Area('Ginásio de Pewter', (68, -34, 96, -1), 'Pewter', 'gym_out', (20, -6
            (71, -32.5, 92, -6.4), 'ginasio', 'stone')
 CAVE = Area('Gruta dos Cristais', (68, 0, 96, 47), 'Pallet', 'cave_out', (57, 10),
             (67, 1.5, 95, 23.7), 'gruta', 'dirt', True)
-AREAS = (GYM, CAVE)
+LUA = Area('Monte Lua', (68, -79, 95, -35), 'Acampamento do Sopé', 'lua_out', (54, -65.8),
+           (67.4, -78.6, 95.4, -34.6), 'lua', 'dirt', True)
+AREAS = (GYM, CAVE, LUA)
 
 
 def at(c):

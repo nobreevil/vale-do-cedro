@@ -9,8 +9,8 @@ import pygame as p
 
 PLACE, FIGHT = 3, 5
 RESERVED, CHANNELS = 6, 20
-LEVEL = dict(cedros=.51, cidade=.44, gruta=.5, batalha=.47, ginasio=.42)
-BATTLES = ('batalha',)
+LEVEL = dict(cedros=.51, cidade=.44, gruta=.5, lua=.48, batalha=.47, treinador=.47, ginasio=.42)
+BATTLES = ('batalha', 'treinador')
 TOWNS = ('Pallet', 'Viridian', 'Pewter')
 HOLD = 2.6        # segundos sem inimigos antes de a música do lugar voltar
 JINGLES = ('won', 'evolve', 'catch', 'clinic_ok', 'dance')
@@ -48,6 +48,7 @@ class Deck:
     def reset(self):
         self.theme = self.scene = 'cedros'
         self.on = None                    # tema carregado no canal do lugar
+        self.brawl = 'batalha'            # tema carregado no canal de luta
         self.gain = {PLACE: 1., FIGHT: 0.}
         self.quiet = self.calm = 0.
         self.duck = 1.
@@ -93,7 +94,8 @@ class Deck:
             self.held = hold
         # Luta: entra depressa e sai com calma.
         self._glide(FIGHT, 1. if battle else 0., dt, .3 if battle else 1.4)
-        if battle and not fight.get_busy():
+        if battle and (self.brawl != self.theme or not fight.get_busy()):
+            self.brawl = self.theme
             fight.play(sound(self.theme), loops=-1)
         elif not battle and self.gain[FIGHT] <= 0 and fight.get_busy():
             fight.stop()
@@ -101,7 +103,7 @@ class Deck:
         self.duck += ((.35 if self.quiet else 1.) - self.duck) * min(1., dt * 6)
         level = VOLUME['music'] * self.duck
         spot.set_volume(LEVEL[self.on] * self.gain[PLACE] * level)
-        fight.set_volume(LEVEL['batalha'] * self.gain[FIGHT] * level)
+        fight.set_volume(LEVEL[self.brawl] * self.gain[FIGHT] * level)
 
     def _glide(self, channel, target, dt, seconds):
         now, step = self.gain[channel], dt / seconds
