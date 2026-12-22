@@ -78,13 +78,15 @@ class Versus:
         mob.scatter(g)
         g.active = False
         self.clear(g)
-        self.kept = dict(key=g.progress.key, life=g.life, support=g.support_ready, reserve=dict(g.reserve), cooldowns=dict(g.cooldowns))
+        from vale.gameplay import mega
+        mega.finish(g)
+        self.kept = dict(mega=g.mega_ready, key=g.progress.key, life=g.life, support=g.support_ready, reserve=dict(g.reserve), cooldowns=dict(g.cooldowns))
         g.duel = self
         g.progress.tops = self.tops
         team = [u for u in party.roster(g) if u in self.tops]
         g.reserve.update({u: (self.tops[u], 0) for u in team})
         g.cooldowns.clear()
-        g.swap_ready = 0
+        g.swap_ready = g.mega_ready = 0
         self.place(g, next(iter(self.tops)))
         g.audio('accept')
         self.enter(g, 0)
@@ -110,6 +112,9 @@ class Versus:
             g.life = g.reserve.get(uid, (g.progress.max_hp, 0))[0]
 
     def finish(self, g, win, why):
+        from vale.gameplay import mega
+        mega.finish(g)
+        g.mega_ready = self.kept['mega']
         self.withdraw(g)
         self.clear(g)
         g.duel, g.active, g.swapping, g.target_locked = None, False, None, False
@@ -314,6 +319,29 @@ class Versus:
             g.hp = self.foes[0].hp = hp
             g.audio('release')
             g.msg(f'{self.name} enviou {self.roster[i][0].capitalize()}!')
+
+    def on_mega(self, g, msg):
+        """Um dos lados mudou de forma. `f` vazio é a volta ao normal."""
+        from vale.actors.actors import RIGS
+        from vale.catalog import get_catalog
+        from vale.engine.motion import Motion
+        from vale.gameplay import mega
+        form, time = msg.get('f'), msg.get('time')
+        if not isinstance(form, str) or form and form not in get_catalog().megas or not number(time, 0, 120):
+            return
+        if self.mine(msg):
+            if not form:
+                mega.finish(g, 1e9)
+            elif get_catalog().megas[form]['base'] == g.progress.form:
+                mega.begin(g, form, time)
+                g.mega_ready = 1e9
+        elif self.foes:
+            sp = self.foes[0]
+            face = sp.actor.facing
+            sp.actor = g.wild = Motion(RIGS[form or sp.species], face, seed=47)
+            if form:
+                g.audio('evolve')
+                g.popup(self.head(g, False) - V(0, 40), mega.name(form).upper() + '!', 'ffe9a6', 24, 1.4)
 
     def on_end(self, g, msg):
         win = msg.get('win')

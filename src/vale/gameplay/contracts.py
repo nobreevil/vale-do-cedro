@@ -202,7 +202,10 @@ def victory(g, target, count=1, share=1., helped=True):
                 drop.items.append((economy.POTION_IDX, 1))
                 drop.items.append((economy.POKEBALL_IDX, 1))
                 if g.roll.random() < GEAR_CHANCE:
-                    drop.items.append((g.roll.choice(list(gear.slots().values())), 1))
+                    drop.items.append((g.roll.choice([i for k, i in gear.slots().items() if not gear.of(k, 'mega', None)]), 1))
+                if not g.net and (found := boss.mega_drop(species, g.roll)):
+                    drop.items.append((gear.slots()[found], 1))
+                    g.popup(site + V(0, -128), f'{gear.name(found)}!', 'ffe9a6', 22, 2.)
             g.loot.append(drop)
     dropped = None
     for _ in range(max(1, int(count)) if helped else 0):

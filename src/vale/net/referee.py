@@ -105,6 +105,24 @@ class Hands:
         self.ready, self.busy, self.casts = {}, 0., []
         self.fresh = {}         # espécie -> nível de quem acabou de capturar
         self.dance = self.copied = -99.
+        self.mega, self.rested = None, 0.       # (indivíduo, forma, fim) e quando a próxima pode
+
+    def surge(self, uid, t):
+        """Mega Evolução em luta. A pedra, a espécie e a espera saem da ficha guardada."""
+        who = self.fighter(uid) if isinstance(uid, str) and self.me.state else None
+        form = rules.mega_for(who.held, who.form) if who else None
+        if form and not self.mega and t >= self.rested - SLACK and self.me.state['k'] == who.form and self.me.state['a']:
+            self.mega = uid, form, t + rules.MEGA_TIME
+
+    def rise(self, t):
+        """Encerra a Mega no prazo e devolve a forma em cena, ou None. A espera conta do fim."""
+        if self.mega:
+            uid, form, end = self.mega
+            st, seat = self.me.state, self.me.seat
+            here = seat and seat.data and seat.data['partner'] == uid
+            if t >= end + LATE or not st or not st['a'] or st['k'] != get_catalog().megas[form]['base'] or not here:
+                self.mega, self.rested = None, min(t, end) + rules.MEGA_REST
+        return self.mega[1] if self.mega else None
 
     def fighter(self, uid):
         """O parceiro em campo, pela ficha guardada."""
@@ -135,6 +153,8 @@ class Hands:
         who = self.fighter(uid)
         if who is None:
             return None
+        if self.rise(t) and self.mega[0] == uid and who.form == get_catalog().megas[self.mega[1]]['base']:
+            who.change(self.mega[1])
         far = gap(aim, me.state['q'])
         if key == 'shot':
             if far > AUTO_REACH + NEAR or not self.spend('shot', AUTO * who.tempo, t):
@@ -178,10 +198,10 @@ class Hands:
         """Dano do golpe contra um selvagem."""
         who, st = cast.who, self.me.state
         if cast.key == 'shot':
-            kind = get_catalog().species[who.form]['types'][0]
-            return rules.compute_damage(AUTO_POWER, kind, 'special' if kind == 'water' else 'physical', who.form, who.level, who.stats,
+            kind = get_catalog().body(who.body)['types'][0]
+            return rules.compute_damage(AUTO_POWER, kind, 'special' if kind == 'water' else 'physical', who.body, who.level, who.stats,
                                         form, stats, weather_rain=wet, rng=rng, held=who.held)
         m = cast.move
-        return rules.compute_damage(m['power'], m['element'], m.get('category', 'special'), who.form, who.level, who.stats, form, stats,
+        return rules.compute_damage(m['power'], m['element'], m.get('category', 'special'), who.body, who.level, who.stats, form, stats,
                                     weather_rain=wet, torrent=m['element'] == 'water' and st['h'] <= 33,
                                     intimidate=form == 'stantler' and m.get('category') == 'physical', rng=rng, defender_level=level, held=who.held)

@@ -40,6 +40,9 @@ class Side:
     status: list | None = None
     fed: float = 0.             # próxima vida devolvida pelo item
     immune: float = -9.
+    mega: str | None = None     # forma Mega em cena, uma por duelo
+    mega_until: float = 0.
+    risen: bool = False
 
     @property
     def alive(self):
@@ -170,9 +173,28 @@ class Arena:
 
     def send(self, m, side, new):
         t = self.world.t
+        self.calm(m, side)
         side.cur, side.entered, side.swapped = new, t + SWAP, t + SWAP_WAIT
         side.status, side.guard, side.immune, side.pick, side.busy = None, -9., -9., 0., t + SWAP
         self.both(m, dict(t='vs', k='swap', by=side.me.id, i=side.team.index(new), u=new.uid, hp=new.hp), False)
+
+    def surge(self, me, uid):
+        """Mega Evolução, uma vez por duelo para cada lado."""
+        m, t = self.of(me), self.world.t
+        side = m.side(me)
+        who = side.cur
+        form = rules.mega_for(who.held, who.form)
+        if side.risen or uid != who.uid or not form or not who.hp or t < max(m.begin, side.entered) - SLACK or self.helpless(side):
+            return me.send(dict(t='vs', k='no', why='A Mega Evolução não está pronta.'))
+        side.risen, side.mega, side.mega_until = True, form, t + rules.MEGA_TIME
+        who.change(form)
+        self.both(m, dict(t='vs', k='mega', to=me.id, f=form, time=rules.MEGA_TIME), False)
+
+    def calm(self, m, side):
+        if side.mega:
+            side.mega = None
+            side.cur.change(None)
+            self.both(m, dict(t='vs', k='mega', to=side.me.id, f='', time=0), False)
 
     def helpless(self, side):
         return bool(side.status and side.status[0] in HELPLESS)
@@ -255,12 +277,12 @@ class Arena:
             return self.afflict(m, foe, rules.INFLICTS[name])
         a, b = who, foe.cur
         if key == 'shot':
-            element = get_catalog().species[a.form]['types'][0]
+            element = get_catalog().body(a.body)['types'][0]
             kind = 'special' if element == 'water' else 'physical'
         else:
             element, kind = d['element'], d.get('category', 'special')
         wet = float(self.world.sky in ('Chuva', 'Tempestade'))
-        res = rules.compute_damage(d['power'], element, kind, a.form, a.level, a.stats, b.form, b.stats, weather_rain=wet,
+        res = rules.compute_damage(d['power'], element, kind, a.body, a.level, a.stats, b.body, b.stats, weather_rain=wet,
                                    torrent=element == 'water' and key != 'shot' and a.hp * 3 <= a.top,
                                    intimidate=b.form == 'stantler' and kind == 'physical' and key != 'shot',
                                    attacker_burned=bool(side.status and side.status[0] == 'burn'), rng=rng, defender_level=b.level,
@@ -280,6 +302,7 @@ class Arena:
         self.both(m, dict(t='vs', k='hit', to=side.me.id, n=n, hp=q.hp, m=key, e=e, c=c))
         if q.hp:
             return
+        self.calm(m, side)
         side.status, m.blows = None, [x for x in m.blows if x[1] is not side]
         if side.alive:
             side.pick = self.world.t + PICK
@@ -312,6 +335,8 @@ class Arena:
             for s in m.sides():
                 if m not in self.matches:
                     break
+                if s.mega and t >= s.mega_until:
+                    self.calm(m, s)
                 part = gear.of(s.cur.held, 'regen', 0)
                 if part and 0 < s.cur.hp < s.cur.top and t >= max(s.fed, m.begin):
                     s.fed = t + gear.PULSE

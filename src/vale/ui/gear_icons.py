@@ -231,8 +231,23 @@ def everstone(b):
     b.disc('e8ecf4', 17, 18, 1.8, 0)
 
 
+def gem(b, a, c):
+    """Mega Pedra: joia lapidada em duas cores, a mesma forma para todas."""
+    b.blob(a, [(10, 5), (22, 5), (28, 13), (16, 28), (4, 13)])
+    b.fill(c, [(10, 5), (16, 13), (4, 13)])
+    b.fill(c, [(16, 13), (28, 13), (16, 28)])
+    b.fill('ffffff', [(12, 7), (17, 7), (15, 10)])
+    b.line(DARK, [(4, 13), (28, 13)], .8, 0)
+    b.line(DARK, [(10, 5), (16, 13), (22, 5)], .8, 0)
+    b.line(DARK, [(16, 13), (16, 28)], .8, 0)
+
+
 @lru_cache(200)
 def icon(item, n):
+    mega = gear.of(item, 'mega', None)
+    if mega:
+        from vale.catalog import get_catalog
+        return sketch((n, n), lambda s: gem(Brush(s, n), *get_catalog().megas[mega]['colors']))
     paint = globals()[item]
     return sketch((n, n), lambda s: paint(Brush(s, n)))
 

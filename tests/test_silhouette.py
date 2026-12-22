@@ -54,6 +54,9 @@ def verify(name,rig):
     limit={'magneton':14,'gastly':70,'koffing':59,'weezing':153,'lapras':82}.get(name,0)
     # Compare the area of detached effects in source pixels across field scales.
     if limit:limit *= get_catalog().species[name]['field']['factor']**2
+    # Colheres, filhote e pontas da chama que já vêm soltos nas folhas das Megas.
+    drift={'mega_alakazam':185,'mega_kangaskhan':1100,'mega_charizard_x':25,'mega_charizard_y':25}.get(name,0)
+    if drift:limit=drift*_metadata(name)['factor']**2
     if name in ("rapidash","zapdos","moltres","haunter") and len(parts)>1:
      check_source_effects(name,facing,n,state,parts)
     else:

@@ -32,8 +32,8 @@ TABS = [p.Rect(650, 62, 136, 42), p.Rect(790, 62, 136, 42)]
 
 
 def key_rect(i):
-    col, line = divmod(i, 14)
-    return p.Rect(170 + 384 * col, 118 + 33 * line, 376, 32)
+    col, line = divmod(i, 15)
+    return p.Rect(170 + 384 * col, 118 + 31 * line, 376, 30)
 
 
 class OptionsMenu:
@@ -116,7 +116,7 @@ class OptionsMenu:
         elif k == p.K_TAB:
             self.page, self.note = 1 - self.page, ""
         elif self.page == 0 and k in (p.K_UP, p.K_DOWN, p.K_LEFT, p.K_RIGHT):
-            self.cell = (self.cell + {p.K_UP: -1, p.K_DOWN: 1, p.K_LEFT: -14, p.K_RIGHT: 14}[k]) % len(names)
+            self.cell = (self.cell + {p.K_UP: -1, p.K_DOWN: 1, p.K_LEFT: -15, p.K_RIGHT: 15}[k]) % len(names)
         elif self.page == 0 and k == p.K_RETURN:
             self.waiting, self.note = names[self.cell], ""
 

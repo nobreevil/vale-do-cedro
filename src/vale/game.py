@@ -3,7 +3,7 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import breeding, flow, gear, mob, peril, records, rules
+from vale.gameplay import breeding, flow, gear, mega, mob, peril, records, rules
 from vale.ui import focus, goals, nursery, osk, summary
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
@@ -270,6 +270,7 @@ class Game:
   self.cooldowns={};self.cast_move=None;self.book_mode=not legacy
   self.growing=None;self.reward=-10;self.award=0;self.old_level=0;self.learned=[]
   self.evolving=False
+  self.mega=None;self.mega_ready=0.
   self.primary_spec=get_catalog().maps['queda']['primary']
   if legacy:self.primary_spec=dict(self.primary_spec,species='stantler',level_range=[14,18],aggro=True)
   self.route=([V(pt) for pt in _MAP_TRAIL['training_route']] if legacy else
@@ -609,12 +610,16 @@ class Game:
   self.companion.look(best_dir)
   self.audio('bubbles')
   return True
+ @property
+ def body_form(self):
+  """Forma em cena: a Mega enquanto dura, ou a espécie."""
+  return self.mega.form if self.mega and self.mega.uid==self.progress.key else self.progress.form
  def _tactical_stats(self,is_player=True):
   from vale.gameplay.pokemon import PokemonInstance,default_ivs
   sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
   if is_player:
    inst=self.progress.instance()
-   return self.progress.form,self.progress.level,inst.stat_block(self.progress.level,self.progress.form)
+   return self.body_form,self.progress.level,inst.stat_block(self.progress.level,self.body_form)
   tmp=PokemonInstance('_wild',sp_name if sp_name in ('squirtle','stantler') else 'squirtle',0,sp_traits.get('ivs',default_ivs(15)),sp_traits.get('nature','Dócil'),sp_shiny)
   return sp_name,sp_lv,tmp.stat_block(sp_lv,sp_name)
  def down(self):
@@ -974,6 +979,7 @@ class Game:
      if name=='moves':self.bar_time=2.;self.audio("open")
      else:self.keydown(ux.TRAY_KEYS[name])
      return
+  if visible and not self.bag and ux.expanded(self) and mega.stone(self) and ux.MEGA.collidepoint(q):self.action(p.K_LCTRL);return
   if visible and not self.bag and ux.BAR_Y-4<=q.y<656 and ux.BAR_X<=q.x<ux.action_rect(4).right and ux.expanded(self):
    if button!=1:return
    if ux.move_rect(-1).collidepoint(q):self.action(p.K_g);return
@@ -1122,6 +1128,7 @@ class Game:
    self.spawns.cycle_target(self);return
   if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
   if k==p.K_g:self.support();return
+  if k==p.K_LCTRL:mega.start(self);return
   if k==p.K_p:
    if self.active or self.herd.selected or not self.life or self.caught or not self.hp:
     self.msg('Troque de parceiro fora do combate')
@@ -1199,6 +1206,7 @@ class Game:
   tutorial.tick(self,dt)
   records.tick(self,dt)
   gear.feed(self,dt)
+  mega.tick(self)
   breeding.tick(self,dt)
   atlas.step(self)
   self.world_state=self.observers.snapshot(self)
@@ -1436,7 +1444,7 @@ class Game:
     from vale.gameplay.tactics import AutoShot,compute_damage
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
-    elem=get_catalog().species[af]['types'][0]
+    elem=get_catalog().body(af)['types'][0]
     res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll,held=self.progress.instance().held)
     col=COLORS.get(elem,'ffe6a0')
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
@@ -1563,7 +1571,7 @@ class Game:
   if abs(b.x-f.x)<48 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<14:label.y+=14
   if self.net:chat.field(self,ui)
   elif not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
-  if not self.field.busy and not self.hidden and not peril.recalled(self) and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp,ux.hover_actor(self,b,self.companion))
+  if not self.field.busy and not self.hidden and not peril.recalled(self) and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or (mega.name(self.body_form) if self.mega else self.body_form.capitalize()),self.life/self.progress.max_hp,ux.hover_actor(self,b,self.companion))
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)

@@ -134,9 +134,9 @@ def compute_damage(
     foe_held: str | None = None,
 ) -> DamageResult:
     """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits."""
-    species = get_catalog().species
-    atk_types = species.get(attacker_form, {}).get('types', ('normal',))
-    def_types = species.get(defender_form, {}).get('types', ('normal',))
+    body = get_catalog().body
+    atk_types = body(attacker_form).get('types', ('normal',))
+    def_types = body(defender_form).get('types', ('normal',))
 
     eff = type_multiplier(element, def_types)
     if eff == 0.0:
@@ -248,8 +248,14 @@ class Fighter:
         self.level = min(self.real, cap or self.real)
         self.top = top if self.level == self.real else inst.vitality(self.level)
         self.tempo = inst.tempo()
-        self.stats = inst.stat_block(self.level, self.form)
+        self.inst = inst
+        self.change(None)
         self.hp = self.top
+
+    def change(self, mega):
+        """Vira a forma Mega, ou volta ao normal com None. Golpes e vida continuam os mesmos."""
+        self.body = mega or self.form
+        self.stats = self.inst.stat_block(self.level, self.body)
 
     def knows(self, move, form=None, slack=0):
         """(nível, alcance, recarga) se este Pokémon já tem o golpe."""
@@ -263,6 +269,29 @@ def wild_body(traits):
 
 def wild_stats(species, traits):
     return wild_body(traits).stat_block(traits['level'], species)
+
+
+# ----- Mega Evolução ----------------------------------------------------------
+MEGA_TIME = 30.             # duração em luta
+MEGA_REST = 90.             # espera depois que ela termina, a mesma para toda a equipe
+
+
+def mega_for(held, form):
+    """Forma Mega que esta pedra dá a esta espécie, ou None."""
+    mega = gear.effect(held).get('mega')
+    return mega if mega and get_catalog().megas[mega]['base'] == form else None
+
+
+def mega_mark(mega):
+    """Número da forma na rede: 0 sem Mega, 1 a 13 na ordem de data/megas.json."""
+    return list(get_catalog().megas).index(mega) + 1 if mega else 0
+
+
+def mega_of(mark, form):
+    """Forma pelo número, ou None se não é desta espécie."""
+    names = list(get_catalog().megas)
+    mega = names[mark - 1] if 0 < mark <= len(names) else None
+    return mega if mega and get_catalog().megas[mega]['base'] == form else None
 
 
 # ----- captura ----------------------------------------------------------------

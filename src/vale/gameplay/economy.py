@@ -40,7 +40,7 @@ SELL_ITEMS = (
 STONE_SELL_PRICE = 1500
 
 # Itens que o Pokémon carrega. Compra pelo preço da tabela, vende pela metade.
-SHOP_GEAR = tuple((i, get_catalog().items[i]['price'], get_catalog().items[i]['description']) for i in gear.slots().values())
+SHOP_GEAR = tuple((i, get_catalog().items[i]['price'], get_catalog().items[i]['description']) for k, i in gear.slots().items() if not gear.of(k, 'mega', None))
 SELL_ITEMS += tuple((i, price // 2) for i, price, _ in SHOP_GEAR)
 
 USABLE_HINTS = {

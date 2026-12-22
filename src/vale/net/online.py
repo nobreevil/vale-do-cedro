@@ -10,6 +10,7 @@ from pygame import Vector2 as V
 from vale.actors import looks
 from vale.engine.motion import Motion
 from vale.engine.sky import SKIES
+from vale.gameplay import rules
 from vale.net.folk import Folk
 from vale.net.hunt import Hunt, stage
 from vale.net.realm import Realm
@@ -40,7 +41,8 @@ def outline(g):
                 f=int(g.hero.facing) % 8, g=int(g.companion.facing) % 8,
                 w=int(bool(g.hero.walking)), u=int(bool(g.companion.walking)),
                 r=place(g), k=g.progress.form, l=int(g.progress.level), s=int(bool(inst.shiny)),
-                a=int(g.life > 0), h=min(100, -(-100 * int(g.life) // max(1, g.progress.max_hp))), m=g.field.mode or '')
+                a=int(g.life > 0), h=min(100, -(-100 * int(g.life) // max(1, g.progress.max_hp))), m=g.field.mode or '',
+                b=rules.mega_mark(g.mega.form if g.mega else None))
 
 
 class Peer:
@@ -51,7 +53,7 @@ class Peer:
         self.look = looks.fixed(look)
         self.hero = Motion(looks.rig(self.look), seed=uid)
         self.pet = None
-        self.form = None
+        self.form = self.shape = None
         self.samples = []
         self.state = None
         self.pos, self.pet_pos = V(), V()
@@ -92,9 +94,10 @@ class Peer:
         k = max(0., min(1., (t - a[0]) / (b[0] - a[0]))) if b[0] > a[0] else 1.
         first, state = self.state is None, (b if k > 0 else a)[3]
         pos, pet_pos = a[1].lerp(b[1], k), a[2].lerp(b[2], k)
-        if state['k'] != self.form:
-            self.form = state['k']
-            self.pet = Motion(RIGS[self.form], seed=self.id + 50) if self.form in RIGS else None
+        shape = rules.mega_of(state['b'], state['k']) or state['k']
+        if shape != self.shape:
+            self.form, self.shape = state['k'], shape
+            self.pet = Motion(RIGS[shape], seed=self.id + 50) if shape in RIGS else None
             first = True
         moves = [(self.hero, self.pos, pos, state['f'], state['w'])]
         if self.pet:
@@ -450,5 +453,5 @@ class Online:
             if q.pet and st['a'] and not (g.versus and g.versus.uid == q.id):
                 im, q.ports = self.posed(g, q)
                 by = by + self.lunge(g, q)
-                out.append(body.entry(by, shiny.recolor_shiny(im, q.form) if st['s'] else im, q.pet, self.stance(g, q)))
+                out.append(body.entry(by, shiny.recolor_shiny(im, q.shape) if st['s'] else im, q.pet, self.stance(g, q)))
         return out

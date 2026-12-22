@@ -93,6 +93,25 @@ def spawn_alpha(g, species: str | None = None, pos: V | None = None) -> WildSpaw
     return sp
 
 
+MEGA_CHANCE = .03       # Mega Pedra de um Alfa, só fora do mundo online
+MEGA_EVENT = .1         # do chefe do mundo, para quem mais ajudou; os outros têm um terço
+
+
+def mega_drop(species: str, rng: Random) -> str | None:
+    """Pedra da própria espécie quando ela existe, ou uma qualquer."""
+    if rng.random() >= MEGA_CHANCE:
+        return None
+    return rng.choice(mega_stones(species))
+
+
+def mega_stones(species):
+    from vale.catalog import get_catalog
+    from vale.gameplay import gear
+    stones = {k: gear.of(k, 'mega', None) for k in gear.slots()}
+    stones = {k: v for k, v in stones.items() if v}
+    return [k for k, v in stones.items() if get_catalog().megas[v]['base'] == species] or list(stones)
+
+
 def boss_stone_drop(boss_stone: str | None, shiny: bool = False, rng: Random | None = None) -> str | None:
     if not boss_stone:
         return None

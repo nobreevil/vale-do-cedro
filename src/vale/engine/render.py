@@ -1,4 +1,5 @@
 from vale.gameplay import flow, party, peril
+from vale.engine import mega_fx
 from vale.engine import body, faint, field_fx, foe_fx, nightlife, strikes
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
@@ -120,7 +121,8 @@ def render(s,g,h,b,f):
  from vale.engine import shiny as shiny_fx
  pet_shiny=bool(g.progress.instance().shiny)
  if pet_shiny:
-  turtle=shiny_fx.recolor_shiny(turtle,g.progress.form)
+  turtle=shiny_fx.recolor_shiny(turtle,g.body_form)
+ if g.mega:turtle=mega_fx.glow(turtle,g.mega.form,t-g.mega.start)
  images=field_fx.actors(g,s,h,b,human,turtle)
  if not g.field.busy:images=[body.entry(q,im,a,lean) if im is turtle and not o else (q,im,a,*o) for q,im,a,*o in images]
  if t-g.hurt_at<.22 or g.whiteout_age is not None and not g.vigor:
@@ -201,6 +203,7 @@ def render(s,g,h,b,f):
   else:images.append(body.entry(f,target,g.wild,poise))
  aim=f
  if g.impact_position is not None and age<move.duration:aim=g.impact_position-g.cam
+ if g.mega and not g.field.busy and not g.swapping:mega_fx.ground(s,b,g.mega.form,t-g.mega.start,g.companion.rig.shadow[0],g.mega.until-t)
  scene.combat(g,b,f,muzzles,orbs if visible else [],aim)
  scene.ground(s)
  props=list(getattr(g,'vale_props',()))
@@ -232,6 +235,7 @@ def render(s,g,h,b,f):
  if g.effects:
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
+ if g.mega and g.effects and not g.field.busy and not g.swapping:mega_fx.sparks(s,b,g.mega.form,t,t-g.mega.start,g.companion.rig.shadow[0],g.companion.rig.tag)
  for q in g.fallen:faint.effects(s,q,t,g.cam,g.effects)
  if boss_auras:
   from vale.gameplay.boss import draw_boss_aura

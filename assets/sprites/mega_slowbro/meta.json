@@ -1,0 +1,31 @@
+{
+  "id": "mega_slowbro",
+  "layout": "cardinal",
+  "cell_size": [
+    128,
+    128
+  ],
+  "display_size": 128,
+  "pixel_step": 1,
+  "hovering": true,
+  "winged": false,
+  "views": [
+    "south",
+    "north",
+    "west",
+    "east"
+  ],
+  "columns": [
+    "idle"
+  ],
+  "box": [
+    88,
+    110
+  ],
+  "bottoms": [
+    119,
+    119,
+    119,
+    119
+  ]
+}

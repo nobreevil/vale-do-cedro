@@ -955,6 +955,9 @@ RIGS={
 
 for sid in get_catalog().species:
  if sid not in RIGS:RIGS[sid]=_rig(sid,None)
+for sid in get_catalog().megas:
+ q=_rig(sid,None)
+ RIGS[sid]=replace(q,tag=q.anchor-6)
 
 
 # A younger trail guide uses the trainer gait with a green field uniform.

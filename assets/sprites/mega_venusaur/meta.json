@@ -1,0 +1,31 @@
+{
+  "id": "mega_venusaur",
+  "layout": "cardinal",
+  "cell_size": [
+    128,
+    128
+  ],
+  "display_size": 128,
+  "pixel_step": 1,
+  "hovering": false,
+  "winged": false,
+  "views": [
+    "south",
+    "north",
+    "west",
+    "east"
+  ],
+  "columns": [
+    "idle"
+  ],
+  "box": [
+    110,
+    103
+  ],
+  "bottoms": [
+    112,
+    112,
+    115,
+    115
+  ]
+}

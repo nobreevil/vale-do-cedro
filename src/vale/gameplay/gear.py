@@ -2,7 +2,7 @@
 
 Os itens ficam em data/items.json com `category: held` e o efeito em `effect`:
 `power` (com `element` ou `category`), `crit`, `haste`, `hp`, `guard`, `regen`, `xp`,
-`coins` e `breed`. Um item novo que use estes nomes já vale em todo lugar.
+`coins`, `breed` e `mega` (pedra de uma espécie só, que não se vende em loja). Um item novo que use estes nomes já vale em todo lugar.
 """
 from functools import lru_cache
 
@@ -56,6 +56,9 @@ def equip(progress, uid, item):
         return False, ''
     if item is not None and (item not in slots() or progress.pack[slots()[item]] <= 0):
         return False, 'Esse item não está na mochila.'
+    mega = of(item, 'mega', None)
+    if mega and get_catalog().megas[mega]['base'] != progress.form_of(uid):
+        return False, f"Só {get_catalog().megas[mega]['base'].capitalize()} usa a {name(item)}."
     if inst.held:
         progress.pack[slots()[inst.held]] += 1
     if item:

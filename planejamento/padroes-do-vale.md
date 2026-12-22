@@ -183,3 +183,7 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
 2. Reproduzir os percursos pertinentes com `python tools/demos/pallet_walk.py` e as opções `--detalhes`, `--gruta`, `--bairros`, `--moradores`, `--cidades` ou `--pallet-viva`. Acrescentar `record` para gravar.
 3. Assistir aos trechos alterados em escala de jogo. Registrar pendências separadamente das aprovações.
+
+## Mega Evolução, aguardando avaliação
+
+Desenhos do usuário sem redesenho, pouco maiores que a espécie. Dura 30 s em luta, com espera de 90 s, e a vida não muda. Vale para as 13 formas, no jogo sozinho, no mundo online e nos duelos. Verificar com `tests/test_mega.py`.

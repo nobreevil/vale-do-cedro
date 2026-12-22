@@ -1,0 +1,31 @@
+{
+  "id": "mega_charizard_y",
+  "layout": "cardinal",
+  "cell_size": [
+    128,
+    128
+  ],
+  "display_size": 128,
+  "pixel_step": 1,
+  "hovering": false,
+  "winged": false,
+  "views": [
+    "south",
+    "north",
+    "west",
+    "east"
+  ],
+  "columns": [
+    "idle"
+  ],
+  "box": [
+    110,
+    104
+  ],
+  "bottoms": [
+    111,
+    115,
+    116,
+    116
+  ]
+}

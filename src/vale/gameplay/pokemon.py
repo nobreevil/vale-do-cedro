@@ -131,7 +131,7 @@ class PokemonInstance:
                 * gear.of(self.held, 'haste'))
 
     def stat_block(self, level: int, form: str) -> dict[str, int]:
-        base = get_catalog().species[form]['base_stats']
+        base = get_catalog().body(form)['base_stats']
         mod = NATURES.get(self.nature)
         shiny_mult = SHINY_POWER if self.shiny else 1.0
         out = {}

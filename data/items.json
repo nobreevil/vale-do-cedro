@@ -449,5 +449,174 @@
       "breed": "nature",
       "still": true
     }
+  },
+  {
+    "id": "venusaur_stone_m",
+    "name": "Venusaurita",
+    "icon_id": 126,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Venusaur vira Mega Venusaur por 30 segundos.",
+    "effect": {
+      "mega": "mega_venusaur"
+    }
+  },
+  {
+    "id": "charizard_x_stone_m",
+    "name": "Charizardita X",
+    "icon_id": 127,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Charizard vira Mega Charizard X por 30 segundos.",
+    "effect": {
+      "mega": "mega_charizard_x"
+    }
+  },
+  {
+    "id": "charizard_y_stone_m",
+    "name": "Charizardita Y",
+    "icon_id": 128,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Charizard vira Mega Charizard Y por 30 segundos.",
+    "effect": {
+      "mega": "mega_charizard_y"
+    }
+  },
+  {
+    "id": "blastoise_stone_m",
+    "name": "Blastoisita",
+    "icon_id": 129,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Blastoise vira Mega Blastoise por 30 segundos.",
+    "effect": {
+      "mega": "mega_blastoise"
+    }
+  },
+  {
+    "id": "beedrill_stone_m",
+    "name": "Beedrillita",
+    "icon_id": 130,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Beedrill vira Mega Beedrill por 30 segundos.",
+    "effect": {
+      "mega": "mega_beedrill"
+    }
+  },
+  {
+    "id": "pidgeot_stone_m",
+    "name": "Pidgeotita",
+    "icon_id": 131,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Pidgeot vira Mega Pidgeot por 30 segundos.",
+    "effect": {
+      "mega": "mega_pidgeot"
+    }
+  },
+  {
+    "id": "alakazam_stone_m",
+    "name": "Alakazita",
+    "icon_id": 132,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Alakazam vira Mega Alakazam por 30 segundos.",
+    "effect": {
+      "mega": "mega_alakazam"
+    }
+  },
+  {
+    "id": "slowbro_stone_m",
+    "name": "Slowbroita",
+    "icon_id": 133,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Slowbro vira Mega Slowbro por 30 segundos.",
+    "effect": {
+      "mega": "mega_slowbro"
+    }
+  },
+  {
+    "id": "gengar_stone_m",
+    "name": "Gengarita",
+    "icon_id": 134,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Gengar vira Mega Gengar por 30 segundos.",
+    "effect": {
+      "mega": "mega_gengar"
+    }
+  },
+  {
+    "id": "kangaskhan_stone_m",
+    "name": "Kangaskhanita",
+    "icon_id": 135,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Kangaskhan vira Mega Kangaskhan por 30 segundos.",
+    "effect": {
+      "mega": "mega_kangaskhan"
+    }
+  },
+  {
+    "id": "pinsir_stone_m",
+    "name": "Pinsirita",
+    "icon_id": 136,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Pinsir vira Mega Pinsir por 30 segundos.",
+    "effect": {
+      "mega": "mega_pinsir"
+    }
+  },
+  {
+    "id": "gyarados_stone_m",
+    "name": "Gyaradosita",
+    "icon_id": 137,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Gyarados vira Mega Gyarados por 30 segundos.",
+    "effect": {
+      "mega": "mega_gyarados"
+    }
+  },
+  {
+    "id": "aerodactyl_stone_m",
+    "name": "Aerodactylita",
+    "icon_id": 138,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 60000,
+    "description": "Em luta, Aerodactyl vira Mega Aerodactyl por 30 segundos.",
+    "effect": {
+      "mega": "mega_aerodactyl"
+    }
   }
 ]

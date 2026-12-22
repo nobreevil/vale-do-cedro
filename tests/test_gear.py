@@ -36,12 +36,12 @@ back = PokemonInstance.from_dict(made(held='charcoal').to_dict())
 assert back.held == 'charcoal'
 
 # Todo item da tabela tem efeito, preço, ícone e texto.
-assert len(gear.slots()) == 26
+assert len(gear.slots()) == 39
 for k, i in gear.slots().items():
     q = cat.items[i]
     assert q['price'] > 0 and q['description'] and q['effect']
     assert gear_icons.icon(k, 40).get_bounding_rect().w > 18, k
-    assert dict((a, b) for a, b in economy.SELL_ITEMS)[i] == q['price'] // 2
+    assert dict(economy.SELL_ITEMS).get(i) == (None if 'mega' in q['effect'] else q['price'] // 2)
 
 # O item certo aumenta só o golpe do tipo dele.
 assert gear.power('charcoal', 'fire', 'special') > 1 == gear.power('charcoal', 'water', 'special')

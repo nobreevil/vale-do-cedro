@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
+from vale.gameplay import rules
 from vale.net.protocol import clean_folk, clean_look, clean_state, clean_text
 from vale.net import arena, clans, events, feats, friends, market, orders, social
 from vale.net.referee import LEASH, Hands, Steps, gap
@@ -123,6 +124,13 @@ class World:
                 if not state['r'] and gap(state['p'], state['q']) > LEASH:
                     state['q'] = list(state['p'])
                 me.state, me.rev = state, me.rev + 1
+            self.crown(me)
+        elif kind == 'mega':
+            if self.arena.of(me):
+                self.arena.surge(me, msg.get('u'))
+            elif any(w.alive and (w.held == me.id or me.id in w.threat) for w in self.wilds.all) or self.fighting(me):
+                me.hands.surge(msg.get('u'), self.t)
+            self.crown(me)
         elif kind == 'say':
             text = clean_text(msg.get('text'))
             if text.startswith('/'):
@@ -175,6 +183,19 @@ class World:
             return False
         return True
 
+    def fighting(self, me):
+        """Há um selvagem ao alcance do parceiro. A luta pode começar antes do primeiro acerto."""
+        return bool(me.state) and any(w.alive and gap((w.x, w.y), me.state['q']) < 420 for w in self.wilds.all)
+
+    def crown(self, me):
+        """A forma Mega que os vizinhos veem é sempre a que o servidor confirmou."""
+        if me.state:
+            duel = self.arena.of(me)
+            form = duel.side(me).mega if duel else me.hands.rise(self.t)
+            mark = rules.mega_mark(form)
+            if me.state['b'] != mark:
+                me.state, me.rev = dict(me.state, b=mark), me.rev + 1
+
     # ----- passagem do tempo ----------------------------------------------
     def tick(self, dt):
         self.t += dt
@@ -191,6 +212,8 @@ class World:
             if me.changed:          # no máximo um aviso por passo, por mais que a pessoa troque
                 me.changed = False
                 self.tell(dict(t='look', id=me.id, look=me.look), me)
+        for me in list(self.players.values()):
+            self.crown(me)
         for me in list(self.players.values()):
             self.show(me)
         self.wilds.tick(dt)

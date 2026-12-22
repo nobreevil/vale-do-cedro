@@ -12,6 +12,11 @@ class Catalog:
     species_doc: dict
     items: list
     maps: dict
+    megas: dict
+
+    def body(self, form) -> dict:
+        """Ficha de uma espécie ou de uma forma Mega: tipos e atributos."""
+        return self.species.get(form) or self.megas.get(form, {})
 
     @property
     def species(self) -> dict:
@@ -64,6 +69,7 @@ def get_catalog() -> Catalog:
         species_doc=_load_json('species.json'),
         items=_load_json('items.json'),
         maps=_load_json('maps.json'),
+        megas=_load_json('megas.json'),
     )
     pack = _load_json("kanto.json")
     cat.moves.update(pack["moves"])
@@ -98,6 +104,9 @@ def get_catalog() -> Catalog:
             kinds = cat.species[name].setdefault("habitats", [])
             if kind not in kinds:
                 kinds.append(kind)
+    for mega in cat.megas.values():
+        # Anda, respira e reage como a espécie; o tamanho sai da folha própria.
+        mega["rig"] = dict(cat.species[mega["base"]]["rig"])
     validate_habitats(cat)
     for sp in cat.species.values():
         for skill in sp["learnset"]:
@@ -153,6 +162,8 @@ def rig_params(name: str) -> dict:
         return cat.species[name]['rig']
     if name in cat.actors:
         return cat.actors[name]
+    if name in cat.megas:
+        return cat.megas[name]['rig']
     raise KeyError(f'Unknown actor/species rig: {name}')
 
 
@@ -194,6 +205,11 @@ def validate_catalog(cat: Catalog | None = None) -> dict:
                 errors.append(f"Species {sid} learnset references unknown move {entry['move']}")
         if 'rig' not in sp:
             errors.append(f'Species {sid} missing rig definition')
+
+    held = {q['effect'].get('mega') for q in cat.items if q.get('category') == 'held'}
+    for mid, mega in cat.megas.items():
+        if mega['base'] not in cat.species or not set(mega['types']) <= set(cat.types) or mid not in held:
+            errors.append(f'Mega {mid} has an unknown base, type or no stone')
 
     for aname, adata in cat.actors.items():
         for req in ('speed', 'stride', 'anchor', 'shadow', 'tag', 'temperament'):

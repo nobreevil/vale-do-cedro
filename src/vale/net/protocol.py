@@ -7,7 +7,7 @@ from math import isfinite
 import re
 import unicodedata
 
-VERSION = 11
+VERSION = 12
 PORT = 7531
 MAX_LINE = 4096         # maior linha aceita de um jogador
 MAX_SAVE = 1 << 18      # maior progresso aceito de um jogador
@@ -69,7 +69,8 @@ def clean_state(raw):
     """O que os outros veem de um jogador. None se algum campo não fizer sentido.
 
     p posição, q parceiro, f e g direção de cada um, w e u andando, r sala,
-    k espécie, l nível, s shiny, a parceiro de pé, h vida dele em %, m montaria.
+    k espécie, l nível, s shiny, a parceiro de pé, h vida dele em %, m montaria,
+    b forma Mega (rules.mega_mark).
     """
     if not isinstance(raw, dict):
         return None
@@ -85,7 +86,9 @@ def clean_state(raw):
         return None
     if type(raw.get('h')) is not int or not 0 <= raw['h'] <= 100:
         return None
-    return dict(h=raw['h'], p=[round(v, 1) for v in raw['p']], q=[round(v, 1) for v in raw['q']], f=raw['f'], g=raw['g'],
+    if type(raw.get('b', 0)) is not int or not 0 <= raw.get('b', 0) <= 60:
+        return None
+    return dict(b=raw.get('b', 0), h=raw['h'], p=[round(v, 1) for v in raw['p']], q=[round(v, 1) for v in raw['q']], f=raw['f'], g=raw['g'],
                 r=raw['r'], k=raw['k'], l=raw['l'], m=raw['m'], **{k: int(bool(raw.get(k))) for k in 'wusa'})
 
 

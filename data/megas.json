@@ -1,0 +1,272 @@
+{
+  "mega_venusaur": {
+    "name": "Mega Venusaur",
+    "base": "venusaur",
+    "types": [
+      "grass",
+      "poison"
+    ],
+    "base_stats": {
+      "hp": 80,
+      "atk": 100,
+      "def": 123,
+      "sp_atk": 122,
+      "sp_def": 120,
+      "speed": 80
+    },
+    "stone": "venusaur_stone_m",
+    "colors": [
+      "4fae5a",
+      "f58ab0"
+    ]
+  },
+  "mega_charizard_x": {
+    "name": "Mega Charizard X",
+    "base": "charizard",
+    "types": [
+      "fire",
+      "dragon"
+    ],
+    "base_stats": {
+      "hp": 78,
+      "atk": 130,
+      "def": 111,
+      "sp_atk": 130,
+      "sp_def": 85,
+      "speed": 100
+    },
+    "stone": "charizard_x_stone_m",
+    "colors": [
+      "2c4f9c",
+      "5ad2ff"
+    ]
+  },
+  "mega_charizard_y": {
+    "name": "Mega Charizard Y",
+    "base": "charizard",
+    "types": [
+      "fire",
+      "flying"
+    ],
+    "base_stats": {
+      "hp": 78,
+      "atk": 104,
+      "def": 78,
+      "sp_atk": 159,
+      "sp_def": 115,
+      "speed": 100
+    },
+    "stone": "charizard_y_stone_m",
+    "colors": [
+      "f08a3c",
+      "ffd45c"
+    ]
+  },
+  "mega_blastoise": {
+    "name": "Mega Blastoise",
+    "base": "blastoise",
+    "types": [
+      "water"
+    ],
+    "base_stats": {
+      "hp": 79,
+      "atk": 103,
+      "def": 120,
+      "sp_atk": 135,
+      "sp_def": 115,
+      "speed": 78
+    },
+    "stone": "blastoise_stone_m",
+    "colors": [
+      "4d86cc",
+      "c9d4e0"
+    ]
+  },
+  "mega_beedrill": {
+    "name": "Mega Beedrill",
+    "base": "beedrill",
+    "types": [
+      "bug",
+      "poison"
+    ],
+    "base_stats": {
+      "hp": 65,
+      "atk": 150,
+      "def": 40,
+      "sp_atk": 15,
+      "sp_def": 80,
+      "speed": 145
+    },
+    "stone": "beedrill_stone_m",
+    "colors": [
+      "f0c234",
+      "4a4450"
+    ]
+  },
+  "mega_pidgeot": {
+    "name": "Mega Pidgeot",
+    "base": "pidgeot",
+    "types": [
+      "normal",
+      "flying"
+    ],
+    "base_stats": {
+      "hp": 83,
+      "atk": 80,
+      "def": 80,
+      "sp_atk": 135,
+      "sp_def": 80,
+      "speed": 121
+    },
+    "stone": "pidgeot_stone_m",
+    "colors": [
+      "d8a060",
+      "e85a7c"
+    ]
+  },
+  "mega_alakazam": {
+    "name": "Mega Alakazam",
+    "base": "alakazam",
+    "types": [
+      "psychic"
+    ],
+    "base_stats": {
+      "hp": 55,
+      "atk": 50,
+      "def": 65,
+      "sp_atk": 175,
+      "sp_def": 105,
+      "speed": 150
+    },
+    "stone": "alakazam_stone_m",
+    "colors": [
+      "e8c04c",
+      "b06ae0"
+    ]
+  },
+  "mega_slowbro": {
+    "name": "Mega Slowbro",
+    "base": "slowbro",
+    "types": [
+      "water",
+      "psychic"
+    ],
+    "base_stats": {
+      "hp": 95,
+      "atk": 75,
+      "def": 180,
+      "sp_atk": 130,
+      "sp_def": 80,
+      "speed": 30
+    },
+    "stone": "slowbro_stone_m",
+    "colors": [
+      "f090a8",
+      "a8bcc8"
+    ]
+  },
+  "mega_gengar": {
+    "name": "Mega Gengar",
+    "base": "gengar",
+    "types": [
+      "ghost",
+      "poison"
+    ],
+    "base_stats": {
+      "hp": 60,
+      "atk": 65,
+      "def": 80,
+      "sp_atk": 170,
+      "sp_def": 95,
+      "speed": 130
+    },
+    "stone": "gengar_stone_m",
+    "colors": [
+      "7a4aa8",
+      "f05a9c"
+    ]
+  },
+  "mega_kangaskhan": {
+    "name": "Mega Kangaskhan",
+    "base": "kangaskhan",
+    "types": [
+      "normal"
+    ],
+    "base_stats": {
+      "hp": 105,
+      "atk": 125,
+      "def": 100,
+      "sp_atk": 60,
+      "sp_def": 100,
+      "speed": 100
+    },
+    "stone": "kangaskhan_stone_m",
+    "colors": [
+      "a87850",
+      "a890d0"
+    ]
+  },
+  "mega_pinsir": {
+    "name": "Mega Pinsir",
+    "base": "pinsir",
+    "types": [
+      "bug",
+      "flying"
+    ],
+    "base_stats": {
+      "hp": 65,
+      "atk": 155,
+      "def": 120,
+      "sp_atk": 65,
+      "sp_def": 90,
+      "speed": 105
+    },
+    "stone": "pinsir_stone_m",
+    "colors": [
+      "a06a48",
+      "f4b850"
+    ]
+  },
+  "mega_gyarados": {
+    "name": "Mega Gyarados",
+    "base": "gyarados",
+    "types": [
+      "water",
+      "dark"
+    ],
+    "base_stats": {
+      "hp": 95,
+      "atk": 155,
+      "def": 109,
+      "sp_atk": 70,
+      "sp_def": 130,
+      "speed": 81
+    },
+    "stone": "gyarados_stone_m",
+    "colors": [
+      "3a78b0",
+      "d84a58"
+    ]
+  },
+  "mega_aerodactyl": {
+    "name": "Mega Aerodactyl",
+    "base": "aerodactyl",
+    "types": [
+      "rock",
+      "flying"
+    ],
+    "base_stats": {
+      "hp": 80,
+      "atk": 135,
+      "def": 85,
+      "sp_atk": 70,
+      "sp_def": 95,
+      "speed": 150
+    },
+    "stone": "aerodactyl_stone_m",
+    "colors": [
+      "a898b8",
+      "7a5aa0"
+    ]
+  }
+}

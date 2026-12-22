@@ -179,8 +179,11 @@ def partybar(g, s):
         box(s, *r, 225 if over else 200)
         name = pr.name()
         c = GOLD if inst.shiny else PAPER if hp else MUTED
+        if active and g.mega:
+            from vale.gameplay import mega
+            name = inst.nickname or mega.name(g.mega.form)
         if active:
-            s.blit(portrait(pr.form, 50, inst.shiny), (20, 20))
+            s.blit(portrait(g.body_form, 50, inst.shiny), (20, 20))
             label(s, 78, 27, name, fit(name, 100, 16), c, "midleft", True)
             label(s, 202, 27, pr.level, 14, GOLD, "midright", True)
             meter(s, 78, 39, 124, 14, k, tint(k))
@@ -357,6 +360,36 @@ def support_skill(g):
     return "Protect", "normal", 20, "Reduz pela metade o dano recebido por 4 s."
 
 
+MEGA = p.Rect(BAR_X - 56, BAR_Y, SLOT, SLOT)
+
+
+def mega_button(g, s):
+    """Casa da Mega Evolução. Só aparece para quem carrega a pedra certa."""
+    from vale.gameplay import mega, rules
+    from vale.ui.gear_icons import icon as gear_icon
+    form = mega.stone(g)
+    if not form:
+        return
+    r = MEGA
+    box(s, *r, 200)
+    im = gear_icon(g.progress.instance().held, 38)
+    s.blit(im, im.get_rect(center=r.center))
+    wait = g.mega_ready - g.t
+    if g.mega:
+        left = max(0, g.mega.until - g.t)
+        p.draw.rect(s, C(GOLD), r, 2)
+        meter(s, r.x + 3, r.bottom - 7, r.w - 6, 5, left / rules.MEGA_TIME, GOLD)
+        label(s, r.centerx, r.centery, round(left), 17, title=True)
+    elif wait > 0:
+        cooling(s, r, min(wait, rules.MEGA_REST), rules.MEGA_REST)
+    elif g.active:
+        p.draw.rect(s, C(GOLD), r, 1)
+    corner(s, r, controls.of("mega"))
+    if r.collidepoint(g.cursor):
+        p.draw.rect(s, C(GOLD), r, 2)
+        return r, mega.name(form), None, "30 s em luta     Recarga 90 s", " / ".join(TYPES[k][0] for k in get_catalog().megas[form]["types"])
+
+
 def cooling(s, r, wait, cd):
     """Escurece a casa de baixo para cima e mostra os segundos."""
     h = max(1, min(r.h - 4, round((r.h - 4) * wait / cd)))
@@ -423,6 +456,7 @@ def hotbar(g, s, icon):
             if locked:
                 info = f"Aprende no nível {skill.level}."
             tip = r, name, elem, facts, info
+    tip = mega_button(g, s) or tip
     ball = getattr(g.progress, "selected_ball", "pokeball")
     rate = BALL_CATCH_RATE.get(ball, 1.0)
     about = {
@@ -526,7 +560,7 @@ def hud_rects(g):
     out = [r for _, r in people.rects(g)] + [
         p.Rect(14, 14, 196, max((r.bottom for _, r in team_rects(g)), default=14) - 14),
         p.Rect(930, 8, 164, 210 + BL_PITCH * rows),
-        p.Rect(BAR_X - 6, 572, 790, 88) if expanded(g) else p.Rect(340, 572, 420, 88),
+        p.Rect(BAR_X - 62, 572, 846, 88) if expanded(g) else p.Rect(340, 572, 420, 88),
         p.Rect(405, 8, 290, 76),
     ]
     if people.visible(g):

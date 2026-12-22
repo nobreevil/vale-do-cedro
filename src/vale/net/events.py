@@ -123,7 +123,10 @@ class Events:
         boss = q['e'] == 'boss'
         stone = q['den'][0].spec.get('stone')
         lucky = boss and stone and self.world.rng.random() < (.6 if i == 0 else .25)
-        goods = vault.empty((900, 750, 650)[i] if i < 3 else 500, dict(greatball=3 if boss else 2, potion=2), {stone: 1} if lucky else None)
+        from vale.gameplay.boss import MEGA_EVENT, mega_stones
+        gem = boss and self.world.rng.random() < MEGA_EVENT / (1 if i == 0 else 3)
+        gems = {self.world.rng.choice(mega_stones(q['den'][0].spec['species'])): 1} if gem else {}
+        goods = vault.empty((900, 750, 650)[i] if i < 3 else 500, dict(greatball=3 if boss else 2, potion=2) | gems, {stone: 1} if lucky else None)
         text = ('Chefe vencido: ' if boss else 'Invasão contida: ') + vault.words(goods) + '.'
         me = self.world.named(name)
         if me:

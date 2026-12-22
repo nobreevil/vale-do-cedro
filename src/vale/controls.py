@@ -22,6 +22,7 @@ ACTIONS = {
     'follow': ('Chamar parceiro', p.K_f), 'hide': ('Ocultar interface', p.K_h),
     'alpha': ('Rastrear Alfa', p.K_n), 'center': ('Achar um Centro', p.K_c),
     'summary': ('Ficha do Pokémon', p.K_y), 'potion': ('Usar Poção', p.K_z),
+    'mega': ('Mega Evolução', p.K_LCTRL),
     'chat': ('Conversar (online)', p.K_o), 'people': ('Jogadores (online)', p.K_r),
 }
 DEFAULT = {name: k for name, (_, k) in ACTIONS.items()}
@@ -40,7 +41,7 @@ def load(saved):
     keys.update(DEFAULT)
     if isinstance(saved, dict):
         fresh = {a: k for a, k in saved.items() if a in DEFAULT and type(k) is int and k > 0 and k not in FIXED}
-        for late in ('potion', 'chat', 'people'):
+        for late in ('mega', 'potion', 'chat', 'people'):
             # Arquivo anterior a este atalho: ele fica com a tecla que sobrou.
             if late not in fresh and DEFAULT[late] in fresh.values():
                 fresh[late] = DEFAULT[next(a for a, k in fresh.items() if k == DEFAULT[late])]
@@ -125,7 +126,7 @@ PAD_HELP = [
     ('X, Y, RB e RT', 'Golpes 1 a 4'), ('LB + X, Y, RB e RT', 'Golpes 5 a 8'),
     ('Direcional cima', 'Alternar alvo'), ('Direcional direita', 'Capturar'),
     ('Direcional baixo', 'Mochila'), ('Direcional esquerda', 'Trocar parceiro'),
-    ('LB + direcional', 'Exploração, contratos, suporte, objetivo'),
+    ('LB + direcional', 'Exploração, contratos, suporte, objetivo'), ('Apertar a alavanca esquerda', 'Mega Evolução'),
     ('View e Menu', 'Mapa e pausa (LB + View abre a Pokédex)'),
     ('Alavanca direita', 'Mover o cursor (apertar clica)'),
     ('Ao escrever', 'Um teclado aparece na tela. X apaga e Menu termina'),
@@ -226,6 +227,8 @@ class Pad:
             return [DONE]
         if b in moves and not menu:
             return [p.K_1 + moves.index(b) + 4 * self.shift]
+        if b == p.CONTROLLER_BUTTON_LEFTSTICK:
+            return [] if menu else [p.K_LCTRL]
         return {p.CONTROLLER_BUTTON_A: [p.K_RETURN],
                 p.CONTROLLER_BUTTON_B: [p.K_ESCAPE if menu else p.K_SPACE],
                 p.CONTROLLER_BUTTON_START: [p.K_ESCAPE], p.CONTROLLER_BUTTON_BACK: [p.K_m],

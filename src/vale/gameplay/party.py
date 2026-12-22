@@ -5,8 +5,9 @@ from vale.engine.stage import along
 from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.combat import *
-from vale.gameplay import flow
+from vale.gameplay import flow,mega
 from vale.gameplay.capture import shell
+from vale.catalog import get_catalog
 from vale.gameplay.skills import BOOKS
 KEYS_PARTY=(p.K_F1,p.K_F2,p.K_F3,p.K_F4,p.K_F5,p.K_F6)
 def owned(g):
@@ -26,6 +27,7 @@ def stats(g,key):
  hp,ready=g.reserve.get(key,(profile.max_hp,0))
  return profile,hp,ready
 def deploy(g,key):
+ mega.finish(g)
  g.reserve[g.progress.key]=(g.life,g.support_ready)
  profile,hp,ready=stats(g,key)
  g.progress.key=key;g.progress.refresh();g.progress.save()
@@ -97,6 +99,12 @@ def portrait(form, style='circle', size=48, shiny=False):
  framed=get_portrait(form, style, size)
  if framed is None:
   from vale.engine.spritesheet import gallery
+  if form in get_catalog().megas:
+   inner=round(size*.72)
+   art=gallery(form,2,inner,inner)
+   framed=blank(size,size)
+   framed.blit(art,art.get_rect(center=(size//2,size//2)))
+   return framed
   framed=gallery(form,2,size,size)
  if shiny:
   from vale.engine.shiny import recolor_shiny
