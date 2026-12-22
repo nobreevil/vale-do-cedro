@@ -28,6 +28,7 @@ from vale.engine.lighting import DAY_SECONDS,LAMPS,mix_forest
 from vale.engine.atmosphere import draw_butterfly, woodland
 from vale.engine.behavior import butterfly
 from vale.engine.motion import Motion
+from vale.actors import looks
 from vale.engine.render import *
 from vale.catalog import get_catalog
 from vale.paths import ROOT, map_path
@@ -257,7 +258,7 @@ class Game:
   self.telegraphs=[]
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
-  self.net=None;self.look=0  # mundo online (vale.net.online.Online), ou None
+  self.net=None;self.look=tuple(self.settings.net['look']);self.wardrobe=None  # mundo online (vale.net.online.Online), ou None
   self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
   self.atlas=None;self.goals=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
@@ -284,7 +285,7 @@ class Game:
   self.pending=0;self.counter=False
   self.hour=11.0;self.day_seconds=DAY_SECONDS
   self.effects=bool(self.settings.effects);self.wet=[];self.audio=play;self.tread=music.tread
-  self.hero=Motion(RIGS['trainer'],1,seed=11)
+  self.hero=Motion(looks.rig(self.look),1,seed=11)
   self.companion=Motion(RIGS[self.progress.form],1,seed=23)
   self.wild=Motion(RIGS[self.primary_spec['species']],3,seed=47)
   self.ai=self.primary_ai(self.foe)
@@ -388,7 +389,7 @@ class Game:
   return RUN if self.sprint and not self.active and not self.duel else 1
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None)
+  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None)
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
@@ -397,9 +398,22 @@ class Game:
   if self.net and self.net.chat.typing:self.net.chat.key(self,k);return
   k=k if self.modal() else controls.translate(k)
   if k is not None:self.keydown(k)
+ def wear(self,look):
+  """Aplica skin, tamanho e cores, guarda a escolha e avisa quem está no mundo online."""
+  self.look=looks.fixed(look);self.hero.rig=looks.rig(self.look)
+  if list(self.look)!=self.settings.net['look']:self.settings.identify(look=list(self.look))
+  if self.net and self.net.look!=self.look:self.net.wear(self.look)
+ def still(self):
+  """Treinador parado, para retratos dos menus."""
+  return Motion(self.hero.rig,2 if self.look[0] else 1,seed=3)
+ def fitting(self):
+  """Recebe a escolha quando a tela Aparência fecha."""
+  if self.wardrobe.closed:
+   if self.wardrobe.result:self.wear(self.wardrobe.result)
+   self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options)))
+  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -410,6 +424,7 @@ class Game:
   if self.net and self.net.chat.typing:self.net.chat.type(text)
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
+  if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
   if k==p.K_o and self.talk():return
   if self.room and self.shop is None:pallet.room_key(self,k);return
@@ -694,6 +709,9 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.wardrobe is not None:
+   if button==1:self.wardrobe.click(q);self.fitting()
+   return
   if self.summary is not None:
    if button==1:summary.click(self,q)
    return
@@ -970,6 +988,9 @@ class Game:
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
   live=self.net is not None
+  if self.wardrobe is not None:
+   self.wardrobe.step(dt)
+   if not live:return
   if self.room and (live or self.shop is None):pallet.room_step(self,dt,d);return
   if live:
    if self.shop is not None or self.trial:self.clock+=dt
@@ -1380,6 +1401,7 @@ class Game:
    ui.blit(base,(0,0))
   return self.present()
  def overlays(self,ui,show_hud=True):
+  if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return
   if not show_hud:return
   site=pallet.near(self)
   if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.summary is not None):

@@ -979,7 +979,7 @@ def field_panel(g, s):
         p.draw.circle(s, C(GOLD), g.cursor, 13, 2)
         toast(s, "Blink: clique no destino   •   Esc    Cancelar")
     elif f.mode:
-        chip(s, 550, 100, f"X    Descer de {f.mode}")
+        chip(s, 550, 132, f"X    Descer de {f.mode}")
 
 
 @lru_cache(12)

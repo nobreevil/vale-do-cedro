@@ -93,16 +93,16 @@ def main():
                 if k >= 0 and k % 6 == 0 and k // 6 < 4:
                     t.type(NAMES[i][k // 6])
                 if n == 66 + 24 * i:
-                    t.gate.wear(1)
+                    t.gate.look = (1, 2) + (0,) * 8
                 if i and n == 108:
-                    t.gate.wear(3)
+                    t.gate.look = (6, 2) + (0,) * 8
                 if n == 150 + 12 * i:
                     t.gate.join()
                 if t.result is None:
                     t.step(1 / FPS)
                 t.draw(ui)
                 shots.append(ui.copy())
-            rec.frame_of('Jogar online: nome, roupa e servidor', shots)
+            rec.frame_of('Jogar online: nome, aparência e servidor', shots)
         games = []
         for t, save, at in zip(doors, saves, ((11.5, 15.8), (19.6, 15.8))):
             assert t.result == 'online'

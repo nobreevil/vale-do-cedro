@@ -30,6 +30,7 @@ class Rig:
     hovering: bool = False
     cardinal: bool = False
     gait_frames: int = 4
+    person: bool = False    # treinador com skin: pisca e respira como gente
 
     def contains(self, origin, point):
         return (abs(point.x-origin.x) <= max(26,self.shadow[0]*1.4)
@@ -84,12 +85,15 @@ class Motion:
                 face.rest > 0.5,
                 face.tired > 0.5,
             )
-            if self.rig.cardinal:
+            if self.rig.person:
+                from vale.actors.looks import rest
+                mood_key = rest(face, self.walking)
+            elif self.rig.cardinal:
                 from vale.engine.spritesheet import idle_key
                 mood_key = idle_key(face, self.walking, self.rig.hovering)
             act_key = tuple(sorted((k, round(float(v) * 4)) for k, v in action.items()))
             t_b = 0
-            key = (id(self.rig), self.facing, self.walking, ph_b, mood_key, act_key, t_b)
+            key = (id(self.rig), self.rig.draw, self.facing, self.walking, ph_b, mood_key, act_key, t_b)
         else:
             # Quantize procedural poses conservatively so tests & idle breathing stay accurate
             ph_b = round((self.phase % tau) * 4) if self.walking else 0
@@ -103,7 +107,7 @@ class Motion:
             )
             act_key = tuple(sorted((k, round(float(v) * 8)) for k, v in action.items()))
             t_b = int(t * 10)
-            key = (id(self.rig), self.facing, self.walking, ph_b, mood_key, act_key, t_b)
+            key = (id(self.rig), self.rig.draw, self.facing, self.walking, ph_b, mood_key, act_key, t_b)
 
         cached = _POSE_CACHE.get(key)
         if cached is not None:

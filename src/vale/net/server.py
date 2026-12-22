@@ -8,7 +8,7 @@ import socket
 import threading
 import time
 
-from vale.net.protocol import (LOOKS, MAX_LINE, PORT, TOKEN, VERSION, clean_name, decode, encode)
+from vale.net.protocol import (MAX_LINE, PLAIN, PORT, TOKEN, VERSION, clean_look, clean_name, decode, encode)
 from vale.net.world import World
 
 RATE = 12               # atualizações por segundo
@@ -95,16 +95,16 @@ class Server:
             writer.close()
 
     def check(self, hello):
-        """(motivo da recusa, nome, roupa, chave)"""
-        bad = lambda why: (why, '', 0, '')
+        """(motivo da recusa, nome, aparência, chave)"""
+        bad = lambda why: (why, '', PLAIN, '')
         if not hello or hello['t'] != 'hello':
             return bad('Conexão inválida.')
         if hello.get('v') != VERSION:
             return bad('Versão do jogo diferente da versão do servidor.')
-        name, look, token = clean_name(hello.get('name')), hello.get('look'), hello.get('token')
+        name, look, token = clean_name(hello.get('name')), clean_look(hello.get('look')), hello.get('token')
         if not name:
             return bad('Escolha um nome de 2 a 14 letras ou números.')
-        if type(look) is not int or not 0 <= look < LOOKS or not isinstance(token, str) or not TOKEN.fullmatch(token):
+        if look is None or not isinstance(token, str) or not TOKEN.fullmatch(token):
             return bad('Conexão inválida.')
         owner = self.world.named(name)
         if owner and self.tokens.get(token, (None,))[0] is not owner:

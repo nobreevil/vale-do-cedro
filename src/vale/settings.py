@@ -22,13 +22,18 @@ DEFAULTS = {
 VOLUME = {'music': DEFAULTS['music'], 'sfx': DEFAULTS['sfx']}
 
 
+# Roupas da primeira versão do mundo online, guardadas como um número só.
+OLD = {1: (0, 2, 5, 0, 0, 0, 5, 5, 0, 3), 2: (0, 2, 11, 0, 0, 0, 11, 11, 0, 13), 3: (0, 2, 9, 0, 0, 0, 9, 9, 0, 6),
+       4: (0, 2, 15, 0, 0, 0, 15, 15, 0, 2), 5: (0, 2, 13, 0, 0, 0, 13, 13, 0, 7)}
+
+
 def _identity(raw):
-    """Nome, roupa, servidor e chave do jogador no mundo online."""
-    from vale.net.protocol import LOOKS, TOKEN, clean_name
+    """Nome, aparência, servidor e chave do jogador no mundo online."""
+    from vale.net.protocol import PLAIN, TOKEN, clean_look, clean_name
     raw = raw if isinstance(raw, dict) else {}
     server, look, token = raw.get('server'), raw.get('look'), raw.get('token')
     return dict(name=clean_name(raw.get('name')), server=server[:80] if isinstance(server, str) else '',
-                look=look if type(look) is int and 0 <= look < LOOKS else 0,
+                look=list(clean_look(OLD.get(look) if type(look) is int else look) or PLAIN),
                 token=token if isinstance(token, str) and TOKEN.fullmatch(token) else token_hex(16))
 
 

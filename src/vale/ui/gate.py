@@ -1,4 +1,4 @@
-"""Entrada no mundo online: nome, roupa e endereço do servidor."""
+"""Entrada no mundo online: nome, aparência e endereço do servidor."""
 from math import sin
 
 import pygame as p
@@ -7,8 +7,9 @@ from pygame import Vector2 as V
 from vale import controls
 from vale.actors import looks
 from vale.net.link import Link
-from vale.net.protocol import LOOKS, NAME_MAX, PORT, address, clean_name
-from vale.ui.design import (GOLD, INK, MUTED, PAPER, RED, SOFT, button, card, dot, fit, heading, hot, label, rule, shade, sheet, width)
+from vale.net.protocol import NAME_MAX, PLAIN, PORT, address, clean_name
+from vale.ui.design import (GOLD, INK, MUTED, PAPER, RED, SOFT, button, card, dot, fit, heading, label, rule, shade, sheet, width)
+from vale.ui.wardrobe import Wardrobe
 
 BOX = p.Rect(210, 92, 680, 476)
 FIELDS = {'name': p.Rect(236, 192, 300, 42), 'server': p.Rect(236, 278, 300, 42)}
@@ -17,9 +18,7 @@ HOST = p.Rect(448, 500, 268, 46)
 BACK = p.Rect(728, 500, 136, 46)
 ORDER = ('name', 'server', 'look')
 
-
-def swatch(i):
-    return p.Rect(236 + 51 * i, 364, 45, 45)
+LOOK = p.Rect(236, 362, 300, 46)
 
 
 class Gate:
@@ -28,10 +27,10 @@ class Gate:
     def __init__(self, settings, audio=lambda key: None, port=PORT):
         me = settings.net if settings else {}
         self.settings, self.audio, self.port = settings, audio, port
-        self.name, self.server, self.look = me.get('name', ''), me.get('server', '') or '127.0.0.1', me.get('look', 0)
+        self.name, self.server, self.look = me.get('name', ''), me.get('server', '') or '127.0.0.1', looks.fixed(me.get('look', PLAIN))
         self.at = 'name' if not self.name else 'server'
         self.fresh = True
-        self.link = self.host = None
+        self.link = self.host = self.wardrobe = None
         self.error, self.note = '', ''
         self.closed = self.ready = False
         self.t = 0.
@@ -42,28 +41,32 @@ class Gate:
 
     # ----- entrada --------------------------------------------------------------
     def type(self, text):
-        if self.fresh or self.busy or self.at not in FIELDS:
+        if self.fresh or self.busy or self.wardrobe or self.at not in FIELDS:
             return
         text = ''.join(c for c in text if c.isprintable())
         setattr(self, self.at, (getattr(self, self.at) + text)[:NAME_MAX if self.at == 'name' else 80])
         self.error = ''
 
     def key(self, k):
+        if self.wardrobe:
+            self.wardrobe.key(k)
+            return self.fitting()
         if k == p.K_ESCAPE:
             self.cancel()
         elif self.busy:
             return
         elif k in (p.K_RETURN, p.K_KP_ENTER):
-            self.join()
+            self.dress() if self.at == 'look' else self.join()
         elif k in (p.K_TAB, p.K_DOWN, p.K_UP):
             self.at = ORDER[(ORDER.index(self.at) + (-1 if k == p.K_UP else 1)) % 3]
             self.audio('tick')
         elif k == p.K_BACKSPACE and self.at in FIELDS:
             setattr(self, self.at, getattr(self, self.at)[:-1])
-        elif k in (p.K_LEFT, p.K_RIGHT) and self.at == 'look':
-            self.wear((self.look + (1 if k == p.K_RIGHT else -1)) % LOOKS)
 
     def click(self, q):
+        if self.wardrobe:
+            self.wardrobe.click(q)
+            return self.fitting()
         if BACK.collidepoint(q):
             return self.cancel()
         if self.busy:
@@ -71,17 +74,24 @@ class Gate:
         for name, r in FIELDS.items():
             if r.collidepoint(q):
                 self.at = name
-        for i in range(LOOKS):
-            if swatch(i).collidepoint(q):
-                self.wear(i)
+        if LOOK.collidepoint(q):
+            self.dress()
         if JOIN.collidepoint(q):
             self.join()
         elif HOST.collidepoint(q):
             self.open_world()
 
-    def wear(self, i):
-        self.look, self.at = i, 'look'
+    def dress(self):
+        self.at, self.wardrobe = 'look', Wardrobe(self.look, self.audio)
         self.audio('tick')
+
+    def fitting(self):
+        if self.wardrobe.closed:
+            if self.wardrobe.result:
+                self.look = self.wardrobe.result
+                if self.settings:
+                    self.settings.identify(look=list(self.look))
+            self.wardrobe, self.at = None, 'server'
 
     def cancel(self):
         """Desiste da conexão em andamento, ou fecha a janela."""
@@ -132,7 +142,7 @@ class Gate:
         self.name, self.error = name, ''
         token = ''
         if self.settings:
-            self.settings.identify(name=name, look=self.look, **(dict(server=self.server.strip()) if keep else {}))
+            self.settings.identify(name=name, look=list(self.look), **(dict(server=self.server.strip()) if keep else {}))
             token = self.settings.net['token']
         self.link = Link(host, port, name, self.look, token)
         self.audio('accept')
@@ -140,6 +150,8 @@ class Gate:
     def step(self, dt):
         self.t += dt
         self.fresh = False
+        if self.wardrobe:
+            self.wardrobe.step(dt)
         if self.link and not self.ready:
             if self.link.status == 'on':
                 self.ready = True
@@ -152,6 +164,8 @@ class Gate:
     # ----- desenho --------------------------------------------------------------------
     def draw(self, s, cursor=V()):
         self.cursor = cursor
+        if self.wardrobe:
+            return self.wardrobe.draw(s, cursor)
         shade(s, 150)
         sheet(s, *BOX)
         heading(s, 236, 106, 'Mundo online', 'map')
@@ -165,13 +179,8 @@ class Gate:
             label(s, r.x + 12, r.centery - 1, text, size, PAPER, 'midleft')
             if on and self.t % 1 < .55:
                 s.fill(p.Color('#' + GOLD), (r.x + 14 + (width(text, size) if text else 0), r.centery - 10, 2, 20))
-        label(s, 236, 350, 'Roupa: ' + looks.LOOKS[self.look][0], 15, SOFT, 'midleft')
-        for i in range(LOOKS):
-            r = swatch(i)
-            hot(s, r, i == self.look, r.collidepoint(cursor))
-            _, cloth, scarf = looks.LOOKS[i]
-            for k, ink in enumerate((cloth or (.3, .55, .8), scarf or (.9, .2, .18))):
-                p.draw.rect(s, [round(214 * c) for c in ink], (r.x + 9, r.y + 9 + 17 * k, 27, 17 if k == 0 else 10))
+        label(s, 236, 348, 'Aparência', 15, SOFT, 'midleft')
+        button(s, self, *LOOK, looks.SKINS[self.look[0]].name + ', mudar skin e cores', self.at == 'look' and not self.busy)
         self.model(s)
         x, y = 236, 440
         if self.busy:
@@ -200,7 +209,7 @@ class Gate:
         shadow = p.Surface((130, 34), p.SRCALPHA)
         p.draw.ellipse(shadow, (0, 0, 0, 110), shadow.get_rect())
         s.blit(shadow, shadow.get_rect(center=floor))
-        im = p.transform.scale_by(actor.pose(0)[0], 2.5)
-        s.blit(im, (round(floor.x - im.get_width() / 2), round(floor.y - 2.5 * rig.anchor)))
+        im, foot = looks.big(actor, self.look, 0, 2.6)
+        s.blit(im, (round(floor.x - im.get_width() / 2), round(floor.y - foot)))
         if self.name:
             label(s, floor.x, 184 + round(sin(self.t * 2)), self.name, 18, GOLD, 'center', True)

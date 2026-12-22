@@ -37,7 +37,7 @@ w = World(seed=3, hour=23.999)
 box = {}
 def enter(name):
     box[name] = []
-    return w.join(name, 0, box[name].append)
+    return w.join(name, net.PLAIN, box[name].append)
 def kinds(name, kind):
     return [m for m in box[name] if m['t'] == kind]
 a, b, c = map(enter, ('Ana', 'Beto', 'Cris'))
@@ -82,6 +82,7 @@ ensure_display()
 host = Host('127.0.0.1', 0)
 assert not host.error and Host('127.0.0.1', host.port).error, 'a porta já está ocupada'
 KEY = '0123456789abcdef' * 2
+ASH, KAIO, NEZUKO = (1, 3, 0, 6, 0, 0, 2, 0, 0, 0), (0, 1, 4, 0, 0, 0, 9, 9, 0, 6), (6, 0, 0, 8, 3, 0, 5, 1, 0, 2)
 
 
 def until(test, *games, seconds=8, d=None):
@@ -95,7 +96,7 @@ def until(test, *games, seconds=8, d=None):
     return False
 
 
-def refused(name='Zeca', look=0, token='f' * 32, **more):
+def refused(name='Zeca', look=net.PLAIN, token='f' * 32, **more):
     q = Link('127.0.0.1', host.port, name, look, token)
     end = time.monotonic() + 5
     while q.status == 'connecting' and time.monotonic() < end:
@@ -115,10 +116,10 @@ def player(folder, name, look, token, starter):
 
 
 with tempfile.TemporaryDirectory() as d:
-    ana, beto = player(d, 'Ana', 1, KEY, 'squirtle'), player(d, 'Beto', 3, KEY[::-1], 'pikachu')
+    ana, beto = player(d, 'Ana', ASH, KEY, 'squirtle'), player(d, 'Beto', KAIO, KEY[::-1], 'pikachu')
     assert until(lambda: ana.net.peers and beto.net.peers, ana, beto), 'os dois se veem'
     assert ana.net.count == beto.net.count == 2
-    assert 'já está em uso' in refused('ANA') and refused('x') and refused(look=77) and refused(token='curta')
+    assert 'já está em uso' in refused('ANA') and refused('x') and refused(look=77) and refused(look=[77] * 10) and refused(token='curta')
 
     # Lixo na porta não derruba ninguém.
     for junk in (b'GET / HTTP/1.1\r\n\r\n', b'{' * 60000, b'\x00\xff\n', json.dumps(dict(t='hello', v=99)).encode() + b'\n'):
@@ -129,7 +130,7 @@ with tempfile.TemporaryDirectory() as d:
     vale.arrive(ana, vale.point(19.5, 15.8))
     until(lambda: False, ana, beto, seconds=.7)
     peer = next(iter(beto.net.peers.values()))
-    assert peer.name == 'Ana' and peer.look == 1 and peer.form == 'squirtle'
+    assert peer.name == 'Ana' and peer.look == ASH and peer.form == 'squirtle'
     steps, last, walked = [], peer.pos.copy(), 0
     end = time.monotonic() + 1.6
     while time.monotonic() < end:
@@ -149,6 +150,12 @@ with tempfile.TemporaryDirectory() as d:
     assert len(beto.net.images(beto, beto.ui)) == 2
     assert ana.hero.rig is not beto.hero.rig and ana.hero.rig is peer.hero.rig
     ana.draw(); beto.draw()
+
+    # Trocar de aparência no meio do jogo aparece para o outro, e sobrevive a uma queda.
+    ana.wear(NEZUKO)
+    assert until(lambda: peer.look == NEZUKO, ana, beto) and peer.hero.rig is ana.hero.rig
+    assert tuple(ana.net.link.hello['look']) == NEZUKO
+    beto.draw()
 
     # Conversa: a letra que abre não entra, o texto chega aos dois e vira balão.
     ana.press(p.K_o); ana.type('o')
@@ -227,7 +234,7 @@ with tempfile.TemporaryDirectory() as d:
     ana.draw()
     assert until(lambda: ana.net.on and beto.net.count == 2 and beto.net.visible(), ana, beto, seconds=15), (ana.net.link.status, ana.net.id, beto.net.people, beto.net.peers, ana.net.last)
     # Outra janela com a mesma chave assume o lugar, e a antiga não fica brigando.
-    again = Link('127.0.0.1', host.port, 'Ana', 1, KEY)
+    again = Link('127.0.0.1', host.port, 'Ana', ASH, KEY)
     assert until(lambda: ana.net.link.status == 'closed', ana, beto) and 'janela' in ana.net.link.why
     assert until(lambda: beto.net.count == 2, ana, beto)
     again.close()

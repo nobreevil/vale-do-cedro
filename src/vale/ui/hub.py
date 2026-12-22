@@ -7,7 +7,7 @@ from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, SOFT, badge,
 
 ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
         ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j),
-        ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
+        ('look', 'cap', 'Aparência', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
         ('keys', 'claw', 'Teclas e controle', None))
 
 
@@ -19,7 +19,7 @@ def items(g):
 
 
 def row(i):
-    return p.Rect(56 - i * 5, 128 + 44 * i, 330, 42)
+    return p.Rect(56 - i * 5, 116 + 43 * i, 330, 41)
 
 
 def choose(g, i):
@@ -30,6 +30,10 @@ def choose(g, i):
             g.options.open_keys()
         return
     g.action(p.K_ESCAPE)
+    if name == 'look':
+        from vale.ui.wardrobe import Wardrobe
+        g.wardrobe = Wardrobe(g.look, g.audio)
+        return
     if k != p.K_ESCAPE:
         g.keydown(k)
 
@@ -83,11 +87,10 @@ def pause(g, s):
             label(s, r.right - 14, r.centery, name, 16, '7a5608' if on else MUTED, 'midright', True)
     # Cartão do treinador
     x, w = 520, 540
-    from vale.engine.spritesheet import gallery
-    from vale.actors.looks import dress
-    im = dress(gallery('trainer', 1, 150, 176), g.look)
-    s.blit(im, im.get_rect(midbottom=(x + 70, 236)))
-    label(s, x + 160, 82, g.net.name if g.net else 'Kaio', 46, PAPER, 'midleft', True, True)
+    from vale.actors import looks
+    im, foot = looks.big(g.still(), g.look, 0, 2.3)
+    s.blit(im, (x + 70 - im.get_width() // 2, 228 - foot))
+    label(s, x + 160, 82, g.net.name if g.net else looks.SKINS[g.look[0]].name, 46, PAPER, 'midleft', True, True)
     minute = int(g.hour * 60)
     there = '' if not g.net else ', sem conexão' if not g.net.on else f', {g.net.count} no Vale agora' if g.net.count > 1 else ', só você no Vale'
     label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}h{minute % 60:02}{there}', 17, SOFT, 'midleft')

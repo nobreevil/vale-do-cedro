@@ -106,6 +106,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Autorizada em 22/12/2026, depois do acabamento das peças. O jogo é para ser um MMORPG: sistema novo já nasce pensando em vários jogadores e em janelas que não param o mundo.
 - Como verificar. Executar `tests/test_online.py` e comparar com `previews/mundo-online.mp4`.
 
+### Skins e aparência, aguardando avaliação
+
+- Pedido em 22/12/2026, com o pacote de nove skins do usuário: escolher skin, tamanho e a cor de boné, cabelo, olhos, pele, roupa de cima, roupa de baixo e sapatos. Nas palavras dele, "não quero nada estranho" nas animações.
+- Alcance. Toda skin nova passa por parado, andar, montar, voar, surfar, teleporte e lançar, nas quatro vistas, no tamanho do jogo e ampliada.
+- Como verificar. Executar `tests/test_outfits.py` e `tests/test_port_studies.py`, e comparar com `previews/skins.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

@@ -10,7 +10,7 @@ from pygame import Vector2 as V
 from vale.actors import looks
 from vale.engine.motion import Motion
 from vale.engine.sky import SKIES
-from vale.net.protocol import LOOKS, clean_name, clean_state, clean_text, number
+from vale.net.protocol import PLAIN, clean_look, clean_name, clean_state, clean_text, number
 from vale.ui.chat import Chat
 
 DELAY = .16             # os vizinhos são vistos um instante atrás, para andar sem saltos
@@ -44,7 +44,7 @@ class Peer:
 
     def __init__(self, uid, name, look):
         self.id, self.name = uid, name
-        self.look = look if type(look) is int and 0 <= look < LOOKS else 0
+        self.look = looks.fixed(look)
         self.hero = Motion(looks.rig(self.look), seed=uid)
         self.pet = None
         self.form = None
@@ -102,7 +102,7 @@ class Online:
         self.id = None
         self.t, self.wait, self.last = 0., 0., None
         self.hour, self.sky, self.pace = 11., 'Limpo', 1 / 60
-        self.people = {}        # id -> (nome, roupa) de todos no mundo
+        self.people = {}        # id -> (nome, aparência) de todos no mundo
         self.peers = {}         # id -> Peer de quem está por perto
         self.chat = Chat(self)
         self.text, self.said = '', -99.
@@ -122,11 +122,15 @@ class Online:
     def start(self, g):
         """Liga este mundo ao jogo de quem entrou."""
         g.net = self
-        g.look = self.look
-        g.hero.rig = looks.rig(self.look)
+        g.wear(self.look)
 
     def close(self):
         self.link.close()
+
+    def wear(self, look):
+        """Troca de aparência no meio do jogo: os vizinhos ficam sabendo."""
+        self.look = self.link.hello['look'] = look      # vale também se a conexão cair e voltar
+        self.link.send(dict(t='look', look=look))
 
     def say(self, text):
         text = clean_text(text)
@@ -154,6 +158,13 @@ class Online:
             if type(uid) is int and uid in self.people:
                 self.chat.add('', f'{self.people.pop(uid)[0]} saiu.', 'note')
                 self.peers.pop(uid, None)
+        elif kind == 'look':
+            uid, look = msg.get('id'), clean_look(msg.get('look'))
+            if type(uid) is int and uid in self.people and look:
+                self.people[uid] = self.people[uid][0], look
+                if uid in self.peers:
+                    peer = self.peers[uid]
+                    peer.look, peer.hero.rig = look, looks.rig(look)
         elif kind == 'near':
             for uid in msg.get('off') or ():
                 if type(uid) is int:
@@ -184,7 +195,7 @@ class Online:
                 yield q[0], clean_name(q[1]), q[2]
 
     def meet(self, uid, name, look):
-        self.people[uid] = (name, look)
+        self.people[uid] = (name, clean_look(look) or PLAIN)
 
     def clock(self, msg):
         if number(msg.get('hour'), 0, 24):

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
-from vale.net.protocol import clean_state, clean_text
+from vale.net.protocol import clean_look, clean_state, clean_text
 
 SIGHT = 1500            # distância em que um jogador enxerga outro
 TALK, WINDOW = 5, 8.    # mensagens por janela de segundos
@@ -20,12 +20,13 @@ TURN = 8                # segundos de transição do clima
 class Player:
     id: int
     name: str
-    look: int
+    look: tuple
     send: object
     state: dict | None = None
     rev: int = 0
     seen: dict = field(default_factory=dict)    # id -> revisão já enviada
     talk: list = field(default_factory=list)
+    changed: bool = False       # trocou de aparência e os outros ainda não sabem
 
 
 class World:
@@ -78,6 +79,12 @@ class World:
                 return True
             me.talk.append(self.t)
             self.tell(dict(t='say', id=me.id, name=me.name, text=text))
+        elif kind == 'look':
+            look = clean_look(msg.get('look'))
+            if look is None:
+                return False
+            me.changed = me.changed or look != me.look
+            me.look = look
         elif kind != 'ping':
             return False
         return True
@@ -94,6 +101,10 @@ class World:
         if self.clock >= CLOCK:
             self.clock = 0.
             self.tell(dict(t='sky', hour=round(self.hour, 4), sky=self.sky))
+        for me in list(self.players.values()):
+            if me.changed:          # no máximo um aviso por passo, por mais que a pessoa troque
+                me.changed = False
+                self.tell(dict(t='look', id=me.id, look=me.look), me)
         for me in list(self.players.values()):
             self.show(me)
 

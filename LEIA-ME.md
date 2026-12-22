@@ -29,7 +29,7 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python game.py
 ```
-O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Jogar online**, **Configurações** ou **Sair**. Em jogo: `WASD` ou as setas movem, `Shift` corre fora do combate, `M` abre o mapa do Vale, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço` esquiva, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações e `Esc` volta.
+O progresso local fica em `progresso.json` e as preferências em `configuracoes.json` (ambos ignorados pelo Git; progresso compatível com saves v1 e v2). Na tela inicial escolha **Continuar**, **Novo jogo**, **Jogar online**, **Configurações** ou **Sair**. Em jogo: `WASD` ou as setas movem, `Shift` corre fora do combate, `M` abre o mapa do Vale, `Enter` interage, `Tab` abre a Pokédex ou muda a aba do PC no Centro, `F1` a `F6` escolhem parceiro, `T` ou o painel **Por perto** travam o alvo selvagem, `B` recolhe a lista, `H` oculta a interface, `Espaço` esquiva, `V` liga/desliga auto-ataque, `1` a `0` usam golpes, `G` dá suporte, `E` captura, `I` abre a mochila, `Q`/`E` trocam Box no PC, `O` (na pausa) abre Configurações, **Aparência** (na pausa) troca skin, tamanho e cores e `Esc` volta.
 
 ## Mundo atual
 

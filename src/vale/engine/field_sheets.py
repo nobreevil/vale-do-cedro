@@ -118,9 +118,11 @@ def pose(mode, sid, row, col):
     return im, V(32, floor) * size / 64, V(x, y) * size / 64
 
 
-def teleport(sid, phase):
+def teleport(sid, phase, look=None):
     index = min(3, int(phase * 8)) if phase < 0.5 else min(3, int((1 - phase) * 8))
-    hu = scaled("Teleport", "player", index, 88)
+    from vale.actors import looks
+
+    hu = looks.warp(look, index) or scaled("Teleport", "player", index, 88)
     size = round(extent(sid) * 1.3)
     pet = scaled("Teleport", sid, index, size)
     # Keep stationary feet during charge and discharge. Hide the partner

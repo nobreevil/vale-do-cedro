@@ -7,12 +7,14 @@ from math import isfinite
 import re
 import unicodedata
 
-VERSION = 1
+VERSION = 2
 PORT = 7531
 MAX_LINE = 4096         # maior linha aceita de um jogador
 MAX_REPLY = 1 << 18     # maior linha aceita do servidor
 NAME_MAX, TEXT_MAX = 14, 120
-LOOKS = 6
+SKINS, SIZES = 10, 5        # skins e tamanhos de personagem
+TINTS = (16, 14, 10, 8, 16, 16, 16, 16)     # cores de boné, cabelo, olhos, pele, cima, baixo, sapato e detalhe
+PLAIN = (0, 2, *(0,) * 8)   # Kaio original, tamanho normal
 MODES = ('', 'Ride', 'Fly', 'Surf')
 WORD = re.compile(r'[a-z0-9_-]{0,24}')
 TOKEN = re.compile(r'[0-9a-f]{32}')
@@ -49,6 +51,14 @@ def clean_name(text):
     name = plain(text, 60)
     good = 2 <= len(name) <= NAME_MAX and all(c.isalnum() or c in ' -_' for c in name)
     return name if good and any(c.isalpha() for c in name) else ''
+
+
+def clean_look(raw):
+    """Aparência: skin, tamanho e uma cor por parte (0 é a original). None se não servir."""
+    if not isinstance(raw, (list, tuple)) or len(raw) != len(PLAIN) or not all(type(v) is int for v in raw):
+        return None
+    tops = (SKINS - 1, SIZES - 1, *TINTS)
+    return tuple(raw) if all(0 <= v <= top for v, top in zip(raw, tops)) else None
 
 
 def clean_text(text):
