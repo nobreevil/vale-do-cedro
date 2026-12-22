@@ -1,6 +1,7 @@
 """Convite, placar e cerimônia dos ginásios."""
 from functools import lru_cache
 import pygame as pg
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.gameplay import gym
 from vale.gameplay.combat import ripple, star, unit
@@ -24,7 +25,7 @@ def portrait(height):
     from vale.actors.actors import RIGS
     im = Motion(RIGS['leader'], seed=1).pose(0)[0]
     im = im.subsurface(im.get_bounding_rect())
-    return pg.transform.smoothscale(im, (round(im.get_width() * height / im.get_height()), height))
+    return shrink(im, (round(im.get_width() * height / im.get_height()), height))
 
 
 @lru_cache(4)
@@ -43,7 +44,7 @@ def stone(size, won=True):
         pg.draw.polygon(s, '#' + tones[i], [a[i], a[(i + 1) % 8], b[(i + 1) % 8], b[i]])
     pg.draw.polygon(s, '#aab5c1' if won else '#2a3b4f', b)
     pg.draw.polygon(s, '#cfd8e0' if won else '#30435a', [b[4], b[5], b[6], b[7]])
-    return pg.transform.smoothscale(s, (size, size))
+    return shrink(s, (size, size))
 
 
 def key(g, k):
@@ -132,17 +133,14 @@ def lane(s, tg, cam, now):
     side = way.normalize().rotate(90)
     side = V(side.x * tg.radius, side.y * tg.radius * .62)
     k = unit((now - tg.start) / (tg.impact - tg.start))
-    veil = pg.Surface(s.get_size(), pg.SRCALPHA)
-    pg.draw.polygon(veil, (255, 96, 70, 58), [a - side, b - side, b + side, a + side])
-    tip = a + way * k
-    pg.draw.polygon(veil, (255, 128, 74, 92), [a - side, tip - side, tip + side, a + side])
+    from vale.engine import strikes
+    strikes.strip(s, a, b, side, (255, 92, 60), k, foe=True)
+    pg.draw.polygon(s, (255, 206, 150), [a - side, b - side, b + side, a + side], 2)
     for i in range(1, 6):
         q = a + way * (i / 6)
-        head = way.normalize() * 13
-        pg.draw.lines(veil, (255, 236, 190, 190 if i / 6 < k else 90), False,
-                      [q - head + side * .42, q, q - head - side * .42], 4)
-    pg.draw.polygon(veil, (255, 214, 140, 225), [a - side, b - side, b + side, a + side], 2)
-    s.blit(veil, (0, 0))
+        if i / 6 < k:
+            head = way.normalize() * 11
+            pg.draw.lines(s, (255, 232, 200), False, [q - head + side * .36, q, q - head - side * .36], 3)
 
 
 def field(g, s):

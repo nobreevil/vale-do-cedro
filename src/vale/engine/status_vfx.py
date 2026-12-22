@@ -2,6 +2,7 @@
 from functools import lru_cache
 from math import sin
 import pygame as p
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.paths import vfx_path
 
@@ -71,7 +72,7 @@ def scaled_frame(name: str, idx: int, size: int):
     im = frames(name)[idx % FRAME_COUNT]
     if size != FRAME_SIZE:
         # Crisp nearest-neighbor scaling keeps pixel-art outlines sharp
-        return p.transform.scale(im, (size, size))
+        return shrink(im, (size, size))
     return im
 
 

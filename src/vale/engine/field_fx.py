@@ -7,6 +7,7 @@ import pygame as p
 from pygame import Vector2 as V
 from vale.actors import looks
 from vale.engine.kanto import strip
+from vale.engine.stage import along, easel, settle
 from vale.engine import field_sheets as fs
 from vale.gameplay.combat import fade, light, star, ripple, C
 from vale.gameplay.field import BANKS, NODES, SPEED
@@ -95,7 +96,7 @@ def mount(g, s, h, human):
     phase = g.t * 2 * pi * 2.05
     lift = f.elevation
     base = V(260, 382)
-    canvas = p.Surface((520, 434), p.SRCALPHA)
+    canvas = easel((520, 434))
     if fs.exists(key, sid):
         img, foot, seat = fs.pose(key, sid, row, col)
     else:
@@ -165,7 +166,7 @@ def mount(g, s, h, human):
             canvas.set_clip(clip)
     else:
         canvas.blit(human, base + h - q - V(human.get_width() / 2, g.hero.rig.anchor))
-    return (q, canvas, actor, 382)
+    return (q, settle(canvas), actor, 382)
 
 
 def surf(g, s, h, human):
@@ -173,7 +174,7 @@ def surf(g, s, h, human):
     f = g.field
     actor = g.companion
     row, col = fs.ROWS[actor.facing], fs.cycle(actor, "Surf", g.t)
-    canvas = p.Surface((520, 434), p.SRCALPHA)
+    canvas = easel((520, 434))
     base = V(260, 382)
     bob = V(0, 2 * sin(g.t * 2 * pi / 0.9))
     k = fade(f.phase, 0, 1)
@@ -203,13 +204,13 @@ def surf(g, s, h, human):
                 q = at + V((i - 6.5) * 7 * v, -26 * sin(pi * v) * (0.5 + i % 3 * 0.3))
                 p.draw.circle(canvas, "#eafaff", q, 3 - 2 * v)
         ripple(s, at - base + h, 20 + 30 * k, "85dbef", 0.3 * grow)
-        return (h, canvas, actor, 382)
+        return (h, settle(canvas), actor, 382)
     im, line = looks.surfer(getattr(g, "look", None), row, col)
     canvas.blit(im, base + bob - V(im.get_width() / 2, line))
     for i in range(3):
         age = (g.t * 1.1 + i / 3) % 1
         ripple(s, h, 24 + age * 35, "85dbef", 0.23)
-    return (h, canvas, actor, 382)
+    return (h, settle(canvas), actor, 382)
 
 
 def drained(g, pet):
@@ -219,9 +220,14 @@ def drained(g, pet):
     v = fade(k, 0.3, 0.78)
     if v >= 1:
         return []
-    im = pet.copy()
     tint = [round(c * v) for c in (40, 110, 170)]
-    im.fill((*tint, 0), special_flags=p.BLEND_RGBA_ADD)
+
+    def change(im, k):
+        im = im.copy()
+        im.fill((*tint, 0), special_flags=p.BLEND_RGBA_ADD)
+        return im
+
+    im = along(change(pet, 1), pet, change)
     im.set_alpha(round(255 * (1 - v)))
     return [(f.start_pet - g.cam, im, g.companion)]
 
@@ -240,8 +246,7 @@ def actors(g, s, h, b, human, pet):
         ]
     if key == "Blink":
         scale = max(0.03, abs(1 - 2 * f.phase) ** 1.6)
-        hu = p.transform.scale_by(human, scale)
-        im = p.transform.scale_by(pet, scale)
+        hu, im = [along(p.transform.scale_by(a, scale), a, lambda q, k: p.transform.scale_by(q, scale)) for a in (human, pet)]
         return [
             (h, hu, g.hero, round(g.hero.rig.anchor * scale)),
             (b, im, g.companion, round(g.companion.rig.anchor * scale)),
@@ -311,7 +316,8 @@ def overlay(g, s, h, b, foe):
     elif key in ("Blink", "Teleport", "Flash"):
         color = "fff590" if key == "Flash" else "ce9eff"
         if key == "Blink":
-            after = g.hero.pose(g.t)[0].copy()
+            pose = g.hero.pose(g.t)[0]
+            after = along(pose.copy(), pose, lambda q, k: q.copy())
             for i in range(1, 7):
                 v = i / 7
                 after.set_alpha(round(130 * max(0, 1 - abs(v - u) * 2) * sin(pi * u)))

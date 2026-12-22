@@ -4,6 +4,7 @@ from math import pi, sin
 
 import numpy as np
 import pygame as pg
+from vale.engine.stage import along
 
 LEAN = 0.72          # inclinação máxima de uma base em diagonal
 
@@ -67,13 +68,21 @@ def footing(a, dark=112):
 
 def sway(a, box, t, reach=2.4):
     """Um quadro do fogo pintado dentro de `box`: a ponta balança, a brasa fica."""
-    box = pg.Rect(box)
+    def change(im, k):
+        if k == 1:
+            return _sway(im, pg.Rect(box), t, reach)
+        return _sway(im, pg.Rect([round(v * k) for v in box]), t, reach * k, k)
+
+    return along(change(a, 1), a, change)
+
+
+def _sway(a, box, t, reach, dots=1):
     out = a.copy()
     for j in range(box.h):
         free = 1 - j / box.h
         k = free * min(1, 5 * j / box.h + .3)
-        dx = reach * k * (sin(t * 2 * pi + j * .33) + .5 * sin(t * 4 * pi - j * .61))
-        dy = round(reach * .9 * k * sin(t * 4 * pi + j * .2))
+        dx = reach * k * (sin(t * 2 * pi + j / dots * .33) + .5 * sin(t * 4 * pi - j / dots * .61))
+        dy = round(reach * .9 * k * sin(t * 4 * pi + j / dots * .2))
         row = a.subsurface((box.x, min(box.bottom - 1, max(box.y, box.y + j + dy)), box.w, 1))
         out.fill((0, 0, 0, 0), (box.x, box.y + j, box.w, 1))
         out.blit(row, (box.x, box.y + j))

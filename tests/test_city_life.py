@@ -1,7 +1,7 @@
 """Conversas, ofícios e balcões de Viridian e Pewter."""
 
 import _bootstrap
-from vale.game import Game, Growth, V, ensure_display, get_ui, p
+from vale.game import Game, Growth, V, ensure_display, get_stage, p
 from vale.world import vale, pallet, pallet_life as life
 
 ensure_display()
@@ -35,9 +35,9 @@ for city, center, shop in [
     assert not g.chat_left
     assert all(life.working(g, k) is not None for k in pair)
     g.draw()
-    before = p.image.tobytes(get_ui(), "RGB")
+    before = p.image.tobytes(get_stage().still(), "RGB")
     g.draw()
-    assert before == p.image.tobytes(get_ui(), "RGB")
+    assert before == p.image.tobytes(get_stage().still(), "RGB")
     for key in pair:
         actor, pos = g.residents[key]
         assert g.field.free(pos)

@@ -43,19 +43,26 @@ assert 248 < counter.sort_y < 332, f'Counter sort_y={counter.sort_y} must sit be
 fountain = load_map_props('praca_cedro')[0]
 assert -400 < fountain.sort_y < -150, f'Fountain sort_y={fountain.sort_y} unexpected'
 
-# Performance gate: Rain + Night 60 frames < 14 ms/frame (> 70 FPS)
-g = Game()
-g.weather.transition('Chuva', 0.1)
-g.hour = 21.0
-for _ in range(10):
-    g.step(1 / 30, V())
-g.draw()
-t0 = time.perf_counter()
-N = 60
-for _ in range(N):
-    g.step(1 / 30, V())
-    g.draw()
-ms = (time.perf_counter() - t0) / N * 1000
-assert ms < 14.0, f'Rain+Night too slow: {ms:.2f} ms/frame (target < 14.0 ms)'
+# Desempenho com chuva e noite: a imagem leve tem de caber em 14 ms (70 FPS). A alta definição tem quatro vezes
+# mais pontos e um teto próprio; o jogo troca sozinho para a leve se o computador não der conta (Stage.watch).
+from vale.game import get_stage
+stage = get_stage()
+spent = {}
+for crisp, limit in ((False, 14.0), (True, 30.0)):
+    stage.sharpen(crisp)
+    g = Game()
+    g.weather.transition('Chuva', 0.1)
+    g.hour = 21.0
+    for _ in range(10):
+        g.step(1 / 30, V())
+        g.draw()
+    t0 = time.perf_counter()
+    N = 60
+    for _ in range(N):
+        g.step(1 / 30, V())
+        g.draw()
+    ms = spent[crisp] = (time.perf_counter() - t0) / N * 1000
+    assert ms < limit, f'Rain+Night too slow: {ms:.2f} ms/frame (target < {limit} ms, crisp={crisp})'
+ms = spent[False]
 
 print(f'Pipeline visual, 2.5D e FPS OK ({ms:.2f} ms/frame, {1000/ms:.1f} FPS em chuva+noite)')

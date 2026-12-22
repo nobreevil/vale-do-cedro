@@ -9,7 +9,7 @@ import wave
 
 import numpy as np
 from vale.engine import music
-from vale.game import Game, V, p, ensure_display
+from vale.game import Game, V, p, ensure_display, get_stage
 from vale.engine.lighting import mix_forest
 from vale.paths import audio_path
 from vale.ui import atlas, design
@@ -25,7 +25,8 @@ def clip(name):
 
 
 class Recorder:
-    def __init__(self, out, size=(1100, 720)):
+    def __init__(self, out, size=(1650, 1080)):
+        """No tamanho padrão grava o quadro em alta definição. Com (1100, 720), a cópia `g.ui`, que a demonstração pode retocar."""
         ensure_display()
         self.out, self.count, self.cues, self.levels = Path(out), 0, [], []
         self.frame = p.Surface(size)
@@ -36,7 +37,7 @@ class Recorder:
         self.tmp = Path(self.box.name)
         self.pipe = subprocess.Popen(
             ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % self.frame.get_size(), '-r', str(FPS),
-             '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p', str(self.tmp / 'raw.mp4')],
+             '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '20' if self.frame.get_width() < 1400 else '24', '-pix_fmt', 'yuv420p', str(self.tmp / 'raw.mp4')],
             stdin=subprocess.PIPE)
         return self
 
@@ -58,8 +59,14 @@ class Recorder:
     def shot(self, g, caption):
         g.draw()
         self.frame.fill('#141518')
-        self.frame.blit(g.ui, (0, 60))
-        design.label(self.frame, 550, 29, caption, 24, design.PAPER, title=True)
+        full = self.frame.get_width() == get_stage().frame.get_width()
+        k = 1.5 if full else 1
+        self.frame.blit(get_stage().frame if full else g.ui, (0, 60 * k))
+        design.label(self.frame, 550 * k, 29 * k, caption, round(24 * k), design.PAPER, title=True)
+        self.push(g)
+
+    def push(self, g):
+        """Grava `self.frame` e o som deste instante."""
         self.pipe.stdin.write(p.image.tobytes(self.frame, 'RGB'))
         deck = music.deck
         deck.watch(g, 1 / FPS)

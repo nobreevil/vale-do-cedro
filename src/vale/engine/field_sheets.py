@@ -6,6 +6,7 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import ASSETS_DIR
 from vale.engine import detail
+from vale.engine.stage import give, shrink, sketch
 from vale.catalog import get_catalog
 
 ROOT = ASSETS_DIR / "field"
@@ -71,14 +72,19 @@ def detail_sheet(mode, sid):
 @lru_cache(384)
 def scaled(mode, sid, index, size):
     cell = sheet(mode, sid)[index]
-    if sid == "player":
-        return pg.transform.scale(cell, (size, size))
+    out = pg.transform.scale(cell, (size, size)) if sid == "player" else pg.transform.smoothscale(fine(mode, sid, index), (size, size))
+    return give(out, lambda k: pg.transform.smoothscale(fine(mode, sid, index), (round(size * k),) * 2))
+
+
+def fine(mode, sid, index):
+    """Quadro da folha com mais detalhe, quando existe."""
+    cell = sheet(mode, sid)[index]
     hd = detail_sheet(mode, sid)
     if hd:
         atlas, ratio = hd
         x, y = cell.get_offset()
         cell = atlas.subsurface((x * ratio, y * ratio, 64 * ratio, 64 * ratio))
-    return pg.transform.smoothscale(cell, (size, size))
+    return cell
 
 
 def cycle(actor, mode, t):
@@ -129,17 +135,15 @@ def moves(name, i):
 
 @lru_cache(64)
 def board(row, size=74):
-    return pg.transform.smoothscale(moves("prancha", row), (size, size))
+    return shrink(moves("prancha", row), (size, size))
 
 
 @lru_cache(None)
 def teleport_fx(i):
     """One of the four effect frames, with its ring on the ground line (112) of a 130 px canvas."""
     ring, size = ((58, 72), (95, 96), (95, 100), (103, 96))[i]
-    out = pg.Surface((130, 130), pg.SRCALPHA)
-    im = pg.transform.smoothscale(moves("teleporte", i), (size, size))
-    out.blit(im, (65 - size // 2, 110 - round(ring * size / 128)))
-    return out
+    im = shrink(moves("teleporte", i), (size, size))
+    return sketch((130, 130), lambda out: out.blit(im, (65 - size // 2, 110 - round(ring * size / 128))))
 
 
 def teleport(sid, phase, look=None, face=2, human=None, anchor=0):

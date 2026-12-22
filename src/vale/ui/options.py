@@ -17,10 +17,11 @@ ROWS = (
     ("fullscreen", "Tela cheia", "toggle"),
     ("show_fps", "Mostrar FPS", "toggle"),
     ("always_run", "Correr sempre", "toggle"),
+    ("crisp", "Imagem em alta definição", "toggle"),
     ("keys", "Teclas e controle", "page"),
 )
 PX, PY, PW, PH = 250, 66, 600, 528
-ROW_Y0, PITCH = 150, 47
+ROW_Y0, PITCH = 143, 43
 BACK = p.Rect(640, 536, 190, 42)
 STEP = 0.1
 SHEET = p.Rect(160, 58, 780, 584)
@@ -53,7 +54,7 @@ class OptionsMenu:
     @staticmethod
     def row_rect(i):
         y = ROW_Y0 + PITCH * i
-        return p.Rect(251, y - 23, 598, 46)
+        return p.Rect(251, y - 21, 598, 42)
 
     @staticmethod
     def controls(i):

@@ -2,6 +2,7 @@
 from functools import lru_cache
 from math import sin
 import pygame as pg
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.gameplay import tutorial
 from vale.ui.design import GOLD, INK, JADE, MUTED, PAPER, SOFT, box, caption, chip, label
@@ -14,7 +15,7 @@ SKIP = pg.Rect(262, 474, 144, 26)
 def portrait():
     from vale.world.pallet import pallet_room
     face = pallet_room('lab').subsurface((512, 136, 76, 76))
-    return pg.transform.smoothscale(face, (76, 76))
+    return shrink(face, (76, 76))
 
 
 def visible(g):
@@ -59,10 +60,10 @@ def arrow(g, s):
     if goal is g.foe and g.target_locked and goal.distance_to(g.pos) < 330:
         return
     way = goal - g.pos
-    q = goal - g.cam
+    q = g.spot(goal)
     bob = 5 * sin(g.t * 5) if g.effects else 0
     if pg.Rect(60, 120, 980, 420).collidepoint(q):
-        height = g.wild.rig.tag + 34 if goal is g.foe else 74
+        height = g.zoom * (g.wild.rig.tag + 34 if goal is g.foe else 74)
         tip, d = q - V(0, height + bob), V(0, 1)
         if goal is g.foe and g.active:
             return
@@ -79,7 +80,7 @@ def pointer(g, s, way, text):
     """Seta ao redor de Kaio na direção do caminho."""
     bob = 5 * sin(g.t * 5) if g.effects else 0
     d = way.normalize()
-    tip = g.pos - g.cam - V(0, 26) + d * (92 + bob)
+    tip = g.spot(g.pos - V(0, 26)) + d * (108 + bob)
     chip(s, *map(round, tip + V(0, 30)), text, GOLD)
     head(s, tip, d)
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from vale.game import Game, Growth, V, ensure_display, get_ui, p, pallet, vale
+from vale.game import Game, Growth, V, ensure_display, get_ui, get_stage, p, pallet, vale
 import subprocess
 
 ensure_display()
@@ -78,7 +78,7 @@ def tick(d):
             from vale.ui import interface as ux
 
             ux.toast(get_ui(), g.note, 560)
-        frame = get_ui()
+        frame = get_stage().still()
         if closeup is not None:
             rect = p.Rect(0, 0, 530, 318) if cities else p.Rect(0, 0, 440, 264)
             rect.center = closeup - g.cam

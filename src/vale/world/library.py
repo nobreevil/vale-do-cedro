@@ -4,6 +4,7 @@ import json
 from functools import lru_cache
 from math import sin
 import pygame as pg
+from vale.engine.stage import along, shrink
 from vale.paths import MAPS_DIR, data_path
 
 CAT = json.loads(data_path("scenery.json").read_text(encoding="utf8"))
@@ -32,9 +33,10 @@ def sprite(name, scale=100, flip=False):
     tile = tile.subsurface(tile.get_bounding_rect(16))
     ratio = span * scale / 100 / max(tile.get_size())
     size = tuple(round(v * ratio) for v in tile.get_size())
-    img = pg.transform.smoothscale(tile, size)
-    if flip:
-        img = pg.transform.flip(img, True, False)
+    img = shrink(tile, size)
+    if flip:        # espelha depois de reduzir: é a conta que os setores do mapa guardam
+        turn = lambda im, k=1: pg.transform.flip(im, True, False)
+        img = along(turn(img), img, turn)
     return img
 
 

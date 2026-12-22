@@ -1,6 +1,7 @@
 """Encounter state keyed by individual, even for two partners of one species."""
 from copy import copy
 from functools import lru_cache
+from vale.engine.stage import along
 from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.combat import *
@@ -65,12 +66,14 @@ def advance(g,dt):
   g.swapping=None;g.swap_ready=g.t+2.5 if g.active else g.t
 def returning(img,anchor,age):
  k=1-fade(age,.04,.44) if age<.54 else fade(age,.59,.99)
- result=blank(*img.get_size())
- if k>.01:
-  sprite=p.transform.scale_by(img,k)
-  sprite.fill(tuple(round(x*(1-k)) for x in ((255,144,149) if age<.54 else (140,241,255))),special_flags=p.BLEND_RGB_ADD)
-  result.blit(sprite,(img.get_width()//2-sprite.get_width()//2,anchor-round(anchor*k+25*(1-k))))
- return result
+ def change(img,n):
+  result=blank(*img.get_size())
+  if k>.01:
+   sprite=p.transform.scale_by(img,k)
+   sprite.fill(tuple(round(x*(1-k)) for x in ((255,144,149) if age<.54 else (140,241,255))),special_flags=p.BLEND_RGB_ADD)
+   result.blit(sprite,(img.get_width()//2-sprite.get_width()//2,round(anchor*n)-round((anchor*k+25*(1-k))*n)))
+  return result
+ return along(change(img,1),img,change)
 def flash(s,g,h,b):
  age=g.swap_age
  point=b-V(0,25)

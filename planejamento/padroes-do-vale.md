@@ -154,6 +154,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Parceiro e selvagens, um contra um, grupos, ginásio, treinadores, duelo entre jogadores e mundo online. Recargas mais longas e selvagens com mais vida compensam os golpes sobrepostos.
 - Como verificar. Executar `tests/test_flow.py`, `tests/test_mob.py` e `tests/test_versus.py` e comparar com `previews/ritmo.mp4`.
 
+### Visual em alta definição, aguardando avaliação
+
+- Pedido em 22/12/2026: "o jogo ainda ta com um aspecto meio ragnarok online, mmorpg 2d antigo sabe? Nao é isso que eu quero" e "o pidgey que estava sendo atacado fica meio travado, isso nao pode acontecer". Escolhas do usuário: PokéXGames em alta definição, câmera um pouco mais perto, e bonecos, golpes e textos como o que mais incomodava.
+- Alcance. Todo selvagem em luta, inclusive ferido e encurralado, continua andando e atacando. Personagens, peças e chão do Vale têm o dobro de detalhe, com os mesmos desenhos. Todo golpe tem o efeito do próprio tipo. Nome só no alvo e ao passar o mouse, e nome de golpe fora de cima dos personagens. Substitui os números ao lado da etiqueta.
+- Como verificar. Executar `tests/test_flow.py`, `tests/test_stage.py` e `tests/test_strikes.py` e comparar com `previews/visual-hd.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

@@ -9,6 +9,7 @@ from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
 from vale import controls
 from vale.engine import faint
+from vale.engine.stage import FRAME, WORLD, Stage, give, raw, stretch
 from vale.engine.faint import Fallen
 from vale.ui import atlas
 from vale.ui import tutorial as tutor_ui
@@ -33,31 +34,46 @@ from vale.actors import looks
 from vale.engine.render import *
 from vale.catalog import get_catalog
 from vale.paths import ROOT, map_path
+import os
 from pathlib import Path
 from functools import lru_cache
 
 W,H=1100,660
 _MAP_TRAIL = get_catalog().maps['trilha_cedro']
 _screen = None
-_ui = None
+_stage = None
 _terrain = None
 _floor = None
 
+def _window():
+ """A maior janela, até o tamanho do quadro, que cabe com folga na tela."""
+ if p.display.get_driver()=='dummy':return W,H
+ w,h=p.display.get_desktop_sizes()[0]
+ k=max(.5,min(1,w*.94/FRAME[0],h*.86/FRAME[1]))
+ return round(FRAME[0]*k),round(FRAME[1]*k)
+
 def ensure_display():
- global _screen, _ui
+ global _screen, _stage
  if _screen is None:
-  _screen = p.display.set_mode((W,H), p.RESIZABLE)
+  # Sem isto o Windows amplia a janela por conta própria e borra tudo.
+  os.environ.setdefault('SDL_WINDOWS_DPI_AWARENESS','permonitorv2')
+  p.display.init()
+  _screen = p.display.set_mode(_window(), p.RESIZABLE)
   p.display.set_caption('Vale do Cedro')
- if _ui is None:
-  _ui = p.Surface((W,H))
- return _screen, _ui
+ if _stage is None:
+  _stage = Stage()
+ return _screen, _stage.target
+
+def get_stage():
+ ensure_display()
+ return _stage
 
 def set_fullscreen(on):
  """Switch between a resizable window and desktop fullscreen (present() letterboxes)."""
  global _screen
  ensure_display()
  try:
-  _screen = p.display.set_mode((0,0), p.FULLSCREEN) if on else p.display.set_mode((W,H), p.RESIZABLE)
+  _screen = p.display.set_mode((0,0), p.FULLSCREEN) if on else p.display.set_mode(_window(), p.RESIZABLE)
  except p.error:
   _screen = p.display.set_mode((W,H), p.RESIZABLE)
  return _screen
@@ -112,19 +128,29 @@ def drift(q,d):
 def snap(v):return tuple(map(round,v))
 @lru_cache(None)
 def font(size):return ux.face(size,True)
-def text(x,y,s,c='ffffff',size=14,center=True):
- ui=get_ui()
- f=font(size);x=int(x-f.size(s)[0]/2) if center else int(x);y=int(y)
- b=f.render(s,True,'black')
- for dx,dy in [(1,1),(-1,-1),(1,-1),(-1,1),(0,2)]:ui.blit(b,(x+dx,y+dy))
- ui.blit(f.render(s,True,C(c)),(x,y))
+@lru_cache(300)
+def letters(s,c,size,k=1):
+ """Palavra com contorno fino, na nitidez pedida."""
+ f=font(round(size*k));top=f.render(s,True,C(c));b=f.render(s,True,'black')
+ pad=round(2*k);im=blank(top.get_width()+2*pad,top.get_height()+2*pad)
+ for dx,dy in [(1,1),(-1,-1),(1,-1),(-1,1),(0,2)]:im.blit(b,(pad+round(dx*k),pad+round(dy*k)))
+ im.blit(top,(pad,pad))
+ return give(im,lambda n:letters(s,c,size,n)) if k==1 else im
+@lru_cache(200)
+def ghostly(s,c,size,step,k=1):
+ im=raw(letters(s,c,size,k))[0].copy() if k>1 else letters(s,c,size).copy()
+ im.fill((255,255,255,step*32),special_flags=p.BLEND_RGBA_MULT)
+ return give(im,lambda n:ghostly(s,c,size,step,n)) if k==1 else im
+def text(x,y,s,c='ffffff',size=14,center=True,alpha=1):
+ im=letters(str(s),c,size) if alpha>.95 else ghostly(str(s),c,size,min(7,max(1,round(alpha*8))))
+ get_ui().blit(im,(int(x-(im.get_width()-4)/2)-2 if center else int(x)-2,int(y)-2))
 _HUD_RECTS=[]
-def tag(q,ht,name,pct):
+def tag(q,ht,name,pct,named=True):
  # Skip world name tags that would slide underneath HUD panels (party bar, Battle List, hotbar).
  if _HUD_RECTS:
   r=p.Rect(0,0,max(60,9*len(name)),30);r.midbottom=(round(q.x),round(q.y-ht-2))
   if r.collidelist(_HUD_RECTS)!=-1:return
- ux.tag(get_ui(),q,ht,name,pct)
+ ux.tag(get_ui(),q,ht,name,pct,named)
 def panel(x,y,w,h,rad):
  ui=get_ui()
  surf=blank(w,h)
@@ -224,7 +250,7 @@ RUN=1.6
 class Game:
  def __init__(self,progress=None,*,legacy=False,tactical=False,settings=None):
   from vale.settings import Settings
-  self.screen, self.ui = ensure_display()
+  self.screen = get_screen()
   self.settings=settings or Settings(None)
   self.options=None;self.fps=0.0;self.target_locked=False
   self.progress=progress or Growth()
@@ -387,6 +413,7 @@ class Game:
   if key=='effects':self.effects=bool(self.settings.effects)
   elif key=='auto_attack':self.auto_attack=self.settings.auto_attack
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
+  elif key=='crisp':get_stage().sharpen(self.settings.crisp);get_stage().kept=True
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def pace(self):
   """Corrida fora do combate. Em luta o passo é sempre o mesmo, menos para fugir sem parceiro."""
@@ -508,8 +535,8 @@ class Game:
    self.popup(self.pet-V(0,self.companion.rig.tag+10),'CONFUSO! -6','ffe070',17,1.);return
   self.start_move(move,3 if move==WAVE else 0)
  def popup(self,pos,txt,color='ffffff',size=19,duration=0.95):
-  from vale.gameplay.tactics import CombatPopup
-  self.popups.append(CombatPopup(V(pos),str(txt),color,self.t,duration,size))
+  from vale.gameplay.tactics import CombatPopup,float_text
+  float_text(self.popups,CombatPopup(V(pos),str(txt),color,self.t,duration,size))
  def dodge(self):
   if self.exposed and not (self.area or self.room or self.care is not None or self.paused or self.attempt or self.growing is not None):return peril.roll(self)
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None or instinct.helpless(self):return False
@@ -542,7 +569,6 @@ class Game:
   self.goal=None
   self.companion.look(best_dir)
   self.audio('bubbles')
-  self.popup(self.pet+V(0,-66),'ESQUIVA!','66f6ff',17,0.75)
   return True
  def _tactical_stats(self,is_player=True):
   from vale.gameplay.pokemon import PokemonInstance,default_ivs
@@ -620,7 +646,7 @@ class Game:
   strong=res.effectiveness>=1.5
   p_col='ffe259' if res.crit else '7aff92' if strong else '9fb6c8' if res.effectiveness<1 else '78eeff'
   size=36 if res.crit else 30 if strong else 18 if res.effectiveness<1 else 22
-  self.popup(self.foe+V(84 if size>=30 else 66,-self.wild.rig.tag-6),str(res.amount),p_col,size,1.15 if size>=30 else .95)
+  self.popup(self.foe+V(44 if size>=30 else 38,-self.wild.rig.tag+10),str(res.amount),p_col,size,1. if size>=30 else .8)
   if res.crit and not self.lensed:
    self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CRÍTICO!','ffe259',22,1.15)
   eff_lbl=effectiveness_label(res.effectiveness)
@@ -631,7 +657,7 @@ class Game:
   st_info=None if sure else move_status_chance(move.name)
   if st_info and self.hp>0 and self.roll.random()<st_info[1]:
    eff=self.inflict(st_info[0],by=move)
-   self.popup(self.foe+V(-66,-self.wild.rig.tag-6),STATUS_META[eff.kind][0],eff.color,15,1.1)
+   self.popup(self.foe+V(-38,-self.wild.rig.tag+10),STATUS_META[eff.kind][0],eff.color,15,1.1)
  def foe_strike(self):
   """Resolve o golpe do selvagem no instante do impacto."""
   self.counter=False
@@ -791,7 +817,12 @@ class Game:
 
  def _cam_target(self):
   if vale.here(self.pos):
-   view=vale.camera(self.pos,W,H)
+   lean=V()
+   if self.near and self.tactical and not self.duel and not self.caught and self.hp and (self.active or self.target_locked):
+    # Kaio, parceiro e alvo cabem juntos na tela.
+    d=self.foe-self.pos
+    if d.length()<520:lean=V(max(-170,min(170,d.x*.5)),max(-140,min(140,d.y*.5)))
+   view=vale.camera(self.pos,*self.view,lean)
    if self.duel and not self.duel.gym:
     if self.duel.spots:view.x+=max(-170,min(170,(self.duel.spots[0].x-self.pos.x)*.5))
    elif self.duel:view.y=max(vale.point(0,-32.5).y,view.y+max(-72,min(55,(self.foe.y-self.pos.y)*.4)) if self.active else view.y-72)
@@ -813,6 +844,7 @@ class Game:
   return V(round(x),round(y))
  @property
  def cam(self):
+  if self._shot is not None:return self._shot.copy()
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
@@ -906,7 +938,7 @@ class Game:
    return
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
-  pt=self.cam+q
+  pt=self.cam+V(q)/self.zoom
   if button==1 and not self.active and (peer:=people.pick(self,pt)):people.show(self,peer.id);return
   if button==1 and self.fishing.phase=='bite':
    self.fishing.reel(self);return
@@ -1336,13 +1368,13 @@ class Game:
     if key not in ('foe','pet'):mob.tick(self,key,kind,dmg)
     elif key=='foe':
      self.wound(dmg,kind)
-     self.popup(self.foe+V(-66,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
+     self.popup(self.foe+V(-38,-self.wild.rig.tag+10),f'-{dmg} {kind.upper()}',col,15,0.85)
      if self.hp==0:
       self.down()
       contracts.victory(self,target)
     elif key=='pet':
      self.life=max(0,self.life-dmg)
-     self.popup(self.pet+V(-66,-self.companion.rig.tag-6),f'-{dmg}',col,15,0.85)
+     self.popup(self.pet+V(-38,-self.companion.rig.tag+10),f'-{dmg}',col,15,0.85)
      if self.life==0:peril.begin(self)
   # PXG-style auto-attack bolts when engaged and idle between active skills
   if self.tactical and self.auto_attack and self.active and self.hp and self.life and not self.caught:
@@ -1372,7 +1404,7 @@ class Game:
       target=contracts.encounter(self)
       shot.dmg=instinct.soften(self,shot.dmg,True)
       self.wound(shot.dmg,'shot')
-      if not self.judged:self.popup(self.foe+V(62,-self.wild.rig.tag+4),str(shot.dmg),'ffe259' if shot.result.crit else shot.color,20 if shot.result.crit else 15,0.65)
+      if not self.judged:self.popup(self.foe+V(38,-self.wild.rig.tag+20),str(shot.dmg),'ffe259' if shot.result.crit else shot.color,20 if shot.result.crit else 15,0.65)
       if self.hp==0:
        self.down()
        contracts.victory(self,target)
@@ -1385,8 +1417,41 @@ class Game:
    focus=None if insect is None else insect-pos+V(0,actor.rig.tag*.7)
    if self.versus and actor is self.wild:continue
    actor.react(dt,engaged,hp,focus)
+ _shot=None
+ @property
+ def ui(self):
+  """O último quadro, em 1100 × 660."""
+  return get_stage().still()
+ @property
+ def near(self):
+  """No Vale a câmera fica mais perto. Interiores e mapas antigos mantêm o enquadramento."""
+  return vale.here(self.pos) and not self.room
+ @property
+ def view(self):
+  return WORLD if self.near else (W,H)
+ @property
+ def zoom(self):
+  """Pontos da interface por unidade do mundo."""
+  return W/self.view[0]
+ @property
+ def pointer(self):
+  """O cursor em unidades do mundo, a partir do canto da câmera."""
+  return V(self.cursor)/self.zoom
+ def spot(self,q):
+  """Onde um ponto do mundo aparece na interface."""
+  return (V(q)-self.cam)*self.zoom
+ def panels_below(self,rects):
+  """Painéis da interface nas unidades da cena, para nada do mundo passar sob eles."""
+  z=self.zoom
+  return [p.Rect(round(r.x/z),round(r.y/z),round(r.w/z),round(r.h/z)) for r in rects]
  def draw(self,show_hud=True):
-  ui=get_ui()
+  # A câmera não muda durante o desenho de um quadro.
+  self._shot=None;self._shot=self.cam
+  try:return self._draw(show_hud)
+  finally:self._shot=None
+ def _draw(self,show_hud):
+  stage=get_stage()
+  ui=stage.panels()
   controls.live=not self.modal()
   self.crossing()
   if self.room:
@@ -1399,6 +1464,7 @@ class Game:
    self.meeting(ui)
    return self.present()
   cam=self.cam
+  ui=stage.floor(self.near)
   if vale.here(self.pos):vale.world().paint(self,ui,cam)
   else:
    self.stream.begin(ui.get_rect(topleft=cam),east.approach(self.pos)<330,self.area or self.pos.distance_to(clinic.DOOR)<285)
@@ -1407,13 +1473,14 @@ class Game:
    bank(ui,cam,self.t)
    if self.area:
     village.draw(self,ui,font,icon)
+    ui=stage.lift(ui)
     self.overlays(ui,show_hud)
     return self.present()
    east.draw(ui,cam,self.t)
    pallet.coast(ui,cam,self.t)
    if cam.y < -4100:pallet.viridian.woodlands.ripples(ui,cam,self.t)
    if cam.y < -2600:pallet.viridian.garden(ui,cam,self.progress)
-  _HUD_RECTS[:]=ux.hud_rects(self) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
+  _HUD_RECTS[:]=self.panels_below(ux.hud_rects(self)) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
   if self.goal and self.running:
@@ -1427,7 +1494,7 @@ class Game:
 
   if self.book_mode and not self.hidden and not self.legacy and self.hp and not self.caught and not self.attempt and (self.target_locked or self.active):
    ux.lock_reticle(ui,f+V(0,2),t,max(30,min(58,self.wild.rig.tag*.42)),max(11,min(19,self.wild.rig.tag*.14)))
-  render(ui,self,h,b,f)
+  ui=render(ui,self,h,b,f)
   gym_ui.field(self,ui)
   if vale.here(self.pos) and vale.region(self.pos) in vale.life.OUTDOORS:
    vale.life.street(self,ui)
@@ -1437,11 +1504,10 @@ class Game:
   if not self.hidden:peril.bar(self,ui,h-V(0,self.hero.rig.tag+4))
   b+=lunge(self,age)
   label=b.copy()
-  if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
-   label.x=f.x+(-106 if b.x<=f.x else 106)
-  if self.net:chat.field(self,ui);realm.banner(self,ui)
+  if abs(b.x-f.x)<48 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<14:label.y+=14
+  if self.net:chat.field(self,ui)
   elif not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
-  if not self.field.busy and not self.hidden and not peril.recalled(self) and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
+  if not self.field.busy and not self.hidden and not peril.recalled(self) and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp,ux.hover_actor(self,b,self.companion))
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
@@ -1451,7 +1517,7 @@ class Game:
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or sp.shiny or sp.hp<sp.max_hp):
     lbl=f'{sp.species.capitalize()}{" [S]" if sp.shiny else ""} Nv.{sp.level}'
-    tag(pt,actor.rig.tag,lbl,sp.hp/max(1,sp.max_hp))
+    tag(pt,actor.rig.tag,lbl,sp.hp/max(1,sp.max_hp),sp.shiny or ux.hover_actor(self,pt,actor))
   if self.hp and not self.caught and not self.attempt:
    sp_name,sp_lv,cur_hp,max_hp,sp_shiny,_=self.target_info()
    lbl=f'{sp_name.capitalize()}{" [S]" if sp_shiny else ""} Nv.{sp_lv}' if not self.legacy else 'Stantler'
@@ -1468,12 +1534,6 @@ class Game:
     elif member.hp and member.state in ('Protegendo','Recuo'):text(pt.x,pt.y+24,member.state,'ffe6a7',15)
   elapsed=t-self.pulse-PSY.impact
   if (not self.tactical) and (not self.swapping) and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
-  if self.active and not self.caught and self.hp and self.standing:
-   if show_hud and self.life:
-    # Nomes dos golpes no ar, do mais novo para o mais antigo.
-    names=[self.move.name]*(age<self.move.duration)+[q.cast_move.name for q in reversed(self.flow) if q.cast_move]
-    for i,name in enumerate(names[:3]):text(label.x,b.y+24+17*i,name,'a0faff' if not i else '7fb9c4',16-i)
-   if not self.swapping and not self.herd.selected and 0<t-self.pulse<self.foe_duration:text(f.x,f.y+25,self.foe_move.name,'ffc1ff' if self.foe_move is PSY else instinct.color(self.foe_move),16)
   insect=butterfly(t) if 6<self.hour<19 and self.weather.rain<.15 else None
   if insect is not None:draw_butterfly(ui,insect-cam,t)
   if self.asleep and self.sleeping(self.asleep) and not self.attempt and not self.caught:
@@ -1486,10 +1546,11 @@ class Game:
     u=(t-self.utility_at+j/12)%1
     star(ui,b+V(57*cos(j*3),-140*u),8*sin(m.pi*u),'99edff')
   # Tactical floating combat popups (numbers, CRÍTICO!, SUPER EFETIVO!, ESQUIVOU!, status)
-  for pp in self.popups:
-   k=unit((t-pp.born)/pp.duration)
-   pt=pp.pos-cam+V(0,-pp.rise*k)
-   size=pp.scale(t);text(pt.x,pt.y-(size-pp.size)/2,pp.text,pp.color,size)
+  for pp in sorted(self.popups,key=lambda q:q.size):
+   pt=pp.pos-cam-V(0,pp.lift(t));size=pp.scale(t)
+   text(pt.x,pt.y-(size-pp.size)/2,pp.text,pp.color,size,alpha=pp.alpha(t))
+  scene=ui;ui=stage.panels()
+  if self.net:realm.banner(self,ui)
   reveal=show_hud and self.menu_age<.18 and self.effects and (self.dex is not None or self.bag or self.paused)
   if reveal:base=ui.copy()
   if show_hud and self.dex is not None:ux.pokedex(self,ui)
@@ -1502,13 +1563,13 @@ class Game:
   if show_hud and self.book_mode and not (self.hidden or self.bag or self.paused or self.attempt or self.dex is not None or self.growing is not None):ux.field_panel(self,ui)
   if self.growing is not None and self.growing>=0:
    a=self.growing
-   growth_fx(ui,b,a,self.evolving,self.effects)
+   growth_fx(scene,b,a,self.evolving,self.effects)
    title='Evoluindo…' if self.evolving and a<2.2 else f'{self.progress.name()} chegou ao nível {self.progress.level}!'
    lead=f'+{self.award} XP' if self.award else 'Evolução por pedra'
    detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'{lead}   •   Vida máxima {self.progress.max_hp}'
    if show_hud and not self.paused:ux.announce(ui,title,detail)
   elif 0<=t-self.reward<.94 and self.dex is None and not self.paused and not self.modal():
-   text(b.x,b.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
+   q=self.spot(b+cam);text(q.x,q.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
   if self.whiteout_age is not None:
    fade_a=round(255*unit(self.whiteout_age/1.3))
    curtain=blank(W,H);curtain.fill((8,10,18,fade_a));ui.blit(curtain,(0,0))
@@ -1551,16 +1612,23 @@ class Game:
   if self.last_scene and self.effects and (self.last_scene[0]!=scene or self.last_scene[1].distance_to(self.pos)>420):self.veil=.42
   self.last_scene=(scene,self.pos.copy())
  def present(self):
-  screen,ui=ensure_display()
+  stage=get_stage()
   k=1-self.veil/.42
   if 0<=k<1:
-   v=round(255*k);ui.fill((v,v,v),special_flags=p.BLEND_RGB_MULT)
-  dst=ui.get_rect().fit(screen.get_rect())
-  if dst.size==ui.get_size():screen.blit(ui,(0,0))
-  else:
-   screen.fill('black');screen.blit(p.transform.smoothscale(ui,dst.size),dst)
-  p.display.flip()
-  return dst
+   v=round(255*k);stage.frame.fill((v,v,v),special_flags=p.BLEND_RGB_MULT)
+  stage.panels()
+  return show(get_screen(),stage.frame)
+
+def show(screen,frame):
+ """Leva o quadro para a janela, do tamanho que ela estiver."""
+ dst=frame.get_rect().fit(screen.get_rect())
+ if dst.size==screen.get_size()==frame.get_size():screen.blit(frame,(0,0))
+ else:
+  if dst.size!=screen.get_size():screen.fill('black')
+  if dst.size==screen.get_size() and screen.get_bitsize()==frame.get_bitsize():stretch(frame,screen)
+  else:screen.blit(p.transform.smoothscale(frame,dst.size),dst)
+ p.display.flip()
+ return dst
 
 def logical_pointer(pos,dst):
  return V((pos[0]-dst.left)*W/max(1,dst.width),(pos[1]-dst.top)*H/max(1,dst.height))
@@ -1575,6 +1643,7 @@ def run_title(save_path,settings,clock,pad):
  ui=get_ui()
  def on_change(key):
   if key=='fullscreen':set_fullscreen(settings.fullscreen)
+  if key=='crisp':get_stage().sharpen(settings.crisp);get_stage().kept=True
  title=TitleScreen(save_path,settings,on_change,play)
  dst=ui.get_rect().fit(get_screen().get_rect())
  while title.result is None:
@@ -1594,10 +1663,7 @@ def run_title(save_path,settings,clock,pad):
   nudge(pad.cursor(dt))
   title.step(dt);title.draw(ui,cursor)
   if settings.show_fps:ux.chip(ui,1040,21,f'{clock.get_fps():.0f} FPS',ux.JADE)
-  screen=get_screen();dst=ui.get_rect().fit(screen.get_rect())
-  if dst.size==ui.get_size():screen.blit(ui,(0,0))
-  else:screen.fill('black');screen.blit(p.transform.smoothscale(ui,dst.size),dst)
-  p.display.flip()
+  dst=show(get_screen(),get_stage().frame)
  if title.result=='quit':raise SystemExit
  return title
 
@@ -1609,6 +1675,7 @@ def main(save_path=None,profile=''):
  settings=Settings(ROOT/f'configuracoes{tail}.json')
  ensure_display()
  if settings.fullscreen:set_fullscreen(True)
+ get_stage().sharpen(settings.crisp)
  Thread(target=music.preload,daemon=True).start()
  clock=p.time.Clock()
  pad=controls.Pad()
@@ -1650,6 +1717,7 @@ def main(save_path=None,profile=''):
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:g.options.drag_index=None
   g.cursor=logical_pointer(p.mouse.get_pos(),dst)
   g.fps=clock.get_fps()
+  if get_stage().watch(clock.get_rawtime(),dt):g.msg('Imagem leve ligada para o jogo ficar fluido. Troque em Configurações')
   music.deck.watch(g,dt)
   mix_forest(g.hour,g.weather.rain,0 if g.area or g.room else east.water_volume(g.pos),east.inside(g.pos),dt,bool(g.area or g.room))
   keys=p.key.get_pressed()

@@ -4,6 +4,7 @@ from functools import lru_cache
 from math import sin
 from vale.world import contact, vale, shore, viridian, cities, pewter
 import pygame as pg
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.paths import map_path
 from vale.ui import design as ui
@@ -78,7 +79,7 @@ def interior(room):
 @lru_cache(2)
 def pallet_room(room):
     name = "cottage" if room == "home" else "lab"
-    return pg.transform.smoothscale(
+    return shrink(
         pg.image.load(map_path(name + ".png")).convert(), (1100, 660)
     )
 

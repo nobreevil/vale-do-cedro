@@ -4,6 +4,7 @@ import numpy as np
 import pygame as p
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
+from vale.engine.stage import along, sharp
 from vale.gameplay.combat import star, dot
 
 # Iconic Kanto Shiny color recipes: (hue_shift_deg, sat_mult, val_mult)
@@ -35,7 +36,7 @@ ICONIC_SHINY = {
     'rapidash': (210, 0.72, 1.02),    # Silver-violet flame Shiny Rapidash
 }
 
-_SHINY_CACHE: dict[tuple[int, str], p.Surface] = {}
+_SHINY_CACHE: dict[tuple[int, str], tuple] = {}
 _CACHE_MAX = 256
 
 
@@ -50,11 +51,17 @@ def _recipe(species_id: str) -> tuple[float, float, float]:
 
 
 def recolor_shiny(surf: p.Surface, species_id: str) -> p.Surface:
+    """Cópia Shiny guardada, com a versão nítida junto."""
+    out = _recolor(surf, species_id)
+    return out if sharp(out) else along(out, surf, lambda im, k: _recolor(im, species_id))
+
+
+def _recolor(surf: p.Surface, species_id: str) -> p.Surface:
     """Return a cached Shiny-recolored copy of `surf`, keeping outlines & highlights clean."""
     key = (id(surf), species_id)
     cached = _SHINY_CACHE.get(key)
-    if cached is not None:
-        return cached
+    if cached is not None and cached[0] is surf:
+        return cached[1]
 
     hue_deg, sat_m, val_m = _recipe(species_id)
     out = surf.copy()
@@ -105,7 +112,7 @@ def recolor_shiny(surf: p.Surface, species_id: str) -> p.Surface:
 
     if len(_SHINY_CACHE) >= _CACHE_MAX:
         _SHINY_CACHE.clear()
-    _SHINY_CACHE[key] = out
+    _SHINY_CACHE[key] = surf, out
     return out
 
 

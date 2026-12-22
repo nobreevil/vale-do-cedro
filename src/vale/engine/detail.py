@@ -26,6 +26,6 @@ def atlas(path, original_size):
     image = pg.image.load(baked)
     w, h = original_size
     ratio = image.get_width() // w
-    if ratio not in (2, 3) or image.get_size() != (w * ratio, h * ratio):
+    if ratio not in (2, 3, 4) or image.get_size() != (w * ratio, h * ratio):
         return None
     return image, ratio

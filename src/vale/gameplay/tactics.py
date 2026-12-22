@@ -123,7 +123,9 @@ class CombatPopup:
     born: float
     duration: float = 0.95
     size: int = 19
-    rise: float = 48.0
+    rise: float = 34.0
+    first: float = 0.0          # início da soma, quando ataques básicos se juntam
+    pushed: list = field(default_factory=list)      # (instante, altura) cedida a um número mais novo
 
     def scale(self, now: float) -> int:
         """Tamanho da letra: os números grandes entram com um salto."""
@@ -131,6 +133,51 @@ class CombatPopup:
             return self.size
         k = max(0.0, 1 - (now - self.born) / .16)
         return self.size + 2 * round(self.size * .3 * k)
+
+    def lift(self, now: float) -> float:
+        """Quanto já subiu: rápido no começo, quase parado no fim, sem cobrir os mais novos."""
+        k = max(0.0, min(1.0, (now - self.born) / .7))
+        return self.rise * (1 - (1 - k) ** 3) + sum(h * min(1.0, max(0.0, now - at) / .1) for at, h in self.pushed)
+
+    def alpha(self, now: float) -> float:
+        return min(1.0, (1 - (now - self.born) / self.duration) / .3)
+
+    @property
+    def basic(self):
+        return self.size <= 15 and self.text.lstrip('-').isdigit()
+
+
+SUM_WINDOW = 1.6    # ataques básicos mais próximos que isso viram um número só
+
+
+def float_text(popups: list, new: CombatPopup):
+    """Acrescenta um número ou aviso: soma os básicos seguidos e abre espaço para o mais novo."""
+    now = new.born
+    new.first = now
+    if not any(c.isdigit() for c in new.text):      # o mesmo aviso duas vezes seguidas aparece uma só
+        popups[:] = [q for q in popups if q.text != new.text or q.pos.distance_to(new.pos) > 90]
+    if new.basic:
+        new.duration = max(new.duration, .85)
+        for old in popups:
+            if (old.basic and old.color == new.color and ('-' in old.text) == ('-' in new.text) and old.pos.distance_to(new.pos) < 40
+                    and now - old.born < old.duration and now - old.first < SUM_WINDOW):
+                total = abs(int(old.text)) + abs(int(new.text))
+                new.text, new.first = ('-' if '-' in new.text else '') + str(total), old.first
+                new.pushed = []
+                popups.remove(old)
+                break
+    # Compara onde cada um vai parar: todos sobem no mesmo ritmo, então quem não se cobre no fim não se cobre no caminho.
+    rest = lambda q: q.pos.y - q.rise - sum(h for _, h in q.pushed)
+    top = rest(new)
+    wide = lambda q: len(q.text) * q.size * .3 + 4
+    for old in sorted(popups, key=lambda q: -rest(q)):
+        y = rest(old)
+        if abs(old.pos.x - new.pos.x) > wide(old) + wide(new) or now - old.born > old.duration:
+            continue
+        if y > top - old.size and y < top + new.size:
+            old.pushed.append((now, y - top + old.size))
+            top -= old.size
+    popups.append(new)
 
 
 @dataclass
@@ -153,28 +200,5 @@ def draw_telegraph(s: pg.Surface, tg: Telegraph, cam: V, now: float):
         from vale.ui.gym import lane
         lane(s, tg, cam, now)
         return
-    dur = max(0.05, tg.impact - tg.start)
-    k = max(0.0, min(1.0, (now - tg.start) / dur))
-    rx = max(8, round(tg.radius))
-    ry = max(5, round(tg.radius * 0.52))
-    cx = round(tg.center.x - cam.x)
-    cy = round(tg.center.y - cam.y)
-    pad = 8
-    surf = blank(rx * 2 + pad * 2, ry * 2 + pad * 2)
-    scx, scy = rx + pad, ry + pad
-    rgb = C(tg.color)
-
-    # Outer warning border
-    outer_rect = pg.Rect(scx - rx, scy - ry, rx * 2, ry * 2)
-    pg.draw.ellipse(surf, (*rgb[:3], 42), outer_rect)
-    pg.draw.ellipse(surf, (*rgb[:3], 185 + round(55 * abs(sin(now * 16)))), outer_rect, 2)
-
-    # Inner filling disk expanding cleanly toward impact
-    irx = max(2, round(rx * k))
-    iry = max(2, round(ry * k))
-    inner_rect = pg.Rect(scx - irx, scy - iry, irx * 2, iry * 2)
-    pg.draw.ellipse(surf, (*rgb[:3], round(62 + 78 * k)), inner_rect)
-    if k > 0.72:
-        pg.draw.ellipse(surf, (255, 240, 210, 210), inner_rect, 1)
-
-    s.blit(surf, (cx - scx, cy - scy))
+    from vale.engine import strikes
+    strikes.mark(s, tg, cam, now)

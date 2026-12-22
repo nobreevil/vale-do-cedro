@@ -1,6 +1,7 @@
 """Ícones próprios dos menus do Vale, desenhados numa grade de 16 × 16."""
 from functools import lru_cache
 import pygame as p
+from vale.engine.stage import shrink
 
 COLORS = dict(k='28303c', r='e84838', R='a82c30', w='fcfcf8', g='c4ccd8', G='78869a', b='3c8cec', B='2458a8',
               y='f8d048', Y='d08c20', n='b87444', N='744428', e='50c060', E='2c7c44', c='a0e8fc', p='fcf0d0',
@@ -296,4 +297,4 @@ def art(name, size=30):
         k = round(34 * (1 - y / s.height))
         light.fill((k, k, k, 0), (0, y, s.width, 1))
     s.blit(light, (0, 0), special_flags=p.BLEND_RGB_ADD)
-    return p.transform.smoothscale(s, (size, size))
+    return shrink(s, (size, size))

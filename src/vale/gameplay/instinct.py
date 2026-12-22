@@ -154,7 +154,7 @@ def prick(g, shot):
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
     if damage:
-        g.popup(g.pet - V(66, g.companion.rig.tag - 4), f'-{damage}', 'ffb0d4', 15, .6)
+        g.popup(g.pet - V(38, g.companion.rig.tag - 14), f'-{damage}', 'ffb0d4', 15, .6)
     if g.life == 0:
         peril.begin(g)
 
@@ -279,7 +279,7 @@ def land(g):
         g.mend(damage // 2)
     if damage:
         big = res.crit or res.effectiveness > 1
-        g.popup(head + V(-78 if big else -66, 2), f'-{damage}', 'ff5e7c' if big else 'ff82c8', 30 if big else 22)
+        g.popup(head + V(-44 if big else -38, 16), f'-{damage}', 'ff5e7c' if big else 'ff82c8', 30 if big else 22)
         if res.crit:
             g.popup(head - V(0, 66), 'CRÍTICO!', 'ff9a7a', 20, 1.05)
     label = effectiveness_label(res.effectiveness)

@@ -14,6 +14,7 @@ DEFAULTS = {
     'auto_attack': True, # PXG-style auto-attack when a battle starts
     'fullscreen': False,
     'show_fps': False,
+    'crisp': True,       # quadro em 1650 x 990; desligado, 1100 x 660
     'always_run': False, # corre sem segurar a tecla; segurar passa a andar
 }
 

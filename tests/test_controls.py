@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as tmp:
 g = play()
 g.press(p.K_ESCAPE)
 g.press(p.K_o)
-g.options.click(g.options.row_rect(7).center)
+g.options.click(g.options.row_rect(8).center)
 from vale.ui import options
 names = list(controls.ACTIONS)
 g.options.click(options.key_rect(names.index('dodge')).center)

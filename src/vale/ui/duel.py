@@ -1,6 +1,7 @@
 """Conversa dos treinadores: convite, vitória e revanche, com o retrato solto na cena."""
 from functools import lru_cache
 import pygame as pg
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.gameplay import duel
 from vale.gameplay.capture import shell
@@ -16,7 +17,7 @@ def figure(key, height=236):
     from vale.engine.motion import Motion
     im = Motion(RIGS[key], 1, seed=1).pose(0)[0]
     im = im.subsurface(im.get_bounding_rect())
-    return pg.transform.scale(im, (round(im.get_width() * height / im.get_height()), height))
+    return shrink(im, (round(im.get_width() * height / im.get_height()), height))
 
 
 def key(g, k):

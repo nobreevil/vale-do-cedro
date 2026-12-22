@@ -237,16 +237,16 @@ class Versus:
         self.life(g, mine, hp)
         move = MOVES_BY_ID.get(key) if isinstance(key, str) else None
         if key in ('burn', 'poison'):
-            g.popup(head - V(66, 0), f'-{n}', STATUS_META[key][1], 15, .85)
+            g.popup(head - V(38, -14), f'-{n}', STATUS_META[key][1], 15, .85)
         elif key == 'confusion_hit':
             g.popup(head - V(0, 40), f'CONFUSO! -{n}', 'ffe070', 17, 1.)
         elif not mine and move:
             g.show_hit(DamageResult(n, e, False, crit, move.element), move, True)
         elif not mine:
-            g.popup(head + V(62, 12), str(n), 'ffe259' if crit else 'ffe6a0', 20 if crit else 15, .65)
+            g.popup(head + V(38, 20), str(n), 'ffe259' if crit else 'ffe6a0', 20 if crit else 15, .65)
         else:
             big = move and (crit or e > 1)
-            g.popup(head + V(-78 if big else -66, 2), f'-{n}', 'ff5e7c' if big else 'ff82c8', 30 if big else 22 if move else 15)
+            g.popup(head + V(-44 if big else -38, 16), f'-{n}', 'ff5e7c' if big else 'ff82c8', 30 if big else 22 if move else 15)
             if crit and move:
                 g.popup(head - V(0, 66), 'CRÍTICO!', 'ff9a7a', 20, 1.05)
             if move and (label := effectiveness_label(e)):

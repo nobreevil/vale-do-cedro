@@ -9,6 +9,7 @@ Each strip contains four 64x64 RGBA frames:
 """
 from functools import lru_cache
 import pygame as p
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.paths import hm_path
 
@@ -52,7 +53,7 @@ def scaled_frame(name: str, idx: int, size: int = 128):
     key = ACTION_TO_HM.get(name, name)
     im = frames(key)[max(0, min(FRAME_COUNT - 1, int(idx)))]
     if size != FRAME_SIZE:
-        return p.transform.scale(im, (size, size))
+        return shrink(im, (size, size))
     return im
 
 

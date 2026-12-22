@@ -1,6 +1,5 @@
 from vale.gameplay import flow, party, peril
-from vale.engine import faint, field_fx, foe_fx, nightlife
-from vale.gameplay.growth_fx import pulse_attack
+from vale.engine import faint, field_fx, foe_fx, nightlife, strikes
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
 from vale.gameplay.skills import *
@@ -8,15 +7,17 @@ from vale.actors.actors import *
 from vale.engine.atmosphere import shade,glimmer
 from vale.world.depth import load_map_props
 from vale.world import water as surface
+from vale.engine.stage import along,at as fine,give
 def envelope(t,length):
  return sin(m.pi*t/length) if 0<t<length else 0
 
 @lru_cache(64)
 def _contact_shadow(w,h):
- layer=blank(2*w,2*h)
- for j,col in enumerate([(14,18,12,48),(12,14,10,64),(10,12,10,96)]):
-  p.draw.ellipse(layer,col,layer.get_rect().inflate(-w*j*.28,-h*j*.30))
- return layer
+ # Escura sob os pés e macia na borda.
+ n=48;disc=blank(n,n)
+ for r in range(n//2,0,-1):
+  k=1-r/(n/2);p.draw.circle(disc,(12,15,12,round(168*min(1,k*1.75)**1.4)),(n/2,n/2),r)
+ return p.transform.smoothscale(disc,(max(2,2*w),max(2,2*h)))
 
 def ground(s,q,w,h):
  s.blit(_contact_shadow(int(w),int(h)),(round(q.x-w),round(q.y-h-1)))
@@ -70,24 +71,15 @@ def render(s,g,h,b,f):
  if g.growing is not None and g.effects and g.growing>0:
   flash=pulse(g.growing-1.5,1.4)
   if flash:
-   turtle=turtle.copy()  # a pose fica em cache e não pode ser pintada
-   turtle.fill((int(255*flash),)*3,special_flags=p.BLEND_RGB_ADD)
+   turtle=tinted(turtle,(int(255*flash),)*3)  # a pose fica em cache e não pode ser pintada
  if g.swapping:turtle=party.returning(turtle,g.companion.rig.anchor,g.swap_age)
  visible=g.hp and not g.caught
  scene=Lighting(g,s)
- if g.effects:
-  focus=brace*min(1,move.power/28) if g.attack==0 else 0
-  focus=max(focus,pulse(counter,1.12)*(1 if own else .45) if visible else 0)
-  focus*=1-.8*scene.night
-  if focus:
-   s.fill((int(73*focus),int(65*focus),int(36*focus)),special_flags=p.BLEND_RGB_SUB)
  for q in g.flow:
-  if q.cast_move==WAVE and g.active:tide_floor(s,q.wave_center-g.cam,t-q.hit)
+  if q.cast_move==WAVE and g.active:strikes.sea(s,t,q.wave_center-g.cam,t-q.hit,WAVE_X,WAVE_Y)
  for pt,when in g.wet:puddle(s,pt-g.cam,t-when)
- if g.active and move==WAVE:tide_floor(s,g.wave_center-g.cam,age)
+ if g.active and move==WAVE:strikes.sea(s,t,g.wave_center-g.cam,age,WAVE_X,WAVE_Y)
  if visible:
-  if g.active and not g.attempt and not g.telegraphs:
-   for w,c in [(49,'612711'),(47,'ff5026'),(45,'ffb440')]:ring(s,f-V(0,6),w,17,c)
   f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)+foe_fx.lunge(g)
  if getattr(g,'loot',None):
   from vale.gameplay.economy import draw_loot
@@ -120,15 +112,14 @@ def render(s,g,h,b,f):
   head=h-V(0,g.hero.rig.tag*.65)
   x,y=round(head.x-b.x+turtle.get_width()/2),round(head.y-b.y+g.companion.rig.anchor)
   if turtle.get_rect().collidepoint(x,y) and turtle.get_at((x,y)).a>100:
-   turtle=turtle.copy();turtle.set_alpha(155)
+   turtle=tinted(turtle);turtle.set_alpha(155)
  from vale.engine import shiny as shiny_fx
  pet_shiny=bool(g.progress.instance().shiny)
  if pet_shiny:
   turtle=shiny_fx.recolor_shiny(turtle,g.progress.form)
  images=field_fx.actors(g,s,h,b,human,turtle)
  if t-g.hurt_at<.22 or g.whiteout_age is not None and not g.vigor:
-  now,base=human.copy(),g.hero.rig.anchor
-  if t-g.hurt_at<.22:now.fill((150,20,20),special_flags=p.BLEND_RGB_ADD)
+  now,base=tinted(human,(150,20,20) if t-g.hurt_at<.22 else None),g.hero.rig.anchor
   if g.whiteout_age is not None and not g.vigor:now,base=faint.topple(now,base,g.whiteout_age,1 if g.foe.x<h.x+g.cam.x else -1)
   images=[(q,now,a,base) if im is human else (q,im,a,*o) for q,im,a,*o in images]
  if g.pet_down and not g.swapping:
@@ -181,7 +172,7 @@ def render(s,g,h,b,f):
     if getattr(sp,'fight',None):
      with mob.lens(g,sp):pt=pt+foe_fx.lunge(g)
      mobs.append((sp,pt,ports))
-    if 0<struck<.5:splash.append((pt-V(0,actor.rig.tag*.5),struck,getattr(sp,'struck_by',move)))
+    if 0<struck<.5:splash.append((pt-V(0,actor.rig.tag*.5),pt,struck,getattr(sp,'struck_by',move)))
     if sp.shiny:
      sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
      shiny_auras.append((pt,sp.actor.rig.tag))
@@ -227,6 +218,7 @@ def render(s,g,h,b,f):
  lamps=[q[3] for q in getattr(g,'vale_lights',()) if q[0]==nightlife.LAMP]
  surface.reflect(s,g,images,props,lamps,scene.night)
  drawn=draw_group(s,images,scene,props,(human,turtle,*((target,) if visible and g.active else ())))
+ s=lift(s)
  scene.apply(s)
  nightlife.windows(s,scene,g,drawn)
  if g.effects:nightlife.fireflies(s,scene,g)
@@ -241,13 +233,9 @@ def render(s,g,h,b,f):
  if getattr(g,'fishing',None) and g.fishing.active:
   g.fishing.draw(s,g,g.cam,t)
  field_fx.overlay(g,s,h,b,f)
- for shot in (*g.auto_shots,*g.foe_shots):bolt(s,g,shot,unit((t-shot.born)/max(.05,shot.duration)))
+ for shot in (*g.auto_shots,*g.foe_shots):strikes.bolt(s,t,shot,g.cam,unit((t-shot.born)/max(.05,shot.duration)))
  for at,color,when in g.sparks:
-  k=unit((t-when)/.28);pt=at-g.cam
-  star(s,pt,17*(1-k),white)
-  for i in range(6):
-   v=V(1,0).rotate(i*60+20)
-   p.draw.line(s,C(color),pt+v*(6+15*k),pt+v*(12+19*k),max(1,round(3*(1-k))))
+  strikes.tap(s,t,at-g.cam,color,(t-when)/.28)
  if getattr(g,'tactical',False) and hasattr(g,'statuses'):
   from vale.engine import status_vfx
   for key,pos_sc,ht in (('foe',f,g.wild.rig.tag),('pet',b,g.companion.rig.tag)):
@@ -260,69 +248,40 @@ def render(s,g,h,b,f):
  if g.net:g.net.fights(g,s)
  if g.swapping:
   party.flash(s,g,h,b)
-  return
- if g.caught or g.attempt:return
- for ports,stamp in extra:psychic(s,ports,b-V(0,61),stamp)
+  return s
+ if g.caught or g.attempt:return s
+ for ports,stamp in extra:strikes.draw(s,t,PSY,ports,ports[0],b-V(0,g.companion.rig.tag*.5),b,stamp,g.effects)
  for sp,pt,ports in mobs:
   with mob.lens(g,sp):foe_fx.echoes(s,g,pt,ports);foe_fx.draw(s,g,pt,ports)
- for pt,struck,by in splash:
-  from vale.engine.kanto import effect
-  effect(s,by,pt,(struck+.05)/.48,94)
-  light(s,pt,70,C('6a5a3a')[:3],1-struck/.5)
+ for pt,foot,struck,by in splash:strikes.hit(s,t,by,pt,foot,struck)
  if visible and g.active:
-  if own:psychic(s,[f+pt for pt in orbs],b-V(0,61),counter)
+  if own:strikes.draw(s,t,PSY,[f+pt for pt in orbs],f-V(0,g.wild.rig.tag*.5),b-V(0,g.companion.rig.tag*.5),b,counter,g.effects)
   else:foe_fx.echoes(s,g,f,orbs);foe_fx.draw(s,g,f,orbs)
  for q in g.flow:
   if q.cast_move:
-   with flow.lens(g,q):strike_fx(s,g,b,g.impact_position-g.cam if g.impact_position is not None else f,muzzles,facing)
- strike_fx(s,g,b,aim,muzzles,facing)
+   with flow.lens(g,q):strike_fx(s,g,b,g.impact_position-g.cam if g.impact_position is not None else f,muzzles)
+ strike_fx(s,g,b,aim,muzzles)
+ return s
 
-def bolt(s,g,shot,k):
- """Ataque básico: um disparo curto com rastro."""
- a,z=shot.src-g.cam,shot.dst-g.cam
- for j in range(5,0,-1):
-  pt=a.lerp(z,max(0,k-j*.075));dot(s,shot.color,pt.x,pt.y,max(1,6-j))
- pt=a.lerp(z,k)
- dot(s,shot.color,pt.x,pt.y,7);dot(s,white,pt.x,pt.y,4)
- if g.effects:light(s,pt,26,C(shot.color)[:3],.55)
+def tinted(image,add=None):
+ """Cópia que pode ser clareada ou ficar translúcida, com a versão nítida junto."""
+ def change(im,k):
+  im=im.copy()
+  if add:im.fill(add,special_flags=p.BLEND_RGB_ADD)
+  return im
+ return along(change(image,1),image,change)
 
-def strike_fx(s,g,b,aim,muzzles,facing):
+def lift(s):
+ from vale.game import get_stage
+ return get_stage().lift(s)
+
+def strike_fx(s,g,b,aim,muzzles):
  """Desenha o golpe do parceiro que está nos campos de Game."""
- t=g.t;age=t-g.hit;move=g.move
- if move==WAVE and g.active and age<WAVE.duration:
-  tide(s,[b+pt for pt in muzzles],g.wave_center-g.cam,age,g.effects)
- end=aim+V(-12 if aim.x>b.x else 12,-61)
- if move.vfx and g.active:
-  from vale.engine.kanto import effect
-  own=move.name in ("Harden","Barrier","Teleport","Soft-Boiled","Transform","Splash")
-  center=b-V(0,g.companion.rig.tag*.5) if own else aim-V(0,g.wild.rig.tag*.5)
-  if not own and move not in CONTACT and move not in (GUN,BEAM,HYDRO,WAVE) and move.release<=age<move.impact:
-   pos=(b+muzzles[0]).lerp(center,(age-move.release)/(move.impact-move.release))
-   effect(s,move,pos,0,48)
-  effect(s,move,center,(age-move.impact+.05)/.48,166 if move.large else 94)
- if g.active and (move in CONTACT or move in (CANNON,RAY,CONFUSE,MIND)):
-  special(s,move,[b+pt for pt in muzzles],b-V(0,g.companion.rig.tag*.45),end,age,g.effects)
- if g.active and move==SURGE:pulse_attack(s,[b+pt for pt in muzzles],end,age,g.effects)
- if g.active and age<1.75:
-  if move in (GUN,BEAM):
-   primary_stream(s,move,b+muzzles[0],end,age,g.effects)
-  if move==HYDRO:
-   water(s,[b+pt for pt in muzzles],end,age)
-   if age<.6:
-    ripple(s,b,78*unit(age/.6),'a6eaff')
-  if g.attack==2:
-   for i in range(12):
-    q=b+V(0,-30-age*90)+V(55,0).rotate(i*30+t*90)
-    box(s,'93ffab',q.x-4,q.y-1,9,3);box(s,'93ffab',q.x-1,q.y-4,3,9)
-  if g.attack==1:
-   for i in range(16):
-    k=(age-move.release-i*.022)/(move.impact-move.release)
-    if 0<k<1:
-     pt=(b+(muzzles[0] if len(muzzles)==1 else V(52*facing,-67))).lerp(end,k)+V(0,20*sin(i*44+k*4)*sin(m.pi*k))
-     z=6+i%7
-     p.draw.circle(s,C('3471b1'),pt,z+1,3)
-     p.draw.circle(s,C('82f3ff'),pt,z,2)
-     dot(s,white,pt.x-3,pt.y-3,2)
+ age=g.t-g.hit;move=g.move
+ if not g.active and g.impact_position is None:return
+ ports=[b+pt for pt in muzzles]
+ if move==WAVE:strikes.surge(s,g.t,ports,g.wave_center-g.cam,age,WAVE_X,WAVE_Y);return
+ strikes.draw(s,g.t,move,ports,b-V(0,g.companion.rig.tag*.5),aim-V(0,max(20,g.wild.rig.tag*.5)),aim,age,g.effects)
 
 def behind(images,later,shown):
  """Contorno translúcido de quem está encoberto, só onde o cenário cobre.
@@ -332,18 +291,24 @@ def behind(images,later,shown):
  out=[]
  for y,img,dest in later:
   if not any(img is im for im in shown):continue
-  box=img.get_rect(topleft=dest);cover=None
+  box=img.get_rect(topleft=dest);cover=None;over=[]
   for z,prop,at in images:
    if z<y or prop.get_width()<COVER or not box.colliderect(prop.get_rect(topleft=at)):continue
    if cover is None:cover=p.Surface(box.size,p.SRCALPHA)
-   cover.blit(prop,(at[0]-box.x,at[1]-box.y))
+   over.append((prop,(at[0]-box.x,at[1]-box.y)))
+   cover.blit(*over[-1])
   if cover is None:continue
   body=p.mask.from_surface(img,100)
   part=body.overlap_area(p.mask.from_surface(cover,100),(0,0))/max(1,body.count())
   k=unit((part-.18)/.4);k*=k*(3-2*k)
   if not k:continue
-  cover.fill((255,255,255,0),special_flags=p.BLEND_RGBA_MAX)
-  cover.blit(img,(0,0),special_flags=p.BLEND_RGBA_MULT)
+  def ghost(n,img=img,over=over,size=box.size):
+   sheet=p.Surface((round(size[0]*n),round(size[1]*n)),p.SRCALPHA)
+   for prop,(u,v) in over:sheet.blit(fine(prop,n),(round(u*n),round(v*n)))
+   sheet.fill((255,255,255,0),special_flags=p.BLEND_RGBA_MAX)
+   sheet.blit(fine(img,n),(0,0),special_flags=p.BLEND_RGBA_MULT)
+   return sheet
+  cover=give(ghost(1),ghost)
   cover.set_alpha(round(GHOST*k))
   out.append((cover,dest))
  return out
@@ -364,6 +329,8 @@ def draw_group(s,images,scene=None,props=(),shown=()):
  for prop_img,prop_pos,sort_y in props:
   drawables.append((sort_y,prop_img,(round(prop_pos.x),round(prop_pos.y))))
  drawables.sort(key=lambda item:item[0])
+ s=lift(s)
+ if scene:scene.begin(s)
  for _,img,dest in drawables:
   s.blit(img,dest)
  if shown and props:

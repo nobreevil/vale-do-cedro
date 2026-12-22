@@ -4,6 +4,7 @@ from functools import lru_cache
 from math import sin, cos, pi
 import pygame as pg
 from pygame import Vector2 as V
+from vale.engine.stage import along, shrink
 from vale.ui import design as ui
 
 TREES = (72, 73, 74, 75, 149, 146)
@@ -21,12 +22,17 @@ CAST = 6.0
 def bent(tree, bend):
     if not bend:
         return tree
-    w, h = tree.get_size()
-    out = pg.Surface((w + 12, h), pg.SRCALPHA)
-    for y in range(h):
-        x = round(bend * (1 - y / h) ** 2)
-        out.blit(tree, (6 + x, y), (0, y, w, 1))
-    return out
+
+    def change(im, k):
+        w, h = im.get_size()
+        pad = round(6 * k)
+        out = pg.Surface((round((w / k + 12) * k), h), pg.SRCALPHA)
+        for y in range(h):
+            x = round(bend * k * (1 - y / h) ** 2)
+            out.blit(im, (pad + x, y), (0, y, w, 1))
+        return out
+
+    return along(change(tree, 1), tree, change)
 
 
 def breeze(t, seed):
@@ -60,7 +66,7 @@ def foliage(g, tree, idx, foot):
             leaf = pg.transform.rotate(leaf, 48 * sin(14 * drop + seed))
             leaf.set_alpha(round(255 * min(1, drop * 8, (1 - drop) * 6)))
             g.vale_props.append((leaf, foot + V(x, y) - V(8, 6), foot.y + 1))
-    return bent(tree, round(breeze(t, seed)))
+    return bent(tree, round(breeze(t, seed) * 2) / 2)
 
 
 @lru_cache(100)
@@ -85,31 +91,29 @@ def smoke(g, rect, idx):
         g.vale_props.append((img, V(img.get_rect(center=c).topleft), rect.bottom - 4))
 
 
-@lru_cache(1)
-def canopy_light():
-    a = pg.Surface((240, 136), pg.SRCALPHA)
+@lru_cache(17)
+def canopy_light(power):
+    a = pg.Surface((240, 136))
     for i in range(65):
-        pg.draw.ellipse(
-            a,
-            (255, 221, 149, round(24 * (i / 65) ** 1.5)),
-            (i, i, 240 - 2 * i, 136 - 2 * i),
-        )
-    return pg.transform.smoothscale(a, (960, 544))
+        k = .075 * (i / 65) ** 1.5 * power / 16
+        pg.draw.ellipse(a, (round(255 * k), round(221 * k), round(149 * k)), (i, i, 240 - 2 * i, 136 - 2 * i))
+    return a
 
 
-def sunlight(s, g):
+def sunlight(air, g):
+    """Manchas de sol que passam devagar, somadas ao ar da cena em 1/4 do tamanho."""
     strength = (
         min(1, g.hour - 6, 18 - g.hour) * (1 - g.weather.rain) * (1 - g.weather.fog)
     )
     if strength <= 0:
-        return
-    a = canopy_light()
-    a.set_alpha(round(255 * strength))
-    x = round((g.t * 54 - g.cam.x) % 1250)
-    y = round((-g.cam.y + 55 * sin(g.t * 0.37)) % 740)
+        return False
+    a = canopy_light(round(16 * strength))
+    x = (g.t * 54 - g.cam.x) % 1250
+    y = (-g.cam.y + 55 * sin(g.t * 0.37)) % 740
     for u in (x - 1250, x):
         for v in (y - 740, y):
-            s.blit(a, (u, v), special_flags=pg.BLEND_ALPHA_SDL2)
+            air.blit(a, (round(u / 4), round(v / 4)), special_flags=pg.BLEND_RGB_ADD)
+    return True
 
 
 def speech(s, point, txt, avoid=(), panels=()):
@@ -334,8 +338,6 @@ def local_work(g, s):
 def street(g, s):
     if not hasattr(g, "residents"):
         return
-    if g.effects:
-        sunlight(s, g)
     local_work(g, s)
     elapsed = fishing(g)
     if elapsed is not None:
@@ -364,7 +366,7 @@ def merchant(g, s):
         welcome = getattr(g, "shop_welcome", 0)
         progress = min(1, welcome / 0.52)
         pt = V(588 - 23 * progress, 237 + 25 * progress)
-        ball = pg.transform.smoothscale(shell(), (28, 28))
+        ball = shrink(shell(), (28, 28))
         pg.draw.ellipse(s, "#672422", (pt.x - 14, pt.y + 8, 29, 8))
         s.blit(ball, ball.get_rect(center=pt))
         text = (

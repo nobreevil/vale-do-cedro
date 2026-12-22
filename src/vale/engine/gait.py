@@ -8,6 +8,7 @@ tamanho dos pés são os mesmos parado e andando.
 from functools import lru_cache
 from math import cos, sin, tau
 import pygame as pg
+from vale.engine.stage import Canvas, along, like
 
 HIP, ANKLE = 57, 71
 # Coluna que separa as pernas, avanço para a frente do personagem e perna da direita na frente.
@@ -54,7 +55,7 @@ def pieces(base, view):
 
 def leg(base, x0, x1, reach, lift, dark):
     """Uma perna do desenho, inclinada até `reach` pixels e erguida `lift` pixels no pé."""
-    out = pg.Surface(base.get_size(), pg.SRCALPHA)
+    out = like(base)
     tall = base.get_height()
     for y in range(HIP - 4, tall):
         k = max(0, min(1, (y - HIP) / (ANKLE - HIP)))
@@ -66,9 +67,17 @@ def leg(base, x0, x1, reach, lift, dark):
 
 
 def walk(base, view, phase):
+    """Um quadro da passada, com a versão nítida feita do mesmo jeito."""
+    def change(im, k):
+        return stride(im, view, phase) if k == 1 else stride(Canvas(im, k, base.get_size()), view, phase).real
+
+    return along(change(base, 1), base, change)
+
+
+def stride(base, view, phase):
     split, side, near = VIEWS[view]
     angle = tau * int((phase % tau) * 16 / tau) / 16
-    out = pg.Surface(base.get_size(), pg.SRCALPHA)
+    out = like(base)
     rise = round(1.4 * sin(angle) ** 2)
     wide = base.get_width()
     legs, body = pieces(base, view)
@@ -84,7 +93,9 @@ def walk(base, view, phase):
         limbs.append([leg(legs, *pose), pose])
     # Um pé está sempre no chão: o mais baixo estica até a sola, sem o corpo saltar.
     low = max(limbs, key=lambda q: q[0].get_bounding_rect().bottom)
-    while (gap := sole - low[0].get_bounding_rect().bottom) > 0:
+    for _ in range(4):
+        if (gap := sole - low[0].get_bounding_rect().bottom) <= 0:
+            break
         low[1][3] -= gap
         low[0] = leg(legs, *low[1])
     for limb, _ in limbs:

@@ -2,6 +2,7 @@
 from math import cos, pi, sin
 from random import Random
 import pygame as p
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.gameplay.capture import chain_bonuses
 from vale.gameplay.field import water
@@ -91,7 +92,7 @@ def bait_icon(bait_id: str, size: int = 24) -> p.Surface:
     if bait_id == 'supreme':
         p.draw.circle(s, p.Color('#fff5a6'), (22, 9), 2)
     if size != 32:
-        return p.transform.smoothscale(s, (size, size))
+        return shrink(s, (size, size))
     return s
 
 

@@ -1,6 +1,7 @@
 """Distance-driven locomotion shared by players, companions and wild actors."""
 from dataclasses import dataclass, field
 from vale.engine.behavior import Behavior, Temperament
+from vale.engine.stage import along
 from math import atan2, floor, pi, tau
 from pygame import Vector2 as V, transform
 
@@ -119,7 +120,7 @@ class Motion:
             view = CARDINAL_VIEWS[self.facing]
         img, sockets = self.rig.draw(t, self.phase, self.walking, view, mood=face, **action)
         if not self.rig.cardinal and self.facing in (3, 4, 5):
-            img = transform.flip(img, True, False)
+            img = along(transform.flip(img, True, False), img, lambda im, k: transform.flip(im, True, False))
             sockets = [V(-pt.x, pt.y) for pt in sockets]
         if not self.rig.pre_finished:
             from vale.engine.paint import finish

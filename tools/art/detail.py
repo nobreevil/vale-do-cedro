@@ -2,6 +2,8 @@
 
 Use scale2.0x_model.{param,bin} from nihui/waifu2x-ncnn-vulkan,
 models/models-upconv_7_anime_style_art_rgb. Pass their directory as argv[1].
+Com --cenario, refaz só pessoas e peças do mapa. Com --chao, só o terreno
+(rode depois de vale_land.py).
 """
 
 from pathlib import Path
@@ -19,7 +21,7 @@ DEST = ASSETS / "detail"
 
 def network(directory):
     net = ncnn.Net()
-    net.opt.num_threads = 3
+    net.opt.num_threads = 2
     for suffix, expected, load in [
         (
             "param",
@@ -117,9 +119,81 @@ def bake(src, scale):
     atlas.save(dest)
 
 
+def stately(src, size, scale):
+    """Folha de gente ou peça do cenário, em células de `size`. O alfa duro fica limpo."""
+    im = Image.open(src).convert("RGBA")
+    w, h = size or im.size
+    atlas = Image.new("RGBA", tuple(i * scale for i in im.size))
+    for y in range(0, im.height, h):
+        for x in range(0, im.width, w):
+            cell = im.crop((x, y, min(im.width, x + w), min(im.height, y + h)))
+            if not cell.getbbox():
+                continue
+            pad = Image.new("RGBA", (cell.width + 8, cell.height + 8))
+            pad.paste(cell, (4, 4))
+            out = enhance(pad)
+            if scale == 4:
+                out = enhance(out)
+            rgba = np.array(out)
+            rgba[rgba[:, :, 3] < 14] = 0
+            rgba[rgba[:, :, 3] > 244, 3] = 255
+            if src.name == "sheet.png":     # degraus da borda viram curva
+                a = Image.fromarray(rgba[:, :, 3]).filter(ImageFilter.GaussianBlur(1.5))
+                rgba[:, :, 3] = ((np.asarray(a, "f") - 88) * 255 / 80).clip(0, 255)
+            out = Image.fromarray(rgba).crop((4 * scale, 4 * scale, (4 + cell.width) * scale, (4 + cell.height) * scale))
+            atlas.paste(out, (x * scale, y * scale))
+    dest = DEST / src.relative_to(ASSETS)
+    dest.parent.mkdir(exist_ok=True, parents=True)
+    atlas.save(dest, optimize=True)
+
+
+def terrain(part=0, parts=1):
+    """Chão do Vale em dobro, com a vizinhança em volta para não marcar emendas."""
+    folder = ASSETS / "maps/vale/ground"
+    tiles = sorted(folder.glob("[0-9]*.png"))
+    pad = 12
+    for path in tiles[part::parts]:
+        i, j = map(int, path.stem.split("-"))
+        n = Image.open(path).width
+        wide = Image.new("RGB", (n + 2 * pad,) * 2)
+        wide.paste(Image.open(path).convert("RGB").resize(wide.size), (0, 0))
+        for u in (-1, 1, 0):
+            for v in (-1, 1, 0):
+                near = folder / f"{i + u}-{j + v}.png"
+                if near.exists():
+                    wide.paste(Image.open(near).convert("RGB"), (pad + u * n, pad + v * n))
+        out = up(np.asarray(wide, "f") / 255)[2 * pad:-2 * pad, 2 * pad:-2 * pad]
+        seal = hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+        dest = DEST / path.relative_to(ASSETS).with_name(f"{path.stem}-{seal}.webp")
+        for old in dest.parent.glob(path.stem + "-*.webp"):
+            old.unlink()
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        Image.fromarray((out * 255 + .5).astype("uint8")).save(dest, quality=86, method=4)
+
+
+def scenery():
+    """Kaio, Lia, Stantler, moradores e peças do Vale. As fachadas da biblioteca já são grandes."""
+    index = json.loads((DEST / "sources.json").read_text())
+    jobs = [(ASSETS / "sprites" / n / "sheet.png", tuple(json.loads((ASSETS / "sprites" / n / "meta.json").read_text())["cell_size"]), 2)
+            for n in ("trainer", "attendant", "stantler")]
+    jobs += [(ASSETS / "maps/vale" / n, (100, 100), 2) for n in ("moradores.png", "especialistas.png")]
+    jobs += [(ASSETS / "field" / n / "player.png", (64, 64), 2) for n in ("ride", "fly", "surf")]
+    jobs += [(q, None, 4) for q in sorted((ASSETS / "maps/vale").glob("*.png")) if q.stem.isdigit()]
+    only = [a[2:] for a in sys.argv if a.startswith("--") and a != "--cenario"]
+    for src, size, scale in jobs:
+        if only and src.parent.name not in only:
+            continue
+        if not src.exists():
+            continue
+        stately(src, size, scale)
+        index[src.relative_to(ASSETS).as_posix()] = hashlib.sha256(src.read_bytes()).hexdigest()
+        print(src.stem, scale, flush=True)
+    (DEST / "sources.json").write_text(json.dumps(index, indent=2, sort_keys=True) + "\n")
+
+
 def build():
     species = get_catalog().species
-    index = {}
+    index = json.loads((DEST / "sources.json").read_text()) if (DEST / "sources.json").exists() else {}
     for src in sorted(ASSETS.glob("field/*/*.png")) + sorted(
         ASSETS.glob("sprites/*/sheet.png")
     ):
@@ -141,4 +215,10 @@ def build():
 
 if __name__ == "__main__":
     net = network(Path(sys.argv[1]))
-    build()
+    if "--chao" in sys.argv:        # --chao [parte] [de quantas]
+        terrain(*map(int, sys.argv[sys.argv.index("--chao") + 1:]))
+        sys.exit()
+    if "--cenario" not in sys.argv:
+        build()
+        terrain()
+    scenery()

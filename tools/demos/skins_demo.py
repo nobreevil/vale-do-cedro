@@ -85,7 +85,7 @@ def lineup(rec, g, caption, seconds, walking, colors=None):
 
 
 def main():
-    with Recorder(PREVIEWS_DIR / 'skins.mp4') as rec:
+    with Recorder(PREVIEWS_DIR / 'skins.mp4', (1100, 720)) as rec:
         g = rec.game(team(rec.tmp / 'a.json', 'squirtle', 16, 'pikachu'))
         g.progress.lesson = None
         g.keydown(p.K_ESCAPE)

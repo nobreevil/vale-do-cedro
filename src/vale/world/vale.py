@@ -1,6 +1,7 @@
 """Novo Vale. Cada célula mede 64 px. Origem no canto NO da planta do pack."""
 
 from functools import lru_cache
+from hashlib import sha256
 from random import Random
 from math import floor, sin
 from collections import defaultdict
@@ -8,7 +9,8 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
 from vale.world import areas, contact, moon, route3, water
-from vale.engine import nightlife
+from vale.engine import detail, nightlife
+from vale.engine.stage import along, give, shrink, sketch
 from vale.paths import ASSETS_DIR, MAPS_DIR, DATA_DIR
 
 ROOT = MAPS_DIR / "vale"
@@ -453,18 +455,15 @@ def lodging(a):
 @lru_cache(None)
 def sprite(i, w):
     if i == QUARTZ:
-        stone = sprite(80, w).copy()
-        for x, y, h in [(30, 18, 12), (34, 22, 8), (12, 23, 6)]:
-            pg.draw.polygon(
-                stone,
-                "#294558",
-                [(x - 4, y), (x - 2, y - h), (x + 1, y - h - 2), (x + 4, y - 2)],
-            )
-            pg.draw.polygon(
-                stone, "#77b8c8", [(x - 3, y - 1), (x, y - h), (x + 3, y - 3)]
-            )
-            pg.draw.line(stone, "#d9ffff", (x - 2, y - 3), (x, y - h))
-        return stone
+        def crystals(stone):
+            base = sprite(80, w)
+            stone.blit(base, (0, 0))
+            for x, y, h in [(30, 18, 12), (34, 22, 8), (12, 23, 6)]:
+                pg.draw.polygon(stone, "#294558", [(x - 4, y), (x - 2, y - h), (x + 1, y - h - 2), (x + 4, y - 2)])
+                pg.draw.polygon(stone, "#77b8c8", [(x - 3, y - 1), (x, y - h), (x + 3, y - 3)])
+                pg.draw.line(stone, "#d9ffff", (x - 2, y - 3), (x, y - h))
+
+        return sketch(sprite(80, w).get_size(), crystals)
     if i in FACADES:
         from vale.world.library import sheet
 
@@ -473,15 +472,20 @@ def sprite(i, w):
         tile = sheet(name).subsurface((index % 3 * size, index // 3 * size, size, size))
         body = pg.mask.from_surface(tile, 115).connected_component()
         a = tile.subsurface(body.get_bounding_rects()[0])
-        a = pg.transform.smoothscale(a, (w, round(w * a.height / a.width)))
-        if i == 214:
-            lodging(a)
-        return a
+        size = (w, round(w * a.height / a.width))
+        if i != 214:
+            return shrink(a, size)
+
+        def front(s):
+            s.blit(shrink(a, size), (0, 0))
+            lodging(s)
+
+        return sketch(size, front)
     if i in (TOWER, HERBS, COTTAGE):
         from vale.world.library import sprite as art
 
         a = art({TOWER: "tower", HERBS: "apothecary", COTTAGE: "cottage"}[i])
-        return pg.transform.smoothscale(a, (w, round(w * a.height / a.width)))
+        return shrink(a, (w, round(w * a.height / a.width)))
     if i == MILL:
         a = pg.image.load(ROOT / "moinho.png").convert_alpha()
         return pg.transform.scale(a, (336, 315))
@@ -494,9 +498,18 @@ def sprite(i, w):
 
         return art("cliff", w, flip=i < 0)
     if i < 0:
-        return pg.transform.flip(sprite(-i, w), True, False)
-    a = pg.image.load(ROOT / f"{i}.png").convert_alpha()
-    return pg.transform.scale(a, (w, round(w * a.height / a.width)))
+        def turn(im, k):
+            return pg.transform.flip(im, True, False)
+
+        return along(turn(sprite(-i, w), 1), sprite(-i, w), turn)
+    path = ROOT / f"{i}.png"
+    a = pg.image.load(path).convert_alpha()
+    size = (w, round(w * a.height / a.width))
+    out, fine = pg.transform.scale(a, size), detail.atlas(path, a.get_size())
+    if fine:
+        fine = fine[0].convert_alpha()
+        give(out, lambda k: pg.transform.smoothscale(fine, (round(size[0] * k), round(size[1] * k))))
+    return out
 
 
 @lru_cache(12)
@@ -506,6 +519,11 @@ def ground(i, j):
         a = pg.Surface((1024, 1024))
         a.fill("#131019")
         return a
+    # O nome da versão detalhada guarda o selo do desenho de origem.
+    data = file.read_bytes()
+    fine = detail.ROOT / "maps/vale/ground" / f"{i}-{j}-{sha256(data).hexdigest()[:8]}.webp"
+    if fine.is_file():
+        return pg.image.load(fine).convert()
     return pg.transform.scale_by(pg.image.load(file).convert(), 2)
 
 
@@ -539,14 +557,16 @@ def rails(s, props, pos, pier):
     props.append((rail(), pos + V(-8, 10), pos.y + 70))
 
 
-def camera(pos, w, h):
-    """Keep the camera inside its own painted region, with room for combat shake."""
-    result = pos - V(w / 2, h / 2 + 45)
+def camera(pos, w, h, lean=(0, 0)):
+    """Keep the camera inside its own painted region, with room for combat shake.
+
+    `lean` puxa o quadro para o lado da luta."""
+    result = pos - V(w / 2, h * (.5 + 45 / 660)) + lean
     inner = area(pos)
     if not inner:
         # Look up towards the ridge as the path climbs north.
         x, y = (pos - ORIGIN) / SIZE
-        result.y -= 145 * max(0, min(1, (14 - y) / 4, (y + 1) / 6, (x - 50) / 5))
+        result.y -= 145 * h / 660 * max(0, min(1, (14 - y) / 4, (y + 1) / 6, (x - 50) / 5))
         result.x = max(point(-31, 0).x, min(result.x, point(63.9, 0).x - w))
     else:
         left, top, right, bottom = inner.view
@@ -1187,6 +1207,8 @@ class Valley:
                     self.place(g, s, idx, w, pos - cam)
 
     def place(self, g, s, i, w, foot):
+        if foot.x < -w or foot.x > s.width + w or foot.y < -40 or foot.y > s.height + 560:
+            return
         if i == 144:
             mooring = point(8, 35.09375) - g.cam
             foot += V(2 * sin(g.t * 1.4), 2.5 * sin(g.t * 2.1))
@@ -1217,9 +1239,13 @@ class Valley:
         if i == MILL:
             from vale.world.shore import rotor
 
-            blades = pg.transform.rotozoom(rotor(), -g.t * 15, 0.73)
-            a = a.copy()
-            a.blit(blades, blades.get_rect(center=(168, 135)))
+            def turn(im, k):
+                im = im.copy()
+                blades = pg.transform.rotozoom(rotor(), -g.t * 15, 0.73 * k)
+                im.blit(blades, blades.get_rect(center=(168 * k, 135 * k)))
+                return im
+
+            a = along(turn(a, 1), a, turn)
         if abs(i) == 139:
             s.blit(pedestal(i, w), rect.move(-6, 0))
         elif i not in (77, 79, 84, 138):

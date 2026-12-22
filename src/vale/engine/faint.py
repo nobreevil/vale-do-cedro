@@ -4,6 +4,7 @@ from functools import lru_cache
 import pygame as p
 from pygame import Vector2 as V
 from vale.engine.forest import C, blank
+from vale.engine.stage import along
 from vale.gameplay.combat import fade, ripple, star, unit
 
 FALL = .46      # instante em que o corpo toca o chão
@@ -33,10 +34,12 @@ def topple(image, anchor, age, side):
 @lru_cache(64)
 def _turn(image, anchor, angle, k):
     box = image.get_bounding_rect()
-    body = image.subsurface(box)
-    turned = p.transform.rotate(body, angle)
-    trim = turned.get_bounding_rect()
-    turned = turned.subsurface(trim).copy()
+
+    def change(im, n):
+        turned = p.transform.rotate(im.subsurface(im.get_bounding_rect()), angle)
+        return turned.subsurface(turned.get_bounding_rect()).copy()
+
+    turned = along(change(image, 1), image, change)
     # A distância entre os pés e o chão some durante a queda, inclusive de quem voa.
     return turned, round(turned.get_height() + (anchor - box.bottom) * (1 - k))
 
@@ -47,16 +50,21 @@ def frame(fallen, now):
     if not 0 <= age < END:
         return None
     im, base = topple(fallen.image, fallen.anchor, age, fallen.side)
-    im = im.copy()
-    flash = round(190 * (1 - unit(age / .16)))
-    if flash:
-        im.fill((flash, flash, flash), special_flags=p.BLEND_RGB_ADD)
+    flash = round(110 * (1 - unit(age / .16)))
     out = fade(age, .78, END)
+
+    def change(src, n):
+        now = src.copy()
+        if flash:
+            now.fill((flash, flash, flash), special_flags=p.BLEND_RGB_ADD)
+        if fallen.recall and out:
+            now.fill((round(210 * min(1, out * 2)), 0, 0), special_flags=p.BLEND_RGB_ADD)
+            now = p.transform.scale(now, (max(1, round(src.get_width() * (1 - out))), max(1, round(src.get_height() * (1 - out)))))
+        return now
+
+    im = along(change(im, 1), im, change)
     if fallen.recall and out:
-        im.fill((round(210 * min(1, out * 2)), 0, 0), special_flags=p.BLEND_RGB_ADD)
-        size = max(1, round(im.get_width() * (1 - out))), max(1, round(im.get_height() * (1 - out)))
-        im = p.transform.scale(im, size)
-        base = round(size[1] + 26 * out)
+        base = round(im.get_height() + 26 * out)
     elif out:
         im.set_alpha(round(255 * (1 - out)))
     return im, base

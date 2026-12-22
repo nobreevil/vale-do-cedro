@@ -1,7 +1,7 @@
 """Pallet em funcionamento com a câmera parada e durante a interação."""
 
 import _bootstrap
-from vale.game import Game, Growth, ensure_display, p, V, get_ui
+from vale.game import Game, Growth, ensure_display, p, V, get_stage
 from vale.world import vale, pallet, pallet_life as life
 
 ensure_display()
@@ -18,7 +18,7 @@ def wait(n):
 
 def frame():
     g.draw()
-    return p.image.tobytes(get_ui(), "RGB")
+    return p.image.tobytes(get_stage().still(), "RGB")
 
 
 vale.arrive(g, vale.point(15.9, 12.55))

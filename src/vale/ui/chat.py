@@ -268,7 +268,7 @@ def field(g, s):
     net = g.net
     if g.window():
         return
-    panels = ux.hud_rects(g) if not g.hidden else []
+    panels = g.panels_below(ux.hud_rects(g)) if not g.hidden else []
     near = s.get_rect().inflate(120, 160)
     said = []
     for q in net.visible():
@@ -281,7 +281,7 @@ def field(g, s):
         if q.pet and q.state['a'] and not q.state['m'] and (g.t - q.busy < 5 or q.state['h'] < 100):
             by = q.pet_pos - g.cam
             if near.collidepoint(by) and not any(r.collidepoint(by - V(0, q.pet.rig.tag)) for r in panels):
-                ux.tag(s, by, q.pet.rig.tag, q.form.capitalize(), q.state['h'] / 100)
+                ux.tag(s, by, q.pet.rig.tag, q.form.capitalize(), q.state['h'] / 100, ux.hover_actor(g, by, q.pet))
     if not g.hidden:
         head = g.pos - g.cam - V(0, crown(g.field.mode, g.hero))
         nameplate(s, head, net.name, True, mark=net.realm.mark(net.id))

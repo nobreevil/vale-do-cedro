@@ -14,6 +14,7 @@ import numpy as np
 import pygame as pg
 
 from vale.engine.behavior import Expression
+from vale.engine.stage import along, at, easel, give, settle, shrink, sketch
 from vale.net.protocol import PLAIN, clean_look
 from vale.paths import ASSETS_DIR
 
@@ -229,10 +230,15 @@ def dress(im, look, kind='pose'):
         base = RIGS['trainer'].draw(0, 0, False, 'front')[0]
         rgb = pg.surfarray.array3d(base)
         _REFS.update(reference(rgb, kaio_parts(rgb, pg.surfarray.array_alpha(base), 'pose')))
-    out = im.convert_alpha() if pg.display.get_surface() else im.copy()
-    rgb = pg.surfarray.pixels3d(out)
-    paint(rgb, kaio_parts(rgb, pg.surfarray.array_alpha(im), kind), look, _REFS)
-    del rgb
+
+    def change(im, k):
+        out = im.convert_alpha() if pg.display.get_surface() else im.copy()
+        rgb = pg.surfarray.pixels3d(out)
+        paint(rgb, kaio_parts(rgb, pg.surfarray.array_alpha(im), kind), look, _REFS)
+        del rgb
+        return out
+
+    out = along(change(im, 1), im, change)
     if len(_DONE) > 600:
         _DONE.clear()
     _DONE[key] = im, out        # guarda o original para o id continuar valendo
@@ -279,6 +285,13 @@ def width_of(look):
 @lru_cache(900)
 def frame(look, view, name, zoom=1.):
     """Quadro pronto para o mapa. Devolve (imagem, linha do chão)."""
+    im, ground = _frame(look, view, name, zoom)
+    w, h = im.get_size()
+    return give(im, lambda k: _frame(look, view, name, zoom, k, (w, h))[0]), ground
+
+
+def _frame(look, view, name, zoom, dots=1, size=None):
+    """`dots` pontos por unidade, com o mesmo registro em qualquer definição."""
     from vale.engine.spritesheet import _field_outline
     k = FACTOR * scale_of(look) * zoom
     n, w = round(CELL * k), round(CELL * FACTOR * width_of(look) * zoom)
@@ -287,16 +300,17 @@ def frame(look, view, name, zoom=1.):
         im, spray = split(look, view, name)
     if k > 1.3:             # telas grandes: dobra os pixels antes, para não borrar
         im = pg.transform.scale_by(im, 2)
-    im = pg.transform.smoothscale(im, (w, n))
+    im = pg.transform.smoothscale(im, (round(w * dots), round(n * dots)))
     pad = 4 + round(3 * zoom)
     ground = anchor_of(look, zoom)
     top = ground - round(zoom) - round(GROUND * k)
-    out = pg.Surface((w + 2 * pad, ground + round(9 * zoom)), pg.SRCALPHA)
-    out.blit(im, (pad, top))
-    out = _field_outline(out)
+    size = size or (w + 2 * pad, ground + round(9 * zoom))
+    out = pg.Surface((round(size[0] * dots), round(size[1] * dots)), pg.SRCALPHA)
+    out.blit(im, (round(pad * dots), round(top * dots)))
+    out = _field_outline(out, dots)
     if spray:               # espuma e energia por cima, sem contorno escuro
         out = out.copy()
-        out.blit(pg.transform.smoothscale(spray, (w, n)), (pad, top))
+        out.blit(pg.transform.smoothscale(spray, (round(w * dots), round(n * dots))), (round(pad * dots), round(top * dots)))
     return out, ground
 
 
@@ -364,7 +378,7 @@ def _kaio_draw(base, look):
 
     @lru_cache(256)
     def sized(im):
-        return im if k == 1 else pg.transform.smoothscale(im, (round(im.get_width() * width_of(look)), round(im.get_height() * k)))
+        return im if k == 1 else _resized(im, width_of(look), k)
 
     def draw(*args, **kw):
         im, ports = base(*args, **kw)
@@ -439,11 +453,13 @@ def _kaio_surf(look, row, col):
     from vale.engine import field_sheets as fs
     im = dress(fs.scaled('Surf', 'player', row * 3 + col, 74), look, 'Surf')
     im = _resized(im, width_of(look), scale_of(look))
-    out = pg.Surface((120, 140), pg.SRCALPHA)
     board = fs.board(row, 66 if row < 2 else 74)
-    out.blit(board, board.get_rect(center=(60, 98)))
-    out.blit(im, (60 - im.get_width() // 2, 103 - im.get_bounding_rect(60).bottom))
-    return out, 108
+
+    def paint(out):
+        out.blit(board, board.get_rect(center=(60, 98)))
+        out.blit(im, (60 - im.get_width() // 2, 103 - im.get_bounding_rect(60).bottom))
+
+    return sketch((120, 140), paint), 108
 
 
 # Tempo de cada quadro do efeito, em ms: ida, troca de lugar e volta.
@@ -465,7 +481,7 @@ def warp(look, row, phase, human=None, anchor=0):
         im, ground = human, anchor
     else:
         im, ground = rig(look).draw(0, 0, False, 'front')[0], rig(look).anchor
-    out = pg.Surface((130, 130), pg.SRCALPHA)
+    out = easel((130, 130))
     fx = name and fs.teleport_fx(int(name[1]) - 1)
     if name == 'f1':        # o anel passa por trás e pela frente das pernas
         out.blit(fx, (0, 0), (0, 0, 130, 110))
@@ -475,12 +491,16 @@ def warp(look, row, phase, human=None, anchor=0):
         out.blit(fx, (0, 110), (0, 110, 130, 20))
     elif name:
         out.blit(fx, (0, 0))
-    return out
+    return settle(out)
 
 
 @lru_cache(200)
 def _resized(im, w, k):
-    return pg.transform.smoothscale(im, (round(im.get_width() * w), round(im.get_height() * k)))
+    size = round(im.get_width() * w), round(im.get_height() * k)
+    def change(im, n):
+        return pg.transform.smoothscale(im, (round(size[0] * n), round(size[1] * n)))
+
+    return along(change(im, 1), im, change)
 
 
 def head(look, size, view='s'):
@@ -492,6 +512,8 @@ def head(look, size, view='s'):
         from vale.actors.actors import RIGS
         im = dress(RIGS['trainer'].draw(0, 0, False, 'front')[0], look)
         box = im.get_bounding_rect(80)
-        im = im.subsurface((box.centerx - 17, box.top - 1, 34, 30))
+        big = at(im, 2)
+        fine = big.subsurface(pg.Rect(2 * (box.centerx - 17), 2 * (box.top - 1), 68, 60).clip(big.get_rect()))
+        im = fine
     k = size / im.get_width()
-    return pg.transform.smoothscale(im, (size, round(im.get_height() * k)))
+    return shrink(im, (size, round(im.get_height() * k)))

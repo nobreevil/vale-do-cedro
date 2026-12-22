@@ -9,6 +9,7 @@ from random import Random
 import pygame as p
 from pygame import Vector2 as V
 from vale.gameplay.combat import light
+from vale.engine.stage import along
 
 LAMP = 88
 WARM = (255, 190, 92)
@@ -192,11 +193,16 @@ def rustle(g, art, foot):
     if abs(push) < .06:
         return art, 0
     reach = 9
-    bent = p.Surface((art.width + 2 * reach, art.height), p.SRCALPHA)
-    for row in range(0, art.height, 3):
-        lean = max(-reach, min(reach, push * 8 * (1 - row / art.height)))
-        bent.blit(art, (reach + round(lean), row), (0, row, art.width, 3))
-    return bent, reach
+    w, h = art.get_size()
+
+    def change(im, k):
+        bent = p.Surface((round((w + 2 * reach) * k), round(h * k)), p.SRCALPHA)
+        for row in range(0, im.height, 3):
+            lean = max(-reach, min(reach, push * 8 * (1 - row / im.height)))
+            bent.blit(im, (round((reach + lean) * k), row), (0, row, im.width, 3))
+        return bent
+
+    return along(change(art, 1), art, change), reach
 
 
 def footing(pos):

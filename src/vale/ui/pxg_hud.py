@@ -6,6 +6,7 @@ and cropped frames (pokebar, hotkeybar, pokedex).
 """
 from functools import lru_cache
 import pygame as p
+from vale.engine.stage import shrink
 from vale.paths import ASSETS_DIR
 
 PXG_UI_DIR = ASSETS_DIR / 'ui' / 'pxg'
@@ -31,7 +32,7 @@ def action_icon(key: str, size: int = 34, dimmed: bool = False):
         return None
     im = _load(f'icon_{key.lower()}')
     if im.get_size() != (size, size):
-        im = p.transform.smoothscale(im, (size, size))
+        im = shrink(im, (size, size))
     if dimmed:
         im = im.copy()
         im.fill((140, 150, 168, 175), special_flags=p.BLEND_RGBA_MULT)
@@ -43,7 +44,7 @@ def frame(name: str, size: tuple[int, int] | None = None):
     """Return a cached frame Surface (pokebar_frame, hotkeybar_frame, pokedex_frame)."""
     im = _load(name)
     if size is not None and im.get_size() != tuple(size):
-        im = p.transform.smoothscale(im, size)
+        im = shrink(im, size)
     return im
 
 

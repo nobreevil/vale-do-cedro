@@ -4,7 +4,9 @@ from functools import lru_cache, partial
 from math import sin, cos, pi, asin
 from pygame import Vector2 as V
 import pygame as pg
+from vale.engine import detail
 from vale.engine.motion import Rig, Temperament
+from vale.engine.stage import Canvas, raw, sketch
 from vale.paths import MAPS_DIR
 
 # Altura, respiração, velocidade, início da perna, mão em cada vista.
@@ -22,9 +24,8 @@ VIEWS = ("front", "down", "side", "up", "back")
 
 @lru_cache(2)
 def atlas(specialists=False):
-    return pg.image.load(
-        MAPS_DIR / "vale" / ("especialistas.png" if specialists else "moradores.png")
-    )
+    path = MAPS_DIR / "vale" / ("especialistas.png" if specialists else "moradores.png")
+    return pg.image.load(path), detail.atlas(path, (500, 200 if specialists else 500))
 
 
 def equipment(s, key, hand, d, ground, cast=False):
@@ -96,19 +97,26 @@ def watering_can(s, x, y):
 
 
 def resident(key, t, phase, walking, view, mood, attention=0, **action):
+    """Desenha em unidades. A versão nítida repete o mesmo desenho sobre a prancha detalhada."""
+    breath, blink = mood.breath, mood.blink
+    return sketch((116, 110), lambda s: figure(s, key, phase, walking, view, breath, blink, action)), []
+
+
+def figure(s, key, phase, walking, view, breath, blink, action):
     outfit = OUTFITS.get(key)
     if outfit:
         key = outfit[0]
     row = tuple(PEOPLE).index(key)
     col = VIEWS.index(view)
     _, _, _, cut, hands = PEOPLE[key]
-    art = atlas(row >= 5).subsurface((100 * col, 100 * (row % 5), 100, 100))
-    s = pg.Surface((116, 110), pg.SRCALPHA)
+    plain, fine = atlas(row >= 5)
+    art = Canvas(fine[0], fine[1]) if fine and isinstance(s, Canvas) else plain
+    art = art.subsurface((100 * col, 100 * (row % 5), 100, 100))
     side = col == 2
     fx = (0, 0.7, 1, 0.7, 0)[col]
     fy = (1, 0.7, 0, -0.7, -1)[col]
     stride = sin(phase) if walking else 0
-    bob = round(2 * abs(stride)) if walking else int(mood.breath > 0.25)
+    bob = round(2 * abs(stride)) if walking else int(breath > 0.25)
     x, y = 8, 2 - bob
     # As botas em perfil se sobrepõem. A perna distante passa atrás da próxima.
     if walking:
@@ -178,7 +186,7 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
         pg.draw.line(s, "#573220", (x + hx, y + hy), grip, 8)
         pg.draw.line(s, "#f0b481", (x + hx, y + hy), grip, 5)
         watering_can(s, *grip)
-    if mood.blink and col < 3:
+    if blink and col < 3:
         eyes = (
             ((44, 56, 39), (52, 61, 39), (62, 37)),
             ((45, 55, 45), (51, 60, 45), (59, 45)),
@@ -198,11 +206,11 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
             )
     if outfit:
         outfit[1](s, y)
-    return s, []
 
 
 def recolor(s, box, wanted, dye):
-    x0, y0, x1, y1 = box
+    s, k = raw(s)
+    x0, y0, x1, y1 = (round(v * k) for v in box)
     for iy in range(y0, y1):
         for ix in range(x0, x1):
             r, g, b, a = s.get_at((ix, iy))

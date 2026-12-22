@@ -171,8 +171,8 @@ with TemporaryDirectory() as root:
     for x, y in [(-23, 19), (62, 31), (26, -70), (90, 22), (90, -30)]:
         vale.arrive(g, vale.point(x, y))
         g.draw()
-        for dx in (0, 1099):
-            for dy in (0, 659):
+        for dx in (0, g.view[0] - 1):
+            for dy in (0, g.view[1] - 1):
                 u, v = (g.cam + V(dx, dy) - vale.ORIGIN) / 64
                 if x < 68:
                     assert -32 <= u < 64 and -80 <= v < 48, (u, v)

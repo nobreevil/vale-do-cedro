@@ -57,4 +57,5 @@ def original():
 @lru_cache(8)
 def portrait(h):
  art=original()
- return p.transform.smoothscale(art,(round(art.get_width()*h/art.get_height()),h))
+ from vale.engine.stage import shrink
+ return shrink(art,(round(art.get_width()*h/art.get_height()),h))

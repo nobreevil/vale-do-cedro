@@ -1,6 +1,7 @@
 """Kanto 151 PokeXGames-style framed portrait atlases (circular pokebar & square HUD)."""
 from functools import lru_cache
 import pygame as p
+from vale.engine.stage import shrink
 from vale.catalog import get_catalog
 from vale.paths import PORTRAITS_DIR
 
@@ -46,5 +47,5 @@ def get_portrait(form: str, style: str = 'circle', size: int = 48):
     col, row = idx % COLS, idx // COLS
     cut = atlas.subsurface((col * CELL, row * CELL, CELL, CELL)).copy()
     if size != CELL:
-        return p.transform.smoothscale(cut, (size, size))
+        return shrink(cut, (size, size))
     return cut

@@ -296,7 +296,7 @@ def pelt(g, shot):
         g.wound(shot.dmg, 'shot')
         g.sparks.append((g.foe - V(0, g.wild.rig.tag * .55), shot.color, g.t))
         if not g.judged:
-            g.popup(g.foe + V(62, -g.wild.rig.tag + 4), str(shot.dmg), shot.color, 15, .65)
+            g.popup(g.foe + V(38, -g.wild.rig.tag + 20), str(shot.dmg), shot.color, 15, .65)
         if not g.hp:
             target = contracts.encounter(g)
             g.down()
@@ -319,7 +319,7 @@ def tick(g, sp, kind, damage):
         return
     with lens(g, sp):
         g.wound(damage, kind)
-        g.popup(g.foe + V(-66, -g.wild.rig.tag - 6), f'-{damage}', 'ff7e4a' if kind == 'burn' else 'c86eff', 15, .85)
+        g.popup(g.foe + V(-38, -g.wild.rig.tag + 10), f'-{damage}', 'ff7e4a' if kind == 'burn' else 'c86eff', 15, .85)
         if not g.hp:
             target = contracts.encounter(g)
             g.down()
@@ -330,35 +330,22 @@ def tick(g, sp, kind, damage):
 
 def floor(s, g, move, k, alpha=1.):
     """Marca no chão a área do golpe. k vai de 0 a 1 até o impacto."""
-    import pygame as pg
-    from vale.engine.forest import C, blank
+    from vale.engine import strikes
     area = reach_of(move)
     if not area or area[0] == 'wave':
         return
     kind, size = area
-    rgb = C(COLORS.get(move.element, 'ffe9ab'))[:3]
-    at = center(g) - g.cam
+    tone, at = strikes.ink(move.element)[1], center(g) - g.cam
     if kind == 'burst':
-        w, h = round(size), round(size * RATIO)
-        layer = blank(2 * w + 8, 2 * h + 8)
-        box = pg.Rect(4, 4, 2 * w, 2 * h)
-        pg.draw.ellipse(layer, (*rgb, round(46 * alpha)), box)
-        pg.draw.ellipse(layer, (*rgb, round(215 * alpha)), box, 2)
+        strikes.stain(s, at, size, size * RATIO, tone, 74 * alpha)
         if k:
-            pg.draw.ellipse(layer, (*rgb, round(120 * alpha)), box.scale_by(max(.05, min(1, k))), 3)
-        s.blit(layer, at - V(w + 4, h + 4))
+            n = max(.05, min(1, k))
+            strikes.stain(s, at, size * n, size * RATIO * n, tone, 84 * alpha)
         return
     start = g.pet - g.cam
     way = at - start
     if way.length() < 1:
         return
-    side = way.normalize()
-    end, wide = at + side * 95, side.rotate(90) * size
+    wide = way.normalize().rotate(90) * size
     wide.y *= RATIO + .2
-    points = [start - wide, end - wide, end + wide, start + wide]
-    left, top = min(q.x for q in points) - 3, min(q.y for q in points) - 3
-    layer = blank(round(max(q.x for q in points) - left) + 4, round(max(q.y for q in points) - top) + 4)
-    local = [q - V(left, top) for q in points]
-    pg.draw.polygon(layer, (*rgb, round(44 * alpha)), local)
-    pg.draw.polygon(layer, (*rgb, round(200 * alpha)), local, 2)
-    s.blit(layer, (left, top))
+    strikes.strip(s, start, at + way.normalize() * 95, wide, tone, k, alpha)

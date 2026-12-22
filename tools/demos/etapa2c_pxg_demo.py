@@ -14,6 +14,7 @@ for _rel in ('src', 'tests'):
         sys.path.insert(0, _p)
 
 from test_clinic import *
+from vale.game import get_stage
 from vale.engine.render import ground
 from vale.paths import AUDIO_DIR, PREVIEWS_DIR
 
@@ -132,7 +133,7 @@ def main():
             s_im = font(18).render(sub, True, C('d8fff0'))
             ui.blit(s_im, s_im.get_rect(center=(550, 591)))
             frame.fill(C('11213c'))
-            frame.blit(ui, (0, 60))
+            frame.blit(get_stage().still(), (0, 60))
             make_label(frame, cap, 550, 29, 24)
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1

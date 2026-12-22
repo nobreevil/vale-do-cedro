@@ -65,7 +65,7 @@ def hurt(g):
     damage = round(max(LEAST, min(MOST, (14 + .5 * move.power) * (1 + .04 * gap))))
     g.vigor = max(0, g.vigor - damage)
     g.hurt_at = g.t
-    g.popup(g.pos + V(-60, -g.hero.rig.tag), f'-{damage}', 'ff5e7c', 28)
+    g.popup(g.pos + V(-38, -g.hero.rig.tag + 14), f'-{damage}', 'ff5e7c', 28)
     if g.effects:
         g.hitstop = .05
     if not g.vigor:
@@ -77,7 +77,7 @@ def nick(g):
     """Ataque básico do selvagem em Kaio."""
     g.vigor = max(0, g.vigor - NICK)
     g.hurt_at = g.t
-    g.popup(g.pos - V(60, g.hero.rig.tag), f'-{NICK}', 'ff9aa8', 16, .6)
+    g.popup(g.pos - V(38, g.hero.rig.tag - 14), f'-{NICK}', 'ff9aa8', 16, .6)
     if not g.vigor:
         fall(g)
 

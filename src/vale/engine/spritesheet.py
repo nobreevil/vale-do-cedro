@@ -7,18 +7,43 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.engine.behavior import Expression
 from vale.engine import detail
+from vale.engine.stage import along, give
 from vale.paths import sprite_dir
 from vale.catalog import get_catalog
 
 VIEW_ORDER = ("front", "down", "side", "up", "back")
 
 
-def _field_outline(image):
-    """Cache a one-pixel contact edge beneath the original transparent pixels."""
-    mask = pg.mask.from_surface(image, 125)
-    edge = mask.to_surface(setcolor=(22, 15, 27, 210), unsetcolor=(0, 0, 0, 0))
+def _lit(image, k):
+    """Luz do alto à esquerda na borda e base assentada no chão, sem mudar a silhueta."""
+    out, box = image.copy(), image.get_bounding_rect()
+    if not box:
+        return out
+    n = max(1, round(k))
+    body = pg.mask.from_surface(image, 125)
+    rim = body.copy()
+    rim.erase(body, (n, n))
+    tone = pg.Surface(image.get_size())
+    tone.blit(rim.to_surface(setcolor=(34, 30, 20), unsetcolor=(0, 0, 0)), (0, 0))
+    low = body.copy()
+    low.erase(body, (-n, -n))
+    out.blit(tone, (0, 0), special_flags=pg.BLEND_RGB_ADD)
+    out.blit(low.to_surface(setcolor=(216, 212, 226), unsetcolor=(255, 255, 255)), (0, 0), special_flags=pg.BLEND_RGB_MULT)
+    foot = max(2, round(box.h * .3))
+    for y in range(foot):
+        c = (y + 1) / foot
+        out.fill((round(255 - 48 * c), round(255 - 38 * c), round(255 - 58 * c)), (box.x, box.bottom - foot + y, box.w, 1), pg.BLEND_RGB_MULT)
+    return out
+
+
+def _field_outline(image, k=1):
+    """Contorno fino na cor escurecida do próprio desenho, por baixo dele."""
+    image = _lit(image, k)
+    edge = pg.mask.from_surface(image, 125).to_surface(setsurface=image, unsetcolor=(0, 0, 0, 0))
+    edge.fill((74, 66, 88, 225), special_flags=pg.BLEND_RGBA_MULT)
     result = pg.Surface(image.get_size(), pg.SRCALPHA)
-    for delta in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+    n = max(1, round(.8 * k))
+    for delta in ((-n, 0), (n, 0), (0, -n), (0, n)):
         result.blit(edge, delta)
     result.blit(image, (0, 0))
     return result
@@ -82,33 +107,37 @@ def load_spritesheet(actor_id: str) -> tuple:
                 # so a raised foot never changes the size or moves the torso.
                 dx, dy = offsets[x]
                 factor = meta.get("factor", 1)
-                width, height = round(cw * factor), round(ch * factor)
                 w, h = cw * ratio, ch * ratio
                 src = sheet.subsurface((x * w, y * h, w, h))
-                image = pg.transform.smoothscale(src, (width, height))
                 bottom = meta.get("bottoms", [ch] * len(views))[y]
                 baseline = meta["anchor"] - (9 if meta.get("hovering") else 0)
-                canvas = pg.Surface((width + 24, meta["anchor"] + 12), pg.SRCALPHA)
-                canvas.blit(
-                    image,
-                    (
-                        12 + round(dx * factor),
-                        baseline - round((bottom - dy) * height / ch),
-                    ),
-                )
-                frames[view][name] = _field_outline(canvas)
+
+                def cut(k, src=src, dx=dx, dy=dy, bottom=bottom, factor=factor, baseline=baseline):
+                    """O mesmo quadro com k pontos por unidade, sempre a partir do desenho maior."""
+                    width, height = round(cw * factor), round(ch * factor)
+                    size = round((width + 24) * k), round((meta["anchor"] + 12) * k)
+                    image = pg.transform.smoothscale(src, (round(width * k), round(height * k)))
+                    canvas = pg.Surface(size, pg.SRCALPHA)
+                    canvas.blit(image, (round((12 + round(dx * factor)) * k),
+                                        round((baseline - round((bottom - dy) * height / ch)) * k)))
+                    return _field_outline(canvas, k)
+
+                frames[view][name] = give(cut(1), cut)
         return meta, frames
     rows = meta["rows"]
+    hd = detail.atlas(d / "sheet.png", sheet.get_size())
     for col, view in enumerate(meta.get("views", VIEW_ORDER)):
         frames[view] = {}
         for r_idx, row_name in enumerate(rows):
             rect = pg.Rect(col * cw, r_idx * ch, cw, ch)
             frame = sheet.subsurface(rect)
-            frames[view][row_name] = (
-                pg.transform.smoothscale_by(frame, meta["factor"])
-                if "factor" in meta
-                else frame.copy()
-            )
+            frame = pg.transform.smoothscale_by(frame, meta["factor"]) if "factor" in meta else frame.copy()
+            if hd:
+                big, ratio = hd
+                cell = big.subsurface((rect.x * ratio, rect.y * ratio, cw * ratio, ch * ratio))
+                give(frame, lambda k, cell=cell, size=frame.get_size(): pg.transform.smoothscale(
+                    cell, (round(size[0] * k), round(size[1] * k))))
+            frames[view][row_name] = frame
     return meta, frames
 
 
@@ -148,19 +177,21 @@ def _apply_crisp_offset(
         return src  # Zero-allocation fast path!
 
     w, h = src.get_size()
-    out = pg.Surface((w, h), pg.SRCALPHA)
     bounds = src.get_bounding_rect()
     if bounds.width and bounds.height:
         # Clamp strictly inside 3px margin so nothing ever clips
         dx = max(3 - bounds.left, min((w - 3) - bounds.right, dx))
         dy = max(3 - bounds.top, min((h - 3) - bounds.bottom, dy))
-    out.blit(src, (dx, dy))
-    if flash > 0.05:
-        amt = min(220, round(220 * flash))
-        mask = pg.mask.from_surface(out, 80)
-        white = mask.to_surface(setcolor=(255, 248, 240, amt), unsetcolor=(0, 0, 0, 0))
-        out.blit(white, (0, 0))
-    return out
+    def change(im, k):
+        out = pg.Surface(im.get_size(), pg.SRCALPHA)
+        out.blit(im, (round(dx * k), round(dy * k)))
+        if flash > 0.05:
+            # Um brilho curto que ainda deixa ver o desenho.
+            glow = round(105 * min(1, flash))
+            out.fill((glow, round(glow * .9), round(glow * .74), 0), special_flags=pg.BLEND_RGBA_ADD)
+        return out
+
+    return along(change(src, 1), src, change)
 
 
 @lru_cache(512)
@@ -215,27 +246,35 @@ def breathing(image, air, lean):
     lift = min(round(max(1, min(3, box.h * .04)) * air / 3), max(0, box.top - 2))
     if not lift and not lean:
         return image
-    w = image.get_width()
-    out = pg.Surface(image.get_size(), pg.SRCALPHA)
     # Pontos onde o tronco estica uma linha, do peito ao quadril.
     cuts = [box.top + round(box.h * k) for k in (.5, .62, .74)[:lift]]
-    for y in range(image.get_height()):
-        up = sum(y < c for c in cuts)
-        k = max(0, min(1, (box.bottom - y) / box.h))
-        dx = round(lean * k * k)
-        out.blit(image, (dx, y - up), (0, y, w, 1))
-        if y in cuts:
-            out.blit(image, (dx, y - up - 1), (0, y, w, 1))
-    return out
+
+    def change(im, n):
+        w, out = im.get_width(), pg.Surface(im.get_size(), pg.SRCALPHA)
+        # Em alta definição cada linha do corte vira n linhas, espalhadas pelo tronco.
+        lines = [round(c * n) + j * 3 for c in cuts for j in range(round(n))]
+        for y in range(im.get_height()):
+            up = sum(y < c for c in lines)
+            k = max(0, min(1, (box.bottom - y / n) / box.h))
+            dx = round(lean * k * k * n)
+            out.blit(im, (dx, y - up), (0, y, w, 1))
+            if y in lines:
+                out.blit(im, (dx, y - up - 1), (0, y, w, 1))
+        return out
+
+    return along(change(image, 1), image, change)
 
 
 @lru_cache(512)
 def floating(image, dy):
     box = image.get_bounding_rect()
     dy = max(2 - box.top, min(image.get_height() - 2 - box.bottom, dy))
-    out = pg.Surface(image.get_size(), pg.SRCALPHA)
-    out.blit(image, (0, dy))
-    return out
+    def change(im, k):
+        out = pg.Surface(im.get_size(), pg.SRCALPHA)
+        out.blit(im, (0, round(dy * k)))
+        return out
+
+    return along(change(image, 1), image, change)
 
 
 def make_spritesheet_draw(actor_id: str):

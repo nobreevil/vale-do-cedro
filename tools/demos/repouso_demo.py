@@ -42,7 +42,7 @@ def close_up(rec, g, caption, seconds):
 
 
 def main():
-    with Recorder(PREVIEWS_DIR / 'repouso-vivo.mp4') as rec:
+    with Recorder(PREVIEWS_DIR / 'repouso-vivo.mp4', (1100, 720)) as rec:
         g = rec.game(team(rec.tmp / 'save.json', 'squirtle', 16, 'pikachu'))
         for key, caption, seconds in (
             ('lua_cogumelos', 'Parados, eles respiram, mudam o peso e olham em volta.', 13),

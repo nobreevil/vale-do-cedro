@@ -312,7 +312,7 @@ class Hunt:
         elif n and sp.alive:
             sp.struck = self.g.t
             if self.seen(sp):
-                self.g.popup(sp.pos + V(58, -sp.actor.rig.tag - 2), str(n), 'b9d4e8', 16, .8)
+                self.g.popup(sp.pos + V(38, -sp.actor.rig.tag + 14), str(n), 'b9d4e8', 16, .8)
         self.truth(sp, hp)
 
     def show(self, sp, n, msg):
@@ -321,9 +321,9 @@ class Hunt:
         g, key, e, crit = self.g, msg.get('m'), msg.get('e'), bool(msg.get('c'))
         at, tall = (g.foe if sp is g.spawns.selected else sp.pos), sp.actor.rig.tag
         if key in ('burn', 'poison'):
-            g.popup(at + V(-66, -tall - 6), f'-{n}', STATUS_META[key][1], 15, .85)
+            g.popup(at + V(-38, -tall + 10), f'-{n}', STATUS_META[key][1], 15, .85)
         elif key == 'shot':
-            g.popup(at + V(62, -tall + 4), str(n), 'ffe259' if crit else 'ffe6a0', 20 if crit else 15, .65)
+            g.popup(at + V(38, -tall + 20), str(n), 'ffe259' if crit else 'ffe6a0', 20 if crit else 15, .65)
         elif isinstance(key, str) and key in MOVES_BY_ID and number(e, 0, 4):
             move = MOVES_BY_ID[key]
             res = DamageResult(n, e, False, crit, move.element)

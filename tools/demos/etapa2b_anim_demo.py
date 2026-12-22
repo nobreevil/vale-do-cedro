@@ -14,6 +14,7 @@ for _rel in ('src', 'tests'):
         sys.path.insert(0, _p)
 
 from test_clinic import *
+from vale.game import get_stage
 from vale.paths import AUDIO_DIR, PREVIEWS_DIR
 
 OUT_MP4 = PREVIEWS_DIR / 'etapa2b-animacoes.mp4'
@@ -121,7 +122,7 @@ def main():
             s_im = font(17).render(sub, True, C('9aeaff'))
             ui.blit(s_im, s_im.get_rect(center=(550, 520)))
             frame.fill(C('11213c'))
-            frame.blit(ui, (0, 60))
+            frame.blit(get_stage().still(), (0, 60))
             make_label(frame, cap, 550, 29, 24)
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1

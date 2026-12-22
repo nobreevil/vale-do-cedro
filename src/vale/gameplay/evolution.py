@@ -3,6 +3,7 @@ from functools import lru_cache
 import json
 from random import Random
 import pygame as p
+from vale.engine.stage import shrink
 from vale.catalog import get_catalog
 from vale.paths import data_path
 
@@ -115,5 +116,5 @@ def stone_icon(stone_id: str, size: int = 24) -> p.Surface:
     p.draw.polygon(s, (245, 250, 255, 190), inner, 1)
 
     if size != 32:
-        return p.transform.smoothscale(s, (size, size))
+        return shrink(s, (size, size))
     return s

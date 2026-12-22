@@ -3,6 +3,7 @@ from functools import lru_cache
 from random import Random
 from vale.engine.forest import V,blank,p,cos,sin
 from vale.gameplay.combat import fade,light
+from vale.engine import stage
 from vale.engine.sky import SKIES,NEXT
 
 PONDS=[(677,327,51),(664,531,69),(871,535,68),(759,379,38),(946,540,40),(537,449,26),(658,645,29),(1163,460,56),(1084,412,26)]
@@ -99,14 +100,19 @@ class Weather:
   t=self.t
   sw,sh=s.get_size()
   if self.fog>.01:
+   haze=blank(sw//4+1,sh//4+1)
    for j in range(2):
     cloud=mist(j)
     cloud.set_alpha(int(162*self.fog*(1-.46*night)))
-    x=int(-cam.x*(.6+j*.2)+t*(19+j*13))%cloud.get_width()
-    y=-int(cam.y*.8)
-    s.blit(cloud,(x,y));s.blit(cloud,(x-cloud.get_width(),y))
+    x=int((-cam.x*(.6+j*.2)+t*(19+j*13))/4)%cloud.get_width()
+    y=int(-cam.y*.8/4)%cloud.get_height()
+    for u in (x-cloud.get_width(),x):
+     for v in (y-cloud.get_height(),y):haze.blit(cloud,(u,v))
+   stage.wash(s,haze)
   if self.rain>.01:
-   overlay=self._get_overlay((sw,sh))
+   # Traços finos direto no quadro: riscos claros, mais fortes nas gotas da frente.
+   real,n=stage.raw(s)
+   far,mid,close=[tuple(round(v*(1-.42*night)) for v in c) for c in ((132,160,182),(166,192,212),(205,226,242))]
    wind=98+180*self.storm+44*sin(t*1.8)
    cx,cy=cam.x,cam.y
    drift_x=cx-23*cos(t*1.8)
@@ -114,16 +120,15 @@ class Weather:
     u=int((x-drift_x-t*(98+180*z))%1200-50)
     v=int((y-cy+t*speed)%760-50)
     if u<-20 or u>sw+20 or v<-30 or v>sh+20:continue
-    size=.011+.012*z+.006*self.storm
-    p.draw.line(overlay,(182,221,255,int(52+90*z)),(u,v),(u-wind*size,v+speed*size),1+int(z>.94))
+    size=.009+.010*z+.006*self.storm
+    p.draw.line(real,far if z<.45 else mid if z<.9 else close,(u*n,v*n),((u-wind*size)*n,(v+speed*size)*n),1+int(z>.94))
    for x,y,f in SPLASH[:int(420*self.rain)]:
     k=(t*2.7+f)%1
-    if k>.54:continue
+    if k>.42:continue
     sx=x-cx;sy=y-cy
     if sx<-12 or sx>sw+12 or sy<-8 or sy>sh+8:continue
-    p.draw.ellipse(overlay,(200,232,255,int(193*(1-k*1.8))),(sx-9*k,sy-3*k,18*k,6*k),1)
-    if k<.28:p.draw.line(overlay,(208,228,255,178),(sx,sy),(sx-2,sy-3))
-   s.blit(overlay,(0,0))
+    p.draw.ellipse(real,far if k>.2 else mid,((sx-9*k)*n,(sy-3*k)*n,18*k*n,max(2,6*k*n)),1)
+    if k<.28:p.draw.line(real,mid,(sx*n,sy*n),((sx-2)*n,(sy-3)*n))
   if effects and self.flash:
    q=self.bolt_pos-cam
    glow=self.flash
@@ -142,8 +147,8 @@ class Weather:
       p.draw.line(arcs,(166,216,255,155),a,b,1)
       a=b
     pos=pt
-   arcs.set_alpha(int(glow*255))
-   s.blit(arcs,(0,0))
+   arcs.fill((255,255,255,int(glow*255)),special_flags=p.BLEND_RGBA_MULT)
+   stage.wash(s,arcs)
 
 @lru_cache(128)
 def _pond_base(i,r,wb):
@@ -167,6 +172,8 @@ def mist(seed):
  for i in range(100):
   w=gen.randrange(60,240);h=gen.randrange(25,70)
   x=gen.randrange(1600);y=gen.randrange(1100)
+  tone=(194,213,227,gen.randrange(65,165))
   for x1 in [x-1600,x,x+1600]:
-   p.draw.ellipse(layer,(194,213,227,gen.randrange(65,165)),(x1-w,y-h,w*2,h*2))
- return p.transform.box_blur(p.transform.box_blur(layer,30),25)
+   for y1 in [y-1100,y,y+1100]:p.draw.ellipse(layer,tone,(x1-w,y1-h,w*2,h*2))
+ # Névoa é macia: guardada em 1/4 do tamanho e emendada nos quatro lados.
+ return p.transform.smoothscale(p.transform.box_blur(p.transform.box_blur(layer,30),25),(400,275))

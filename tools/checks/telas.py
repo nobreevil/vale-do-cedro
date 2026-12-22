@@ -12,7 +12,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2] / 'src')]
 
 import pygame as p
 from pygame import Vector2 as V
-from vale.game import Game, Growth, ensure_display, get_ui
+from vale.game import Game, Growth, ensure_display, get_ui, get_stage
 from vale.gameplay.pokemon import xp_for_level
 from vale.settings import Settings
 from vale.ui import interface as ux
@@ -63,7 +63,7 @@ def shot(g):
     g.draw()
     g.veil = 0      # sem o escurecimento da troca de cena
     g.draw()
-    return get_ui().copy()
+    return get_stage().still().copy()
 
 
 @screen

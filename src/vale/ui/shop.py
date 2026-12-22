@@ -1,5 +1,6 @@
 """Poké Mart modal (Comprar / Vender itens & Pedras Elementais) with synced rects."""
 import pygame as p
+from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
 from vale.gameplay import economy, evolution
@@ -135,7 +136,7 @@ class PokeMart:
         rich = economy.coins(pr) >= price
         if kind in ('buy', 'item'):
             item = cat.items[key]
-            im = p.transform.smoothscale(shell(0, item['id']), (40, 40)) if item.get('category') == 'ball' else ux.item_art(cat.item_icons[key], 44)
+            im = shrink(shell(0, item['id']), (40, 40)) if item.get('category') == 'ball' else ux.item_art(cat.item_icons[key], 44)
             qty = pr.pack[key]
             return im, cat.item_names[key], entry[3] if kind == 'buy' else item['description'], qty, price, rich if kind == 'buy' else qty > 0
         if kind == 'bait':

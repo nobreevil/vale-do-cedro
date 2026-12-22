@@ -13,6 +13,7 @@ for _rel in ('src', 'tests'):
         sys.path.insert(0, _p)
 
 from test_clinic import *
+from vale.game import get_stage
 from vale.settings import Settings
 from vale.ui.title import TitleScreen
 from vale.ui import interface as ux
@@ -80,7 +81,7 @@ def main():
             title.draw(ui, V(550, 342) if i < 55 else V(550, 462))
             cap = 'Etapa 5   •   Tela Inicial animada com resumo do save e Configurações'
             frame.fill(C('11213c'))
-            frame.blit(ui, (0, 60))
+            frame.blit(get_stage().still(), (0, 60))
             make_label(frame, cap, 550, 29, 22)
             pipe.stdin.write(p.image.tobytes(frame, 'RGB'))
             cur += 1

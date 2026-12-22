@@ -4,6 +4,7 @@ Coordenadas no espaço lógico de 1100 × 660. Desenho e clique usam os mesmos r
 """
 
 from vale.gameplay.combat import *
+from vale.engine.stage import shrink
 from vale.gameplay.skills import BOOKS
 from vale.actors.nurse import portrait as portrait_lia
 from vale.gameplay import party, clinic
@@ -93,7 +94,7 @@ def move_icon(name, element):
             ]
         )
         dot(s, c, 48, 48, 9)
-    return p.transform.smoothscale(s, (48, 48))
+    return shrink(s, (48, 48))
 
 
 MOVE_SYMBOLS = {
@@ -143,7 +144,7 @@ def skill_art(name, element, size=42):
             for y in range(5, 44):
                 if (x - 24) ** 2 + (y - 24) ** 2 < 395 and old.get_at((x, y)).r > 215:
                     im.fill("white", (2 * x, 2 * y, 2, 2))
-    return p.transform.smoothscale(im, (size, size))
+    return shrink(im, (size, size))
 
 
 def art_of(skill, n):
@@ -154,7 +155,7 @@ def art_of(skill, n):
 @lru_cache(200)
 def _art_of(name, element, n):
     im = skill_art(name, element, 64)
-    return p.transform.smoothscale(im.subsurface((5, 5, 54, 54)), (n, n))
+    return shrink(im.subsurface((5, 5, 54, 54)), (n, n))
 
 
 # ----- equipe ---------------------------------------------------------------
@@ -212,7 +213,7 @@ def expanded(g):
 
 
 def hover_actor(g, pt, actor):
-    return actor.rig.contains(pt, g.cursor)
+    return actor.rig.contains(pt, g.pointer)
 
 
 # ----- minimapa -------------------------------------------------------------
@@ -401,8 +402,14 @@ def hotbar(g, s, icon):
         elif wait > 0:
             cooling(s, r, wait, cd)
         busy = skill and flow.flying(g, skill.move)
-        if over or busy:
-            p.draw.rect(s, C(GOLD if over else PAPER), r, 2)
+        if busy:        # o golpe no ar acende a própria casa
+            from vale.engine import strikes
+            light, tone, _ = strikes.ink(elem)
+            s.fill([c // 4 for c in tone], r, p.BLEND_RGB_ADD)
+            p.draw.rect(s, tone, r.inflate(2, 2), 3)
+            p.draw.rect(s, light, r, 1)
+        if over:
+            p.draw.rect(s, C(GOLD), r, 2)
         if not locked:
             corner(s, r, controls.of("support") if i < 0 else (i + 1) % 10)
         if mult is not None and mult != 1:
@@ -432,7 +439,7 @@ def hotbar(g, s, icon):
         box(s, *r, 200)
         cx, cy = r.centerx, r.centery + 2
         if name == "catch":
-            im = p.transform.smoothscale(shell(0, ball), (30, 30))
+            im = shrink(shell(0, ball), (30, 30))
             im.set_alpha(255 if g.balls else 90)
             s.blit(im, im.get_rect(center=(cx, cy)))
             label(s, r.right - 4, r.bottom - 9, g.balls, 13, PAPER if g.balls else RED, "midright", True)
@@ -532,20 +539,14 @@ def hud_rects(g):
 
 
 def lock_reticle(s, pt, t, rx=46, ry=15, c="ff4d5e"):
-    """Rotating 2.5D target-lock brackets drawn on the ground under the locked Pokémon."""
-    rect = p.Rect(0, 0, 2 * rx, 2 * ry)
-    rect.center = (round(pt.x), round(pt.y))
-    glow = blank(rect.w + 8, rect.h + 6)
-    p.draw.ellipse(glow, (255, 60, 80, 46 + round(18 * sin(t * 5))), glow.get_rect())
-    s.blit(glow, glow.get_rect(center=rect.center))
-    p.draw.ellipse(s, C("3a0910"), rect.inflate(4, 2), 1)
-    for j in range(4):
-        a = t * 1.9 + j * m.pi / 2
-        p.draw.arc(s, C(c), rect, a, a + 0.85, 3)
-    for j in range(4):
-        a = -t * 1.9 + j * m.pi / 2 + 0.4
-        q = V(pt.x + (rx + 7) * cos(a), pt.y + (ry + 4) * sin(a))
-        gem(s, round(q.x), round(q.y), 3, "ffd6da")
+    """Marcador discreto do alvo, no chão, embaixo dele."""
+    from vale.engine import strikes
+    strikes.stain(s, pt, rx + 4, ry + 3, (255, 70, 84), 60)
+    # Duas curvas finas, uma de cada lado, que respiram devagar.
+    n = 1 + .05 * sin(t * 3.2)
+    for turn in (0, m.pi):
+        pts = [V(pt.x + rx * n * cos(a), pt.y + ry * n * sin(a)) for a in (turn - .8 + i * .1 for i in range(17))]
+        strikes.ribbon(s, pts, [.3 + 1.5 * sin(m.pi * i / 16) for i in range(17)], C(c))
 
 
 # ----- mochila --------------------------------------------------------------
@@ -610,7 +611,7 @@ def item_art(index, size=34):
         game.icon(22, 22, index)
     finally:
         game.get_ui = old
-    return p.transform.smoothscale(im, (round(44 * size / 34),) * 2)
+    return shrink(im, (round(44 * size / 34),) * 2)
 
 
 def bag(g, s):
@@ -645,10 +646,10 @@ def bag(g, s):
         picked = getattr(pr, "selected_ball", "pokeball")
         for bid, r in bag_ball_rects():
             over, n = r.collidepoint(g.cursor), pr.ball_count(bid)
-            cell(s, r, p.transform.smoothscale(shell(0, bid), (30, 30)), n, bid == picked, over)
+            cell(s, r, shrink(shell(0, bid), (30, 30)), n, bid == picked, over)
             if over or (info is None and bid == picked):
                 rate = "Captura garantida." if bid == "masterball" else "Chance normal de captura." if BALL_CATCH_RATE[bid] == 1 else f"Chance de captura ×{BALL_CATCH_RATE[bid]:g}.".replace("1.5", "1,5")
-                info = p.transform.smoothscale(shell(0, bid), (54, 54)), BALL_NAMES[bid], rate, "Em uso" if bid == picked else "Clique para escolher"
+                info = shrink(shell(0, bid), (54, 54)), BALL_NAMES[bid], rate, "Em uso" if bid == picked else "Clique para escolher"
         hints = {economy.POTION_IDX: "Recupera a vida do parceiro em campo.", economy.ETHER_IDX: "Zera a recarga de todos os golpes.",
                  economy.BERRY_IDX: "Aumenta em 20% a chance da próxima captura."}
         for idx, r in bag_item_rects():
@@ -747,8 +748,17 @@ def foe_box(g, s, engaged):
         x += 66
     if effect:
         label(s, x + 6, 74, effect.label, 13, effect.color, "midleft", True)
+    since, move = g.t - g.pulse, g.foe_move
     if not engaged:
         caption(s, 550, 96, "1 – 0    Atacar", 14, SOFT)
+    elif g.tactical and move and 0 < since < g.foe_duration:
+        # Golpe do alvo: o nome e quanto falta para bater.
+        from vale.engine import strikes
+        ready = min(1, since / max(.05, g.foe_delay + move.impact))
+        w = width(move.name, 14, True) + 24
+        box(s, 550 - w // 2, 87, w, 23, 205)
+        label(s, 550, 97, move.name, 14, "%02x%02x%02x" % strikes.ink(move.element)[0], title=True)
+        s.fill(strikes.ink(move.element)[1], (550 - w // 2 + 1, 107, max(1, round((w - 2) * ready)), 2))
 
 
 def banner(g, s):
@@ -994,7 +1004,7 @@ def field_panel(g, s):
                 label(s, 832, r.centery, extra, 14, GOLD, "midright", True)
         caption(s, 550, 585, "1 – 9    Usar   •   X    Fechar", 15, MUTED)
     elif f.aim:
-        p.draw.circle(s, C(PAPER), g.pos - g.cam, 190, 2)
+        p.draw.circle(s, C(PAPER), g.spot(g.pos), 190 * g.zoom, 2)
         p.draw.circle(s, C(GOLD), g.cursor, 13, 2)
         toast(s, "Blink: clique no destino   •   Esc    Cancelar")
     elif f.mode:
@@ -1010,7 +1020,7 @@ def hm_icon(key, n):
     im = max(frames, key=lambda q: p.mask.from_surface(q).count())
     im = im.subsurface(im.get_bounding_rect())
     k = n / max(im.get_size())
-    return p.transform.smoothscale(im, (max(1, round(im.width * k)), max(1, round(im.height * k))))
+    return shrink(im, (max(1, round(im.width * k)), max(1, round(im.height * k))))
 
 
 DEX = dex_table()

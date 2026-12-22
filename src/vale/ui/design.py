@@ -11,6 +11,7 @@ import re
 import pygame as p
 from vale.paths import ASSETS_DIR
 from vale.engine.forest import blank, C, dot, line
+from vale.engine.stage import give
 from vale.ui.icons import ART, art
 
 DIR = ASSETS_DIR / "ui"
@@ -40,18 +41,18 @@ def face(size, title=False, tall=False):
 
 
 @lru_cache(900)
-def words(txt, size, c, title, tall=False, cast=True):
+def words(txt, size, c, title, tall=False, cast=True, k=1):
     """Texto com a sombra curta que o mantém legível sobre o cenário."""
-    f = face(size, title, tall)
+    f = face(round(size * k), title, tall)
     top = f.render(txt, True, C(c))
-    im = blank(top.get_width() + 2, top.get_height() + 2)
+    im = blank(top.get_width() + round(2 * k), top.get_height() + round(2 * k))
     if cast:
         under = f.render(txt, True, (0, 0, 0))
         under.set_alpha(150)
         for at in ((1, 2), (0, 1), (2, 1)):
-            im.blit(under, at)
-    im.blit(top, (1, 0))
-    return im
+            im.blit(under, (round(at[0] * k), round(at[1] * k)))
+    im.blit(top, (round(k), 0))
+    return give(im, lambda n: words(txt, size, c, title, tall, cast, n)) if k == 1 else im
 
 
 def plain(txt):
@@ -136,9 +137,10 @@ def caption(s, x, y, txt, size=15, c=PAPER, anchor="center", accent=GOLD, title=
 
 # ----- ícones --------------------------------------------------------------
 @lru_cache(140)
-def glyph(name, n, c):
+def glyph(name, n, c, k=1):
     xml = (DIR / "icons" / (name + ".svg")).read_text(encoding="utf8").replace("currentColor", "#" + c)
-    return p.transform.smoothscale(p.image.load_sized_svg(BytesIO(xml.encode()), (n * 3, n * 3)), (n, n))
+    im = p.transform.smoothscale(p.image.load_sized_svg(BytesIO(xml.encode()), (n * 3, n * 3)), (round(n * k),) * 2)
+    return give(im, lambda z: glyph(name, n, c, z)) if k == 1 else im
 
 
 def symbol(s, name, x, y, n=20, c=PAPER):
@@ -151,7 +153,7 @@ def gem(s, x, y, r, c):
 
 
 @lru_cache(32)
-def ball(r):
+def ball(r, k=1):
     d = r * 8
     im = blank(d, d)
     for radius, c in [(4 * r, INK), (4 * r - 4, PAPER)]:
@@ -160,7 +162,8 @@ def ball(r):
     line(im, INK, 0, 4 * r, d, 4 * r, r)
     dot(im, INK, 4 * r, 4 * r, round(r * 1.75))
     dot(im, PAPER, 4 * r, 4 * r, round(r * 1.05))
-    return p.transform.smoothscale(im, (2 * r, 2 * r))
+    im = p.transform.smoothscale(im, (round(2 * r * k),) * 2)
+    return give(im, lambda z: ball(r, z)) if k == 1 else im
 
 
 def badge(s, x, y, r=11):
@@ -270,15 +273,15 @@ def tint(k):
 
 
 @lru_cache(80)
-def _kind(element, w):
+def _kind(element, w, k=1):
     from vale.catalog import type_ui_table
 
     name, c = type_ui_table().get(element, ("Normal", "807c90"))
-    im = blank(w, 18)
+    im = blank(round(w * k), round(18 * k))
     im.fill(C(c))
-    f = words(name, 12, PAPER, True)
-    im.blit(f, f.get_rect(center=(w // 2, 9)))
-    return im
+    f = words(name, 12, PAPER, True, k=k)
+    im.blit(f, f.get_rect(center=(im.get_width() // 2, im.get_height() // 2)))
+    return give(im, lambda z: _kind(element, w, z)) if k == 1 else im
 
 
 def kind(s, x, y, element, w=62, anchor="midleft"):
@@ -300,23 +303,26 @@ def toast(s, txt, y=547):
     caption(s, 550, y - 1, txt, 16)
 
 
-def tag(s, q, ht, name, pct):
+def tag(s, q, ht, name, pct, named=True):
+    """Barra fina sobre o personagem. O nome aparece no alvo e ao passar o mouse."""
     x, y = map(round, q)
-    y -= ht + 12
-    label(s, x, y - 10, name.replace(" [S]", ""), 13, GOLD if name == "Kaio" or "[S]" in name else PAPER)
+    y -= ht + 9
+    if named or name == "Kaio":
+        label(s, x, y - 10, name.replace(" [S]", ""), 13, GOLD if name == "Kaio" or "[S]" in name else PAPER)
     if name != "Kaio":
-        meter(s, x - 26, y, 52, 5, pct, tint(pct))
+        meter(s, x - 21, y, 42, 4, pct, tint(pct))
 
 
 # ----- retratos ------------------------------------------------------------
 @lru_cache(400)
-def portrait(form, n, shiny=False):
+def portrait(form, n, shiny=False, k=1):
     """Retrato pintado sem a moldura original."""
     from vale.gameplay.party import portrait as source
 
     im = source(form, "square", 160, shiny)
     d = round(im.get_width() * .13)
-    return p.transform.smoothscale(im.subsurface((d, d, im.get_width() - 2 * d, im.get_height() - 2 * d)), (n, n))
+    im = p.transform.smoothscale(im.subsurface((d, d, im.get_width() - 2 * d, im.get_height() - 2 * d)), (round(n * k),) * 2)
+    return give(im, lambda z: portrait(form, n, shiny, z)) if k == 1 else im
 
 
 # ----- telas cheias --------------------------------------------------------

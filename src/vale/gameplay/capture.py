@@ -6,6 +6,7 @@ Uses the 6-frame PokeXGames-style RGBA strips in assets/pokeballs/<ball>.png:
 """
 from math import pi
 from vale.gameplay.combat import *
+from vale.engine.stage import along, shrink
 from vale.paths import pokeball_path
 from vale.gameplay import rules
 from vale.gameplay.rules import BALL_CATCH_RATE
@@ -76,7 +77,7 @@ def world_frame(ball: str, index: int, size: int = WORLD_SIZE, flip_x: bool = Fa
     if flip_x:
         im = p.transform.flip(im, True, False)
     if size != FRAME_SIZE:
-        im = p.transform.smoothscale(im, (size, size))
+        im = shrink(im, (size, size))
     return im
 
 
@@ -135,11 +136,12 @@ class Attempt:
             return
         glow_rgb, _ = BALL_COLORS[self.ball]
         if k < 1:
-            img = p.transform.smoothscale_by(img, max(0.025, k))
-            img.fill(
-                (int(glow_rgb[0] * (1 - k)), int(glow_rgb[1] * (1 - k)), int(glow_rgb[2] * (1 - k))),
-                special_flags=p.BLEND_RGB_ADD,
-            )
+            def change(im, _):
+                im = p.transform.smoothscale_by(im, max(0.025, k))
+                im.fill(tuple(int(c * (1 - k)) for c in glow_rgb), special_flags=p.BLEND_RGB_ADD)
+                return im
+
+            img = along(change(img, 1), img, change)
         pos = round(anchor * k + ((70 if self.age < 1.2 else RADIUS) * (1 - k)))
         return img, pos
 
@@ -233,11 +235,13 @@ def shell(angle=0, ball: str = 'pokeball'):
     rect = im.get_bounding_rect()
     cut = im.subsurface(rect).copy()
     side = max(cut.get_size())
-    base = p.transform.smoothscale(cut, (round(cut.get_width() * 20 / side), round(cut.get_height() * 20 / side)))
+    base = shrink(cut, (round(cut.get_width() * 20 / side), round(cut.get_height() * 20 / side)))
     if angle:
-        rotated = p.transform.rotate(base, angle)
-        if max(rotated.get_size()) > 20:
-            scale = 20 / max(rotated.get_size())
-            rotated = p.transform.smoothscale_by(rotated, scale)
-        return rotated
+        def turn(im, k):
+            rotated = p.transform.rotate(im, angle)
+            if max(rotated.get_size()) > 20 * k:
+                rotated = p.transform.smoothscale_by(rotated, 20 * k / max(rotated.get_size()))
+            return rotated
+
+        return along(turn(base, 1), base, turn)
     return base

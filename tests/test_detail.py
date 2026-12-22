@@ -8,11 +8,18 @@ from vale.catalog import get_catalog
 import pygame as pg
 
 sources = detail.sources()
-assert len(sources) == 151 + 41
+squares = [k for k in sources if k.startswith(("sprites", "field")) and not k.endswith("player.png")
+           and k.split("/")[1] not in ("trainer", "attendant", "stantler")]
+assert len(squares) == 151 + 41
 for key in sources:
     path = ASSETS_DIR / key
     original = pg.image.load(path)
     enhanced, ratio = detail.atlas(path, original.get_size())
+    if key not in squares:      # peças do cenário e gente: mesma forma, com mais pontos
+        assert ratio in (2, 3, 4), (key, ratio)
+        a, b = original.get_bounding_rect(100), enhanced.get_bounding_rect(100)
+        assert all(abs(u - v / ratio) <= 3 for u, v in zip((*a.topleft, *a.bottomright), (*b.topleft, *b.bottomright))), (key, a, b)
+        continue
     assert enhanced.get_masks()[3] and original.get_masks()[3]
     for y in range(0, original.get_height(), 64):
         for x in range(0, original.get_width(), 64):

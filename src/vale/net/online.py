@@ -404,8 +404,7 @@ class Online:
 
     def fights(self, g, s):
         """Golpes dos parceiros vizinhos, por cima da cena."""
-        from vale.engine import foe_fx, status_vfx
-        from vale.engine.forest import dot
+        from vale.engine import foe_fx, status_vfx, strikes
         area = s.get_rect().inflate(500, 500)
         for q in self.visible():
             q.shots = [shot for shot in q.shots if g.t - shot[2] < .24]
@@ -413,9 +412,7 @@ class Online:
             if not q.pet or not q.state['a'] or q.state['m'] or not area.collidepoint(at):
                 continue
             for a, b, born in q.shots:
-                pt = a.lerp(b, (g.t - born) / .24) - g.cam
-                dot(s, 'ffe6a0', pt.x, pt.y, 5)
-                dot(s, 'ffffff', pt.x, pt.y, 2)
+                strikes.bolt(s, g.t, SimpleNamespace(src=a, dst=b, color='ffe6a0'), g.cam, (g.t - born) / .24)
             age = g.t - q.at
             if q.move and 0 <= age < q.move.duration + .2 and not (g.versus and g.versus.uid == q.id):
                 if q.move.power < 0:

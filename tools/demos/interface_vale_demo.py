@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
-from vale.game import Game, V, p, ensure_display, get_ui
+from vale.game import Game, V, p, ensure_display, get_ui, get_stage
 from vale.gameplay import economy, party
 from vale.gameplay.progress import Growth, xp_for_level
 from vale.paths import PREVIEWS_DIR
@@ -56,7 +56,7 @@ def main():
             title.step(1 / FPS)
             title.pointer(hand)
             title.draw(get_ui(), hand)
-            write(get_ui(), caption)
+            write(get_stage().still(), caption)
 
         for _ in range(60):
             intro('Nova abertura')

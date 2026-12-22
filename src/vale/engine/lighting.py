@@ -3,6 +3,7 @@ from vale.engine.forest import *
 from vale.gameplay.combat import fade,unit,light,HYDRO,PSY,MOVES,HEAL
 from vale.catalog import get_catalog
 from vale.world import east
+from vale.engine import stage
 from functools import lru_cache
 
 from vale.engine.sky import DAY_SECONDS
@@ -85,9 +86,12 @@ def underground(pos):
  from vale.world import areas,vale
  return vale.here(pos) and vale.area(pos) is areas.LUA
 
+@lru_cache(4)
+def _air(size):return p.Surface(size)
+
 class Lighting:
  def __init__(self,g,s):
-  self.cam=g.cam;self.hour=h=g.hour;self.t=g.t
+  self.g=g;self.cam=g.cam;self.hour=h=g.hour;self.t=g.t
   self.base,self.fog=sky(h)
   self.night=1-fade(h,5,7)+fade(h,17.8,19.6)
   self.sunset=fade(h,15,18.2)*(1-fade(h,18.2,19.6))
@@ -114,7 +118,7 @@ class Lighting:
    _LIGHTMAP_CACHE[msize]=lmap
   self.map=lmap
   self.map.fill(self.base)
-  self.sources=[]
+  self.sources=[];self.early=None;self.lit=False
   self.lamps=[]
   self.fx=g.effects
   if self.fx and weather.flash and not shelter:
@@ -138,21 +142,21 @@ class Lighting:
  def add(self,q,radius,color,strength=1,casts=True):
   if strength<.02:return
   if casts:self.sources.append((q,radius,strength))
+  self.lit=True
   tint=tuple(round(c*round(strength*16)/16) for c in color)
   r=radius//4
   self.map.blit(pool(r,tint),q/4-V(r,r),special_flags=p.BLEND_RGB_ADD)
 
  def combat(self,g,b,f,muzzles,orbs,aim=None):
   if not g.active or g.caught:return
-  foe_tint=(210,63,241)
-  if g.foe_move is not PSY:
-   from vale.gameplay.instinct import color
-   foe_tint=tuple(round(v*.7) for v in p.Color('#'+color(g.foe_move))[:3])
-  older=[(b,b_.wave_center-g.cam if b_.attack==3 else b_.impact_position-g.cam if b_.impact_position is not None else f,b_.cast_move,g.t-b_.hit,muzzles,(30,164,243)) for b_ in g.flow if b_.cast_move]
-  older+=[(f,q['foe_aim']-g.cam,q['foe_move'],g.t-q['pulse']-q['foe_delay'],orbs,foe_tint) for q in g.foe_blows if q['foe_aim'] is not None]
+  from vale.engine.strikes import ink
+  # A luz tem a cor do golpe: laranja no fogo, azul na água, violeta no psíquico.
+  tint=lambda move:tuple(round(v*.72) for v in ink(move.element)[1])
+  older=[(b,b_.wave_center-g.cam if b_.attack==3 else b_.impact_position-g.cam if b_.impact_position is not None else f,b_.cast_move,g.t-b_.hit,muzzles,tint(b_.cast_move)) for b_ in g.flow if b_.cast_move]
+  older+=[(f,q['foe_aim']-g.cam,q['foe_move'],g.t-q['pulse']-q['foe_delay'],orbs,tint(q['foe_move'])) for q in g.foe_blows if q['foe_aim'] is not None]
   for source,target,move,age,ports,c in older+[
-    (b,(g.wave_center-g.cam if g.attack==3 else aim if aim is not None else f),g.move,g.t-g.hit,muzzles,(30,164,243) if g.attack!=2 else (35,239,115)),
-    (f,b if g.foe_move is PSY else g.foe_aim-g.cam,g.foe_move,g.t-(g.herd.selected.cast if g.herd.selected else g.pulse)-g.foe_delay,orbs,foe_tint)]:
+    (b,(g.wave_center-g.cam if g.attack==3 else aim if aim is not None else f),g.move,g.t-g.hit,muzzles,tint(g.move)),
+    (f,b if g.foe_move is PSY else g.foe_aim-g.cam,g.foe_move,g.t-(g.herd.selected.cast if g.herd.selected else g.pulse)-g.foe_delay,orbs,tint(g.foe_move))]:
    if not 0<=age<move.duration or not ports:continue
    if move==HEAL:
     self.add(source,210,c,sin(m.pi*age/move.duration))
@@ -180,16 +184,28 @@ class Lighting:
    shadow(s,*q,12,4)
    s.blit(post,q-V(23,96))
 
+ def begin(self,s):
+  """Estica o mapa de luz e o ar enquanto os personagens são desenhados. Depois daqui nenhuma luz entra no mapa."""
+  from vale.world import pallet_life,vale
+  air=_air(self.map.get_size());air.fill(self.fog)
+  sunny=self.fx and vale.here(self.g.pos) and vale.region(self.g.pos) in pallet_life.OUTDOORS and pallet_life.sunlight(air,self.g)
+  ahead=getattr(s,'early',lambda im,name:im)
+  self.early=ahead(self.map,'luz') if self.lit else None,ahead(air,'ar') if sunny else None
+
  def apply(self,s):
-  s.blit(p.transform.smoothscale(self.map,s.get_size()),(0,0),special_flags=p.BLEND_RGB_MULT)
-  s.fill(self.fog,special_flags=p.BLEND_RGB_ADD)
+  if self.early is None:self.begin(s)
+  veil,air=self.early
+  if veil:stage.wash(s,veil,p.BLEND_RGB_MULT)
+  else:s.fill(self.base,special_flags=p.BLEND_RGB_MULT)
+  if air:stage.wash(s,air,p.BLEND_RGB_ADD)
+  elif any(self.fog):s.fill(self.fog,special_flags=p.BLEND_RGB_ADD)
   if self.fx and self.sunset>.01:
    rays=blank(s.get_width()//4,s.get_height()//4)
    for i in range(24):
     x=(i*119+sin(i+self.t*.33)*4-self.cam.x*.25)%450-60
     w=3+(i*17)%28
     p.draw.polygon(rays,(255,164,63,int((10+i%5*4)*self.sunset)),[(x,0),(x+w,0),(x-119+w*1.9,165),(x-119,165)])
-   s.blit(p.transform.smoothscale(p.transform.box_blur(rays,5),s.get_size()),(0,0))
+   stage.wash(s,p.transform.box_blur(rays,5))
   for q in self.lamps:
    lamp=q-V(0,71)
    if self.night>.02:

@@ -381,7 +381,7 @@ class Field:
             return True
         if self.aim:
             if button == 1:
-                self.begin("Blink", q + self.g.cam)
+                self.begin("Blink", q / self.g.zoom + self.g.cam)
             else:
                 self.aim = False
             return True

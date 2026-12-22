@@ -9,6 +9,7 @@ from random import Random
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 from test_clinic import *
+from vale.game import get_stage
 from vale.ui.title import TitleScreen
 from vale.settings import Settings
 from vale.paths import AUDIO_DIR, PREVIEWS_DIR
@@ -38,7 +39,7 @@ def main(tmp):
 
     def write_frame():
         nonlocal frame
-        pipe.stdin.write(p.image.tobytes(ui, "RGB"))
+        pipe.stdin.write(p.image.tobytes(get_stage().still(), "RGB"))
         frame += 1
 
     cfg = Settings(None)
