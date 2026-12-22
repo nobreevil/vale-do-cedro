@@ -19,7 +19,8 @@ for key, (_, _, i, w) in vale.BUILDINGS.items():
     im, _ = nightlife.emission(i, w)
     art = vale.sprite(i, w)
     share = p.mask.from_surface(im, 50).count() / p.mask.from_surface(art, 100).count()
-    assert .001 < share < .15, (key, share)
+    # As fachadas de Viridian são mais envidraçadas que as casas de pedra, e a estufa acende inteira.
+    assert .001 < share < (.5 if key == 'vr_garden' else .24 if i in vale.MODERN else .15), (key, share)
 
 
 def scene(hour, effects=True):

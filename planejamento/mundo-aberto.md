@@ -1,6 +1,6 @@
 # Etapa 1 · Mundo aberto
 
-A ordem abaixo é a referência para o desenvolvimento. Os capítulos de JORNADA.md orientam a narrativa opcional e não substituem a numeração técnica. O mundo usa nomes de Kanto, estética medieval, exploração livre e progressão por hunts e tasks.
+A ordem abaixo é a referência para o desenvolvimento. Os capítulos de JORNADA.md orientam a narrativa opcional e não substituem a numeração técnica. O mundo usa nomes de Kanto, cidades modernas com Centros e lojas no padrão de Viridian (a estética medieval do plano antigo saiu a pedido do usuário), exploração livre e progressão por hunts e tasks.
 
 | Etapa | Escopo |
 |---|---|

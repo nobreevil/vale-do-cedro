@@ -281,8 +281,8 @@ def _room_shadow():
 
 # Fogo pintado de cada sala, em pixels da tela.
 FIRES = {
-    "home": (483, 150, 64, 34), "inn": (906, 160, 64, 34), "vr_inn": (130, 160, 64, 34),
-    "baker": (870, 116, 84, 76), "vr_forge": (138, 116, 84, 76),
+    "home": (483, 150, 64, 34), "inn": (906, 160, 64, 34),
+    "baker": (870, 116, 84, 76),
 }
 
 

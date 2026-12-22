@@ -160,6 +160,13 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Equipe, batalha, mochila, golpes, menu, registro e conversa no campo. Substitui a preferência por campo livre. A linguagem visual aprovada da interface não muda.
 - Como verificar. Executar `tests/test_dock.py` e `tests/test_interface.py` e comparar com `previews/paineis.mp4`.
 
+### Viridian moderna, aguardando avaliação
+
+- Em 22/12/2026 o usuário enviou os desenhos da cidade de amostra. Seis prédios deixaram de ser medievais, e a rua ganhou calçada, praça com Pokébola, postes, painéis, máquinas, bancos e árvores mais finas.
+- Alcance. Só Viridian e a mata que encosta nela. Pallet, Pewter e o acampamento esperam a aprovação desta amostra.
+- Substitui, em Viridian, o fogo e a fumaça da forja pela solda da linha de montagem e pela fumaça da chaminé. Continuam a conversa da jardineira com o caçador, a rega, as borboletas e as abelhas junto às colmeias.
+- Como verificar. Executar `tests/test_viridian_moderna.py`, `tests/test_city_life.py` e `tests/test_nightlife.py`, e comparar com `previews/viridian-moderna.mp4`.
+
 ### Combate contínuo, aguardando avaliação
 
 - Pedido em 22/12/2026: "o combate parece muito como se fosse de turno [...] eu queria que fosse mais ou menos igual no pxg ou melhor, onde os pokemons podem soltar varias skills ao mesmo tempo, e dar ataque basico tambem quando nao usar nenhuma skill, claro tudo de uma forma muito equilibrada e balanceada".

@@ -230,7 +230,7 @@ def render(s,g,h,b,f):
    if eff is None:continue
    ls=status_vfx.light_spec(eff.kind,t)
    if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
- lamps=[q[3] for q in getattr(g,'vale_lights',()) if q[0]==nightlife.LAMP]
+ lamps=[q[3] for q in getattr(g,'vale_lights',()) if q[0] in nightlife.LAMPS]
  surface.reflect(s,g,images,props,lamps,scene.night)
  drawn=draw_group(s,images,scene,props,(human,turtle,*lying,*((target,) if visible and g.active else ())))
  s=lift(s)

@@ -21,6 +21,8 @@ for i, w in sorted({(i, w) for i, w, _ in props if i not in vale.CROWNS and w > 
     pad = contact.PAD
     points = contact.base(a)
     assert len(points) > 3, (i, w)
+    if points[-1][0] - points[0][0] < 24:       # pé de placa ou de poste: a sombra é só um ponto
+        continue
     under = [shade[x + pad, y + pad + 2] for x, y in points]
     assert np.mean(np.array(under) > 30) > .8, (i, w)
     low = max(y for _, y in points)

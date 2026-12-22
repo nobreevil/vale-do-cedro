@@ -13,6 +13,10 @@ from vale.engine.stage import along
 
 LAMP = 88
 WARM = (255, 190, 92)
+COOL = (255, 236, 200)
+LAMPS = {LAMP: ((232, 148, 58), 178, (190, 104, 32), (225, 160, 70)), 236: ((196, 172, 132), 196, (120, 104, 78), (176, 160, 126)),
+         237: ((196, 172, 132), 236, (120, 104, 78), (176, 160, 126))}      # chão, alcance, halo e centro
+SMALL = {240: (70, 120, 140), 242: (80, 110, 140), 247: (120, 50, 40)}         # painel, máquina e baliza
 # Regiões que acendem, em frações do desenho: x, y, largura, altura, modo.
 # amber e dim usam os vidros já amarelos, glass ilumina vidro apagado, neon o letreiro.
 GLOW = {
@@ -33,16 +37,17 @@ GLOW = {
     203: [(.44, .58, .12, .1, 'amber')],
     204: [(.38, .34, .17, .14, 'amber'), (.32, .62, .12, .13, 'amber'), (.8, .6, .1, .16, 'amber')],
     205: [(.57, .32, .16, .13, 'amber'), (.25, .65, .15, .13, 'amber'), (.67, .62, .13, .11, 'amber')],
-    210: [(.25, .37, .5, .13, 'amber'), (.1, .5, .8, .16, 'amber'), (.26, .75, .48, .13, 'amber')],
-    211: [(.1, .68, .12, .15, 'amber'), (.34, .51, .12, .12, 'amber'), (.67, .72, .2, .12, 'amber')],
-    212: [(.2, .67, .12, .16, 'amber'), (.68, .67, .12, .16, 'amber'), (.31, .67, .08, .14, 'amber'),
-          (.62, .67, .08, .14, 'amber')],
-    213: [(.13, .6, .21, .14, 'amber'), (.67, .6, .2, .14, 'amber')],
-    214: [(.15, .32, .13, .12, 'amber'), (.74, .32, .12, .12, 'amber'), (.42, .37, .17, .1, 'amber'),
-          (.14, .7, .13, .12, 'amber'), (.74, .7, .12, .12, 'amber'), (.27, .7, .08, .12, 'amber'),
-          (.65, .7, .08, .12, 'amber')],
-    215: [(.33, .36, .12, .15, 'amber'), (.25, .72, .06, .14, 'amber'), (.47, .72, .06, .14, 'amber'),
-          (.58, .26, .37, .6, 'pale')],
+    230: [(.09, .53, .23, .11, 'glass'), (.68, .53, .23, .11, 'glass'), (.09, .78, .23, .11, 'glass'), (.68, .78, .23, .11, 'glass'),
+          (.38, .81, .24, .16, 'glass'), (.42, .55, .16, .15, 'neon'), (.66, .16, .1, .08, 'neon')],
+    231: [(.08, .52, .22, .08, 'glass'), (.7, .52, .22, .08, 'glass'), (.08, .74, .22, .15, 'glass'), (.38, .75, .24, .24, 'glass'),
+          (.41, .42, .18, .24, 'neon'), (.71, .74, .2, .22, 'lab')],
+    232: [(.11, .66, .16, .23, 'lab'), (.74, .66, .16, .23, 'lab'), (.34, .72, .32, .24, 'glass'), (.43, .52, .14, .17, 'neon')],
+    233: [(.12, .71, .2, .18, 'dim'), (.59, .71, .2, .18, 'dim'), (.37, .76, .16, .21, 'glass'), (.38, .43, .15, .18, 'neon')],
+    234: [(.07, .37, .22, .1, 'dim'), (.72, .37, .22, .1, 'dim'), (.4, .37, .2, .27, 'dim'), (.07, .56, .22, .1, 'dim'), (.72, .56, .22, .1, 'dim'),
+          (.06, .8, .24, .15, 'dim'), (.7, .8, .24, .15, 'dim'), (.36, .84, .28, .14, 'dim'), (.39, .65, .22, .1, 'neon')],
+    235: [(.06, .7, .1, .15, 'glass'), (.47, .7, .1, .15, 'glass'), (.24, .72, .14, .25, 'glass'), (.25, .56, .13, .12, 'neon'), (.6, .03, .4, .92, 'house')],
+    236: [(0, 0, .64, .14, 'white')], 237: [(0, 0, .34, .14, 'white'), (.66, 0, .34, .14, 'white')],
+    240: [(.12, .2, .76, .55, 'screen')], 242: [(.08, .2, .72, .4, 'screen')], 247: [(0, 0, 1, .5, 'neon')],
     216: [(.28, .6, .06, .26, 'dim'), (.66, .6, .06, .26, 'dim'), (.42, .6, .16, .12, 'dim')],
     217: [(.55, .42, .2, .15, 'amber'), (.84, .54, .08, .16, 'amber'), (.46, .66, .06, .13, 'amber'),
           (.74, .66, .06, .13, 'amber')],
@@ -64,6 +69,18 @@ def lit(mode, c):
     elif mode == 'lamp':
         if top > 70 and b > r * .8:
             return WARM
+    elif mode == 'white':
+        if top > 130:
+            return COOL
+    elif mode == 'house':
+        if top > 60:                    # estufa: luz verde-clara por igual, com as plantas à vista
+            return min(255, round(r * .92 + 34)), min(255, round(g * .95 + 36)), round(b * .72 + 14)
+    elif mode == 'lab':
+        if top > 90:
+            return min(255, round(r * 1.15 + 30)), min(255, round(g * 1.12 + 24)), min(255, b + 10)
+    elif mode == 'screen':
+        if top > 120:
+            return min(255, r + 12), min(255, g + 16), min(255, b + 18)
     elif mode == 'dome':
         if top > 135 and b > r * 1.1:
             return round(r * .9 + 60), min(255, g + 25), round(b * .8)
@@ -108,9 +125,12 @@ def pools(scene, g):
     if k < .02:
         return
     for i, w, top, foot in getattr(g, 'vale_lights', ()):
-        if i == LAMP:
-            flicker = .95 + .05 * sin(g.t * 6 + (foot.x + g.cam.x) * .1)
-            scene.add(foot - V(0, 22), 178, (232, 148, 58), k * flicker)
+        if i in LAMPS:
+            tone, reach = LAMPS[i][:2]
+            flicker = .95 + .05 * sin(g.t * 6 + (foot.x + g.cam.x) * .1) if i == LAMP else 1
+            scene.add(foot - V(0, 22), reach, tone, k * flicker)
+        elif i in SMALL:
+            scene.add(foot - V(0, 30), 84, SMALL[i], k, casts=False)
         else:
             im, off = emission(i, w)
             at = top + off + V(im.width / 2, im.height * .7)
@@ -144,9 +164,12 @@ def windows(s, scene, g, drawn):
         im.set_alpha(round(235 * k))
         s.blit(im, rect)
         im.set_alpha(None)
-        if i == LAMP:
-            light(s, V(rect.center), 60, (190, 104, 32), k * .8)
-            light(s, V(rect.center), 22, (225, 160, 70), k * .8)
+        if i in LAMPS:
+            _, _, halo, core = LAMPS[i]
+            for x in ((.5,) if i != 237 else (.13, .87)):
+                spot = V(rect.x + x * rect.width, rect.centery)
+                light(s, spot, 60, halo, k * .8)
+                light(s, spot, 22, core, k * .8)
 
 
 @lru_cache(256)

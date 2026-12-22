@@ -860,6 +860,17 @@ def foe_box(g, s, engaged):
         s.fill(strikes.ink(move.element)[1], (550 - w // 2 + 1, 107, max(1, round((w - 2) * ready)), 2))
 
 
+@lru_cache(24)
+def _fade_rule(half):
+    """Linha dourada que some para os dois lados."""
+    im = p.Surface((2 * half - 1, 2))
+    for i in range(half):
+        c = C(GOLD).lerp(C("26331f"), i / half)
+        for x in (half - 1 - i, half - 1 + i):
+            im.fill(c, (x, 0, 1, 2))
+    return im
+
+
 def banner(g, s):
     """Nome do lugar ao chegar, solto sobre o cenário."""
     place = east.region(g)
@@ -872,9 +883,8 @@ def banner(g, s):
     r = im.get_rect(center=(550, 40))
     s.blit(im, r)
     half = r.w // 2
-    for i in range(half + 30):
-        s.fill(C(GOLD).lerp(C("26331f"), i / (half + 30)), (550 + i, 66, 1, 2)) if a > 90 and i % 1 == 0 else None
-        s.fill(C(GOLD).lerp(C("26331f"), i / (half + 30)), (550 - i, 66, 1, 2)) if a > 90 else None
+    if a > 90:
+        s.blit(_fade_rule(half + 30), (550 - half - 29, 66))
 
 
 def announce(s, title, detail):

@@ -112,6 +112,7 @@ class Weather:
   if self.rain>.01:
    # Traços finos direto no quadro: riscos claros, mais fortes nas gotas da frente.
    real,n=stage.raw(s)
+   line=p.draw.plain_line
    far,mid,close=[tuple(round(v*(1-.42*night)) for v in c) for c in ((132,160,182),(166,192,212),(205,226,242))]
    wind=98+180*self.storm+44*sin(t*1.8)
    cx,cy=cam.x,cam.y
@@ -121,14 +122,14 @@ class Weather:
     v=int((y-cy+t*speed)%760-50)
     if u<-20 or u>sw+20 or v<-30 or v>sh+20:continue
     size=.009+.010*z+.006*self.storm
-    p.draw.line(real,far if z<.45 else mid if z<.9 else close,(u*n,v*n),((u-wind*size)*n,(v+speed*size)*n),1+int(z>.94))
+    line(real,far if z<.45 else mid if z<.9 else close,(u*n,v*n),((u-wind*size)*n,(v+speed*size)*n),1+int(z>.94))
    for x,y,f in SPLASH[:int(420*self.rain)]:
     k=(t*2.7+f)%1
     if k>.42:continue
     sx=x-cx;sy=y-cy
     if sx<-12 or sx>sw+12 or sy<-8 or sy>sh+8:continue
     p.draw.ellipse(real,far if k>.2 else mid,((sx-9*k)*n,(sy-3*k)*n,18*k*n,max(2,6*k*n)),1)
-    if k<.28:p.draw.line(real,mid,(sx*n,sy*n),((sx-2)*n,(sy-3)*n))
+    if k<.28:line(real,mid,(sx*n,sy*n),((sx-2)*n,(sy-3)*n))
   if effects and self.flash:
    q=self.bolt_pos-cam
    glow=self.flash

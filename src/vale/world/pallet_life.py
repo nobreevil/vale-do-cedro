@@ -7,12 +7,13 @@ from pygame import Vector2 as V
 from vale.engine.stage import along, shrink
 from vale.ui import design as ui
 
-TREES = (72, 73, 74, 75, 149, 146)
+TREES = (72, 73, 74, 75, 149, 146, 250, 251, 252, 253, 254, 255)
+FACADES = (230, 231, 233)       # sirene, linha de montagem e colmeias
 CHIMNEYS = {
     104: (0.70, 0.04),
     100: (0.28, 0.08),
     217: (0.252, 0.115),
-    211: (0.847, 0.03),
+    231: (0.716, 0.05),
 }
 TALK = 5.4
 CAST = 6.0
@@ -46,7 +47,7 @@ def breeze(t, seed):
 def foliage(g, tree, idx, foot):
     seed = (foot.x + g.cam.x) * 0.013 + (foot.y + g.cam.y) * 0.005
     t = g.t
-    if idx in (72, 74, 75, 149):
+    if idx in (72, 74, 75, 149, 250, 251, 253):
         for n in range(2):
             phase = (t * 0.21 + seed * 0.74 + n * 0.48) % 1
             if phase > 0.79:
@@ -60,6 +61,8 @@ def foliage(g, tree, idx, foot):
             color = ("#b7bb46", "#e6b953", "#86ad31")[int(abs(seed * 17 + n)) % 3]
             if idx == 75:
                 color = ("#cf5426", "#f39b32", "#f8c058")[n % 3]
+            elif idx == 253:
+                color = ("#f7b7c8", "#fbd3dc", "#ee93ad")[n % 3]
             pg.draw.ellipse(leaf, "#545d27", (2, 4, 11, 5))
             pg.draw.ellipse(leaf, color, (2, 3, 10, 4))
             pg.draw.line(leaf, "#ffe28a", (4, 5), (8, 4))
@@ -258,26 +261,24 @@ def facade(g, rect, idx):
     def at(u, v):
         return V(u * rect.w, v * rect.h)
 
-    if idx == 211:
-        forge = at(0.78, 0.78)
-        for r in range(34, 1, -3):
-            pg.draw.circle(
-                layer,
-                (255, 156, 42, int((35 - r) * (3 + sin(11 * t) + 0.5 * sin(23 * t)))),
-                forge,
-                r,
-            )
-        for j in range(7):
-            f = (t * 0.83 + j / 7) % 1
-            pg.draw.circle(
-                layer,
-                (255, 235, 128, round(255 * (1 - f))),
-                forge + V(8 * sin(14 * f + j * 13), -25 * f),
-                1,
-            )
+    if idx == 230:
+        # Giroflex: um brilho azul que gira devagar.
+        beat = .5 + .5 * sin(t * 3.4)
+        for r in range(22, 2, -4):
+            pg.draw.circle(layer, (120, 200, 255, round((24 - r) * 3 * beat)), at(.708, .2), r)
+    elif idx == 231:
+        # Solda na linha de montagem: rajadas curtas de faísca clara.
+        k = t % 2.6
+        spot = at(.825, .81)
+        if k < .9 and sin(t * 41) > -.3:
+            for r in range(15, 2, -3):
+                pg.draw.circle(layer, (190, 232, 255, (17 - r) * 9), spot, r)
+            for j in range(6):
+                f = (t * 2.1 + j / 6) % 1
+                pg.draw.circle(layer, (255, 240, 170, round(255 * (1 - f))), spot + V(15 * sin(j * 2.4) * f, 16 * f * f - 9 * f), 1)
     elif 6 < g.hour < 18 and g.weather.rain < 0.25:
         for j in range(7):
-            hive = at(0.24 if j % 2 else 0.76, 0.71)
+            hive = at(0.93, 0.84 if j % 2 else 0.92)
             a = t * (1.3 + 0.14 * j) + j * 3.2
             q = hive + V(22 * sin(a) + 8 * sin(2 * a), -12 + 15 * cos(a * 1.7))
             pg.draw.ellipse(layer, "#39241b", (q.x - 4, q.y - 2, 9, 6))

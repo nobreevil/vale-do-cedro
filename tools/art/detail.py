@@ -147,10 +147,10 @@ def stately(src, size, scale):
     atlas.save(dest, optimize=True)
 
 
-def terrain(part=0, parts=1):
+def terrain(part=0, parts=1, only=()):
     """Chão do Vale em dobro, com a vizinhança em volta para não marcar emendas."""
     folder = ASSETS / "maps/vale/ground"
-    tiles = sorted(folder.glob("[0-9]*.png"))
+    tiles = [q for q in sorted(folder.glob("[0-9]*.png")) if not only or q.stem in only]
     pad = 12
     for path in tiles[part::parts]:
         i, j = map(int, path.stem.split("-"))
@@ -215,8 +215,12 @@ def build():
 
 if __name__ == "__main__":
     net = network(Path(sys.argv[1]))
-    if "--chao" in sys.argv:        # --chao [parte] [de quantas]
-        terrain(*map(int, sys.argv[sys.argv.index("--chao") + 1:]))
+    if "--chao" in sys.argv:        # --chao [parte] [de quantas], ou só os blocos dados: --chao 3-4 4-4
+        rest = sys.argv[sys.argv.index("--chao") + 1:]
+        if any("-" in q for q in rest):
+            terrain(only=rest)
+        else:
+            terrain(*map(int, rest))
         sys.exit()
     if "--cenario" not in sys.argv:
         build()

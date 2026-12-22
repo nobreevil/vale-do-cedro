@@ -23,8 +23,8 @@ DOORS = {
     "vr_forge": (-2430, -3360, "Oficina de Pokébolas", 2, 2, 354),
     "vr_guard": (-1770, -3360, "Posto da patrulha", 0, 0, 416),
     "vr_dojo": (-970, -3360, "Dojo da Folha", 5, 5, 394),
-    "vr_bees": (-310, -3360, "Apiário", 7, 6, 340),
-    "vr_inn": (-2430, -2650, "Pousada dos viajantes", 8, 7, 352),
+    "vr_bees": (-310, -3360, "Casa do Mel", 7, 6, 340),
+    "vr_inn": (-2430, -2650, "Hotel de Viridian", 8, 7, 352),
     "vr_care": (-1770, -2650, "Centro Pokémon de Viridian", 3, 4, 342),
     "vr_shop": (-970, -2650, "Poké Mart de Viridian", 4, 3, 368),
     "vr_garden": (-310, -2650, "Viveiro", 1, 1, 365),
@@ -77,7 +77,7 @@ def prompt(g):
     }[pewter.ROOMS.get(g.room, g.room)]
 
 
-OFFER = "A patrulha cuida das colmeias e das trilhas.   T   Ajudar o apiário"
+OFFER = "A patrulha cuida das colmeias e das trilhas.   T   Ajudar a Casa do Mel"
 
 
 def serve(g, k):
@@ -92,7 +92,7 @@ def serve(g, k):
         return "Meu primeiro parceiro foi um Mankey. Foi ele que me ensinou a cair."
     elif r == "vr_guard":
         if "vr_paid" in flags:
-            return "As mudas pegaram. Obrigado por cuidar do apiário!"
+            return "As mudas pegaram. Obrigado por cuidar da Casa do Mel!"
         if "vr_task" not in flags and k != p.K_t:
             return OFFER
         if "vr_planted" in flags:
@@ -102,9 +102,9 @@ def serve(g, k):
         else:
             flags.add("vr_task")
             note = (
-                "Leve as mudas ao apiário, no nordeste."
+                "Leve as mudas à Casa do Mel, no nordeste."
                 if "vr_seed" in flags
-                else "Faltam flores no apiário. Busque mudas no viveiro, a sudeste."
+                else "Faltam flores na Casa do Mel. Busque mudas no viveiro, a sudeste."
             )
     elif r == "vr_garden":
         if not errand(flags):
@@ -113,7 +113,7 @@ def serve(g, k):
             nursery.show(g)
             return ""
         flags.add("vr_seed")
-        note = "Mudas de hortênsia guardadas. Leve ao apiário pela rua a leste."
+        note = "Mudas de hortênsia guardadas. Leve à Casa do Mel pela rua a leste."
     elif r == "vr_bees":
         if "vr_seed" in flags and "vr_planted" not in flags:
             flags.remove("vr_seed")
@@ -157,7 +157,7 @@ def serve(g, k):
         g.open_shop()
         return ""
     else:
-        return "À noite, dá pra ouvir o bater das asas dos Zubat lá no sótão."
+        return "À noite, dá pra ouvir o bater das asas dos Zubat lá do terraço."
     pr.save()
     g.audio("won")
     return note

@@ -1,6 +1,10 @@
-"""Bake Vale's pixel-art ground and matching material map. PYTHONPATH=src python tools/world/vale_land.py"""
+"""Bake Vale's pixel-art ground and matching material map. PYTHONPATH=src python tools/world/vale_land.py [3-3 4-3 ...]
 
+Com blocos na linha de comando refaz só eles e aproveita o resto da máscara."""
+
+from functools import lru_cache
 from random import Random
+import sys
 import numpy as np
 import pygame as pg
 from vale.world.vale import ROOT, BUILDINGS, OPEN
@@ -57,6 +61,7 @@ TRAILS = [
 ]
 TRAILS += route3.TRAILS
 PAVING += route3.YARD
+PAVING += [(0.74, (x - w / 150, y + 0.52), (x + w / 150, y + 0.52)) for name, (x, y, i, w) in BUILDINGS.items() if name.startswith('vr_')]
 for name, (x, y, _, _) in BUILDINGS.items():
     if name in ("home", "care", "shop") or name.startswith("r3_"):
         continue
@@ -126,6 +131,31 @@ def roundel(x, y, paving, grain, m):
     stone[joint] = palette((131, 112, 85), tone * 0.35)[joint]
     disc = r < 99
     paving[disc] = stone[disc]
+
+
+@lru_cache(1)
+def tiles():
+    a = pg.image.load(ROOT / "viridian" / "calcada.png")
+    return pg.surfarray.array3d(pg.transform.smoothscale(a.convert_alpha() if pg.display.get_surface() else a, (192, 192))).swapaxes(0, 1).astype("f")
+
+
+def sidewalk(x, y, X, Y, field, mat, m, grain):
+    """Calçada de Viridian: lajotas claras com meio-fio, sem as beiradas gastas das vilas."""
+    d = distance(x, y, [q for q in PAVING if all(28 <= u <= 60 and -26 <= v <= -3 for u, v in q[1:])])
+    if d.min() > 1:
+        return d
+    lawn = (d < .16) & (d >= .07)
+    field[lawn] *= .74
+    stone = tiles()[Y.astype(int) % 192, X.astype(int) % 192] * .93 + (4 * m + 2 * grain)[..., None]
+    field[d < -.1] = stone[d < -.1]
+    edge = (d < .07) & (d >= -.1)
+    # Meio-fio em blocos, claro em cima e com a face sombreada do lado de fora.
+    seam = ((X.astype(int) % 24 == 0) | (Y.astype(int) % 24 == 0)) * 26
+    field[edge] = palette((198, 197, 194), 3 * grain - seam)[edge]
+    field[(d < .07) & (d >= .015)] = (134, 134, 138)
+    field[(d < -.07) & (d >= -.1)] = (150, 147, 142)
+    mat[d < .06] = 2
+    return d
 
 
 def massif(x, y, X, Y, field, mat, tint, light):
@@ -375,6 +405,8 @@ def bake(cx, cy):
     layer(road < 0.035, palette((215, 189, 144), light))
     layer(road < 0, paving)
     mat[road < 0.06] = 2
+    if 2 < cx < 6 and 2 < cy < 6:
+        sidewalk(x, y, X, Y, field, mat, m, grain)
     # River banks narrow at the crossing, then fan out into the southern bay.
     width = (
         3.65
@@ -487,6 +519,10 @@ def bake(cx, cy):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     atlas = np.zeros((4096, 4096), "uint8")
+    blocks = [(i, j) for i in range(8) for j in range(8) if (i < 6 or j < 7) and (j >= 3 or i >= 1)]
+    if sys.argv[1:]:
+        atlas = pg.surfarray.pixels2d(pg.image.load(OUT / "materials.png")).T.copy()
+        blocks = [tuple(map(int, q.split("-"))) for q in sys.argv[1:]]
     from concurrent.futures import ThreadPoolExecutor
 
     def block(c):
@@ -497,12 +533,7 @@ if __name__ == "__main__":
         list(
             pool.map(
                 block,
-                [
-                    (i, j)
-                    for i in range(8)
-                    for j in range(8)
-                    if (i < 6 or j < 7) and (j >= 3 or i >= 1)
-                ],
+                blocks,
             )
         )
     surf = pg.Surface((4096, 4096), depth=8)

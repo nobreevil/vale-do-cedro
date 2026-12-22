@@ -357,6 +357,7 @@ def _install():
     for fn in (rect, polygon, circle, ellipse, arc, line, lines, aaline, aalines):
         setattr(draw, fn.__name__, fn)
     draw.staged = True
+    draw.plain_line = raw['line']       # para quem já desenha na superfície real
 
 
 _install()
