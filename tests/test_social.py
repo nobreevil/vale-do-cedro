@@ -76,7 +76,7 @@ w.receive(d, dict(t='part'))
 assert got('Davi', 'group')[-1]['who'] == []
 # A experiência: quem lutou, quem acompanhou por perto e ninguém de longe.
 gen = wild.gen
-w.receive(a, dict(t='hit', i=wild.i, gen=gen, n=wild.hp))
+w.wilds.hurt(a, wild, 'tackle', wild.hp)
 last = got('Beto', 'fell')[-1] if got('Beto', 'fell') else None
 assert last and last['by'] == [a.id] and sorted(last['group']) == [[a.id, 110], [b.id, 60]], last
 # Queda de conexão: o lugar fica guardado por um tempo.
@@ -168,6 +168,8 @@ with tempfile.TemporaryDirectory() as folder:
     # Só a Ana derruba o selvagem: os dois ganham, e só ela recebe o saque.
     assert until(lambda: ana.net.hunt.ready and beto.net.hunt.ready)
     sp = next(q for q in ana.net.hunt.all if q.id == 'campina')
+    for me in host.server.world.players.values():
+        me.steps.allow = lambda *a: True       # o teste muda os dois de lugar
     for g, off in ((ana, -90), (beto, 90)):
         g.pos = sp.pos + V(off, 0)
         g.pet = g.pos + V(20, 20)
@@ -175,7 +177,7 @@ with tempfile.TemporaryDirectory() as folder:
     until(lambda: False, .8)
     was = [(g.progress.total[g.progress.key], len(g.loot)) for g in games]
     top = host.server.world.wilds.all[sp.net]
-    ana.link.send(dict(t='hit', i=top.i, gen=top.gen, n=top.hp))
+    host.loop.call_soon_threadsafe(host.server.world.wilds.hurt, host.server.world.named('Ana'), top, 'tackle', top.hp)
     assert until(lambda: all(g.progress.total[g.progress.key] > q[0] for g, q in zip(games, was)))
     gain = [g.progress.total[g.progress.key] - q[0] for g, q in zip(games, was)]
     assert gain[0] > gain[1] and abs(gain[1] / gain[0] - 60 / 110) < .05, gain

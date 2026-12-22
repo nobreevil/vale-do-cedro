@@ -184,7 +184,7 @@ def tick(g, dt):
 
 def hint(g):
     """Depois das aulas, uma dica por assunto, na primeira vez que ela serve."""
-    if not g.progress.starter or not g.tactical or not g.active or g.tip_time or g.room:
+    if not g.progress.starter or not g.tactical or not g.active or g.tip_time or g.room or g.versus:
         return
     seen = g.progress.cleared
     res = g.last_result

@@ -50,6 +50,7 @@ def beaten(progress, key):
 class Duel:
     theme = 'treinador'
     gym = False
+    live = False        # True no duelo entre jogadores, ver net/versus.py
 
     def __init__(self, g, key, cfg=None):
         self.key, self.cfg = key, cfg or TRAINERS[key]

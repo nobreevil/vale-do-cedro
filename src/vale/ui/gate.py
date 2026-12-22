@@ -44,6 +44,10 @@ class Gate:
     def busy(self):
         return self.link is not None
 
+    @property
+    def seals(self):
+        return self.settings.net['seals'] if self.settings else {}
+
     # ----- entrada --------------------------------------------------------------
     def type(self, text):
         if self.fresh or self.busy or self.wardrobe or self.at not in FIELDS:
@@ -144,7 +148,7 @@ class Gate:
         name = self.valid()
         if not name:
             return
-        self.host = Host(port=self.port, folder=self.folder)
+        self.host = Host(port=self.port, folder=self.folder, owner=name)
         if self.host.error:
             self.error, self.host = self.host.error, None
             self.audio('dismiss')
@@ -157,7 +161,8 @@ class Gate:
         self.name, self.error = name, ''
         if self.settings:
             self.settings.identify(name=name, look=list(self.look), **(dict(server=self.server.strip()) if keep else {}))
-        self.link = Link(host, port, name, self.look, self.password, self.new)
+        self.place = f'{host}:{port}'
+        self.link = Link(host, port, name, self.look, self.password, self.new, self.seals.get(self.place, ''))
         self.audio('accept')
 
     def step(self, dt):
@@ -170,9 +175,11 @@ class Gate:
                 self.ready, self.name = True, self.link.hello['name']
                 self.password = ''
                 if self.settings:
-                    self.settings.identify(account=True)
+                    self.settings.identify(account=True, seals=self.seals | {self.place: self.link.seal})
             elif self.link.status == 'closed':
                 why = self.link.why
+                if self.link.strange and self.settings:     # avisou uma vez; insistir é aceitar a identidade nova
+                    self.settings.identify(seals={k: v for k, v in self.seals.items() if k != self.place})
                 self.drop()
                 self.error = why
                 self.audio('dismiss')

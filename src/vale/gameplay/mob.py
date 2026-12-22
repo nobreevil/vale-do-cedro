@@ -270,7 +270,7 @@ def strike(g, sp, move):
     with lens(g, sp):
         res = g.roll_damage(move)
         res = replace(res, amount=instinct.soften(g, res.amount))
-        g.wound(res.amount)
+        g.wound(res.amount, move)
         sp.struck = g.t
         g.show_hit(res, move)
         if g.hp:
@@ -286,7 +286,7 @@ def afflict(g, move):
     for sp in victims(g, move):
         enter(g, sp)
         with lens(g, sp):
-            effect = g.inflict(INFLICTS[move.name])
+            effect = g.inflict(INFLICTS[move.name], by=move)
             g.popup(g.foe - V(0, g.wild.rig.tag), effect.label, effect.color)
 
 
@@ -296,7 +296,7 @@ def tick(g, sp, kind, damage):
     if not sp.alive or not sp.engaged:
         return
     with lens(g, sp):
-        g.wound(damage)
+        g.wound(damage, kind)
         g.popup(g.foe + V(-66, -g.wild.rig.tag - 6), f'-{damage}', 'ff7e4a' if kind == 'burn' else 'c86eff', 15, .85)
         if not g.hp:
             target = contracts.encounter(g)

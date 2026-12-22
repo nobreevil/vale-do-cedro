@@ -1,83 +1,12 @@
 """Tactical combat engine: 18-type chart, STAB, stat scaling, statuses, telegraphs, popups & auto-attack."""
 from dataclasses import dataclass, field
 from math import sin, pi
-from random import Random
 import pygame as pg
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
 from vale.engine.forest import C, blank
-
-# Status metadata: key -> (PT-BR short label, hex color, default duration, tick interval)
-STATUS_META = {
-    'sleep': ('SONO', '8ad6ff', 3.5, 0.0),
-    'confusion': ('CONFUSO', 'ffe070', 5.0, 0.0),
-    'burn': ('QUEIM.', 'ff7e4a', 6.0, 1.5),
-    'paralysis': ('PARAL.', 'ffe45c', 6.0, 0.0),
-    'poison': ('VENENO', 'c86eff', 6.5, 1.5),
-    'freeze': ('CONGEL.', '78ecff', 3.5, 0.0),
-    'stun': ('ATORDO.', 'ffd95e', 2.5, 0.0),
-    'heal_buff': ('CURA', '6ef5a4', 2.0, 0.0),
-}
-
-MOVE_STATUS_CHANCE = {
-    'Confusion': ('confusion', 0.35),
-    'Psybeam': ('confusion', 0.25),
-    'Water Pulse': ('confusion', 0.30),
-    'Poison Sting': ('poison', 0.30),
-    'Sludge Bomb': ('poison', 0.30),
-    'Thunderbolt': ('paralysis', 0.15),
-    'Thunder': ('paralysis', 0.30),
-    'Body Slam': ('paralysis', 0.25),
-    'Ember': ('burn', 0.15),
-    'Flamethrower': ('burn', 0.15),
-    'Fire Blast': ('burn', 0.20),
-    'Pulso d’Água': ('confusion', 0.30),
-    'Bite': ('paralysis', 0.20),
-    'Ice Beam': ('freeze', 0.20),
-    'Blizzard': ('freeze', 0.22),
-    'Aurora Beam': ('freeze', 0.15),
-    'Headbutt': ('stun', 0.25),
-    'Zen Headbutt': ('stun', 0.25),
-    'Skull Bash': ('stun', 0.25),
-    'Stomp': ('stun', 0.25),
-    'Hypnosis': ('sleep', 1.00),
-}
-
-# Capture chance bonuses granted by status conditions (official / PXG style)
-STATUS_CAPTURE_BONUS = {
-    'sleep': 0.15,
-    'freeze': 0.15,
-    'paralysis': 0.08,
-    'burn': 0.08,
-    'poison': 0.08,
-    'stun': 0.08,
-    'confusion': 0.08,
-}
-
-
-def status_capture_bonus(status_kind: str | None) -> float:
-    return STATUS_CAPTURE_BONUS.get(status_kind or '', 0.0)
-
-
-def type_multiplier(move_element: str, defender_types) -> float:
-    """Compute multiplicative effectiveness across 1 or 2 defender types from data/types.json."""
-    if not move_element or move_element == 'neutral':
-        return 1.0
-    t_table = get_catalog().types
-    entry = t_table.get(move_element)
-    if not entry:
-        return 1.0
-    eff = entry.get('effectiveness', {})
-    mult = 1.0
-    for dt in defender_types:
-        if dt in eff.get('no_effect', ()):
-            return 0.0
-        if dt in eff.get('super_effective', ()):
-            mult *= 2.0
-        elif dt in eff.get('not_very_effective', ()):
-            mult *= 0.5
-    return mult
-
+from vale.gameplay.rules import (MOVE_STATUS_CHANCE, STATUS_CAPTURE_BONUS, STATUS_META, DamageResult, compute_damage, level_factor,
+                                 move_status_chance, status_capture_bonus, type_multiplier)
 
 def effectiveness_label(mult: float) -> tuple[str, str] | None:
     if mult == 0.0:
@@ -98,99 +27,11 @@ def move_category(move) -> str:
     return 'special'
 
 
-def move_status_chance(move_name: str) -> tuple[str, float] | None:
-    return MOVE_STATUS_CHANCE.get(move_name)
-
-
 def matchup(move, defender_form: str) -> float | None:
     """Vantagem de tipo de um golpe de dano contra o alvo. None para golpes de efeito."""
     if move.power <= 0:
         return None
     return type_multiplier(move.element, get_catalog().species.get(defender_form, {}).get('types', ('normal',)))
-
-
-def level_factor(attacker: int, defender: int, wild: bool = False) -> float:
-    """Peso da diferença de nível. Até 3 níveis nada muda.
-
-    O selvagem mais forte ganha menos do que o parceiro ganharia, para que uma
-    área nova continue perigosa sem derrubar a equipe com um golpe só.
-    """
-    gap = attacker - defender
-    extra = max(0, abs(gap) - 3)
-    if gap > 0:
-        return min(1.35, 1.03 ** extra) if wild else min(3.0, 1.08 ** extra)
-    return max(.4, .93 ** extra) if wild else max(.7, .97 ** extra)
-
-
-@dataclass(frozen=True)
-class DamageResult:
-    amount: int
-    effectiveness: float
-    stab: bool
-    crit: bool
-    element: str
-
-
-def compute_damage(
-    power: int,
-    element: str,
-    category: str,
-    attacker_form: str,
-    attacker_level: int,
-    attacker_stats: dict[str, int],
-    defender_form: str,
-    defender_stats: dict[str, int],
-    *,
-    weather_rain: float = 0.0,
-    torrent: bool = False,
-    intimidate: bool = False,
-    attacker_burned: bool = False,
-    rng: Random | None = None,
-    force_crit: bool | None = None,
-    defender_level: int | None = None,
-    wild: bool = False,
-) -> DamageResult:
-    """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits."""
-    species = get_catalog().species
-    atk_types = species.get(attacker_form, {}).get('types', ('normal',))
-    def_types = species.get(defender_form, {}).get('types', ('normal',))
-
-    eff = type_multiplier(element, def_types)
-    if eff == 0.0:
-        return DamageResult(0, 0.0, element in atk_types, False, element)
-
-    if category == 'physical':
-        a_stat = attacker_stats.get('atk', 50)
-        d_stat = defender_stats.get('def', 50)
-    else:
-        a_stat = attacker_stats.get('sp_atk', 50)
-        d_stat = defender_stats.get('sp_def', 50)
-
-    stat_ratio = max(0.55, min(1.85, a_stat / max(1, d_stat)))
-    level_scale = 0.72 + 0.012 * max(1, int(attacker_level))
-    stab = bool(element and element != 'neutral' and element in atk_types)
-    crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < 0.0625)
-
-    dmg = float(max(1, abs(power))) * stat_ratio * level_scale * eff
-    if defender_level is not None:
-        dmg *= level_factor(int(attacker_level), int(defender_level), wild)
-    if stab:
-        dmg *= 1.25
-    if weather_rain >= 0.32:
-        if element == 'water':
-            dmg *= 1.25
-        elif element == 'fire':
-            dmg *= 0.75
-    if torrent and element == 'water':
-        dmg *= 1.5
-    if intimidate:
-        dmg *= 0.8
-    if attacker_burned and category == 'physical':
-        dmg *= 0.75
-    if crit:
-        dmg *= 1.5
-
-    return DamageResult(max(1, int(round(dmg))), eff, stab, crit, element)
 
 
 @dataclass

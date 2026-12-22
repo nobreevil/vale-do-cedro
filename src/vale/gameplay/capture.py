@@ -7,6 +7,8 @@ Uses the 6-frame PokeXGames-style RGBA strips in assets/pokeballs/<ball>.png:
 from math import pi
 from vale.gameplay.combat import *
 from vale.paths import pokeball_path
+from vale.gameplay import rules
+from vale.gameplay.rules import BALL_CATCH_RATE
 
 RADIUS = 9
 FRAME_SIZE = 64
@@ -30,14 +32,6 @@ BALL_SHORT = {
     'masterball': 'Master',
 }
 
-BALL_CATCH_RATE = {
-    'pokeball': 1.0,
-    'greatball': 1.5,
-    'ultraball': 2.0,
-    'safariball': 1.5,
-    'masterball': 999.0,
-}
-
 # Beam / glow accent per ball id: (rgb_glow, hex_spark)
 BALL_COLORS = {
     'pokeball': ((238, 62, 68), 'ff6e62'),
@@ -49,18 +43,7 @@ BALL_COLORS = {
 
 
 def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None) -> float:
-    """Return capture probability in [0, 1] for the given ball, target HP%, Berry buff, and status."""
-    ball = _normalize_ball(ball)
-    if ball == 'masterball':
-        return 1.0
-    base = 0.85 - 0.01 * hp_pct
-    chance = base if ball == 'pokeball' else base * BALL_CATCH_RATE[ball]
-    if berry:
-        chance += 0.20
-    if status:
-        from vale.gameplay.tactics import status_capture_bonus
-        chance += status_capture_bonus(status)
-    return chance if (ball == 'pokeball' and not berry and not status) else min(0.98, max(0.05, chance))
+    return rules.catch_chance(_normalize_ball(ball), hp_pct, berry, status)
 
 
 def chain_bonuses(chain: int) -> dict[str, float]:

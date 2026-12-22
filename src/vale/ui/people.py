@@ -1,19 +1,21 @@
-"""Jogadores do mundo online (R): convites, grupo, troca e amigos."""
+"""Jogadores do mundo online (R): convites, grupo, troca, duelo, amigos e bloqueios."""
 import pygame as pg
 
 from vale import controls
 from vale.net import social
+from vale.net.orders import WHY
 from vale.net.ties import ASKED
 from vale.ui.design import (GOLD, JADE, MUTED, PAPER, SOFT, box, button, clip, fit, heading, hot, label, meter, portrait, rule,
                             shade, sheet, tab, tint)
 
 SHEET = pg.Rect(300, 26, 500, 606)
 CLOSE = pg.Rect(758, 34, 34, 32)
-TABS = [pg.Rect(301 + 249 * i, 78, 249, 36) for i in range(2)]
+TABS = [pg.Rect(301 + 166 * i, 78, 166, 36) for i in range(3)]
+DUEL, MORE = pg.Rect(316, 436, 230, 40), pg.Rect(554, 436, 230, 40)
 LEFT, RIGHT = pg.Rect(316, 484, 230, 40), pg.Rect(554, 484, 230, 40)
 TALK, BOND = pg.Rect(316, 532, 230, 40), pg.Rect(554, 532, 230, 40)
 QUIT, BACK = pg.Rect(316, 580, 230, 40), pg.Rect(554, 580, 230, 40)
-PAGE = 7
+PAGE = 6
 PROMPT = pg.Rect(370, 92, 360, 74)
 YES, NO = pg.Rect(382, 128, 164, 30), pg.Rect(554, 128, 164, 30)
 RING = 25.              # segundos em que um pedido de amizade fica no alto da tela
@@ -25,6 +27,7 @@ def show(g, uid=None):
     g.field.menu = False
     if uid is not None:
         ties.tab = 0
+    ties.more = ''
     ties.panel, ties.sure = next((i for i, q in enumerate(people(g)) if uid is not None and q[0] == uid and q[1] is None), 0), ''
     g.audio('open')
 
@@ -39,6 +42,8 @@ def people(g):
     net, ties = g.net, g.net.ties
     calls = [(q[0], q, ties.name(q[0])) for q in ties.asks] + [(ties.uid(n), (ties.uid(n), 'friend', t), n) for n, t in ties.hails.items()]
     asked = {q[2] for q in calls}
+    if ties.tab == 2:
+        return [(ties.uid(n), None, n) for n in sorted(ties.blocks, key=str.casefold)]
     if ties.tab:
         return calls + [(q.uid, None, q.name) for q in sorted(ties.friends.values(), key=lambda q: (not q.uid, q.name.casefold())) if q.name not in asked]
     mates = [(m.uid, None, m.name) for m in ties.mates.values() if m.name not in asked]
@@ -71,6 +76,10 @@ def act(g, first):
     if not q:
         return
     uid, ask, name = q
+    if name in ties.blocks:
+        if first:
+            block(g)
+        return
     if ask:
         reply(g, q, first)
         if not ties.asks and not ties.hails:
@@ -103,6 +112,58 @@ def bond(g):
         g.audio('tick')
 
 
+def challenge(g):
+    q, ties = chosen(g), g.net.ties
+    if q and q[0] and not q[1] and q[2] not in ties.blocks:
+        ties.invite(g, q[0], 'duel')
+
+
+def more(g):
+    q = chosen(g)
+    if q and not q[1]:
+        g.net.ties.more = 'menu'
+        g.audio('tick')
+
+
+def block(g):
+    """Bloqueia ou desbloqueia. O servidor avisa o resultado e manda a lista nova."""
+    q, ties = chosen(g), g.net.ties
+    ties.send('unblock' if q[2] in ties.blocks else 'block', name=q[2])
+    ties.more = ''
+    g.audio('tick')
+
+
+def option(g, i):
+    """Mais opções: bloquear, silenciar e denunciar, ou o motivo da denúncia."""
+    q, ties = chosen(g), g.net.ties
+    if not q:
+        ties.more = ''
+    elif ties.more == 'report':
+        if i < len(WHY):
+            ties.send('report', name=q[2], why=i)
+            ties.more = ''
+            g.audio('tick')
+    elif i == 0:
+        block(g)
+    elif i == 1:
+        g.net.mute(g, q[2])
+        g.audio('tick')
+    elif i == 2:
+        ties.more = 'report'
+        g.audio('tick')
+
+
+def choices(g):
+    q, ties = chosen(g), g.net.ties
+    if ties.more == 'report':
+        return WHY
+    return ('Desbloquear' if q[2] in ties.blocks else 'Bloquear', 'Voltar a ouvir' if q[2] in g.net.muted else 'Silenciar', 'Denunciar')
+
+
+def option_rect(i):
+    return pg.Rect(316, 200 + 50 * i, 468, 42)
+
+
 def leave(g):
     if g.net.ties.grouped:
         g.net.ties.send('part')
@@ -115,19 +176,30 @@ def pick_row(g, i):
 
 
 def turn(g, i):
-    g.net.ties.tab = i
+    g.net.ties.tab = i % 3
     pick_row(g, 0)
 
 
 def key(g, k):
     ties = g.net.ties
     n = max(1, len(people(g)))
+    if ties.more:
+        if k in (pg.K_ESCAPE, pg.K_b):
+            ties.more = ''
+            g.audio('dismiss')
+        elif pg.K_1 <= k <= pg.K_9:
+            option(g, k - pg.K_1)
+        return
     if k in (pg.K_ESCAPE, pg.K_r):
         close(g)
     elif k in (pg.K_UP, pg.K_w, pg.K_DOWN, pg.K_s):
         pick_row(g, (ties.panel + (1 if k in (pg.K_DOWN, pg.K_s) else -1)) % n)
-    elif k in (pg.K_TAB, pg.K_LEFT, pg.K_RIGHT, pg.K_a, pg.K_d):
-        turn(g, 1 - ties.tab)
+    elif k in (pg.K_TAB, pg.K_LEFT, pg.K_RIGHT):
+        turn(g, ties.tab + (-1 if k == pg.K_LEFT else 1))
+    elif k == pg.K_d:
+        challenge(g)
+    elif k == pg.K_b:
+        more(g)
     elif k in (pg.K_RETURN, pg.K_KP_ENTER):
         act(g, True)
     elif k == pg.K_t:
@@ -142,10 +214,17 @@ def key(g, k):
 
 def click(g, q):
     ties = g.net.ties
+    if ties.more and SHEET.collidepoint(q) and not CLOSE.collidepoint(q):
+        for i in range(len(choices(g)) if chosen(g) else 0):
+            if option_rect(i).collidepoint(q):
+                return option(g, i)
+        if BACK.collidepoint(q):
+            ties.more = ''
+        return
     if CLOSE.collidepoint(q) or BACK.collidepoint(q) or not SHEET.collidepoint(q):
         return close(g)
     for r, do in ((LEFT, lambda: act(g, True)), (RIGHT, lambda: act(g, False)), (TALK, lambda: whisper(g)), (BOND, lambda: bond(g)), (QUIT, lambda: leave(g)),
-                  (TABS[0], lambda: turn(g, 0)), (TABS[1], lambda: turn(g, 1))):
+                  (DUEL, lambda: challenge(g)), (MORE, lambda: more(g)), *((r, lambda i=i: turn(g, i)) for i, r in enumerate(TABS))):
         if r.collidepoint(q):
             return do()
     top = ties.panel // PAGE * PAGE
@@ -161,12 +240,16 @@ def draw(g, s):
     heading(s, 318, 32, 'Jogadores', 'cap')
     label(s, 742, 52, f'{net.count} no Vale', 15, SOFT, 'midright')
     button(s, g, *CLOSE, '×')
+    if ties.more and chosen(g):
+        return extra(g, s)
+    ties.more = ''
     on = sum(bool(q.uid) for q in ties.friends.values())
-    for i, text in enumerate(('No Vale', f'Amigos ({on} de {len(ties.friends)})' if ties.friends else 'Amigos')):
+    for i, text in enumerate(('No Vale', f'Amigos ({on} de {len(ties.friends)})' if ties.friends else 'Amigos', 'Bloqueados')):
         tab(s, TABS[i], text, i == ties.tab, TABS[i].collidepoint(g.cursor))
     now, rows = chosen(g), people(g)
     if not rows:
-        a, b = (('Sua lista de amigos está vazia.', 'Escolha alguém na aba No Vale e peça amizade.') if ties.tab else
+        a, b = (('Ninguém bloqueado.', 'Quem você bloqueia não fala com você nem envia convites.') if ties.tab == 2 else
+                ('Sua lista de amigos está vazia.', 'Escolha alguém na aba No Vale e peça amizade.') if ties.tab else
                 ('Só você está no Vale agora.', 'Quando mais alguém entrar, o nome aparece aqui.'))
         label(s, 550, 270, a, 18, PAPER)
         label(s, 550, 298, b, 15, SOFT)
@@ -174,12 +257,18 @@ def draw(g, s):
     for i, q in enumerate(rows[top:top + PAGE]):
         person(g, s, row(i), q, top + i == ties.panel)
     if len(rows) > PAGE:
-        label(s, 550, 471, f'{top // PAGE + 1} de {-(-len(rows) // PAGE)}', 13, MUTED)
+        label(s, 550, 423, f'{top // PAGE + 1} de {-(-len(rows) // PAGE)}', 13, MUTED)
     if now and now[1]:
         button(s, g, *LEFT, 'Enter    Aceitar', True)
         button(s, g, *RIGHT, 'T    Recusar')
+    elif now and now[2] in ties.blocks:
+        button(s, g, *LEFT, 'Enter    Desbloquear', True)
+        button(s, g, *MORE, 'B    Mais opções')
     elif now:
         uid, _, name = now
+        if uid:
+            button(s, g, *DUEL, 'D    Desafiar para duelo')
+        button(s, g, *MORE, 'B    Mais opções')
         if name in ties.mates:
             n = len(ties.near(g))
             label(s, *LEFT.center, f'Grupo perto: +{social.BONUS * n}% de XP' if n else 'XP dividida quando perto', 15, GOLD if n else MUTED)
@@ -200,6 +289,20 @@ def draw(g, s):
         button(s, g, *QUIT, 'X    Sair do grupo')
     else:
         label(s, *QUIT.center, f'Grupos têm até {social.SIZE} jogadores', 14, MUTED)
+    button(s, g, *BACK, 'Esc    Voltar')
+
+
+def extra(g, s):
+    q, ties = chosen(g), g.net.ties
+    label(s, 550, 104, q[2], 24, GOLD, title=True)
+    label(s, 550, 134, 'Por que você quer denunciar?' if ties.more == 'report' else 'O que você quer fazer?', 16, SOFT)
+    label(s, 550, 160, 'As últimas falas públicas dessa pessoa vão junto.' if ties.more == 'report' else 'A outra pessoa não é avisada.', 14, MUTED)
+    for i, text in enumerate(choices(g)):
+        button(s, g, *option_rect(i), f'{i + 1}    {text}')
+    if ties.more == 'menu':
+        for i, text in enumerate(('Bloquear corta falas, mensagens, convites e a amizade.', 'Silenciar esconde as falas só para você.',
+                                  'A denúncia chega a quem cuida do servidor.')):
+            label(s, 550, 376 + 24 * i, text, 14, SOFT)
     button(s, g, *BACK, 'Esc    Voltar')
 
 
@@ -231,6 +334,10 @@ def person(g, s, r, q, on):
         side, c = 'Amigo', PAPER
     else:
         side, c = 'Perto' if near else '', SOFT
+    if name in ties.blocks:
+        side, c = 'Bloqueado', 'ff9a86'
+    elif name in net.muted and not side:
+        side, c = 'Silenciado', MUTED
     if side:
         label(s, r.right - 16, r.centery, side, 14, c, 'midright', bool(ask))
     rule(s, r.x + 14, r.bottom, r.w - 28)

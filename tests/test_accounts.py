@@ -179,7 +179,14 @@ with tempfile.TemporaryDirectory() as d:
     wait(lambda: title.step(1 / 60) or title.result)
     assert title.result == 'online' and not title.picking and not gate.password
     assert not (Path(d) / 'nada.json').exists() and 'nova senha' not in (Path(d) / 'cfg.json').read_text()
+    # A identidade do servidor fica guardada; outra no mesmo endereço é recusada uma vez, com aviso.
+    seal = cfg.net['seals'][gate.place]
+    assert seal and Settings(Path(d) / 'cfg.json').net['seals'] == cfg.net['seals']
     gate.drop()
+    other = Link('127.0.0.1', host.port, 'Nina', net.PLAIN, 'nova senha', seal='0' * len(seal))
+    wait(lambda: other.status == 'closed')
+    assert other.strange and other.why
+    other.close()
     for q in links:
         q.close()
     host.stop()

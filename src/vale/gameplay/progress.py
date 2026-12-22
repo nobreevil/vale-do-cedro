@@ -475,6 +475,8 @@ class Growth:
         self.save()
         return nxt
 
+    tops = {}       # vida máxima emprestada durante um duelo entre jogadores
+
     def refresh(self):
         self._sync_storage()
         if self.key not in self.instances:
@@ -487,6 +489,7 @@ class Growth:
                 self.total[uid] = inst.xp_total
         inst = self.instances[self.key]
         self.level, self.xp, self.need, self.form, self.skills, self.max_hp = inst.compute(LINES)
+        self.max_hp = self.tops.get(self.key, self.max_hp)
         if self.form not in self.caught:
             self.register(*(q.compute(LINES)[3] for q in self.instances.values()))
 

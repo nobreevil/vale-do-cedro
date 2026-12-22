@@ -5,7 +5,7 @@ from vale.gameplay import party
 from vale.net import social
 from vale.net.protocol import clean_text, number, clean_name
 
-ASKED = dict(group='chamou você para o grupo', trade='quer trocar com você', friend='quer ser seu amigo')
+ASKED = dict(group='chamou você para o grupo', trade='quer trocar com você', friend='quer ser seu amigo', duel='desafiou você para um duelo')
 PAUSE = 1.5             # depois de uma mudança na oferta, tempo para ler antes de confirmar
 SHOW = 6.               # resultado da troca na tela
 
@@ -58,6 +58,8 @@ class Ties:
         self.mates = {}         # nome -> Mate, sem o próprio jogador
         self.asks = []          # (jogador, 'group' ou 'trade', instante)
         self.friends = {}       # nome -> Friend
+        self.blocks = []        # nomes bloqueados
+        self.more = ''          # mais opções da janela: '', 'menu' ou 'report'
         self.hails = {}         # nome de quem pediu amizade -> instante em que chegou
         self.tab = 0            # Jogadores: 0 no Vale, 1 amigos
         self.sure = ''          # amizade a desfazer, à espera do segundo toque
@@ -84,15 +86,15 @@ class Ties:
             self.net.link.send(dict(t=what, **more))
 
     def busy(self, g):
-        """Motivo para não trocar agora, ou ''."""
+        """Motivo para não trocar nem duelar agora, ou ''."""
         if g.duel:
-            return 'Termine o desafio antes de trocar.'
+            return 'Termine o desafio antes.'
         if g.active or g.attempt or g.swapping or g.growing is not None or g.field.busy or g.whiteout_age is not None:
-            return 'Termine a luta antes de trocar.'
+            return 'Termine o que está fazendo antes.'
         return ''
 
     def invite(self, g, uid, kind):
-        why = self.busy(g) if kind == 'trade' else ''
+        why = self.busy(g) if kind != 'group' else ''
         if why:
             g.audio('dismiss')
             self.net.chat.add('', why, 'note')
@@ -109,7 +111,7 @@ class Ties:
 
     def answer(self, g, ask, yes):
         uid, kind, _ = ask
-        if yes and kind == 'trade' and (why := self.busy(g)):
+        if yes and kind != 'group' and (why := self.busy(g)):
             g.audio('dismiss')
             self.net.chat.add('', why, 'note')
             return
@@ -135,7 +137,7 @@ class Ties:
             self.meet(g, msg)
         elif kind == 'whisper':
             name, text = clean_name(msg.get('name')), clean_text(msg.get('text'))
-            if name and text:
+            if name and text and (msg.get('mine') or name not in self.net.muted):
                 self.net.chat.private(name, text, bool(msg.get('mine')))
                 if not msg.get('mine'):
                     g.audio('open')
@@ -180,6 +182,8 @@ class Ties:
             if (isinstance(q, list) and len(q) == 6 and clean_name(q[0]) and type(q[1]) is int and isinstance(q[2], str) and number(q[3], 0, 100)
                     and isinstance(q[4], list) and len(q[4]) == 2 and all(number(v, -1e6, 1e6) for v in q[4]) and isinstance(q[5], str)):
                 self.friends[clean_name(q[0])] = Friend(clean_name(q[0]), q[1], q[2] if q[2] in RIGS else '', int(q[3]), q[4], q[5])
+        blocks = msg.get('blocks')
+        self.blocks = [n for q in blocks[:100] if (n := clean_name(q))] if isinstance(blocks, list) else []
         names = [n for q in asks[:50] if (n := clean_name(q))]
         if any(n not in self.hails for n in names):
             g.audio('open')

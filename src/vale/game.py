@@ -13,6 +13,7 @@ from vale.engine.faint import Fallen
 from vale.ui import atlas
 from vale.ui import tutorial as tutor_ui
 from vale.ui import chat, people, trade
+from vale.ui import versus as versus_ui
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -389,7 +390,7 @@ class Game:
   return RUN if self.sprint and not self.active and not self.duel else 1
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.ties.panel is not None))
+  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
@@ -413,7 +414,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.ties.panel is not None))
+  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -421,10 +422,12 @@ class Game:
   return True
  def type(self,text):
   """Texto digitado, só quando a ficha está pedindo um apelido."""
-  if self.net and self.net.chat.typing:self.net.chat.type(text)
+  if self.net and self.net.secret:self.net.secret.type(text)
+  elif self.net and self.net.chat.typing:self.net.chat.type(text)
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
   if self.net and self.net.ties.deal:trade.key(self,k);return
+  if self.net and self.net.secret:self.net.secret.key(self,k);return
   if self.net and self.net.ties.panel is not None:people.key(self,k);return
   if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
@@ -447,6 +450,7 @@ class Game:
   if self.paused and ux.pause_key(self,k):return
   if k==p.K_BACKSPACE and not self.paused and tutorial.skip(self):return
   if self.dex is not None:ux.dex_key(self,k);return
+  if self.versus and self.versus.blocks(self,k):return
   if self.duel and k==p.K_x:self.msg('Termine o desafio antes de explorar.');return
   if self.duel and k in (p.K_l,p.K_m,p.K_k):return
   if self.field.key(k):return
@@ -460,6 +464,7 @@ class Game:
   if self.field.busy:return
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.caught or not self.life or not self.hp:return
   if not 0<=index<len(self.book):return
+  if self.versus and self.versus.phase!='fight':return
   skill=self.book[index];move=skill.move
   if self.progress.level<skill.level:
    self.msg(f'{skill.name}   •   Nível {skill.level}');return
@@ -508,6 +513,7 @@ class Game:
   self.dodge_trail=[(start.lerp(self.pet,k/4),self.t+0.38) for k in range(4)]
   self.dodge_invuln=self.t+0.34
   self.dodge_ready=self.t+2.8
+  if self.versus:self.net.link.send(dict(t='dodge'))
   self.goal=None
   self.companion.look(best_dir)
   self.audio('bubbles')
@@ -541,19 +547,28 @@ class Game:
   if self.tactical and mob.follow(self):
    # O resto do grupo continua a luta e o golpe em área termina de aparecer.
    self.hit=hit;self.impact_position=spot
- def wound(self,amount):
-  """Dano no alvo do momento. No mundo online a vida é do servidor, que confirma a queda depois."""
-  if not self.net or not self.net.hunt.hit(self,amount):self.hp=max(0,self.hp-amount)
+ @property
+ def versus(self):
+  """Duelo com outro jogador (net/versus.py), ou None."""
+  return self.duel if self.duel and self.duel.live else None
+ def wound(self,amount,by):
+  """Dano do golpe `by` no alvo do momento. No mundo online o servidor calcula o dano e confirma a queda depois."""
+  if self.versus:return
+  if not self.net or not self.net.hunt.hit(self,amount,by):self.hp=max(0,self.hp-amount)
+ @property
+ def judged(self):
+  """O alvo do momento é de todos: números e efeitos vêm do servidor."""
+  return bool(self.versus or self.net and self.net.hunt.target(self))
  def mend(self,amount):
   """O alvo do momento recupera vida."""
   gain=min(self.target_max_hp-self.hp,amount)
   self.hp+=gain
   if self.net:self.net.hunt.mend(self,gain)
   return gain
- def inflict(self,kind,duration=None):
-  """Efeito de status no alvo do momento."""
+ def inflict(self,kind,duration=None,by=None):
+  """Efeito de status do golpe `by` no alvo do momento."""
   effect=self.statuses.apply('foe',kind,self.t,duration)
-  if self.net:self.net.hunt.inflict(self,effect)
+  if self.net:self.net.hunt.inflict(self,effect,by)
   return effect
  def take_hit(self):
   """O golpe do selvagem alcança o parceiro."""
@@ -574,8 +589,9 @@ class Game:
    weather_rain=0 if east.inside(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
    attacker_burned=burned,rng=self.roll,defender_level=dl,
   )
- def show_hit(self,res,move):
-  """Número, rótulos e efeito de status de um golpe que acertou o alvo do momento."""
+ def show_hit(self,res,move,sure=False):
+  """Número, rótulos e efeito de status de um golpe que acertou o alvo do momento. `sure` é a resposta do servidor."""
+  if self.judged and not sure:return
   from vale.gameplay.tactics import effectiveness_label,move_status_chance,STATUS_META
   strong=res.effectiveness>=1.5
   p_col='ffe259' if res.crit else '7aff92' if strong else '9fb6c8' if res.effectiveness<1 else '78eeff'
@@ -588,9 +604,9 @@ class Game:
    self.popup(self.foe+V(0,-self.wild.rig.tag-(76 if res.crit else 52)),eff_lbl[0],eff_lbl[1],19 if strong else 15,1.15)
   if res.crit or res.effectiveness>=1.5 or res.amount>=30:
    self.hitstop=0.055 if self.effects else 0.0
-  st_info=move_status_chance(move.name)
+  st_info=None if sure else move_status_chance(move.name)
   if st_info and self.hp>0 and self.roll.random()<st_info[1]:
-   eff=self.inflict(st_info[0])
+   eff=self.inflict(st_info[0],by=move)
    self.popup(self.foe+V(-66,-self.wild.rig.tag-6),STATUS_META[eff.kind][0],eff.color,15,1.1)
  def foe_strike(self):
   """Resolve o golpe do selvagem no instante do impacto."""
@@ -603,7 +619,7 @@ class Game:
   elif self.field.consume_blind():pass
   elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
    target=contracts.encounter(self)
-   self.wound(10)
+   self.wound(10,'confusion_hit')
    self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONFUSO! -10','ffe070',17,1.0)
    if self.hp==0:
     self.down()
@@ -619,7 +635,7 @@ class Game:
   status={'Poison Powder':'poison','Toxic Aura':'poison','Thunder Wave':'paralysis',
           'Sing':'sleep','Sleep Powder':'sleep','Hypnosis':'sleep','Psychokinesis Aura':'confusion'}
   if name in status:
-   effect=self.inflict(status[name])
+   effect=self.inflict(status[name],by=self.move)
    self.popup(self.foe-V(0,self.wild.rig.tag),effect.label,effect.color)
    if effect.kind=='sleep':
     self.asleep=self.wild;self.sleep_until=self.t+3.5
@@ -641,8 +657,9 @@ class Game:
   self.impact_position=None
   self.active=True;self.attack=index;self.hit=self.t
   if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
-  self.audio(move.sound)
+  if not self.versus:self.audio(move.sound)
   if self.net:self.net.hunt.use(self,move,self.foe)
+  if self.versus:self.versus.cast(self,move);return
   if self.status_due:
    self.pending=self.damage=0;self.last_result=None
   elif move==HEAL:
@@ -661,6 +678,7 @@ class Game:
    self.last_result=None
  def earn(self,amount):
   if self.tally is not None:self.tally.append(amount);return
+  if self.versus:self.versus.owed+=amount;return
   if not self.legacy:self.progress.journal.xp+=amount
   known={s.name for s in self.book if self.progress.level>=s.level}
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
@@ -735,10 +753,14 @@ class Game:
    if ties.deal:
     if button in (1,3):trade.click(self,q,button)
     return
+   if self.net.secret:
+    if button==1:self.net.secret.click(self,q)
+    return
    if ties.panel is not None:
     if button==1:people.click(self,q)
     return
    if button==1 and people.prompt_click(self,q):return
+   if button==1 and self.versus and not self.window() and versus_ui.click(self,q):return
    if button==1 and not self.hidden and not self.room and not self.window() and any(r.collidepoint(q) for _,r in people.rects(self)):people.show(self);return
   if self.wardrobe is not None:
    if button==1:self.wardrobe.click(q);self.fitting()
@@ -830,13 +852,15 @@ class Game:
   elif button==1 and self.spawns.challenge(self,pt):return
   elif button==1 and self.wild.rig.contains(self.foe,pt):self.default_attack()
  def support(self):
+  if self.versus:self.versus.blocks(self,p.K_g);return
   if self.caught or not self.life or not self.hp or self.t<self.support_ready or self.t-self.hit<self.move.duration:return
   if self.progress.form=='stantler':
    if self.pet.distance_to(self.foe)>300 or self.pos.distance_to(self.foe)>405:
     self.msg('Chegue mais perto');return
    self.asleep=self.wild
    self.sleep_until=self.t+3.5
-   if self.tactical:self.inflict('sleep',3.5)
+   if self.net:self.net.hunt.use(self,'support',self.foe)
+   if self.tactical:self.inflict('sleep',3.5,'support')
    self.counter=False;self.pulse=-10
    if self.herd.selected:
     self.herd.selected.casting=False;self.herd.selected.cast=-10
@@ -853,6 +877,7 @@ class Game:
    self.guard_until=self.t+4;self.support_ready=self.t+20
    self.audio("tick");self.msg("Protect   •   Dano reduzido por 4 s")
   else:
+   if self.net:self.net.hunt.use(self,'support',self.pet)
    self.weather.transition('Chuva',1.25)
    self.support_ready=self.t+45
    self.audio('dance');self.msg('Rain Dance   •   Água +25%')
@@ -869,6 +894,7 @@ class Game:
  def msg(self,s):
   self.note=s;self.expire=self.t+(4 if len(s)>42 else 1.6)
  def action(self,k):
+  if self.versus and not self.paused and self.versus.blocks(self,k):return
   if self.field.busy and k not in (p.K_ESCAPE,p.K_h,p.K_F8):return
   if k==p.K_F8 and self.area:self.effects=not self.effects;self.settings.set('effects',self.effects);return
   if k==p.K_ESCAPE and self.fishing.active and not self.paused:self.fishing.cancel(self,'Linha recolhida.');self.audio('dismiss');return
@@ -998,7 +1024,8 @@ class Game:
   self.cast_move=None
   index=k-p.K_1
   self.start_move(self.primary if not index else MOVES[index],index)
- def throw(self,ball):
+ def throw(self,ball,result=None):
+   """Lança a Pokébola. `result` é o sorteio do servidor no mundo online."""
    from vale.gameplay.capture import BALL_NAMES,catch_chance
    _,_,cur_hp,max_hp,_,_=self.target_info()
    hp_pct=cur_hp*100/max(1,max_hp)
@@ -1007,7 +1034,7 @@ class Game:
    use_berry=bool(self.berry_buff)
    self.berry_buff=False
    foe_st=self.statuses.get('foe',self.t) if self.tactical else None
-   self.attempt=Attempt(self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None),ball=ball)
+   self.attempt=Attempt(result if result is not None else self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None),ball=ball)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
    self.audio('toss')
@@ -1202,6 +1229,7 @@ class Game:
   foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
   if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)) or foe_frozen or foe_stunned:
    self.wild.walking=False
+  elif self.versus:pass
   elif self.net and self.net.hunt.shadowed(self):self.net.hunt.shadow(self)
   elif not self.herd.selected:
    self.ai.step(self,dt,walkable)
@@ -1235,7 +1263,7 @@ class Game:
      if self.tactical:
       self.pending=instinct.soften(self,self.pending)
       if self.last_result:self.last_result=replace(self.last_result,amount=self.pending)
-     self.wound(self.pending);self.last_hits=1
+     self.wound(self.pending,self.move);self.last_hits=1
      defeated=int(self.hp==0)
      if self.tactical and self.last_result is not None:self.show_hit(self.last_result,self.move)
      if self.spawns.selected is not None:
@@ -1265,7 +1293,7 @@ class Game:
     col='ff7e4a' if kind=='burn' else 'c86eff'
     if key not in ('foe','pet'):mob.tick(self,key,kind,dmg)
     elif key=='foe':
-     self.wound(dmg)
+     self.wound(dmg,kind)
      self.popup(self.foe+V(-66,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
      if self.hp==0:
       self.down()
@@ -1289,7 +1317,7 @@ class Game:
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
     self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res))
     self.auto_ready=self.t+1.75
-    if self.net:self.net.hunt.use(self,None,dst)
+    if self.net:self.net.hunt.use(self,'shot',self.foe)
   if self.auto_shots:
    remaining_shots=[]
    for shot in self.auto_shots:
@@ -1298,8 +1326,8 @@ class Game:
      if self.hp and not self.caught and self.active:
       target=contracts.encounter(self)
       shot.dmg=instinct.soften(self,shot.dmg,True)
-      self.wound(shot.dmg)
-      self.popup(self.foe+V(62,-self.wild.rig.tag+4),str(shot.dmg),'ffe259' if shot.result.crit else shot.color,20 if shot.result.crit else 15,0.65)
+      self.wound(shot.dmg,'shot')
+      if not self.judged:self.popup(self.foe+V(62,-self.wild.rig.tag+4),str(shot.dmg),'ffe259' if shot.result.crit else shot.color,20 if shot.result.crit else 15,0.65)
       if self.hp==0:
        self.down()
        contracts.victory(self,target)
@@ -1310,6 +1338,7 @@ class Game:
   engaged=bool(self.active and self.hp and self.life and not self.caught)
   for actor,pos,hp in [(self.hero,self.pos,1),(self.companion,self.pet,self.life/self.progress.max_hp),(self.wild,self.foe,self.hp/max(1,self.target_max_hp))]:
    focus=None if insect is None else insect-pos+V(0,actor.rig.tag*.7)
+   if self.versus and actor is self.wild:continue
    actor.react(dt,engaged,hp,focus)
  def draw(self,show_hud=True):
   ui=get_ui()
@@ -1444,11 +1473,13 @@ class Game:
  def meeting(self,ui):
   """Janelas entre jogadores. Devolve True quando uma delas ocupa a tela."""
   if self.net and self.net.ties.deal:trade.draw(self,ui);return True
+  if self.net and self.net.secret:self.net.secret.draw(self,ui);return True
   if self.net and self.net.ties.panel is not None:people.draw(self,ui);return True
  def overlays(self,ui,show_hud=True):
   if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return
   if not show_hud:return
   if self.meeting(ui):return
+  versus_ui.draw(self,ui)
   people.prompt(self,ui)
   site=pallet.near(self)
   if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.summary is not None):

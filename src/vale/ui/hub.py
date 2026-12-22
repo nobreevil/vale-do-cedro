@@ -7,7 +7,7 @@ from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, SOFT, badge,
 
 ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
         ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j),
-        ('people', 'cap', 'Jogadores', p.K_r), ('look', 'cap', 'Aparência', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
+        ('people', 'cap', 'Jogadores', p.K_r), ('look', 'cap', 'Aparência', None), ('secret', 'gear', 'Trocar senha', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
         ('keys', 'claw', 'Teclas e controle', None))
 
 
@@ -15,11 +15,11 @@ def items(g):
     """Dentro do Centro antigo só valem as opções que não abrem telas do campo."""
     if g.area:
         return [q for q in ROWS if q[0] in ('back', 'options', 'keys')]
-    return [q for q in ROWS if (g.net or q[0] != 'people') and not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
+    return [q for q in ROWS if (g.net or q[0] not in ('people', 'secret')) and not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
 
 
 def row(i):
-    return p.Rect(56 - i * 5, 116 + 43 * i, 330, 41)
+    return p.Rect(58 - i * 4, 112 + 40 * i, 330, 38)
 
 
 def choose(g, i):
@@ -33,6 +33,10 @@ def choose(g, i):
     if name == 'look':
         from vale.ui.wardrobe import Wardrobe
         g.wardrobe = Wardrobe(g.look, g.audio)
+        return
+    if name == 'secret':
+        from vale.ui.secret import Secret
+        g.net.secret = Secret(g.net)
         return
     if k != p.K_ESCAPE:
         g.keydown(k)

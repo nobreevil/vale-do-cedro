@@ -10,12 +10,12 @@ from random import Random
 
 from pygame import Vector2 as V
 
-from vale.gameplay import contracts, instinct, mob
+from vale.gameplay import contracts, instinct, mob, tutorial
 from vale.gameplay.combat import MOVES_BY_ID
 from vale.gameplay.pokemon import NATURE_NAMES, STAT_KEYS
 from vale.gameplay.skills import CONTACT
 from vale.net.protocol import number
-from vale.net.wilds import ALERT, EFFECTS, FIGHT, REACH, SIGHT, TOP, WALK, table
+from vale.net.wilds import ALERT, EFFECTS, FIGHT, REACH, SIGHT, WALK, table
 
 RATE = 8                # posições dos selvagens por segundo
 DELAY = .26             # quanto atrás os conduzidos por outros são vistos
@@ -91,14 +91,22 @@ class Hunt:
         self.net.link.send(dict(t=kind, i=sp.net, gen=sp.gen, **more))
 
     # ----- o que este jogador faz ------------------------------------------------
-    def hit(self, g, amount):
-        """Dano no alvo do momento. False quando o selvagem é só deste jogo."""
+    @staticmethod
+    def key(by):
+        """Nome do golpe na rede. `by` é um Move ou 'shot', 'support' e 'confusion_hit'."""
+        return by if isinstance(by, str) else MOVE_ID.get(by, '')
+
+    def hit(self, g, amount, by):
+        """O golpe `by` alcançou o alvo. `amount` é só a previsão: o servidor calcula o dano.
+
+        False quando o selvagem é só deste jogo.
+        """
         sp = self.target(g)
         if sp is None:
             return False
-        n = min(TOP, int(amount))
+        n = int(amount)
         if n > 0:
-            self.tell('hit', sp, n=n)
+            self.tell('hit', sp, m=self.key(by), **(dict(most=n) if tutorial.active(g) else {}))
             sp.debt.append((self.net.t, n))
             sp.mine = g.t
             g.hp = max(1, g.hp - n)
@@ -109,11 +117,12 @@ class Hunt:
         if sp and not sp.remote and amount > 0:
             self.tell('mend', sp, n=int(amount))
 
-    def inflict(self, g, effect):
+    def inflict(self, g, effect, by):
         sp = self.target(g)
         if sp:
             sp.mine = g.t
-            self.tell('fx', sp, k=effect.kind, s=round(effect.expires - g.t, 2))
+            effect.next_tick = inf      # queimadura e veneno contam no servidor
+            self.tell('fx', sp, m=self.key(by))
 
     def cast(self, g):
         """O selvagem conduzido aqui começou um golpe."""
@@ -122,11 +131,9 @@ class Hunt:
             self.tell('cast', sp, m=MOVE_ID[g.foe_move], x=round(g.foe_aim.x, 1), y=round(g.foe_aim.y, 1))
 
     def use(self, g, move, aim):
-        """Golpe do parceiro, para os vizinhos verem. `move` None é o disparo automático."""
-        if self.ready and self.net.people:
-            key = 'shot' if move is None else MOVE_ID.get(move)
-            if key:
-                self.net.link.send(dict(t='use', m=key, x=round(aim.x, 1), y=round(aim.y, 1)))
+        """Golpe do parceiro. O servidor confere e mostra aos vizinhos."""
+        if self.ready and self.key(move):
+            self.net.link.send(dict(t='use', m=self.key(move), u=g.progress.key, x=round(aim.x, 1), y=round(aim.y, 1)))
 
     def claim(self, sp):
         """Um selvagem calmo percebeu este jogador: pede para conduzir."""
@@ -141,7 +148,7 @@ class Hunt:
             return False
         if self.asked is None or self.net.t - self.asked[2] > 2:
             self.asked = sp, ball, self.net.t
-            self.tell('ball', sp, m=ball == 'masterball')
+            self.tell('ball', sp, m=ball, b=bool(g.berry_buff))
         return True
 
     def free(self, g, success):
@@ -291,12 +298,33 @@ class Hunt:
         if sp is None or not whole(n, by, hp):
             return
         if by == self.net.id:
-            sp.debt = sp.debt[1:]
+            if msg.get('m') not in ('burn', 'poison'):
+                sp.debt = sp.debt[1:]
+            if n and sp.alive:
+                self.show(sp, n, msg)
         elif n and sp.alive:
             sp.struck = self.g.t
             if self.seen(sp):
                 self.g.popup(sp.pos + V(58, -sp.actor.rig.tag - 2), str(n), 'b9d4e8', 16, .8)
         self.truth(sp, hp)
+
+    def show(self, sp, n, msg):
+        """Número do meu golpe, como o servidor calculou."""
+        from vale.gameplay.tactics import STATUS_META, DamageResult
+        g, key, e, crit = self.g, msg.get('m'), msg.get('e'), bool(msg.get('c'))
+        at, tall = (g.foe if sp is g.spawns.selected else sp.pos), sp.actor.rig.tag
+        if key in ('burn', 'poison'):
+            g.popup(at + V(-66, -tall - 6), f'-{n}', STATUS_META[key][1], 15, .85)
+        elif key == 'shot':
+            g.popup(at + V(62, -tall + 4), str(n), 'ffe259' if crit else 'ffe6a0', 20 if crit else 15, .65)
+        elif isinstance(key, str) and key in MOVES_BY_ID and number(e, 0, 4):
+            move = MOVES_BY_ID[key]
+            res = DamageResult(n, e, False, crit, move.element)
+            if sp is g.spawns.selected:
+                g.show_hit(res, move, True)
+            else:
+                with mob.lens(g, sp):
+                    g.show_hit(res, move, True)
 
     def seen(self, sp):
         g = self.g
@@ -365,7 +393,9 @@ class Hunt:
         if sp is None or not sp.alive or kind not in EFFECTS or not number(time, 0, 10):
             return
         effect = g.statuses.apply('foe' if g.spawns.selected is sp else sp, kind, g.t, time)
-        effect.next_tick = inf          # a queimadura e o veneno contam no jogo de quem aplicou
+        effect.next_tick = inf          # a queimadura e o veneno contam no servidor
+        if self.seen(sp):
+            g.popup(sp.pos - V(0, sp.actor.rig.tag), effect.label, effect.color, 15, 1.1)
 
     def on_held(self, msg):
         g, sp = self.g, self.find(msg)
@@ -377,7 +407,7 @@ class Hunt:
         if sp is None:
             return
         if asked and asked[0] is sp and g.spawns.selected is sp and sp.alive and g.life and not (g.attempt or g.swapping or g.room or g.whiteout_age is not None):
-            g.throw(asked[1])
+            g.throw(asked[1], bool(msg.get('s')))
         else:
             self.tell('free', sp, ok=False)
 
@@ -437,7 +467,7 @@ class Hunt:
     def land(self, g, sp, move, mark):
         """O golpe foi mirado em outro parceiro, mas a área alcança quem estiver lutando nela."""
         mark.resolved = True
-        if (not sp.alive or not g.active or not g.life or g.room or g.attempt or g.swapping or g.t < g.dodge_invuln
+        if (g.duel or not sp.alive or not g.active or not g.life or g.room or g.attempt or g.swapping or g.t < g.dodge_invuln
                 or mark.outside(g.pet)):
             return
         sp.landed = True

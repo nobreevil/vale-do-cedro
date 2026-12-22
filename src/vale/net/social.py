@@ -115,6 +115,14 @@ class Social:
                 out += [[p.id, (HELPER if p.id in helpers else FRIEND) + extra] for p in near if p.id in helpers or p.state['a']]
         return out
 
+    def part(self, a, b):
+        """Um dos dois bloqueou o outro: acabam os convites e a troca em andamento."""
+        self.asks = {k: v for k, v in self.asks.items() if {k[0], k[1]} != {a.id, b.id}}
+        deal = self.dealing(a)
+        self.world.arena.part(a, b)
+        if deal and deal is self.dealing(b):
+            self.over(deal, 'A troca foi cancelada.')
+
     # ----- mensagens ------------------------------------------------------------
     def receive(self, me, msg):
         return getattr(self, 'on_' + msg['t'])(me, msg)
@@ -134,6 +142,11 @@ class Social:
 
     def barred(self, me, other, kind):
         """Motivo para não convidar, ou ''."""
+        if self.world.friends.barred(me, other):
+            return f'{other.name} não está aceitando convites.'
+        if kind == 'duel':
+            why = self.world.arena.fit(me) or self.world.arena.fit(other)
+            return why or ('' if self.beside(me, other, CLOSE) else f'Chegue mais perto de {other.name} para duelar.')
         if kind == 'group':
             mine, theirs = self.group(me), self.group(other)
             if theirs:
@@ -143,13 +156,15 @@ class Social:
             return ''
         if not me.seat or not other.seat or not me.seat.data or not other.seat.data:
             return f'{other.name} ainda não pode trocar.'
+        if self.world.arena.of(me) or self.world.arena.of(other):
+            return 'Espere o duelo terminar.'
         if self.dealing(me) or self.dealing(other):
             return f'{other.name} está em outra troca.'
         return '' if self.beside(me, other, CLOSE) else f'Chegue mais perto de {other.name} para trocar.'
 
     def on_ask(self, me, msg):
         kind, uid = msg.get('kind'), msg.get('to')
-        if kind not in ('group', 'trade') or type(uid) is not int:
+        if kind not in ('group', 'trade', 'duel') or type(uid) is not int:
             return False
         other = self.world.players.get(uid)
         if other is None or other is me:
@@ -163,11 +178,11 @@ class Social:
             return self.note(me, 'Aguarde a resposta do último convite.')
         self.asks[me.id, uid, kind] = self.world.t + WAIT
         other.send(dict(t='ask', kind=kind, id=me.id))
-        return self.note(me, f'Convite enviado a {other.name}.' if kind == 'group' else f'Pedido de troca enviado a {other.name}.')
+        return self.note(me, f'Pedido de troca enviado a {other.name}.' if kind == 'trade' else f'Convite enviado a {other.name}.')
 
     def on_answer(self, me, msg):
         kind, uid = msg.get('kind'), msg.get('to')
-        if kind not in ('group', 'trade') or type(uid) is not int:
+        if kind not in ('group', 'trade', 'duel') or type(uid) is not int:
             return False
         until, other = self.asks.pop((uid, me.id, kind), 0), self.world.players.get(uid)
         if until <= self.world.t or other is None:
@@ -177,7 +192,7 @@ class Social:
         why = self.barred(other, me, kind)
         if why:
             self.note(other, why)
-            return self.note(me, 'Não deu certo. ' + ('O grupo mudou.' if kind == 'group' else 'Fiquem perto um do outro para trocar.'))
+            return self.note(me, 'Não deu certo. ' + (why if kind != 'trade' else 'Fiquem perto um do outro para trocar.'))
         if kind == 'group':
             group = self.group(other)
             if not group:
@@ -185,6 +200,8 @@ class Social:
                 self.groups.append(group)
             group.names.append(me.name)
             self.show(group)
+        elif kind == 'duel':
+            self.world.arena.start(other, me)
         else:
             deal = Deal(other, me, {other.id: empty(), me.id: empty()})
             self.deals.append(deal)

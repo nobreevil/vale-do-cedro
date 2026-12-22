@@ -26,6 +26,13 @@ OLD = {1: (0, 2, 5, 0, 0, 0, 5, 5, 0, 3), 2: (0, 2, 11, 0, 0, 0, 11, 11, 0, 13),
        4: (0, 2, 15, 0, 0, 0, 15, 15, 0, 2), 5: (0, 2, 13, 0, 0, 0, 13, 13, 0, 7)}
 
 
+def _seals(raw):
+    """Identidade conhecida de cada servidor (net/wire.py), pelo endereço."""
+    raw = raw if isinstance(raw, dict) else {}
+    good = [(k, v) for k, v in raw.items() if isinstance(k, str) and len(k) < 300 and isinstance(v, str) and len(v) == 64]
+    return dict(good[-40:])
+
+
 def _identity(raw):
     """Nome, aparência e servidor do jogador no mundo online. A senha nunca é guardada."""
     from vale.net.protocol import PLAIN, clean_look, clean_name
@@ -33,7 +40,8 @@ def _identity(raw):
     server, look = raw.get('server'), raw.get('look')
     return dict(name=clean_name(raw.get('name')), server=server[:80] if isinstance(server, str) else '',
                 look=list(clean_look(OLD.get(look) if type(look) is int else look) or PLAIN),
-                account=raw.get('account') is True)     # já entrou numa conta por aqui
+                account=raw.get('account') is True,     # já entrou numa conta por aqui
+                seals=_seals(raw.get('seals')), muted=[n for q in (raw.get('muted') if isinstance(raw.get('muted'), list) else [])[-200:] if (n := clean_name(q))])
 
 
 def _clamp01(v):

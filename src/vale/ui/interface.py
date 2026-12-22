@@ -780,6 +780,12 @@ def message(g, engaged, locked):
     """Frase do rodapé, da mais urgente para a menos."""
     name, _, hp, top, _, _ = g.target_info()
     line = getattr(g, "fishing", None)
+    if g.versus:
+        if not g.life and not g.swapping:
+            return "F1 a F6    Escolher o próximo Pokémon"
+        if g.life and not g.hp:
+            return f"{g.versus.name} está escolhendo outro Pokémon"
+        return g.note if g.expire > g.t else ""
     if not g.life and any(party.stats(g, k)[1] for k in party.roster(g)):
         return "P    Escolher outro parceiro"
     if g.life and g.primary_respawn_at is not None and not g.legacy and (g.caught or not g.hp):
@@ -834,7 +840,8 @@ def world(g, s, icon):
         compass(g, s)
         battle_list(g, s)
     from vale.ui.gym import score
-    score(g, s)
+    if not g.versus:
+        score(g, s)
     x = 222
     if getattr(g, "berry_buff", False) and not g.bag:
         chip(s, x + 62, 26, "Captura +20%", "ff9fb0")
@@ -872,7 +879,7 @@ def world(g, s, icon):
         else:
             label(s, 454, 545, "Captura confirmada!" if a.success else "Escapou!", 19, JADE if a.success else RED, "midleft", True)
     elif not tip and g.growing is None:
-        text = message(g, engaged, locked)
+        text = "" if g.versus and g.versus.phase == "count" else message(g, engaged, locked)
         if text.startswith("K    Pescar"):
             angler(g, s, 118 if engaged or locked else 92)
         if text:

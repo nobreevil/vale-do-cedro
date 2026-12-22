@@ -9,7 +9,8 @@ from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
 from vale.net.protocol import clean_folk, clean_look, clean_state, clean_text
-from vale.net import friends, social
+from vale.net import arena, friends, orders, social
+from vale.net.referee import LEASH, Hands, Steps, gap
 from vale.net.wilds import KINDS, Wilds
 
 SIGHT = 1500            # distância em que um jogador enxerga outro
@@ -31,7 +32,14 @@ class Player:
     talk: list = field(default_factory=list)
     seat: object = None         # personagem guardado (accounts.Seat)
     mates: list = field(default_factory=list)   # último aviso sobre o grupo
+    steps: Steps = field(default_factory=Steps)
+    hands: Hands = None
+    pulled: float = -9.         # último aviso de que o passo não valeu
+    admin: bool = False         # cuida do servidor
     changed: bool = False       # trocou de aparência e os outros ainda não sabem
+
+    def __post_init__(self):
+        self.hands = Hands(self)
 
 
 class World:
@@ -44,28 +52,37 @@ class World:
         self.wilds = Wilds(self)
         self.social = social.Social(self)
         self.friends = friends.Friends(self)
+        self.orders = orders.Orders(self)
+        self.arena = arena.Arena(self)
 
     # ----- entrada e saída ----------------------------------------------
     def named(self, name):
         return next((p for p in self.players.values() if p.name.casefold() == name.casefold()), None)
 
-    def join(self, name, look, send, **own):
+    def join(self, name, look, send, admin=False, **own):
         self.count += 1
-        me = Player(self.count, name, look, send)
-        send(dict(t='welcome', id=me.id, name=name, hour=self.hour, sky=self.sky,
+        me = Player(self.count, name, look, send, admin=admin)
+        send(dict(t='welcome', id=me.id, name=name, admin=int(admin), hour=self.hour, sky=self.sky,
                   who=[[p.id, p.name, p.look] for p in self.players.values()], **own))
         self.players[me.id] = me
         self.wilds.hello(me)
         self.tell(dict(t='join', id=me.id, name=name, look=look), me)
         self.social.hello(me)
         self.friends.hello(me)
+        self.orders.hello(me)
         return me
 
     def leave(self, me):
         if self.players.pop(me.id, None):
             self.tell(dict(t='leave', id=me.id))
+            self.arena.leave(me)
             self.social.leave(me)
             self.friends.leave(me)
+
+    def expel(self, me, why):
+        """Tira alguém do mundo. O jogo da pessoa mostra o motivo e não tenta voltar."""
+        me.send(dict(t='no', why=why))
+        self.leave(me)
 
     def tell(self, msg, but=None):
         for p in list(self.players.values()):
@@ -90,19 +107,32 @@ class World:
             if state is None:
                 return False
             if state != me.state:
+                if not me.steps.allow(state, self.t):
+                    if self.t - me.pulled > 1:
+                        me.pulled = self.t
+                        me.send(dict(t='back', p=me.steps.pos))
+                    return True
+                if not state['r'] and gap(state['p'], state['q']) > LEASH:
+                    state['q'] = list(state['p'])
                 me.state, me.rev = state, me.rev + 1
         elif kind == 'say':
             text = clean_text(msg.get('text'))
-            if not text or not self.breath(me):
+            if text.startswith('/'):
+                return self.orders.run(me, text)
+            if not text or self.orders.silenced(me) or not self.breath(me):
                 return True
             if msg.get('g'):
                 group = self.social.group(me)
                 if not group:
                     me.send(dict(t='note', text='Você não está em um grupo.'))
                 for p in self.social.online(group) if group else ():
-                    p.send(dict(t='say', id=me.id, name=me.name, text=text, g=1))
+                    if not self.friends.barred(p, me):
+                        p.send(dict(t='say', id=me.id, name=me.name, text=text, g=1))
                 return True
-            self.tell(dict(t='say', id=me.id, name=me.name, text=text))
+            self.orders.heard.append((me.name, text))
+            for p in list(self.players.values()):
+                if not self.friends.barred(p, me):
+                    p.send(dict(t='say', id=me.id, name=me.name, text=text))
         elif kind == 'look':
             look = clean_look(msg.get('look'))
             if look is None:
@@ -119,6 +149,8 @@ class World:
             return self.social.receive(me, msg)
         elif kind in friends.KINDS:
             return self.friends.receive(me, msg)
+        elif kind in arena.KINDS:
+            return self.arena.receive(me, msg)
         elif kind in KINDS:
             return self.wilds.receive(me, msg)
         elif kind != 'ping':
@@ -144,6 +176,7 @@ class World:
         for me in list(self.players.values()):
             self.show(me)
         self.wilds.tick(dt)
+        self.arena.tick(dt)
         self.social.tick(dt)
         self.friends.tick(dt)
 

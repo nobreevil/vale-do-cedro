@@ -203,6 +203,15 @@ Leia `planejamento/online.md`. `src/vale/net/` tem o protocolo, o servidor (`ser
 ### Amigos e conversa privada
 `net/friends.py` guarda a lista em `<conta>.amigos.json`, ao lado da conta, e vale com o outro fora do mundo. Mude as fichas sempre por `change`. A janela de jogadores (`ui/people.py`) tem as abas No Vale e Amigos, e toda linha é (jogador, convite, nome): jogador 0 está fora do mundo. Mensagem privada é só entre amigos, usa o mesmo limite da conversa (`World.breath`), não vira balão e nunca é gravada nem registrada. O destino atual da conversa é `Chat.channel`, trocado com Tab. Valide com tests/test_friends.py e grave tools/demos/amigos_demo.py.
 
+### Conexão e servidor no comando
+A conexão é TLS 1.3 com identidade própria (`net/wire.py`, `mundo-online/identidade.pem`, que nunca vai ao Git). O jogo guarda o selo do servidor em `settings.net['seals']` e a prova da senha inclui esse selo. `net/referee.py` confere passos (`Steps`), golpes, recargas e dano (`Hands`), e `net/wilds.py` sorteia a captura. As contas de dano, status e captura ficam só em `gameplay/rules.py`, sem pygame, usadas pelo jogo e pelo servidor. Golpe, passiva, meio de viagem ou mapa novo precisa valer nos dois lados: rode `python tools/world/shared_wilds.py`, que gera `data/wilds.json` e `data/places.json`. O jogo mostra o dano que o servidor devolve em `hurt`. Mudança de lugar recusada volta por `back`. Valide com tests/test_shared.py.
+
+### Duelo entre jogadores
+`net/arena.py` é o juiz: convite, contagem, golpe, esquiva, troca, nocaute e resultado. `net/versus.py` é o lado do jogo, em `g.duel` com `live=True`, também em `Game.versus`. A vida, a reserva e as recargas são emprestadas durante o duelo e voltam intactas em `Versus.finish`, inclusive se a conexão cair. Níveis são limitados ao mais alto da equipe mais fraca (`cap`). Ação nova do jogador precisa decidir se vale no duelo (`Versus.blocks`). O placar está em `ui/versus.py`. Valide com tests/test_versus.py e grave tools/demos/duelo_online_demo.py.
+
+### Convivência
+`net/orders.py` guarda denúncias (`denuncias.jsonl`), silêncio, banimento e os comandos com `/`, só para contas com `admin`. Bloqueio fica na ficha de `friends.py` e corta conversa, convites e amizade: todo contato novo entre jogadores consulta `friends.barred`. Silenciar vale só no computador de quem pediu (`Online.mute`). A senha é trocada em `ui/secret.py`, com `Link.renew`. Valide com tests/test_orders.py.
+
 ### Contas online
 O personagem online é separado do modo sozinho e fica no servidor. `Growth(data=..., sink=...)` lê o que veio pela rede e `save` envia de volta por `Link.save`. No online `Growth.path` é None: não use o arquivo como sinal de jornada. Campo novo em `Growth.save` precisa passar por `net/ledger.py`, que também confere os limites de ganho. Se um prêmio legítimo passar deles, aumente a folga lá. Um personagem novo é comparado com `Growth.begin`: mudar o começo da jornada exige mudar `ledger.fresh`. A senha não pode ser gravada, registrada nem enviada (`net/accounts.py`). Nunca envie `mundo-online/` ao Git. Valide com tests/test_accounts.py e grave tools/demos/conta_demo.py.
 

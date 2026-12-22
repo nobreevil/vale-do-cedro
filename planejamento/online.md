@@ -7,6 +7,7 @@ O jogo sozinho continua igual. **Jogar online** usa uma conta e um personagem pr
 | Situação | Como fazer |
 |---|---|
 | Dois jogos no mesmo computador | Abra `python game.py`, entre em **Jogar online**, preencha **Criar conta** e escolha **Abrir o mundo aqui**. Abra `python game.py --perfil 2`, entre em **Jogar online** com outro nome e o endereço `127.0.0.1`. |
+| Depois de atualizar | Rode `pip install -r requirements.txt` uma vez. A conexão cifrada usa o pacote `cryptography`. Os dois jogadores precisam da mesma versão do jogo. |
 | Outro computador na mesma rede | Quem abre o mundo vê o próprio endereço na conversa. O outro jogador digita esse endereço. O Windows pode pedir para liberar o Python no firewall. |
 | Servidor sem jogo aberto | `python servidor.py`. Porta 7531, ou `--porta N`. Não precisa de tela, pygame ou numpy. |
 
@@ -60,10 +61,32 @@ Moradores (`net/folk.py`): quem está por perto há mais tempo diz onde cada um 
 - Na janela **R**, F pede amizade a quem está no Vale. A aba Amigos mostra quem está online, em que lugar e com qual Pokémon. O pedido espera se a pessoa estiver fora.
 - C manda mensagem privada a um amigo que está no Vale. Na conversa, Tab escolhe entre todos, o grupo e o último amigo.
 - Desfazer a amizade vale para os dois e não avisa o outro. Recusar um pedido também não avisa.
-- O servidor guarda só a lista de nomes. As mensagens privadas não são gravadas, mas passam pelo servidor, e a conexão ainda não é cifrada.
-- Ainda não há bloqueio de jogador: quem foi recusado pode pedir de novo.
+- O servidor guarda só a lista de nomes. As mensagens privadas não são gravadas, mas passam pelo servidor.
+
+## Duelo entre jogadores
+
+- Na janela **R**, D desafia quem está perto. O outro aceita, os dois veem 3, 2, 1 e a luta começa.
+- Cada um usa a própria equipe, com vida cheia. O nível é limitado ao mais alto da equipe mais fraca, e o dano é menor que contra selvagens, para a luta durar.
+- Quem fica sem Pokémon de pé, desiste, se afasta, entra num prédio ou sai do jogo perde. Depois de 10 minutos vence quem está melhor.
+- Ninguém perde nem ganha nada: vida, recargas, itens e experiência voltam como estavam. Itens não são usados no duelo.
+- Quem está por perto assiste, com o placar no alto da tela.
+
+## Convivência
+
+- Na janela **R**, B abre bloquear, silenciar e denunciar. A aba Bloqueados desfaz um bloqueio.
+- **Trocar senha** fica no menu (Esc), dentro do jogo.
+- Quem abre o mundo pelo jogo já cuida dele. Em um servidor sem jogo: `python servidor.py --admin NOME`, ou `--tirar-admin NOME`.
+- Comandos na conversa: `/ajuda`, `/avisar`, `/expulsar`, `/silenciar`, `/banir`, `/desbanir`, `/denuncias`, `/hora` e `/clima`. As denúncias ficam em `mundo-online/denuncias.jsonl`.
+
+## O que o servidor confere
+
+- Passos: velocidade, voo, montaria, teleporte e entradas de prédio. Um salto impossível leva o jogador de volta.
+- Golpes: se o Pokémon é dele, conhece o golpe, está perto e já recarregou. O dano, os efeitos e a captura são calculados no servidor.
+- A conexão é cifrada. Na primeira entrada o jogo guarda a identidade do servidor e avisa se ela mudar.
 
 ## Antes de abrir para desconhecidos
 
-- O servidor barra um arquivo editado e ganhos impossíveis, mas o dano, a posição e o resultado da captura ainda são calculados em cada jogo. Um jogo modificado ainda consegue trapacear dentro dos limites.
-- A conexão não é cifrada. A senha está protegida, mas a conversa e o progresso podem ser lidos por quem estiver no caminho.
+- Os ataques dos selvagens e a vida do próprio parceiro contra eles ainda são calculados em cada jogo. Um jogo modificado pode não perder vida contra selvagens. Nos duelos entre jogadores tudo é do servidor.
+- Alfas, pesca e treinadores são locais, e o caminho dentro de prédios não é conferido. O servidor continua limitando o ganho por tempo.
+- A identidade do servidor é aceita sem conferência na primeira entrada. Quem já estiver no meio do caminho nessa hora não é percebido.
+- Falta testar entre dois computadores reais e com muitos jogadores.

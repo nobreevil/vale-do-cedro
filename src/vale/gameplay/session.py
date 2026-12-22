@@ -41,6 +41,8 @@ def capture(g):
     data['hour'] = round(g.hour, 3)
     team = {k: int(hp) for k, (hp, _) in g.reserve.items() if k in g.progress.instances}
     team[g.progress.key] = int(g.life)
+    if g.duel and g.duel.live:      # no duelo entre jogadores a vida é emprestada
+        team = data.get('team', {})
     data['team'] = team
     g.progress.session = data
     return data

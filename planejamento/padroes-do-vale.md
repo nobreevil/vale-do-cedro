@@ -134,6 +134,10 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 - Em 22/12/2026 o usuário autorizou a lista de amigos com conversa privada e convite para o grupo de longe. Verificar com `tests/test_friends.py` e `previews/amigos.mp4`.
 
+### Duelo entre jogadores e convivência, aguardando avaliação
+
+- Em 22/12/2026 o usuário autorizou fechar o online de uma vez: duelo entre jogadores sem perda na derrota, servidor no comando, conexão cifrada, bloqueio, silêncio, denúncia, troca de senha e comandos de administrador. Pediu etapas grandes, com um vídeo só no final. Verificar com `tests/test_versus.py`, `tests/test_orders.py`, `tests/test_shared.py` e `previews/duelo-online.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

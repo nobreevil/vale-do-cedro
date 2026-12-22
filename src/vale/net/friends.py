@@ -1,11 +1,11 @@
-"""Amigos e conversa privada, no servidor.
+"""Amigos, bloqueios e conversa privada, no servidor.
 
 A lista fica no disco junto da conta, então vale mesmo com o outro fora do mundo.
 Mensagens privadas não são guardadas nem registradas.
 """
 from vale.net.protocol import clean_name, clean_text
 
-KINDS = ('friend', 'unfriend', 'whisper')
+KINDS = ('friend', 'unfriend', 'whisper', 'block', 'unblock', 'report')
 MANY, WAITING = 100, 30     # amigos e pedidos sem resposta por conta
 EVERY = 4.                  # intervalo dos avisos de lugar e nível
 
@@ -23,18 +23,20 @@ class Friends:
         if key in self.cards:
             return self.cards[key]
         raw = (self.store.read(self.store.key(name), 'amigos') if self.store else None) or {}
-        card = dict(friends=list(raw.get('friends', [])), asks=list(raw.get('asks', [])))
+        card = dict(friends=list(raw.get('friends', [])), asks=list(raw.get('asks', [])), blocks=list(raw.get('blocks', [])))
         if self.world.named(name) or not self.store:
             self.cards[key] = card
         return card
 
-    def change(self, name, add=None, drop=None, ask=None):
+    def change(self, name, add=None, drop=None, ask=None, block=None, free=None):
         """Altera a ficha de um nome, no mundo ou fora dele, e grava."""
         card = self.card(name)
         gone = {q.casefold() for q in (add, drop, ask) if q}
         card['asks'] = [q for q in card['asks'] if q.casefold() not in gone] + ([ask] if ask else [])
         if add or drop:
             card['friends'] = [q for q in card['friends'] if q.casefold() not in gone] + ([add] if add else [])
+        if block or free:
+            card['blocks'] = [q for q in card['blocks'] if q.casefold() != (block or free).casefold()] + ([block] if block else [])
         if self.store:
             try:
                 self.store.write(self.store.key(name), 'amigos', card)
@@ -52,6 +54,10 @@ class Friends:
     @staticmethod
     def has(names, name):
         return any(q.casefold() == name.casefold() for q in names)
+
+    def barred(self, a, b):
+        """Um dos dois bloqueou o outro."""
+        return self.has(self.card(a.name)['blocks'], b.name) or self.has(self.card(b.name)['blocks'], a.name)
 
     # ----- entrada e saída ----------------------------------------------------------
     def hello(self, me):
@@ -80,10 +86,10 @@ class Friends:
                 who.append([name, p.id, st['k'], st['l'], [round(v, -2) for v in st['p']], st['r']])
             else:
                 who.append([name, p.id if p else 0, '', 0, [0, 0], ''])
-        now = who, list(card['asks'])
+        now = who, list(card['asks']), list(card['blocks'])
         if self.told.get(me.id) != now:
             self.told[me.id] = now
-            me.send(dict(t='friends', who=who, asks=now[1]))
+            me.send(dict(t='friends', who=who, asks=now[1], blocks=now[2]))
 
     # ----- mensagens --------------------------------------------------------------------
     def receive(self, me, msg):
@@ -106,6 +112,10 @@ class Friends:
         if self.has(mine['friends'], name):
             return self.note(me, f'{name} já é seu amigo.')
         theirs, p = self.card(name), self.world.named(name)
+        if self.has(mine['blocks'], name):
+            return self.note(me, f'Você bloqueou {name}. Desbloqueie antes.')
+        if self.has(theirs['blocks'], me.name):
+            return self.note(me, f'{name} não está aceitando pedidos.')
         if len(mine['friends']) >= MANY or len(theirs['friends']) >= MANY:
             return self.note(me, 'A lista de amigos está cheia.')
         if self.has(mine['asks'], name):
@@ -148,10 +158,34 @@ class Friends:
         p = self.world.named(name)
         if not p:
             return self.note(me, f'{name} não está no Vale agora.')
-        if self.world.breath(me):
+        if not self.world.orders.silenced(me) and self.world.breath(me):
             for who, other, mine in ((p, me, 0), (me, p, 1)):
                 who.send(dict(t='whisper', name=other.name, text=text, mine=mine))
         return True
+
+    def on_block(self, me, name, msg):
+        """Corta conversa, convites e amizade entre os dois. O outro não recebe aviso."""
+        name = self.real(name)
+        if not name or name == me.name:
+            return self.note(me, 'Não existe jogador com esse nome aqui.')
+        if len(self.card(me.name)['blocks']) >= MANY:
+            return self.note(me, 'A lista de bloqueados está cheia.')
+        self.change(me.name, drop=name, block=name)
+        self.change(name, drop=me.name)
+        self.show(me)
+        p = self.world.named(name)
+        if p:
+            self.show(p)
+            self.world.social.part(me, p)
+        return self.note(me, f'{name} foi bloqueado. Vocês não recebem mais mensagens nem convites um do outro.')
+
+    def on_unblock(self, me, name, msg):
+        self.change(me.name, free=self.real(name) or name)
+        self.show(me)
+        return True
+
+    def on_report(self, me, name, msg):
+        return self.world.orders.report(me, name, msg)
 
     def tick(self, dt):
         self.wait -= dt

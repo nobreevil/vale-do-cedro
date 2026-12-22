@@ -9,7 +9,9 @@ import socket
 import threading
 import time
 
-from vale.net.accounts import FOLDER, HEX, KEY, PASS_MAX, PASS_MIN, Accounts, Seat, proven
+from vale.net import wire
+from vale.net.accounts import FOLDER, HEX, KEY, PASS_MAX, PASS_MIN, Accounts, Seat, proven, vouch
+from vale.net.orders import barred
 from vale.net.protocol import MAX_LINE, MAX_SAVE, PORT, VERSION, clean_look, clean_name, decode, encode
 from vale.net.world import World
 
@@ -23,13 +25,17 @@ CREATE = 10             # contas novas por hora de um mesmo endereço
 KEEP = 10.              # intervalo entre as gravações no disco
 
 
+LACKING = 'Falta instalar um componente. Rode: pip install -r requirements.txt'
+
+
 class Refused(Exception):
     """Motivo para não deixar entrar, mostrado ao jogador."""
 
 
 class Server:
-    def __init__(self, host='0.0.0.0', port=PORT, world=None, log=None, folder=None):
+    def __init__(self, host='0.0.0.0', port=PORT, world=None, log=None, folder=None, owner=''):
         self.host, self.port = host, port
+        self.owner = owner.casefold()       # quem abriu o mundo no próprio jogo
         self.world = world or World()
         self.log = log or (lambda text: None)
         self.accounts = self.world.friends.store = Accounts(folder)
@@ -39,7 +45,8 @@ class Server:
         self.writers = set()
 
     async def start(self):
-        self.server = await asyncio.start_server(self.meet, self.host, self.port, limit=MAX_SAVE)
+        context, self.seal = wire.identity(self.accounts.folder)
+        self.server = await asyncio.start_server(self.meet, self.host, self.port, limit=MAX_SAVE, ssl=context, ssl_handshake_timeout=HELLO)
         self.port = self.server.sockets[0].getsockname()[1]
         self.clock = asyncio.create_task(self.run())
 
@@ -86,7 +93,7 @@ class Server:
                 return
             self.waiting += 1
             try:
-                name, look, mark = await asyncio.wait_for(self.greet(reader, writer, send), HELLO)
+                name, look, mark, proof, auth, admin = await asyncio.wait_for(self.greet(reader, writer, send), HELLO)
             finally:
                 self.waiting -= 1
             key = self.accounts.key(name)
@@ -101,8 +108,8 @@ class Server:
                 seat = Seat(self.accounts, name)
             if mark is not None and seat.mark not in (None, mark[1]) and seat.mark[0] != mark[0]:
                 raise Refused('Seu personagem entrou por outro lugar. Entre de novo.')
-            me = self.world.join(name, look, send, mark=seat.mark, e=seat.epoch, me=None if mark else seat.data)
-            me.seat = seat
+            me = self.world.join(name, look, send, admin, proof=proof, mark=seat.mark, e=seat.epoch, me=None if mark else seat.data)
+            me.seat, seat.auth = seat, auth
             if mark:            # trocas que o jogo perdeu com a queda
                 for epoch, give, get in seat.log:
                     if epoch > mark[2]:
@@ -168,19 +175,44 @@ class Server:
             except OSError:
                 raise Refused('O servidor não conseguiu guardar a conta.')
             made.append(now)
+            proof = vouch(stored, name, mine, theirs, self.seal)
         else:
             if not account:
                 raise Refused('Não existe conta com esse nome aqui. Use Criar conta.')
             name = account['name']
             send(dict(t='salt', salt=account['salt'], nonce=theirs))
             answer = await hear()
-            if not answer or answer['t'] != 'prove' or not proven(account['stored'], name, mine, theirs, answer.get('proof')):
+            if not answer or answer['t'] != 'prove' or not proven(account['stored'], name, mine, theirs, answer.get('proof'), self.seal):
                 self.accounts.mistake((ip, name.casefold()))
                 raise Refused('Senha incorreta.')
+            if account.get('ban', 0) > time.time():
+                raise Refused(barred(account['ban']))
             self.accounts.right((ip, name.casefold()))
+            proof = vouch(account['stored'], name, mine, theirs, self.seal)
         if len(self.world.players) >= FULL and self.accounts.key(name) not in self.seats:
             raise Refused('O mundo está cheio. Tente mais tarde.')
-        return name, look, mark
+        admin = name.casefold() == self.owner or bool(account and account.get('admin'))
+        return name, look, mark, proof, (mine, theirs), admin
+
+    def renew(self, me, seat, msg):
+        """Troca de senha dentro do jogo. Quem pede prova que conhece a atual."""
+        who, account = ('troca', me.name.casefold()), self.accounts.find(me.name)
+        salt, stored = msg.get('salt'), msg.get('stored')
+        why = ''
+        if not account or not all(isinstance(q, str) for q in (salt, stored)) or not HEX.fullmatch(salt) or not KEY.fullmatch(stored):
+            why = 'Não deu certo. Tente de novo.'
+        elif self.accounts.waiting(who):
+            why = 'Muitas senhas erradas. Espere meio minuto.'
+        elif not proven(account['stored'], account['name'], *seat.auth, msg.get('proof'), self.seal):
+            self.accounts.mistake(who)
+            why = 'A senha atual está errada.'
+        else:
+            self.accounts.right(who)
+            try:
+                self.accounts.write(seat.key, 'conta', account | dict(salt=salt, stored=stored))
+            except OSError:
+                why = 'O servidor não conseguiu guardar a senha.'
+        return dict(t='renewed', ok=int(not why), why=why)
 
     async def listen(self, me, reader, seat):
         since, count, wrong, kept = time.monotonic(), 0, 0, -9.
@@ -205,6 +237,9 @@ class Server:
                 me.send(dict(t='saved', n=mark[1], ok=int(not why), why=why))
                 if why:
                     self.log(f'Progresso de {me.name} recusado: {why}')
+            elif msg is not None and msg['t'] == 'password':
+                wrong += 1
+                me.send(self.renew(me, seat, msg))
             elif msg is None or len(line) > MAX_LINE or not self.world.receive(me, msg):
                 wrong += 1
             if count > BURST or wrong > 20:
@@ -214,8 +249,8 @@ class Server:
 class Host:
     """O servidor numa linha de execução própria, dentro do jogo."""
 
-    def __init__(self, host='0.0.0.0', port=PORT, world=None, folder=None):
-        self.server, self.error = Server(host, port, world, folder=folder), ''
+    def __init__(self, host='0.0.0.0', port=PORT, world=None, folder=None, owner=''):
+        self.server, self.error = Server(host, port, world, folder=folder, owner=owner), ''
         self.ready = threading.Event()
         self.loop = asyncio.new_event_loop()
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -232,6 +267,10 @@ class Host:
             self.loop.run_until_complete(self.server.start())
         except OSError:
             self.error = 'Já existe um mundo aberto neste computador.'
+            self.ready.set()
+            return
+        except ImportError:
+            self.error = LACKING
             self.ready.set()
             return
         self.ready.set()
@@ -282,6 +321,15 @@ def renew(folder, name):
     print(f'Senha de {name} trocada.')
 
 
+def appoint(folder, name, yes):
+    accounts = Accounts(folder)
+    account = accounts.find(name)
+    if not account:
+        raise SystemExit(f'Não existe conta com o nome {name} em {folder}')
+    accounts.write(accounts.key(name), 'conta', account | dict(admin=yes))
+    print(f"{account['name']} " + ('cuida do servidor a partir da próxima entrada.' if yes else 'não cuida mais do servidor.'))
+
+
 def main(argv=None):
     import argparse
     from vale.paths import ROOT
@@ -290,12 +338,18 @@ def main(argv=None):
     q.add_argument('--porta', type=int, default=PORT)
     q.add_argument('--pasta', default=str(ROOT / FOLDER), help='onde ficam as contas e os personagens')
     q.add_argument('--nova-senha', metavar='NOME', help='troca a senha de uma conta e termina')
+    q.add_argument('--admin', metavar='NOME', help='marca uma conta para cuidar do servidor e termina')
+    q.add_argument('--tirar-admin', metavar='NOME', help='desfaz --admin e termina')
     a = q.parse_args(argv)
+    if a.admin or a.tirar_admin:
+        return appoint(a.pasta, a.admin or a.tirar_admin, bool(a.admin))
     if a.nova_senha:
         return renew(a.pasta, a.nova_senha)
     try:
         asyncio.run(serve(a.host, a.porta, a.pasta))
     except KeyboardInterrupt:
         print('Servidor encerrado.')
+    except ImportError:
+        raise SystemExit(LACKING)
     except OSError as e:
         raise SystemExit(f'Não foi possível abrir a porta {a.porta}: {e.strerror}')

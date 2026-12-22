@@ -1,21 +1,25 @@
 """Os selvagens de todos, no servidor.
 
 O servidor guarda quem existe, a vida, quem está lutando, a queda, a captura e a
-volta ao mapa. Ele não conhece o terreno: os passos e os golpes de cada selvagem
+volta ao mapa. Dano, efeitos de status e o sorteio da Pokébola também saem daqui,
+com o golpe conferido por `referee.py`. Ele não conhece o terreno: os passos e os golpes de cada selvagem
 são calculados pelo jogo de um jogador, o condutor (`own`), que é quem o selvagem
 enfrenta ou, sem luta, quem está mais perto. Os outros jogos só acompanham.
 """
 from dataclasses import dataclass, field
 import json
 
+from vale.catalog import get_catalog
+from vale.gameplay import rules
 from vale.gameplay.pokemon import STAT_KEYS, roll_wild_traits
 from vale.net.protocol import WORD, number
+from vale.net.referee import gap
 from vale.paths import data_path
 
 SIGHT = 1500            # distância em que um jogador recebe um selvagem
 LEAD = 1100             # distância até onde alguém pode conduzir
-REACH = 900             # maior distância de um golpe aceito
-TOP = 999               # maior dano aceito num golpe
+REACH = 900             # distância em que um jogador ainda participa da luta
+STRIDE = 340            # passo mais largo aceito de um selvagem por segundo
 SHARE = .05             # parte da vida que dá direito ao prêmio
 HOLD = 12.              # tempo máximo de uma Pokébola
 CALM = 8.               # sem luta por este tempo, a vida volta
@@ -55,6 +59,13 @@ class Wild:
     struck: float = -99.
     threat: dict = field(default_factory=dict)
     rev: int = 0                # mudou alguma coisa
+    stats: dict = field(default_factory=dict)
+    status: list | None = None  # [efeito, fim, próximo dano, contagem, de quem]
+    guard: float = -9.          # defesa erguida até este instante
+    cure: float = -9.           # começou um golpe que recupera vida
+    cast: float = -9.
+    moved: float = 0.
+    won: bool = False           # a Pokébola em cima dele já deu certo
     core: int = 0               # mudou algo que também interessa ao condutor
 
     @property
@@ -92,8 +103,11 @@ class Wilds:
         w.x, w.y = w.spec['home']
         w.alive, w.back = alive, 0.
         w.own = w.held = w.flags = 0
+        w.stats = rules.wild_stats(w.spec['species'], w.traits)
         w.struck = -99.
-        w.threat = {}
+        w.threat, w.status = {}, None
+        w.guard = w.cure = -9.
+        w.moved, w.won = self.world.t, False
         w.touch()
         return w
 
@@ -198,56 +212,123 @@ class Wilds:
             hx, hy = w.spec['home']
             if abs(q[2] - hx) > 1200 or abs(q[3] - hy) > 1200:
                 continue                    # longe demais do próprio território
+            if gap((w.x, w.y), q[2:4]) > 90 + STRIDE * (self.world.t - w.moved):
+                continue                    # nenhum selvagem corre tanto
+            w.moved = self.world.t
             w.x, w.y, w.face, w.flags = q[2], q[3], q[4], q[5]
             w.touch(False)
         return True
 
+    def wet(self, me, w):
+        t = self.world.t
+        return 0. if w.spec.get('cave') else float(self.world.sky in ('Chuva', 'Tempestade') or t - me.hands.dance < 45)
+
+    def reply(self, w, me, key, n=0, e=1., c=0):
+        """Conta o golpe para quem bateu e, se doeu, para quem está perto."""
+        msg = dict(t='hurt', i=w.i, gen=w.gen, n=n, by=me.id, hp=w.hp, m=key, e=e, c=c)
+        me.send(msg)
+        if n:
+            self.relay(w, msg, me)
+
     def on_hit(self, me, w, fresh, msg):
-        n = msg.get('n')
-        if type(n) is not int or not 0 <= n <= TOP:
+        """O jogo avisa que um golpe já lançado alcançou o selvagem. O dano é calculado aqui.
+
+        `most` limita o dano e só serve para bater mais fraco, nas aulas de Carvalho.
+        """
+        key, most, t = msg.get('m'), msg.get('most'), self.world.t
+        if not isinstance(key, str) or not WORD.fullmatch(key) or most is not None and not (type(most) is int and most >= 0):
             return False
         if not fresh or w.held or not self.near(me, w, REACH):
-            me.send(dict(t='hurt', i=w.i, gen=msg['gen'], n=0, by=me.id, hp=w.hp))
+            me.send(dict(t='hurt', i=w.i, gen=msg['gen'], n=0, by=me.id, hp=w.hp, m=key, e=1., c=0))
             return True
+        if key == 'confusion_hit':          # confuso, ele se machuca sozinho
+            good = w.own == me.id and w.status and w.status[0] == 'confusion' and t - w.struck > .2
+            self.hurt(me, w, key, 10 if good else 0)
+            return True
+        cast = me.hands.land(key, w.i, (w.x, w.y), t)
+        if cast is None or key != 'shot' and cast.move['power'] <= 0:
+            self.reply(w, me, key)
+            return True
+        res = me.hands.damage(cast, w.spec['species'], w.traits['level'], w.stats, self.world.rng, self.wet(me, w))
+        n = max(1, round(res.amount * .6)) if res.amount and t < w.guard else res.amount
+        self.hurt(me, w, key, n if most is None else min(n, most), res.effectiveness, int(res.crit))
+        chance = rules.move_status_chance(cast.move['name']) if key != 'shot' else None
+        if chance and w.alive and n and self.world.rng.random() < chance[1]:
+            self.afflict(me, w, chance[0])
+        return True
+
+    def hurt(self, me, w, key, n, e=1., c=0):
         w.hp = max(0, w.hp - n)
         w.struck = self.world.t
         mine = w.threat[me.id] = w.threat.get(me.id, 0) + n
-        hurt = dict(t='hurt', i=w.i, gen=w.gen, n=n, by=me.id, hp=w.hp)
-        me.send(hurt)
-        self.relay(w, hurt, me)
+        self.reply(w, me, key, n, e, c)
         if not w.hp:
-            self.fall(w)
-            return True
+            return self.fall(w)
         if w.own != me.id and (not w.flags & FIGHT or mine > 1.25 * w.threat.get(w.own, 0) + 10):
             self.lead(w, me.id, True)       # vira-se contra quem mais o machuca
         w.touch()
-        return True
+
+    def afflict(self, me, w, kind, seconds=None, but=None):
+        """Efeito de status, igual para todos os que estão vendo."""
+        t = self.world.t
+        _, _, time, every = rules.STATUS_META[kind]
+        time = seconds or time
+        w.status = [kind, t + time, t + every if every else 1e18, 0, me.id]
+        self.relay(w, dict(t='fx', i=w.i, gen=w.gen, k=kind, s=time), but)
+
+    def ache(self, w):
+        """Queimadura e veneno."""
+        kind, end, due, n, uid = w.status
+        t = self.world.t
+        if t >= end:
+            w.status = None
+            return
+        me = self.world.players.get(uid)
+        if t < due or w.held or me is None:
+            return
+        w.status[2] += rules.STATUS_META[kind][3]
+        w.status[3] = n + 1
+        self.hurt(me, w, kind, 6 if kind == 'burn' else 5 + 2 * (n + 1))
 
     def on_mend(self, me, w, fresh, msg):
         n = msg.get('n')
         if type(n) is not int or n < 1:
             return False
-        if fresh and w.own == me.id:
-            w.hp = min(w.top, w.hp + min(n, w.top // 3))
+        if fresh and w.own == me.id and self.world.t - w.cure < 4:
+            w.cure = -9.
+            w.hp = min(w.top, w.hp + min(n, w.top // 4))
             w.touch()
         return True
 
     def on_cast(self, me, w, fresh, msg):
         if not self.aimed(msg):
             return False
-        if fresh and w.own == me.id and not w.held:
-            self.relay(w, dict(t='cast', i=w.i, gen=w.gen, m=msg['m'], x=msg['x'], y=msg['y']), me)
+        key, t = msg['m'], self.world.t
+        known = rules.book(w.spec['species']).get(key)
+        if fresh and w.own == me.id and not w.held and known and known[0] <= w.traits['level'] and t - w.cast > .7:
+            w.cast = t
+            if key in ('soft_boiled', 'absorb'):
+                w.cure = t
+            if key in ('harden', 'barrier'):
+                impact = get_catalog().moves[key]['impact']
+                w.guard = t + max(rules.WINDUP, impact) + 4
+            self.relay(w, dict(t='cast', i=w.i, gen=w.gen, m=key, x=msg['x'], y=msg['y']), me)
         return True
 
     def on_fx(self, me, w, fresh, msg):
-        if msg.get('k') not in EFFECTS or not number(msg.get('s'), 0, 10):
+        """Golpe de efeito que alcançou o selvagem."""
+        key = msg.get('m')
+        if not isinstance(key, str) or not WORD.fullmatch(key):
             return False
         if fresh and not w.held and self.near(me, w, REACH):
-            w.struck = self.world.t
-            w.threat[me.id] = w.threat.get(me.id, 0) + 1
-            if w.own != me.id and not w.flags & FIGHT:
-                self.lead(w, me.id, True)
-            self.relay(w, dict(t='fx', i=w.i, gen=w.gen, k=msg['k'], s=msg['s']), me)
+            cast = me.hands.land(key, w.i, (w.x, w.y), self.world.t)
+            kind = 'sleep' if key == 'support' else rules.INFLICTS.get(cast.move['name']) if cast else None
+            if cast and kind:
+                w.struck = self.world.t
+                w.threat[me.id] = w.threat.get(me.id, 0) + 1
+                if w.own != me.id and not w.flags & FIGHT:
+                    self.lead(w, me.id, True)
+                self.afflict(me, w, kind, but=me)
         return True
 
     def on_claim(self, me, w, fresh, msg):
@@ -259,29 +340,37 @@ class Wilds:
         return True
 
     def on_ball(self, me, w, fresh, msg):
-        """Só um jogador por vez lança a Pokébola em cada selvagem."""
-        why = ''
+        """Só um jogador por vez lança a Pokébola em cada selvagem. O resultado é sorteado aqui."""
+        ball, seat, why = msg.get('m'), me.seat, ''
+        if ball not in rules.BALL_CATCH_RATE:
+            return False
         if not fresh:
             why = 'Ele não está mais aqui.'
-        elif w.held and w.held != me.id:
-            why = 'Outro treinador lançou a Pokébola antes.'
+        elif w.held:
+            why = 'Outro treinador lançou a Pokébola antes.' if w.held != me.id else 'Aguarde a Pokébola.'
         elif not self.near(me, w, REACH):
             why = 'Chegue mais perto'
-        elif msg.get('m') is not True and w.hp * 100 > 30 * w.top:
+        elif ball != 'masterball' and w.hp * 100 > 30 * w.top:
             why = 'Ele recuperou o fôlego. Reduza a vida de novo.'
+        elif not seat or not seat.throw(ball):
+            why = 'O servidor ainda está conferindo a sua mochila. Tente de novo.'
         if not why:
+            kind = w.status[0] if w.status and w.status[1] > self.world.t else None
+            chance = rules.catch_chance(ball, w.hp * 100 / w.top, msg.get('b') is True, kind)
+            w.won = self.world.rng.random() < chance
             w.held, w.until = me.id, self.world.t + HOLD
             w.touch()
-        me.send(dict(t='held', i=w.i, gen=msg['gen'], ok=int(not why), why=why))
+        me.send(dict(t='held', i=w.i, gen=msg['gen'], ok=int(not why), why=why, s=int(not why and w.won)))
         return True
 
     def on_free(self, me, w, fresh, msg):
-        """Fim da Pokébola: `ok` diz se ele ficou."""
+        """Fim da Pokébola. O jogo não conta o resultado, só que a sequência terminou."""
         if fresh and w.held == me.id:
-            if msg.get('ok') is True:
+            if w.won and msg.get('ok') is True:
+                me.hands.fresh[w.spec['species']] = w.traits['level']
                 self.fall(w, me.id)
             else:
-                w.held = 0
+                w.held, w.won = 0, False
                 self.lead(w, me.id, True)
         return True
 
@@ -294,6 +383,13 @@ class Wilds:
         """Golpe do parceiro de um jogador, para os outros verem."""
         if not self.aimed(msg):
             return False
+        key, support = msg['m'], msg['m'] == 'support'
+        match = self.world.arena.of(me)
+        if match:
+            return not support and self.world.arena.use(match, me, key, msg.get('u'), (msg['x'], msg['y'])) or True
+        cast = me.hands.begin(key, msg.get('u'), (msg['x'], msg['y']), self.world.t)
+        if cast is None or support:
+            return True
         out = dict(t='use', id=me.id, m=msg['m'], x=msg['x'], y=msg['y'])
         for p in self.world.players.values():
             if p is not me and self.world.near(p, me):
@@ -310,7 +406,7 @@ class Wilds:
             for w in self.all:
                 night = w.spec.get('night')
                 if w.held and (t > w.until or w.held not in world.players):
-                    w.held = 0
+                    w.held, w.won = 0, False
                     w.touch()
                 if not w.alive:
                     if t >= w.back and (awake or not night):
@@ -321,12 +417,15 @@ class Wilds:
                 if w.alive and not w.held:
                     self.assign(w)
                     if w.hp < w.top and not w.flags & FIGHT and t - w.struck > CALM:
-                        w.hp, w.threat = w.top, {}
+                        w.hp, w.threat, w.status = w.top, {}, None
                         w.touch()
             if fresh:
                 world.tell(dict(t='born', w=[w.birth() for w in fresh]))
             if gone:
                 world.tell(dict(t='hid', w=gone))
+        for w in self.all:
+            if w.status and w.alive:
+                self.ache(w)
         for me in list(world.players.values()):
             self.show(me)
 

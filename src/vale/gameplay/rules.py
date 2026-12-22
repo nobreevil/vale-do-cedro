@@ -1,0 +1,264 @@
+"""Contas do combate, sem pygame: tipos, dano, efeitos de status e captura.
+
+O jogo e o servidor do mundo online usam as mesmas. `tactics.py` e `capture.py`
+repassam estes nomes, então o resto do jogo não precisa saber deste módulo.
+"""
+from dataclasses import dataclass
+from functools import lru_cache
+import json
+from random import Random
+from types import SimpleNamespace
+
+from vale.catalog import get_catalog
+from vale.gameplay.pokemon import PokemonInstance
+from vale.paths import data_path
+
+# Status metadata: key -> (PT-BR short label, hex color, default duration, tick interval)
+STATUS_META = {
+    'sleep': ('SONO', '8ad6ff', 3.5, 0.0),
+    'confusion': ('CONFUSO', 'ffe070', 5.0, 0.0),
+    'burn': ('QUEIM.', 'ff7e4a', 6.0, 1.5),
+    'paralysis': ('PARAL.', 'ffe45c', 6.0, 0.0),
+    'poison': ('VENENO', 'c86eff', 6.5, 1.5),
+    'freeze': ('CONGEL.', '78ecff', 3.5, 0.0),
+    'stun': ('ATORDO.', 'ffd95e', 2.5, 0.0),
+    'heal_buff': ('CURA', '6ef5a4', 2.0, 0.0),
+}
+
+MOVE_STATUS_CHANCE = {
+    'Confusion': ('confusion', 0.35),
+    'Psybeam': ('confusion', 0.25),
+    'Water Pulse': ('confusion', 0.30),
+    'Poison Sting': ('poison', 0.30),
+    'Sludge Bomb': ('poison', 0.30),
+    'Thunderbolt': ('paralysis', 0.15),
+    'Thunder': ('paralysis', 0.30),
+    'Body Slam': ('paralysis', 0.25),
+    'Ember': ('burn', 0.15),
+    'Flamethrower': ('burn', 0.15),
+    'Fire Blast': ('burn', 0.20),
+    'Pulso d’Água': ('confusion', 0.30),
+    'Bite': ('paralysis', 0.20),
+    'Ice Beam': ('freeze', 0.20),
+    'Blizzard': ('freeze', 0.22),
+    'Aurora Beam': ('freeze', 0.15),
+    'Headbutt': ('stun', 0.25),
+    'Zen Headbutt': ('stun', 0.25),
+    'Skull Bash': ('stun', 0.25),
+    'Stomp': ('stun', 0.25),
+    'Hypnosis': ('sleep', 1.00),
+}
+
+# Capture chance bonuses granted by status conditions (official / PXG style)
+STATUS_CAPTURE_BONUS = {
+    'sleep': 0.15,
+    'freeze': 0.15,
+    'paralysis': 0.08,
+    'burn': 0.08,
+    'poison': 0.08,
+    'stun': 0.08,
+    'confusion': 0.08,
+}
+
+
+def status_capture_bonus(status_kind: str | None) -> float:
+    return STATUS_CAPTURE_BONUS.get(status_kind or '', 0.0)
+
+
+def type_multiplier(move_element: str, defender_types) -> float:
+    """Compute multiplicative effectiveness across 1 or 2 defender types from data/types.json."""
+    if not move_element or move_element == 'neutral':
+        return 1.0
+    t_table = get_catalog().types
+    entry = t_table.get(move_element)
+    if not entry:
+        return 1.0
+    eff = entry.get('effectiveness', {})
+    mult = 1.0
+    for dt in defender_types:
+        if dt in eff.get('no_effect', ()):
+            return 0.0
+        if dt in eff.get('super_effective', ()):
+            mult *= 2.0
+        elif dt in eff.get('not_very_effective', ()):
+            mult *= 0.5
+    return mult
+
+
+def move_status_chance(move_name: str) -> tuple[str, float] | None:
+    return MOVE_STATUS_CHANCE.get(move_name)
+
+
+def level_factor(attacker: int, defender: int, wild: bool = False) -> float:
+    """Peso da diferença de nível. Até 3 níveis nada muda.
+
+    O selvagem mais forte ganha menos do que o parceiro ganharia, para que uma
+    área nova continue perigosa sem derrubar a equipe com um golpe só.
+    """
+    gap = attacker - defender
+    extra = max(0, abs(gap) - 3)
+    if gap > 0:
+        return min(1.35, 1.03 ** extra) if wild else min(3.0, 1.08 ** extra)
+    return max(.4, .93 ** extra) if wild else max(.7, .97 ** extra)
+
+
+@dataclass(frozen=True)
+class DamageResult:
+    amount: int
+    effectiveness: float
+    stab: bool
+    crit: bool
+    element: str
+
+
+def compute_damage(
+    power: int,
+    element: str,
+    category: str,
+    attacker_form: str,
+    attacker_level: int,
+    attacker_stats: dict[str, int],
+    defender_form: str,
+    defender_stats: dict[str, int],
+    *,
+    weather_rain: float = 0.0,
+    torrent: bool = False,
+    intimidate: bool = False,
+    attacker_burned: bool = False,
+    rng: Random | None = None,
+    force_crit: bool | None = None,
+    defender_level: int | None = None,
+    wild: bool = False,
+) -> DamageResult:
+    """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits."""
+    species = get_catalog().species
+    atk_types = species.get(attacker_form, {}).get('types', ('normal',))
+    def_types = species.get(defender_form, {}).get('types', ('normal',))
+
+    eff = type_multiplier(element, def_types)
+    if eff == 0.0:
+        return DamageResult(0, 0.0, element in atk_types, False, element)
+
+    if category == 'physical':
+        a_stat = attacker_stats.get('atk', 50)
+        d_stat = defender_stats.get('def', 50)
+    else:
+        a_stat = attacker_stats.get('sp_atk', 50)
+        d_stat = defender_stats.get('sp_def', 50)
+
+    stat_ratio = max(0.55, min(1.85, a_stat / max(1, d_stat)))
+    level_scale = 0.72 + 0.012 * max(1, int(attacker_level))
+    stab = bool(element and element != 'neutral' and element in atk_types)
+    crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < 0.0625)
+
+    dmg = float(max(1, abs(power))) * stat_ratio * level_scale * eff
+    if defender_level is not None:
+        dmg *= level_factor(int(attacker_level), int(defender_level), wild)
+    if stab:
+        dmg *= 1.25
+    if weather_rain >= 0.32:
+        if element == 'water':
+            dmg *= 1.25
+        elif element == 'fire':
+            dmg *= 0.75
+    if torrent and element == 'water':
+        dmg *= 1.5
+    if intimidate:
+        dmg *= 0.8
+    if attacker_burned and category == 'physical':
+        dmg *= 0.75
+    if crit:
+        dmg *= 1.5
+
+    return DamageResult(max(1, int(round(dmg))), eff, stab, crit, element)
+
+
+# ----- golpes pelo identificador de data/moves.json -------------------------
+INFLICTS = {
+    'Poison Powder': 'poison', 'Toxic Aura': 'poison', 'Thunder Wave': 'paralysis',
+    'Sing': 'sleep', 'Sleep Powder': 'sleep', 'Hypnosis': 'sleep',
+    'Psychokinesis Aura': 'confusion',
+}
+DELAYS = ('String Shot', 'Sand Attack')
+GUARDS = ('Harden', 'Barrier')
+WINDUP = .85        # aviso mínimo no chão antes de qualquer impacto
+PET_TIME = dict(sleep=2.0, freeze=1.8, stun=1.2, paralysis=4.0, confusion=4.0, burn=3.2, poison=3.2)
+IMMUNE = 5.0
+
+
+def book(form):
+    """Golpes de uma forma: identificador -> (nível, alcance, recarga)."""
+    sp = get_catalog().species.get(form)
+    return {q['move']: (q['level'], q['reach'], q['cooldown']) for q in sp['learnset']} if sp else {}
+
+
+def size_of(move):
+    """Raio do aviso no chão, a partir da ficha do golpe."""
+    return 92 if move.get('large') else 66 if move.get('contact') else 74
+
+
+@lru_cache(None)
+def lines():
+    cat = get_catalog()
+    return {k: SimpleNamespace(start=q['start'], forms=tuple(map(tuple, cat.evolution_chains[q['chain']] if 'chain' in q else q['forms'])),
+                               lessons=tuple(map(tuple, q['lessons']))) for k, q in cat.partner_lines.items()}
+
+
+@lru_cache(None)
+def later(form):
+    """A forma e todas as evoluções dela."""
+    raw = json.loads(data_path('evolutions.json').read_text(encoding='utf-8'))
+    out, todo = {form}, [form]
+    while todo:
+        now = todo.pop()
+        for q in [raw['level'].get(now, {}).get('to'), *raw['stone'].get(now, {}).values()]:
+            if q and q not in out:
+                out.add(q)
+                todo.append(q)
+    return frozenset(out)
+
+
+class Fighter:
+    """Um Pokémon guardado no servidor, pronto para lutar. `cap` limita o nível."""
+
+    def __init__(self, raw, cap=None):
+        inst = PokemonInstance.from_dict(raw)
+        self.uid, self.shiny = inst.uid, inst.shiny
+        self.real, _, _, self.form, _, top = inst.compute(lines())
+        self.level = min(self.real, cap or self.real)
+        self.top = top if self.level == self.real else PokemonInstance.top_hp(self.level)
+        self.stats = inst.stat_block(self.level, self.form)
+        self.hp = self.top
+
+    def knows(self, move, form=None, slack=0):
+        """(nível, alcance, recarga) se este Pokémon já tem o golpe."""
+        q = book(form if form in later(self.form) else self.form).get(move)
+        return q if q and q[0] <= self.real + slack else None
+
+
+def wild_stats(species, traits):
+    q = PokemonInstance('_wild', 'squirtle', 0, traits['ivs'], traits['nature'], traits['shiny'])
+    return q.stat_block(traits['level'], species)
+
+
+# ----- captura ----------------------------------------------------------------
+BALL_CATCH_RATE = {
+    'pokeball': 1.0,
+    'greatball': 1.5,
+    'ultraball': 2.0,
+    'safariball': 1.5,
+    'masterball': 999.0,
+}
+
+
+def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None) -> float:
+    """Return capture probability in [0, 1] for the given ball, target HP%, Berry buff, and status."""
+    if ball == 'masterball':
+        return 1.0
+    base = 0.85 - 0.01 * hp_pct
+    chance = base if ball == 'pokeball' else base * BALL_CATCH_RATE[ball]
+    if berry:
+        chance += 0.20
+    if status:
+        chance += status_capture_bonus(status)
+    return chance if (ball == 'pokeball' and not berry and not status) else min(0.98, max(0.05, chance))

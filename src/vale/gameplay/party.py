@@ -20,6 +20,7 @@ def stats(g,key):
  inst=g.progress.instances[key]
  from vale.gameplay.progress import LINES
  profile.level,profile.xp,profile.need,profile.form,profile.skills,profile.max_hp=inst.compute(LINES)
+ profile.max_hp=g.progress.tops.get(key,profile.max_hp)
  hp,ready=g.reserve.get(key,(profile.max_hp,0))
  return profile,hp,ready
 def deploy(g,key):
@@ -48,6 +49,7 @@ def choose(g,key=None,quick=False):
  if g.life and g.t<g.swap_ready:
   g.msg(f'Nova troca em {g.swap_ready-g.t:.1f} s');return
  if not g.life:g.pending=0
+ if g.duel and g.duel.live:g.duel.pick(g,key);return
  if quick and not g.active and not g.herd.selected:
   deploy(g,key);return
  g.swapping=key;g.swap_age=0

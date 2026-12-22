@@ -5,7 +5,9 @@ import runpy
 import tempfile
 import time
 
+from vale.gameplay.pokemon import default_ivs, xp_for_level
 from vale.net import protocol as net
+from vale.net.accounts import Accounts, Seat
 from vale.net.wilds import ALERT, CALM, FIGHT, HOLD, table
 from vale.net.world import World
 
@@ -15,6 +17,7 @@ GOOD = dict(p=[0, 0], q=[0, 0], f=2, g=1, w=0, u=0, r='', k='squirtle', l=5, s=0
 # A lista do servidor acompanha o mapa.
 tool = runpy.run_path(str(ROOT / 'tools/world/shared_wilds.py'))
 assert tool['text']() == (ROOT / 'data/wilds.json').read_text(encoding='utf-8'), 'rode tools/world/shared_wilds.py'
+assert tool['places']() == (ROOT / 'data/places.json').read_text(encoding='utf-8'), 'rode tools/world/shared_wilds.py'
 assert len({q['id'] for q in table()}) == len(table()) > 40
 
 # ----- regras do servidor, sem rede
@@ -26,11 +29,14 @@ box = {}
 def enter(name, x, y, **more):
     box[name] = []
     me = w.join(name, net.PLAIN, box[name].append)
+    me.seat = Seat(Accounts(), name)
+    me.seat.data = dict(pack=[3] * 9, instances=[dict(uid='u', line='squirtle', xp_total=xp_for_level(20), ivs=default_ivs(15), nature='Dócil')])
     stand(me, x, y, **more)
     return me
 
 
 def stand(me, x, y, **more):
+    me.steps.pos = None         # os testes mudam de lugar à vontade
     assert w.receive(me, dict(t='state', s=GOOD | dict(p=[x, y], q=[x, y]) | more))
 
 
@@ -63,16 +69,85 @@ wait(.2)
 assert got('Beto', 'wild')[-1]['w'][-1][3] == x + 9
 for bad in ([[1]], [[wild.i, wild.gen, float('nan'), 0, 0, 0]], [[9999, 1, 0, 0, 0, 0]], 'x', [[wild.i, wild.gen, 0, 0, 9, 0]]):
     assert not w.receive(a, dict(t='lead', w=bad)), bad
-assert not send(a, 'hit', n='7') and not send(a, 'hit', n=-4) and not send(a, 'hit', n=10**6) and not send(a, 'cast', m=5, x=0, y=0)
-assert not send(a, 'fx', k='morte', s=2) and not w.receive(a, dict(t='hit', i=True, gen=1, n=1))
+assert not send(a, 'hit', m=7) and not send(a, 'hit', m='tackle', most=-4) and not send(a, 'hit') and not send(a, 'cast', m=5, x=0, y=0)
+assert not send(a, 'fx', k='sleep') and not w.receive(a, dict(t='hit', i=True, gen=1, m='tackle')) and not send(a, 'ball', m='bola infinita')
+hit = lambda me, n: W.hurt(me, wild, 'tackle', n)
+
+
+def use(me, key, uid='u'):
+    assert w.receive(me, dict(t='use', m=key, u=uid, x=wild.x, y=wild.y))
+
+
+def blow(me, key, after=.5, **more):
+    """Golpe completo de um parceiro. Devolve o dano que o servidor contou."""
+    use(me, key)
+    wait(after)
+    assert send(me, 'hit', m=key, **more)
+    return got(me.name, 'hurt')[-1]['n']
+
+
+# O juiz: só vale golpe que o parceiro guardado conhece, já recarregado, ao alcance e lançado antes.
+assert send(a, 'hit', m='water_gun') and got('Ana', 'hurt')[-1]['n'] == 0, 'acerto sem golpe'
+wild.hp = 999
+one = blow(a, 'water_gun', .7)
+assert 5 < one < 90 and wild.hp == 999 - one and got('Beto', 'hurt')[-1]['n'] == one, one
+send(a, 'hit', m='water_gun')
+assert got('Ana', 'hurt')[-1]['n'] == 0, 'um golpe não acerta duas vezes'
+assert blow(a, 'water_gun') == 0, 'ainda recarregando'
+wait(3)
+assert blow(a, 'water_gun', .7, most=4) == 4, 'aula de Carvalho: bate mais fraco'
+wait(3)
+assert blow(a, 'psychic') == 0 and blow(a, 'hydro_cannon') == 0, 'golpes que Squirtle não tem'
+use(a, 'tackle', 'outro')
+wait(.5)
+send(a, 'hit', m='tackle')
+assert got('Ana', 'hurt')[-1]['n'] == 0, 'parceiro que a conta não tem'
+stand(a, x + 800, y)
+assert blow(a, 'water_gun', .7) == 0, 'longe do alcance'
+stand(a, x + 50, y)
+wait(3)
+shots = [blow(a, 'shot', .3) for _ in range(12)]
+assert 2 <= sum(map(bool, shots)) <= 4, shots
+assert not got('Ana', 'back')
+# Queimadura e veneno contam no servidor, e a defesa do selvagem também.
+W.afflict(a, wild, 'burn')
+hp = wild.hp
+assert got('Beto', 'fx')[-1]['k'] == 'burn'
+wait(7)
+assert hp - wild.hp == 6 * 3 and wild.status is None, hp - wild.hp
+wild.guard = w.t + 2
+assert blow(a, 'water_gun', .7) <= round(90 * .6)
+send(a, 'mend', n=50)
+assert wild.hp < 999 - one and wild.hp == got('Ana', 'hurt')[-1]['hp'], 'curar exige um golpe que cure'
+
+# Passos: correr pode, atravessar o mapa não. Portas e arenas são viagens do próprio jogo.
+walker = enter('Rita', 0, 0)
+walk = lambda *q: w.receive(walker, dict(t='state', s=GOOD | dict(p=list(q), q=list(q))))
+for i in range(60):
+    wait(.1)
+    walk(26 * i, 0)
+assert not got('Rita', 'back') and walker.state['p'] == [26 * 59, 0]
+walk(9000, 0)
+assert got('Rita', 'back')[-1]['p'] == [26 * 59, 0] and walker.state['p'] == [26 * 59, 0]
+wait(3)
+from vale.net.referee import places
+walk(*places()[0])
+assert walker.state['p'] == places()[0], 'porta conhecida'
+walk(*places()[-1])
+assert walker.state['p'] == places()[0], 'mas não uma atrás da outra'
+w.receive(walker, dict(t='state', s=GOOD | dict(p=places()[0], q=[0, 0])))
+assert walker.state['q'] == places()[0], 'o parceiro não fica sozinho do outro lado do mapa'
+w.leave(walker)
+wild.hp, wild.threat, wild.own, wild.flags = wild.top, {}, a.id, 0
 
 # Quem bate num selvagem calmo vira o alvo dele. A vida é uma só.
 top = wild.hp
-assert send(b, 'hit', n=10) and wild.own == b.id and wild.flags & FIGHT and wild.hp == top - 10
+hit(b, 10)
+assert wild.own == b.id and wild.flags & FIGHT and wild.hp == top - 10
 assert got('Ana', 'hurt')[-1]['hp'] == top - 10
-send(a, 'hit', n=12)
+hit(a, 12)
 assert wild.own == b.id, 'não troca de alvo por pouco'
-send(a, 'hit', n=16)
+hit(a, 16)
 assert wild.own == a.id, 'mas se vira contra quem machuca mais'
 stand(a, x + 50, y, a=0)
 wait(1)
@@ -82,7 +157,7 @@ stand(b, x + 5000, y)
 wait(1)
 assert wild.own == a.id
 hp = wild.hp
-send(b, 'hit', n=5)
+send(b, 'hit', m='tackle')
 assert wild.hp == hp and got('Beto', 'hurt')[-1]['n'] == 0, 'longe demais não acerta'
 w.receive(a, dict(t='lead', w=[[wild.i, wild.gen, x, y, 1, 0]]))
 wait(CALM + 1)
@@ -90,35 +165,48 @@ assert wild.hp == top and not wild.threat, 'sem luta, a vida volta'
 
 # Pokébola: uma por vez, e ninguém bate em quem está dentro.
 stand(b, x + 60, y)
-send(a, 'ball', m=False)
+send(a, 'ball', m='pokeball')
 assert not got('Ana', 'held')[-1]['ok'], 'vida alta'
-send(a, 'hit', n=round(top * .75))
-send(a, 'ball', m=False)
-send(b, 'ball', m=False)
-assert got('Ana', 'held')[-1]['ok'] and not got('Beto', 'held')[-1]['ok']
+hit(a, round(top * .75))
+luck = w.rng.random
+w.rng.random = lambda: 0.
+send(a, 'ball', m='pokeball')
+send(b, 'ball', m='pokeball')
+assert got('Ana', 'held')[-1]['ok'] and got('Ana', 'held')[-1]['s'] and not got('Beto', 'held')[-1]['ok']
 hp = wild.hp
-send(b, 'hit', n=50)
+send(b, 'hit', m='tackle')
 send(b, 'free', ok=True)
 assert wild.hp == hp and wild.alive, 'só quem lançou encerra'
 send(a, 'free', ok=False)
 assert not wild.held and wild.alive
-send(b, 'ball', m=False)
-assert wild.held == b.id
+w.rng.random = lambda: .999
+send(b, 'ball', m='pokeball')
+assert wild.held == b.id and not got('Beto', 'held')[-1]['s']
+send(b, 'free', ok=True)
+assert wild.alive and not wild.held, 'o jogo não decide se capturou'
+send(b, 'ball', m='pokeball')
 wait(HOLD + 1)
 assert not wild.held, 'Pokébola esquecida se solta'
-send(b, 'ball', m=False)
+hit(b, max(0, wild.hp - round(top * .25)))
+w.rng.random = lambda: 0.
+b.seat.thrown = {}
+b.seat.data['pack'] = [0] * 9
+send(b, 'ball', m='pokeball')
+assert not wild.held and 'mochila' in got('Beto', 'held')[-1]['why'], 'sem Pokébola guardada'
+b.seat.data['pack'] = [1] * 9
+send(b, 'ball', m='pokeball')
 old = wild.gen
 send(b, 'free', ok=True)
 assert not wild.alive and got('Ana', 'fell')[-1] == dict(t='fell', i=wild.i, gen=old, by=[b.id], ball=b.id, group=[])
-send(b, 'hit', n=50)
+w.rng.random = luck
 wait(wild.spec['respawn'] + 1)
 assert wild.alive and wild.gen == old + 1 and got('Ana', 'born')[-1]['w'] == got('Beto', 'born')[-1]['w']
 
 # Queda: ganha quem ajudou de verdade.
 c = enter('Cris', x, y + 80)
-send(c, 'hit', n=1)
-send(a, 'hit', n=wild.top // 2)
-send(b, 'hit', n=wild.top)
+hit(c, 1)
+hit(a, wild.top // 2)
+hit(b, wild.top)
 assert sorted(got('Cris', 'fell')[-1]['by']) == [a.id, b.id]
 
 # As Clefairy aparecem para todos à noite, com um só condutor.
@@ -150,7 +238,8 @@ world = host.server.world
 
 
 def player(folder, name, token, starter, level=None):
-    g = Game(Growth.begin(Path(folder) / f'{name}.json', starter), tactical=True)
+    link = Link('127.0.0.1', host.port, name, net.PLAIN, token, True)
+    g = Game(Growth.begin(None, starter, link.save), tactical=True)
     g.progress.lesson = None
     g.audio = lambda *a: None
     vale.start(g)
@@ -160,7 +249,7 @@ def player(folder, name, token, starter, level=None):
         from vale.actors.actors import RIGS
         from vale.engine.motion import Motion
         g.companion = Motion(RIGS[g.progress.form], 1, seed=23)
-    Online(Link('127.0.0.1', host.port, name, net.PLAIN, token, True), name, net.PLAIN).start(g)
+    Online(link, name, net.PLAIN).start(g)
     return g
 
 
@@ -186,6 +275,8 @@ with tempfile.TemporaryDirectory() as d:
     ana, beto = player(d, 'Ana', 'a' * 32, 'squirtle', 4000), player(d, 'Beto', 'b' * 32, 'pikachu', 4000)
     both = ana, beto
     assert until(lambda: ana.net.hunt.ready and beto.net.hunt.ready, *both)
+    for me in world.players.values():       # o teste leva os dois de um lado para o outro
+        me.steps.allow = lambda *a: True
     look = lambda g: [(q.id, q.gen, q.alive, q.level, q.shiny, str(q.traits)) for q in g.net.hunt.all]
     assert look(ana) == look(beto), 'os mesmos indivíduos nos dois jogos'
     assert not ana.hp and ana.spawns.selected is None, 'o encontro principal virou um selvagem comum'
@@ -245,8 +336,7 @@ with tempfile.TemporaryDirectory() as d:
 
     # Efeito de status vale para os dois.
     if sp.alive:
-        with mob.lens(beto, twin) if beto.spawns.selected is not twin else tempfile.SpooledTemporaryFile():
-            beto.inflict('paralysis')
+        host.loop.call_soon_threadsafe(world.wilds.afflict, world.named('Beto'), world.wilds.all[sp.net], 'paralysis')
         assert until(lambda: ana.statuses.get(sp, ana.t) or ana.spawns.selected is sp and ana.statuses.get('foe', ana.t), *both)
 
     # Os dois derrubam juntos e os dois ganham.
@@ -254,12 +344,14 @@ with tempfile.TemporaryDirectory() as d:
     world.wilds.all[sp.net].touch()
     assert until(lambda: sp.truth == 40, *both)
     ana.spawns.focus(ana, sp)
-    ana.wound(12), beto.wound(12)
-    assert sp.alive and ana.hp == 28
+    # Sempre na linha de execução do servidor, a única que pode escrever na conexão.
+    deal = lambda name, n: host.loop.call_soon_threadsafe(world.wilds.hurt, world.named(name), world.wilds.all[sp.net], 'tackle', n)
+    deal('Ana', 12), deal('Beto', 12)
     assert until(lambda: sp.truth == 16, *both) and ana.hp == beto.hp == 16
     xp = [g.progress.instance().xp_total for g in both]
-    beto.wound(400)
+    beto.wound(400, 'shot')
     assert beto.hp == 1, 'a queda espera o servidor'
+    deal('Beto', 400)
     assert until(lambda: not sp.alive and not twin.alive, *both)
     assert all(g.progress.instance().xp_total > old for g, old in zip(both, xp)), 'prêmio para quem ajudou'
     assert ana.fallen and beto.fallen and not ana.hp and not beto.hp
@@ -274,16 +366,18 @@ with tempfile.TemporaryDirectory() as d:
     # Captura: só um leva. Para o outro, a Pokébola fica no lugar do selvagem.
     for g in both:
         g.progress.pack[g.progress.ball_indices()['pokeball']] = 9
+        g.progress.save()
         beside(g, sp, 100)
         g.spawns.focus(g, mate(g, sp))
         g.active = True
-    ana.wound(sp.max_hp - 12)
+    deal('Ana', sp.max_hp - 12)
     assert until(lambda: beto.hp == 12, *both)
-    ana.roll.random = lambda: 0.
+    until(lambda: False, *both, seconds=2.3)     # a mochila chega ao servidor
+    chance, world.rng.random = world.rng.random, lambda: 0.
     owned = [len(g.progress.instances) for g in both]
     ana.keydown(p.K_e)
     assert not ana.attempt, 'espera a vez'
-    assert until(lambda: ana.attempt and twin.held, *both)
+    assert until(lambda: ana.attempt and twin.held, *both), (ana.note, twin.held, sp.held, ana.attempt)
     assert beto.spawns.selected is not twin and not twin.alive
     balls = beto.progress.ball_count()
     beto.draw()
@@ -292,20 +386,19 @@ with tempfile.TemporaryDirectory() as d:
     assert until(lambda: not sp.held and not twin.held and not world.wilds.all[sp.net].alive, *both)
     assert [len(g.progress.instances) for g in both] == [owned[0] + 1, owned[1]] and not sp.alive and not twin.alive
     assert 'Ana capturou' in beto.note
-    del ana.roll.random
 
     # Falha na captura devolve o selvagem aos dois.
     world.wilds.all[sp.net].back = 0
     assert until(lambda: sp.alive and twin.alive and not ana.growing, *both)
     beto.spawns.focus(beto, twin)
     beto.active = True
-    beto.wound(twin.max_hp - 10)
-    beto.roll.random = lambda: .999
+    deal('Beto', twin.max_hp - 10)
+    world.rng.random = lambda: .999
     until(lambda: False, *both, seconds=.3)
     beto.keydown(p.K_e)
     assert until(lambda: beto.attempt and sp.held, *both), beto.note
     assert until(lambda: not beto.attempt and sp.alive and twin.alive, *both, seconds=20)
-    del beto.roll.random
+    world.rng.random = chance
 
     # Moradores: quem chega depois encontra todos no mesmo ponto da ronda.
     town = vale.door('care') + V(0, 60)
@@ -339,7 +432,7 @@ with tempfile.TemporaryDirectory() as d:
     # Sozinho nada muda: o encontro principal existe e a vida é local.
     solo = Game(Growth.begin(Path(d) / 'solo.json', 'squirtle'), tactical=True)
     vale.start(solo)
-    solo.wound(30)
+    solo.wound(30, 'shot')
     assert solo.hp == 70 and solo.net is None
     for g in both:
         g.net.close()

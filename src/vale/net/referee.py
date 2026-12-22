@@ -1,0 +1,187 @@
+"""O juiz: confere passos e golpes de um jogador, com os dados guardados no servidor.
+
+O jogo só informa a intenção (golpe, alvo, posição). Quem atacou, se podia atacar e
+quanto doeu saem daqui, com as mesmas contas de `gameplay/rules.py`. A rede atrasa e
+junta mensagens, então os prazos têm uma folga que não se acumula.
+"""
+from dataclasses import dataclass, field
+from functools import lru_cache
+import json
+
+from vale.catalog import get_catalog
+from vale.gameplay import rules
+from vale.gameplay.pokemon import default_ivs, xp_for_level
+from vale.paths import data_path
+
+SLACK = .6              # adiantamento aceito numa recarga
+LATE = 2.5              # tempo depois do impacto em que o acerto ainda vale
+EARLY = .45
+WIDE = 12               # alvos por golpe em área
+AUTO, AUTO_POWER, AUTO_REACH = 1.75, 8, 250
+NEAR = 170              # folga de distância: as posições chegam atrasadas
+WALK = 160 * 1.6        # Kaio correndo
+MARGIN, SPARE, BURST = 1.2, 200, 3.     # folga de velocidade, em pontos e em segundos acumulados
+GATE, REST = 260, 2.    # chegada perto de um lugar conhecido e intervalo entre viagens
+LEASH = 900             # maior distância entre o treinador e o parceiro
+
+
+def moves():
+    return get_catalog().moves
+
+
+@lru_cache(None)
+def places():
+    """Portas, passagens e arenas aonde o jogo leva o treinador de uma vez."""
+    return json.loads(data_path('places.json').read_text(encoding='utf-8'))
+
+
+@lru_cache(None)
+def mounts():
+    raw = json.loads(data_path('field_actions.json').read_text(encoding='utf-8'))
+    base = dict(Ride=240, Fly=285, Surf=180)
+    return {mode: {sid: raw[mode]['speeds'].get(sid, v) for sid in raw[mode]['species'].split()} for mode, v in base.items()}
+
+
+def gap(a, b):
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
+
+
+# ----- passos -------------------------------------------------------------------
+class Steps:
+    """Distância que um jogador pode andar. Enche com o tempo e gasta com os passos."""
+
+    def __init__(self):
+        self.pos, self.at, self.left, self.jumped = None, 0., 0., -9.
+
+    def allow(self, state, t):
+        """False quando ninguém chega tão longe tão depressa."""
+        if state['r']:              # dentro de um prédio vale outra medida de posição
+            return True
+        speed = max(WALK, mounts().get(state['m'], {}).get(state['k'], 0)) * MARGIN
+        pos = state['p']
+        if self.pos is None:
+            self.pos, self.at, self.left = pos, t, SPARE
+            return True
+        self.left = min(SPARE + speed * BURST, self.left + speed * (t - self.at))
+        self.at = t
+        far = gap(pos, self.pos)
+        if far > self.left:
+            if t - self.jumped < REST or not any(gap(pos, q) < GATE for q in places()):
+                return False
+            self.jumped, far = t, 0
+        self.left -= far
+        self.pos = pos
+        return True
+
+
+# ----- golpes -------------------------------------------------------------------
+@dataclass
+class Cast:
+    key: str
+    at: float
+    aim: tuple
+    who: object             # rules.Fighter
+    hits: set = field(default_factory=set)
+
+    @property
+    def move(self):
+        return moves().get(self.key, {})
+
+    @property
+    def single(self):
+        return self.key in ('shot', 'support') or self.move.get('contact') and self.key != 'rapid_spin'
+
+
+def newborn(form, level):
+    """Ficha comum para quem o servidor ainda não guardou."""
+    return dict(uid='~', line=form, xp_total=xp_for_level(level, 1), start_level=1, ivs=default_ivs(15), nature='Dócil', shiny=False, evolved_form=form)
+
+
+class Hands:
+    """Golpes que um jogador lançou há pouco."""
+
+    def __init__(self, me):
+        self.me = me
+        self.ready, self.busy, self.casts = {}, 0., []
+        self.fresh = {}         # espécie -> nível de quem acabou de capturar
+        self.dance = self.copied = -99.
+
+    def fighter(self, uid):
+        """O parceiro em campo, pela ficha guardada."""
+        me = self.me
+        form = me.state['k']
+        data = me.seat.data if me.seat else None
+        for q in data['instances'] if data else ():
+            if q['uid'] == uid:
+                return rules.Fighter(q)
+        if form in self.fresh:
+            return rules.Fighter(newborn(form, self.fresh[form]))
+        if data is None and me.seat and form in ('pikachu', 'charmander', 'squirtle', 'bulbasaur'):
+            return rules.Fighter(newborn(form, 5))
+
+    def spend(self, key, wait, t, slack=SLACK):
+        """A recarga já passou? Se sim, começa de novo."""
+        ready = self.ready.get(key, -99.)
+        if t < ready - slack:
+            return False
+        self.ready[key] = max(t, ready) + wait
+        return True
+
+    def begin(self, key, uid, aim, t):
+        """Registra um golpe. Devolve o Cast, ou None se ele não podia sair agora."""
+        me = self.me
+        if not me.state or me.state['r'] or not me.state['a'] or not isinstance(uid, str):
+            return None
+        who = self.fighter(uid)
+        if who is None:
+            return None
+        far = gap(aim, me.state['q'])
+        if key == 'shot':
+            if far > AUTO_REACH + NEAR or not self.spend('shot', AUTO, t):
+                return None
+        elif key == 'support':
+            wait = 14 if who.form == 'stantler' else 45 if who.form in ('squirtle', 'wartortle', 'blastoise') else 0
+            if not wait or not self.spend((uid, 'support'), wait, t):
+                return None
+            if wait == 45:
+                self.dance = t
+                return None
+        else:
+            q = who.knows(key, me.state['k'], 3)
+            if q is None and t - self.copied < 17 and key in moves():
+                q = 1, 330, 1.5
+            if q is None or moves()[key]['power'] > 0 and far > q[1] + NEAR:
+                return None
+            m = moves()[key]
+            if t < self.busy - SLACK or not self.spend((uid, key), q[2], t):
+                return None
+            self.busy = max(t, self.busy) + m['impact'] + m['sustain'] + m['recovery']
+            if key == 'transform':
+                self.copied = t
+        cast = Cast(key, t, tuple(aim), who)
+        self.casts = [c for c in self.casts if t - c.at < 5][-7:] + [cast]
+        return cast
+
+    def land(self, key, target, at, t):
+        """O golpe já lançado que explica este acerto, ou None."""
+        for cast in reversed(self.casts):
+            wait = cast.move.get('impact', 0)
+            if (cast.key != key or target in cast.hits or len(cast.hits) >= (1 if cast.single else WIDE)
+                    or not EARLY * -1 <= t - cast.at - wait <= LATE):
+                continue
+            if gap(at, cast.aim) > 330:
+                continue
+            cast.hits.add(target)
+            return cast
+
+    def damage(self, cast, form, level, stats, rng, wet):
+        """Dano do golpe contra um selvagem."""
+        who, st = cast.who, self.me.state
+        if cast.key == 'shot':
+            kind = get_catalog().species[who.form]['types'][0]
+            return rules.compute_damage(AUTO_POWER, kind, 'special' if kind == 'water' else 'physical', who.form, who.level, who.stats,
+                                        form, stats, weather_rain=wet, rng=rng)
+        m = cast.move
+        return rules.compute_damage(m['power'], m['element'], m.get('category', 'special'), who.form, who.level, who.stats, form, stats,
+                                    weather_rain=wet, torrent=m['element'] == 'water' and st['h'] <= 33,
+                                    intimidate=form == 'stantler' and m.get('category') == 'physical', rng=rng, defender_level=level)

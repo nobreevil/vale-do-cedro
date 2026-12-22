@@ -101,14 +101,11 @@ class PokemonInstance:
         else:
             form = _stage_for(level, line_cfg.forms)
         skills = {0, 1, 2, 3} | {slot for min_lv, slot in line_cfg.lessons if min_lv <= level}
-        max_hp = (
-            66
-            + min(36, level)
-            + 6 * (level >= 16)
-            + 12 * (level >= 36)
-            + min(180, 6 * max(0, level - 36))
-        )
-        return level, xp, need, form, skills, max_hp
+        return level, xp, need, form, skills, self.top_hp(level)
+
+    @staticmethod
+    def top_hp(level: int) -> int:
+        return 66 + min(36, level) + 6 * (level >= 16) + 12 * (level >= 36) + min(180, 6 * max(0, level - 36))
 
     def stat_block(self, level: int, form: str) -> dict[str, int]:
         base = get_catalog().species[form]['base_stats']

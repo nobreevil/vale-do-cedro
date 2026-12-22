@@ -271,6 +271,8 @@ class SpawnManager:
                     g.progress.respawns.pop(sp.id, None)
                     sp.spawn(self.rng, now)
                 continue
+            if getattr(sp, 'guest', False):     # parceiro de outro jogador, ver net/versus.py
+                continue
             if sp.remote:
                 g.net.hunt.follow(g, sp, dt)
                 continue

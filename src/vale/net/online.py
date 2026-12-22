@@ -124,6 +124,10 @@ class Online:
         self.hunt = Hunt(self)
         self.folk = Folk(self)
         self.ties = Ties(self)
+        self.rings = {}         # duelos por perto: (id, id) -> placar
+        self.secret = None      # janela de troca de senha (ui/secret.py)
+        self.muted = set()      # nomes que este jogador não quer ouvir
+        self.result = None      # fim do último duelo deste jogador
         self.text, self.said = '', -99.
         self.synced = False
         self.was = 'on'
@@ -141,6 +145,7 @@ class Online:
     def start(self, g):
         """Liga este mundo ao jogo de quem entrou."""
         g.net = self
+        self.muted = set(g.settings.net['muted'])
         g.wear(self.look)
         self.hunt.start(g)
 
@@ -153,6 +158,15 @@ class Online:
         """Troca de aparência no meio do jogo: os vizinhos ficam sabendo."""
         self.look = self.link.hello['look'] = look      # vale também se a conexão cair e voltar
         self.link.send(dict(t='look', look=look))
+
+    def mute(self, g, name):
+        """Deixa de ouvir alguém, ou volta a ouvir. Fica guardado neste computador."""
+        self.muted ^= {name}
+        g.settings.identify(muted=sorted(self.muted))
+        for q in self.peers.values():
+            if q.name == name:
+                q.text = ''
+        self.chat.add('', f'Você não vê mais as falas de {name}.' if name in self.muted else f'Você voltou a ver as falas de {name}.', 'note')
 
     def whisper(self, name, text):
         text = clean_text(text)
@@ -182,6 +196,9 @@ class Online:
                 self.meet(*row)
             self.clock(msg)
             self.synced, self.last = False, None
+            if msg.get('admin') and not self.admin:
+                self.admin = True
+                self.chat.add('', 'Você cuida deste servidor. Escreva /ajuda para ver os comandos.', 'note')
         elif kind == 'join':
             for row in self.rows([[msg.get('id'), msg.get('name'), msg.get('look')]]):
                 self.meet(*row)
@@ -211,7 +228,7 @@ class Online:
                         peer.push(state, self.t)
         elif kind == 'say':
             name, text, uid = clean_name(msg.get('name')), clean_text(msg.get('text')), msg.get('id')
-            if name and text:
+            if name and text and name not in self.muted:
                 self.chat.add(name, text, 'group' if msg.get('g') else 'mine' if uid == self.id else 'say')
                 who = self if uid == self.id else self.peers.get(uid) if type(uid) is int else None
                 if who:
@@ -219,6 +236,12 @@ class Online:
         elif kind == 'folk':
             if self.hunt.g:
                 self.folk.receive(self.hunt.g, msg)
+        elif kind == 'vs':
+            self.clash(msg)
+        elif kind == 'ring':
+            self.ring(msg)
+        elif kind == 'back':
+            self.pull(msg.get('p'))
         elif kind == 'sky':
             self.clock(msg)
         elif kind == 'saved':
@@ -226,8 +249,13 @@ class Online:
             if why and why != self.denied:
                 self.chat.add('', why + ' O progresso não está sendo guardado.', 'note')
             self.denied = why
+        elif kind == 'renewed':
+            if self.secret and self.hunt.g:
+                self.secret.answer(self.hunt.g, msg)
         elif kind == 'note':
             self.chat.add('', clean_text(msg.get('text')), 'note')
+            if msg.get('loud') and self.hunt.g:
+                self.hunt.g.msg(clean_text(msg.get('text')))
 
     @staticmethod
     def rows(raw):
@@ -237,6 +265,54 @@ class Online:
 
     def meet(self, uid, name, look):
         self.people[uid] = (name, clean_look(look) or PLAIN)
+
+    # ----- duelos entre jogadores ------------------------------------------------
+    def clash(self, msg):
+        from vale.net import versus
+        g = self.hunt.g
+        if not g:
+            return
+        if msg.get('k') == 'start':
+            versus.begin(g, self, msg)
+        elif g.versus:
+            g.versus.receive(g, msg)
+        else:
+            self.cheer(g, msg)
+
+    def ring(self, msg):
+        """Placar de um duelo por perto: (nome, de pé, equipe) de cada lado."""
+        a, b, side = msg.get('a'), msg.get('b'), lambda q: isinstance(q, list) and len(q) == 2 and all(type(v) is int and 0 <= v <= 6 for v in q)
+        if a not in self.people or b not in self.people:
+            return
+        if 'end' in msg:
+            self.rings.pop((a, b), None)
+        elif side(msg.get('x')) and side(msg.get('y')):
+            self.rings[a, b] = msg['x'], msg['y'], self.t
+
+    def cheer(self, g, msg):
+        """O que quem assiste vê sobre os parceiros dos outros."""
+        peer, n = self.peers.get(msg.get('to')), msg.get('n')
+        if not peer or not peer.pet or g.room:
+            return
+        head = peer.pet_pos - V(0, peer.pet.rig.tag + 8)
+        if msg.get('k') == 'hit' and type(n) is int:
+            g.popup(head, str(n), 'ffe259' if msg.get('c') else 'e6eef5', 22 if msg.get('c') else 18, .9)
+            if msg.get('hp') == 0:
+                g.audio('faint')
+        elif msg.get('k') == 'miss':
+            g.popup(head, 'ESQUIVOU!', '66f6ff', 16, .9)
+        elif msg.get('k') == 'heal' and type(n) is int:
+            g.popup(head, f'+{n} HP', '78ffaa', 16, .9)
+
+    def pull(self, at):
+        """O servidor não aceitou o deslocamento: volta para o último lugar conferido."""
+        g = self.hunt.g
+        if g and not g.room and isinstance(at, list) and len(at) == 2 and all(number(v, -1e6, 1e6) for v in at):
+            from vale.world import vale
+            vale.arrive(g, V(at))
+            g.field.mode = g.field.casting = None
+            self.last = None
+            self.chat.add('', 'O servidor corrigiu a sua posição.', 'note')
 
     def clock(self, msg):
         if number(msg.get('hour'), 0, 24):
@@ -261,6 +337,9 @@ class Online:
         if not self.on:
             self.peers.clear()
             self.people.clear()
+        if g.versus and (not self.on or g.versus.uid not in self.people):
+            g.versus.close(g)
+        self.rings = {k: q for k, q in self.rings.items() if self.t - q[2] < 2}
         self.weather(g, dt)
         for peer in self.peers.values():
             peer.step(self.t, dt)
@@ -295,6 +374,7 @@ class Online:
             sky.step(dt, lambda key: None, g.cam)
 
     last_sky = None
+    admin = False
     denied = ''
 
     # ----- desenho ---------------------------------------------------------------
@@ -333,7 +413,7 @@ class Online:
                 dot(s, 'ffe6a0', pt.x, pt.y, 5)
                 dot(s, 'ffffff', pt.x, pt.y, 2)
             age = g.t - q.at
-            if q.move and 0 <= age < q.move.duration + .2:
+            if q.move and 0 <= age < q.move.duration + .2 and not (g.versus and g.versus.uid == q.id):
                 if q.move.power < 0:
                     if age < 1.1:
                         status_vfx.draw(s, 'heal_buff', at, q.pet.rig.tag, age)
@@ -357,7 +437,7 @@ class Online:
                                                           cam=g.cam, hero=q.hero, look=q.look), s, at, human))
                 continue
             out.append((at, human, q.hero))
-            if q.pet and st['a']:
+            if q.pet and st['a'] and not (g.versus and g.versus.uid == q.id):
                 im, q.ports = self.posed(g, q)
                 by = by + self.lunge(g, q)
                 out.append((by, shiny.recolor_shiny(im, q.form) if st['s'] else im, q.pet))

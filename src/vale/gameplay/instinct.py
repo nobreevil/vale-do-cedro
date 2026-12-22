@@ -6,22 +6,13 @@ temperamento pelo campo "temper" em data/maps.json.
 from dataclasses import dataclass, replace
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY
+from vale.gameplay.rules import DELAYS, IMMUNE, INFLICTS, PET_TIME, WINDUP
 from vale.gameplay.skills import BOOKS, COLORS, CONTACT
 
-WINDUP = .85        # aviso mínimo no chão antes de qualquer impacto
 POWER = .8          # os selvagens usam os mesmos golpes com menos força
 SELF_MOVES = ('Harden', 'Barrier', 'Soft-Boiled', 'Splash')
 UNUSED = ('Transform', 'Teleport')
-INFLICTS = {
-    'Poison Powder': 'poison', 'Toxic Aura': 'poison', 'Thunder Wave': 'paralysis',
-    'Sing': 'sleep', 'Sleep Powder': 'sleep', 'Hypnosis': 'sleep',
-    'Psychokinesis Aura': 'confusion',
-}
-DELAYS = ('String Shot', 'Sand Attack')
 HELPLESS = ('sleep', 'freeze', 'stun')
-# O parceiro sofre versões curtas, seguidas de alguns segundos de imunidade.
-PET_TIME = dict(sleep=2.0, freeze=1.8, stun=1.2, paralysis=4.0, confusion=4.0, burn=3.2, poison=3.2)
-IMMUNE = 5.0
 
 
 @dataclass(frozen=True)

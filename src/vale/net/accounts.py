@@ -12,6 +12,7 @@ import re
 from secrets import token_hex
 import time
 
+from vale.catalog import get_catalog
 from vale.net.ledger import excess, sound, swap
 
 HEX = re.compile(r'[0-9a-f]{32}')
@@ -31,22 +32,28 @@ def stored_key(key):
     return sha256(key).hexdigest()
 
 
-def sign(stored, name, mine, theirs):
-    return hmac.digest(bytes.fromhex(stored), f'{name.casefold()}|{mine}|{theirs}'.encode(), 'sha256')
+def sign(stored, name, mine, theirs, seal=''):
+    """`seal` é o selo da conexão (wire.py): uma prova só vale no servidor para o qual foi feita."""
+    return hmac.digest(bytes.fromhex(stored), f'{name.casefold()}|{mine}|{theirs}|{seal}'.encode(), 'sha256')
+
+
+def vouch(stored, name, mine, theirs, seal):
+    """O servidor também prova que conhece a conta."""
+    return sign(stored, 'servidor ' + name, mine, theirs, seal).hex()
 
 
 def mix(a, b):
     return bytes(x ^ y for x, y in zip(a, b))
 
 
-def prove(key, name, mine, theirs):
-    return mix(key, sign(stored_key(key), name, mine, theirs)).hex()
+def prove(key, name, mine, theirs, seal=''):
+    return mix(key, sign(stored_key(key), name, mine, theirs, seal)).hex()
 
 
-def proven(stored, name, mine, theirs, proof):
+def proven(stored, name, mine, theirs, proof, seal=''):
     if not isinstance(proof, str) or not KEY.fullmatch(proof):
         return False
-    key = mix(bytes.fromhex(proof), sign(stored, name, mine, theirs))
+    key = mix(bytes.fromhex(proof), sign(stored, name, mine, theirs, seal))
     return hmac.compare_digest(stored_key(key), stored)
 
 
@@ -124,6 +131,16 @@ class Seat:
         self.epoch = raw.get('epoch', 0)        # quantas trocas este personagem já fez
         self.log = raw.get('log', [])           # trocas que o jogo ainda não confirmou: [número, deu, recebeu]
         self.dirty = False
+        self.thrown = {}        # Pokébolas lançadas desde o último progresso guardado
+
+    def throw(self, ball):
+        """Gasta uma Pokébola da mochila guardada. False se não há nenhuma."""
+        slot = next(i for i, q in enumerate(get_catalog().items) if q['id'] == ball)
+        used = self.thrown.get(ball, 0)
+        if not self.data or self.data['pack'][slot] <= used:
+            return False
+        self.thrown[ball] = used + 1
+        return True
 
     def trade(self, give, get):
         """Aplica uma troca. Um progresso de antes dela deixa de valer."""
@@ -142,7 +159,7 @@ class Seat:
         if self.first is None:
             self.first, self.since = data, time.time()
         self.data, self.mark, self.at, self.dirty = data, mark, time.time(), True
-        self.log = []
+        self.log, self.thrown = [], {}
         return ''
 
     def flush(self):
