@@ -1,12 +1,12 @@
 # Mundo online
 
-O jogo sozinho continua igual. **Jogar online** liga o mesmo progresso a um servidor.
+O jogo sozinho continua igual. **Jogar online** usa uma conta e um personagem próprio, que começa do zero e fica guardado no servidor.
 
 ## Testar
 
 | Situação | Como fazer |
 |---|---|
-| Dois jogos no mesmo computador | Abra `python game.py`, entre em **Jogar online** e escolha **Abrir o mundo aqui**. Abra `python game.py --perfil 2`, entre em **Jogar online** com outro nome e o endereço `127.0.0.1`. |
+| Dois jogos no mesmo computador | Abra `python game.py`, entre em **Jogar online**, preencha **Criar conta** e escolha **Abrir o mundo aqui**. Abra `python game.py --perfil 2`, entre em **Jogar online** com outro nome e o endereço `127.0.0.1`. |
 | Outro computador na mesma rede | Quem abre o mundo vê o próprio endereço na conversa. O outro jogador digita esse endereço. O Windows pode pedir para liberar o Python no firewall. |
 | Servidor sem jogo aberto | `python servidor.py`. Porta 7531, ou `--porta N`. Não precisa de tela, pygame ou numpy. |
 
@@ -14,8 +14,8 @@ O jogo sozinho continua igual. **Jogar online** liga o mesmo progresso a um serv
 
 ## O que é de cada um
 
-- **Servidor** (`net/world.py`, `net/wilds.py`): hora, clima, quem está no Vale, a conversa e os selvagens: quais existem, vida, quem luta, queda, captura e volta ao mapa.
-- **Jogo de cada jogador** (`Game`): equipe, mochila, missões, duelos e progresso salvo.
+- **Servidor** (`net/world.py`, `net/wilds.py`): hora, clima, quem está no Vale, a conversa, as contas, os personagens salvos e os selvagens: quais existem, vida, quem luta, queda, captura e volta ao mapa.
+- **Jogo de cada jogador** (`Game`): equipe, mochila, missões e duelos.
 
 ## Selvagens de todos
 
@@ -34,11 +34,20 @@ Moradores (`net/folk.py`): quem está por perto há mais tempo diz onde cada um 
 
 ## Limites desta etapa
 
-- O progresso fica no computador do jogador e o servidor confia no dano, na posição e no resultado da captura que cada jogo envia, dentro de limites. Serve para jogar com amigos. Antes de abrir para desconhecidos é preciso conta com senha, progresso e cálculo do dano no servidor e conexão cifrada.
 - Pescaria, Alfa, duelos de treinador e ginásio continuam só de quem os iniciou.
 - Troca de parceiro, captura e subida de nível ainda congelam o campo do próprio jogador por instantes.
 - Testado com vários jogos no mesmo computador, ainda não entre dois computadores reais.
 
-## Falta decidir: conta e progresso no servidor
+## Contas
 
-Usar o mesmo progresso do modo sozinho ou um personagem próprio do mundo online, e como recuperar a senha.
+- Cada servidor tem as próprias contas, na pasta `mundo-online/` (fora do Git), ao lado do jogo ou onde `--pasta` indicar. Quem cuida do servidor deve copiar essa pasta de vez em quando: perdê-la apaga os personagens.
+- A senha nunca sai do computador do jogador nem é salva nele. O jogo responde a um desafio (SCRAM, em `net/accounts.py`).
+- Esqueceu a senha: `python servidor.py --nova-senha NOME`, no computador do servidor.
+- Uma conta joga em um lugar por vez. Quem entra depois tira o anterior.
+- O jogo envia o progresso ao salvar. O servidor grava no disco a cada 10 segundos, na saída e ao encerrar.
+- `net/ledger.py` confere a forma do progresso e se o ganho cabe no tempo. Uma recusa aparece na conversa e no menu.
+
+## Antes de abrir para desconhecidos
+
+- O servidor barra um arquivo editado e ganhos impossíveis, mas o dano, a posição e o resultado da captura ainda são calculados em cada jogo. Um jogo modificado ainda consegue trapacear dentro dos limites.
+- A conexão não é cifrada. A senha está protegida, mas a conversa e o progresso podem ser lidos por quem estiver no caminho.

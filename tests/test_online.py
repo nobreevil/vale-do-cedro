@@ -96,8 +96,8 @@ def until(test, *games, seconds=8, d=None):
     return False
 
 
-def refused(name='Zeca', look=net.PLAIN, token='f' * 32, **more):
-    q = Link('127.0.0.1', host.port, name, look, token)
+def refused(name='Zeca', look=net.PLAIN, password='segredo', new=True):
+    q = Link('127.0.0.1', host.port, name, look, password, new)
     end = time.monotonic() + 5
     while q.status == 'connecting' and time.monotonic() < end:
         time.sleep(.01)
@@ -110,7 +110,7 @@ def player(folder, name, look, token, starter):
     g.progress.lesson = None
     g.audio = lambda *a: None
     vale.start(g)
-    link = Link('127.0.0.1', host.port, name, look, token)
+    link = Link('127.0.0.1', host.port, name, look, token, True)
     Online(link, name, look).start(g)
     return g
 
@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as d:
     ana, beto = player(d, 'Ana', ASH, KEY, 'squirtle'), player(d, 'Beto', KAIO, KEY[::-1], 'pikachu')
     assert until(lambda: ana.net.peers and beto.net.peers, ana, beto), 'os dois se veem'
     assert ana.net.count == beto.net.count == 2
-    assert 'já está em uso' in refused('ANA') and refused('x') and refused(look=77) and refused(look=[77] * 10) and refused(token='curta')
+    assert 'dono' in refused('ANA') and refused('x') and refused(look=77) and refused(look=[77] * 10) and 'incorreta' in refused('Ana', new=False)
 
     # Lixo na porta não derruba ninguém.
     for junk in (b'GET / HTTP/1.1\r\n\r\n', b'{' * 60000, b'\x00\xff\n', json.dumps(dict(t='hello', v=99)).encode() + b'\n'):
@@ -250,6 +250,9 @@ with tempfile.TemporaryDirectory() as d:
     title.key(p.K_RETURN)
     assert gate.error and not gate.busy, 'pede um nome'
     title.type('Carla')
+    title.key(p.K_RETURN)
+    assert 'senha' in gate.error and not gate.busy, 'pede uma senha'
+    title.type('margarida')
     title.click(FIELDS['server'].center)
     for _ in range(20):
         title.key(p.K_BACKSPACE)
@@ -264,9 +267,9 @@ with tempfile.TemporaryDirectory() as d:
     title.key(p.K_RETURN)
     assert title.result == 'online' and gate.link.status == 'on'
     gate.drop()
-    assert Settings(Path(d) / 'cfg.json').net['name'] == 'Carla' and Settings(Path(d) / 'cfg.json').net['token'] == cfg.net['token']
+    assert Settings(Path(d) / 'cfg.json').net['name'] == 'Carla' and 'margarida' not in (Path(d) / 'cfg.json').read_text()
     lone = Gate(cfg, port=0)
-    lone.fresh = False
+    lone.fresh, lone.password, lone.new = False, 'margarida', True
     lone.click(HOST.center)
     end = time.monotonic() + 6
     while not lone.ready and time.monotonic() < end:

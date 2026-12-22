@@ -83,7 +83,7 @@ def main():
         for i in range(2):
             t = TitleScreen(rec.tmp / f'{"ab"[i]}.json', Settings(None), audio=rec.audio)
             t.choose(t.items.index('online'))
-            t.gate.port = host.port
+            t.gate.port, t.gate.password = host.port, 'pinheiro'
             doors.append(t)
         ui = p.Surface((1100, 660))
         for n in range(round(6.4 * FPS)):
@@ -98,6 +98,8 @@ def main():
                     t.gate.look = (6, 2) + (0,) * 8
                 if n == 150 + 12 * i:
                     t.gate.join()
+                if t.picking:
+                    t.key(p.K_RETURN)
                 if t.result is None:
                     t.step(1 / FPS)
                 t.draw(ui)

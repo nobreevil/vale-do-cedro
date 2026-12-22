@@ -1509,7 +1509,10 @@ def main(save_path=None,profile=''):
  clock=p.time.Clock()
  pad=controls.Pad()
  title=run_title(save_path,settings,clock,pad)
- progress=Growth(save_path) if title.summary and title.result!='new' else Growth.begin(save_path,title.starter)
+ if title.gate:  # o personagem online é outro e fica no servidor
+  link=title.gate.link
+  progress=Growth(data=link.progress,sink=link.save) if link.progress else Growth.begin(None,title.starter,link.save)
+ else:progress=Growth(save_path) if title.summary and title.result!='new' else Growth.begin(save_path,title.starter)
  g=Game(progress,tactical=True,settings=settings);g.book_mode=True
  vale.start(g)
  session.restore(g)
@@ -1518,7 +1521,7 @@ def main(save_path=None,profile=''):
   Online(title.gate.link,title.gate.name,title.gate.look,title.gate.note).start(g)
  session.store(g)
  dst=g.draw()
- if progress.error:g.msg('Falha ao salvar o progresso')
+ if progress.error:g.msg('Falha ao ler o personagem' if title.gate else 'Falha ao salvar o progresso')
  while True:
   dt=min(.05,clock.tick(60)/1000)
   for e in p.event.get():

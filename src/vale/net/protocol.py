@@ -7,17 +7,17 @@ from math import isfinite
 import re
 import unicodedata
 
-VERSION = 4
+VERSION = 5
 PORT = 7531
 MAX_LINE = 4096         # maior linha aceita de um jogador
-MAX_REPLY = 1 << 18     # maior linha aceita do servidor
+MAX_SAVE = 1 << 18      # maior progresso aceito de um jogador
+MAX_REPLY = 1 << 19     # maior linha aceita do servidor
 NAME_MAX, TEXT_MAX = 14, 120
 SKINS, SIZES = 23, 5        # skins e tamanhos de personagem
 TINTS = (16, 14, 10, 8, 16, 16, 16, 16)     # cores de boné, cabelo, olhos, pele, cima, baixo, sapato e detalhe
 PLAIN = (0, 2, *(0,) * 8)   # Kaio original, tamanho normal
 MODES = ('', 'Ride', 'Fly', 'Surf')
 WORD = re.compile(r'[a-z0-9_-]{0,24}')
-TOKEN = re.compile(r'[0-9a-f]{32}')
 
 
 def encode(msg):

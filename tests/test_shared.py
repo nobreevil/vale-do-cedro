@@ -160,7 +160,7 @@ def player(folder, name, token, starter, level=None):
         from vale.actors.actors import RIGS
         from vale.engine.motion import Motion
         g.companion = Motion(RIGS[g.progress.form], 1, seed=23)
-    Online(Link('127.0.0.1', host.port, name, net.PLAIN, token), name, net.PLAIN).start(g)
+    Online(Link('127.0.0.1', host.port, name, net.PLAIN, token, True), name, net.PLAIN).start(g)
     return g
 
 

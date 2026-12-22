@@ -5,7 +5,6 @@ ROOT/'configuracoes.json' so choices survive between sessions.
 """
 from pathlib import Path
 import json
-from secrets import token_hex
 from vale import controls
 
 DEFAULTS = {
@@ -28,13 +27,13 @@ OLD = {1: (0, 2, 5, 0, 0, 0, 5, 5, 0, 3), 2: (0, 2, 11, 0, 0, 0, 11, 11, 0, 13),
 
 
 def _identity(raw):
-    """Nome, aparência, servidor e chave do jogador no mundo online."""
-    from vale.net.protocol import PLAIN, TOKEN, clean_look, clean_name
+    """Nome, aparência e servidor do jogador no mundo online. A senha nunca é guardada."""
+    from vale.net.protocol import PLAIN, clean_look, clean_name
     raw = raw if isinstance(raw, dict) else {}
-    server, look, token = raw.get('server'), raw.get('look'), raw.get('token')
+    server, look = raw.get('server'), raw.get('look')
     return dict(name=clean_name(raw.get('name')), server=server[:80] if isinstance(server, str) else '',
                 look=list(clean_look(OLD.get(look) if type(look) is int else look) or PLAIN),
-                token=token if isinstance(token, str) and TOKEN.fullmatch(token) else token_hex(16))
+                account=raw.get('account') is True)     # já entrou numa conta por aqui
 
 
 def _clamp01(v):

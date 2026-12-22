@@ -50,8 +50,10 @@ def stage_for(level, forms=KANTO_WATER):
 
 
 class Growth:
-    def __init__(self, path=None):
+    def __init__(self, path=None, data=None, sink=None):
+        """`data` e `sink` são do mundo online: o personagem vem do servidor e volta para ele."""
         self.path = Path(path) if path else None
+        self.sink = sink
         self.key = 'blastoise'
         self.instances: dict[str, PokemonInstance] = {
             'blastoise': PokemonInstance('blastoise', 'blastoise', 0, default_ivs(18), 'Firme', False, None, None, 'Inicial'),
@@ -82,9 +84,9 @@ class Growth:
         self.error = False
         self._load_failed = False
 
-        if self.path and self.path.exists():
+        if data is not None or self.path and self.path.exists():
             try:
-                data = json.loads(self.path.read_text(encoding='utf-8'))
+                data = data or json.loads(self.path.read_text(encoding='utf-8'))
                 if data.get('version') == 2 and isinstance(data.get('instances'), list):
                     self._load_v2(data)
                     timers = data.get("respawns", {})
@@ -111,11 +113,12 @@ class Growth:
         self.refresh()
 
     @classmethod
-    def begin(cls, path, starter):
+    def begin(cls, path, starter, sink=None):
         if starter not in STARTERS:
             raise ValueError("Parceiro inicial inválido")
         g = cls()
         g.path = Path(path) if path else None
+        g.sink = sink
         g.starter = g.key = starter
         g.lesson = 0
         xp = xp_for_level(START_LEVEL)
@@ -381,7 +384,7 @@ class Growth:
         return True, 'Equipe'
 
     def save(self):
-        if not self.path or self._load_failed:
+        if not (self.path or self.sink) or self._load_failed:
             return
         try:
             self._sync_storage()
@@ -414,6 +417,9 @@ class Growth:
                 'selected_bait': self.selected_bait,
                 'baits': {k: max(0, int(self.baits.get(k, 0))) for k in ('special', 'supreme')},
             }
+            if self.sink:
+                self.sink(payload)
+                return
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
             tmp.replace(self.path)

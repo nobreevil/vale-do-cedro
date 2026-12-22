@@ -123,7 +123,7 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 ### Mundo compartilhado, aguardando avaliação
 
 - Em 22/12/2026 o usuário autorizou o mundo compartilhado. Todos veem e enfrentam os mesmos selvagens, com uma vida só, XP e itens para todos que ajudaram e captura de um único jogador. Moradores ficam no mesmo lugar para todos.
-- Falta a conta com progresso no servidor, que depende de decisão do usuário.
+- O usuário aprovou conta com senha e personagem online separado, que começa do zero e fica guardado no servidor. Verificar com `tests/test_accounts.py` e `previews/conta-online.mp4`.
 - Como verificar. Executar `tests/test_shared.py` e `tests/test_online.py` e assistir a `previews/mundo-compartilhado.mp4`.
 
 ## Verificação a cada revisão do mapa

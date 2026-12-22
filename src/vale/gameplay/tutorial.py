@@ -158,6 +158,8 @@ def tick(g, dt):
         if g.active or (sp and sp.pos.distance_to(g.pos) < 250):
             advance(g)
     elif name in ('attack', 'dodge', 'catch'):
+        if g.net and g.lesson_foe is not None and not g.lesson_foe.alive:
+            g.lesson_foe = None         # outro jogador derrotou ou capturou o Pokémon da aula
         if g.active and g.lesson_foe is None and g.spawns.selected and g.spawns.selected.species in EASY:
             g.lesson_foe = g.spawns.selected
         if g.lesson_base is None:

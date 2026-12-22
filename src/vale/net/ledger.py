@@ -1,0 +1,100 @@
+"""Confere o progresso que um jogo envia antes de o servidor guardar.
+
+Duas perguntas: o arquivo faz sentido, e o ganho cabe no tempo que passou? O
+combate ainda é calculado pelos jogos, então os limites são folgados. Eles
+barram um arquivo editado, não um jogo modificado com paciência.
+"""
+from vale.catalog import get_catalog
+from vale.gameplay.pokemon import BOX_CAPACITY, MAX_PARTY, NATURES, NUM_BOXES, STAT_KEYS, default_ivs, xp_for_level
+
+STARTERS = ('pikachu', 'charmander', 'squirtle', 'bulbasaur')
+START_LEVEL = 5
+MANY = 10 ** 7
+COINS = 4                       # posição das moedas na bolsa
+LONG = 3 * 3600                 # tempo máximo contado de uma vez
+FREE_XP, XP = 12000, 90         # folga inicial e ganho por segundo
+FREE_CASH, CASH = 12000, 120
+FREE_ITEMS, ITEMS = 400, 4
+FREE_NEW, NEW = 4, 1 / 6        # Pokémon novos
+NEW_XP = 45000                  # experiência com que um Pokémon capturado pode chegar
+
+
+def whole(v, top=MANY):
+    return type(v) is int and 0 <= v <= top
+
+
+def words(raw, many, size=60):
+    return isinstance(raw, list) and len(raw) <= many and all(isinstance(q, str) and len(q) <= size for q in raw)
+
+
+def counts(raw, many=60, top=MANY):
+    return isinstance(raw, dict) and len(raw) <= many and all(isinstance(k, str) and len(k) <= 40 and whole(v, top) for k, v in raw.items())
+
+
+def individual(q):
+    cat = get_catalog()
+    return (isinstance(q, dict) and isinstance(q.get('uid'), str) and 0 < len(q['uid']) <= 40
+            and (q.get('line') in cat.partner_lines) and whole(q.get('xp_total'), 10 ** 6)
+            and isinstance(q.get('ivs'), dict) and set(q['ivs']) == set(STAT_KEYS) and all(whole(v, 31) for v in q['ivs'].values())
+            and isinstance(q.get('nature'), str) and q['nature'] in NATURES and type(q.get('shiny')) is bool
+            and (q.get('box') is None or whole(q['box'], NUM_BOXES - 1))
+            and (q.get('start_level') is None or whole(q['start_level'], 100))
+            and (q.get('nickname') is None or isinstance(q['nickname'], str) and len(q['nickname']) <= 12)
+            and isinstance(q.get('captured_at'), str) and len(q['captured_at']) <= 80
+            and (q.get('evolved_form') is None or isinstance(q['evolved_form'], str) and q['evolved_form'] in cat.species))
+
+
+def sound(data):
+    """Motivo da recusa, ou '' se a forma está certa."""
+    bad = 'O progresso enviado está incompleto.'
+    if not isinstance(data, dict) or data.get('version') != 2:
+        return bad
+    team, party = data.get('instances'), data.get('party')
+    if not (isinstance(team, list) and 0 < len(team) <= MAX_PARTY + NUM_BOXES * BOX_CAPACITY + 20 and all(map(individual, team))):
+        return bad
+    known = {q['uid'] for q in team}
+    if len(known) != len(team) or not words(party, MAX_PARTY) or not party or not set(party) <= known or data.get('partner') not in party:
+        return bad
+    size = len(get_catalog().items)
+    for field in ('pack', 'vault'):
+        if not (isinstance(data.get(field), list) and len(data[field]) == size and all(map(whole, data[field]))):
+            return bad
+    if not (counts(data.get('stones')) and counts(data.get('baits')) and counts(data.get('xp'), 400) and words(data.get('stored'), 200)
+            and all(words(data.get(k), 400) for k in ('cleared', 'badges', 'seen', 'caught'))
+            and data.get('starter') in STARTERS and all(isinstance(data.get(k), dict) for k in ('journal', 'session', 'respawns'))):
+        return bad
+    return ''
+
+
+def fresh(data):
+    """Um personagem novo começa do zero, como em Novo jogo."""
+    q = data['instances'][0]
+    return (len(data['instances']) == 1 and q['line'] == data['starter'] and q['xp_total'] == xp_for_level(START_LEVEL)
+            and q['ivs'] == default_ivs(15) and not q['shiny'] and not q['start_level'] and not q.get('evolved_form')
+            and data['pack'] == get_catalog().journey_pack and not any(data['vault']) and not data['stones']
+            and not any(data['baits'].values()) and not data['badges'] and not data['cleared'])
+
+
+def excess(old, new, seconds):
+    """Motivo da recusa se o ganho não cabe no tempo, ou ''."""
+    if old is None:
+        return '' if fresh(new) else 'O personagem online começa do zero.'
+    seconds = max(0., min(LONG, seconds))
+    same = lambda a, b: all(a.get(k) == b.get(k) for k in ('line', 'ivs', 'nature', 'shiny', 'start_level')) and b['xp_total'] >= a['xp_total']
+    had = {q['uid']: q for q in old['instances']}
+    gain = extra = 0
+    for q in new['instances']:
+        before = had.get(q['uid'])
+        if before and same(before, q):
+            gain += q['xp_total'] - before['xp_total']
+        else:
+            extra += 1
+            gain += max(0, q['xp_total'] - NEW_XP)
+    purse = lambda d: [a + b for a, b in zip(d['pack'], d['vault'])]
+    grown = [b - a for a, b in zip(purse(old), purse(new))]
+    items = sum(max(0, v) for i, v in enumerate(grown) if i != COINS) + sum(
+        max(0, v - old['stones'].get(k, 0)) for k, v in new['stones'].items())
+    if (gain > FREE_XP + XP * seconds or extra > FREE_NEW + NEW * seconds
+            or grown[COINS] > FREE_CASH + CASH * seconds or items > FREE_ITEMS + ITEMS * seconds):
+        return 'O servidor recusou um ganho rápido demais.'
+    return ''

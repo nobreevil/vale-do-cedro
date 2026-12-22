@@ -5,6 +5,7 @@ from math import sin
 from pathlib import Path
 import pygame as p
 from pygame import Vector2 as V
+from vale.net.accounts import FOLDER
 from vale.ui import interface as ux
 from vale.ui.options import OptionsMenu
 from vale.ui.gate import Gate
@@ -80,7 +81,7 @@ class TitleScreen:
                 self.picking = True
                 self.confirm = False
         elif item == "online":
-            self.gate = Gate(self.settings, self.audio)
+            self.gate = Gate(self.settings, self.audio, folder=self.settings.path.parent / FOLDER if self.settings and self.settings.path else None)
         elif item == "options":
             self.options = OptionsMenu(self.settings, self.on_change, self.audio)
         else:
@@ -197,10 +198,10 @@ class TitleScreen:
         if self.gate:
             self.gate.step(dt)
             if self.gate.ready and not self.picking and self.result is None:
-                if self.summary:
+                if self.gate.link.progress:
                     self.result = "online"
                 else:
-                    self.picking = True     # quem ainda não tem jornada escolhe o inicial antes
+                    self.picking = True     # personagem novo escolhe o inicial antes
 
     def backdrop(self):
         if self._bg is None:

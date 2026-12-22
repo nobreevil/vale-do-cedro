@@ -143,6 +143,8 @@ class Online:
         self.hunt.start(g)
 
     def close(self):
+        if self.hunt.g and self.hunt.g.progress.sink:
+            self.link.flush()
         self.link.close()
 
     def wear(self, look):
@@ -208,6 +210,11 @@ class Online:
                 self.folk.receive(self.hunt.g, msg)
         elif kind == 'sky':
             self.clock(msg)
+        elif kind == 'saved':
+            why = '' if msg.get('ok') else clean_text(msg.get('why'))
+            if why and why != self.denied:
+                self.chat.add('', why + ' O progresso não está sendo guardado.', 'note')
+            self.denied = why
         elif kind == 'note':
             self.chat.add('', clean_text(msg.get('text')), 'note')
 
@@ -276,6 +283,7 @@ class Online:
             sky.step(dt, lambda key: None, g.cam)
 
     last_sky = None
+    denied = ''
 
     # ----- desenho ---------------------------------------------------------------
     def visible(self, room=''):

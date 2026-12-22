@@ -33,7 +33,7 @@ def main():
             g = rec.game(save)
             g.roll = Random(4 + i)
             g.effects, g.auto_attack = True, False
-            link = Link('127.0.0.1', host.port, NAMES[i], LOOKS[i], 'ab'[i] * 32)
+            link = Link('127.0.0.1', host.port, NAMES[i], LOOKS[i], 'ab'[i] * 32, True)
             while link.status != 'on':
                 time.sleep(.02)
             Online(link, NAMES[i], LOOKS[i]).start(g)

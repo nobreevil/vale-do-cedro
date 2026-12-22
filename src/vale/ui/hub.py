@@ -115,8 +115,17 @@ def pause(g, s):
         label(s, x, 508, 'Agora', 24, PAPER, 'midleft', True, True)
         rule(s, x, 526, w)
         paragraph(s, x, 546, g.objective().split('   •   J')[0].replace('   •   ', '. '), w, 16, SOFT)
-    saved = '' if not pr.path else 'Falha ao salvar' if pr.error else 'Progresso salvo'
+    saved = online_save(g.net.link) if g.net and pr.sink else '' if not pr.path else 'Falha ao salvar' if pr.error else 'Progresso salvo'
     if saved:
         label(s, 1060, 72, saved, 14, 'ff9a86' if pr.error else JADE, 'midright')
     caption(s, 1060, 634, 'Setas    Escolher   •   Enter    Abrir   •   F8    ' + ('Desligar' if g.effects else 'Ligar') + ' tremor e luzes',
             15, SOFT, 'midright')
+
+
+def online_save(link):
+    """Situação do personagem que fica no servidor."""
+    if link.denied:
+        return 'O servidor recusou o progresso'
+    if link.status != 'on':
+        return 'Sem conexão, progresso ainda não guardado' if link.kept < link.n else 'Sem conexão'
+    return 'Guardado no servidor' if link.kept >= link.n - 1 else 'Guardando no servidor'

@@ -44,11 +44,11 @@ class World:
     def named(self, name):
         return next((p for p in self.players.values() if p.name.casefold() == name.casefold()), None)
 
-    def join(self, name, look, send):
+    def join(self, name, look, send, **own):
         self.count += 1
         me = Player(self.count, name, look, send)
         send(dict(t='welcome', id=me.id, name=name, hour=self.hour, sky=self.sky,
-                  who=[[p.id, p.name, p.look] for p in self.players.values()]))
+                  who=[[p.id, p.name, p.look] for p in self.players.values()], **own))
         self.players[me.id] = me
         self.wilds.hello(me)
         self.tell(dict(t='join', id=me.id, name=name, look=look), me)
