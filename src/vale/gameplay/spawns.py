@@ -7,7 +7,7 @@ from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.pokemon import roll_wild_traits
 from vale.gameplay.wildlife import Wildlife
-from vale.gameplay import mob
+from vale.gameplay import mob, roam
 from vale.gameplay.instinct import TEMPERS, provoke, territory
 
 
@@ -277,7 +277,9 @@ class SpawnManager:
                 sp.actor.react(dt, False, sp.hp / sp.max_hp)
                 continue
             sp.actor.walking = False
-            if sp.dance is None and now >= sp.wait and sp.route:
+            if sp.dance is None and roam.active(g, sp.pos):
+                sp.wait = roam.step(g, sp.ai, sp.actor, sp.pos, dt, allowed, sp.wait, sp.route, sp.id)
+            elif sp.dance is None and now >= sp.wait and sp.route:
                 dest = sp.route[sp.waypoint]
                 if not sp.actor.move(sp.pos, dest - sp.pos, dt, allowed, max(0.0, sp.pos.distance_to(dest))) or sp.pos.distance_to(dest) < 1.0:
                     sp.waypoint = (sp.waypoint + 1) % len(sp.route)

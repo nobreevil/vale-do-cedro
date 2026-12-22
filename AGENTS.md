@@ -173,6 +173,9 @@ O combate é aberto a vários selvagens ao mesmo tempo, como no PokeXGames. `gam
 ## Monte Lua
 `world/moon.py` guarda piso, trilha, lago, luzes, roda das Clefairy e tesouros, lidos pelo jogo e por `cavern` em `tools/world/vale_land.py`. O piso é um conjunto de traços com raio: para abrir um recanto, acrescente uma linha em FLOOR e gere o terreno. A gruta tem luz fixa (`Lighting.moon`), igual em qualquer hora. Só a abertura do Salão da Lua acompanha o céu. A trilha dos braseiros é o material 1 e continua segura; não ponha selvagem, morador ou peça sólida sobre ela. Encontro com `when: night` usa grupo próprio e fica escondido de dia (`away`). A roda para durante lutas e some por SHY segundos se Kaio chegar correndo. A seta do mapa usa `atlas.way_out` dentro de gruta e prefere a trilha. Valide com tests/test_moon.py e grave tools/demos/monte_lua_demo.py.
 
+## Passeio dos selvagens
+Selvagens fora de luta usam `gameplay/roam.py`, um por indivíduo em `Wildlife.roam`. Cada um sorteia destino, ritmo, pausa e partida, dentro do território do percurso cadastrado (`route`) e sem pisar na trilha. Não volte a percorrer os pontos de `route` em ordem nem use pausas fixas: o usuário rejeitou o grupo andando em sincronia. O sorteio não usa `g.roll`. A roda das Clefairy é a única dança sincronizada, de propósito. Valide com tests/test_roam.py e grave tools/demos/passeio_demo.py.
+
 ## Música nos vídeos
 Duelo de treinador usa o tema `treinador`, e o Monte Lua o tema `lua`. Toda prévia nova usa `tools/demos/gravador.py`, que mistura a trilha real de `music.deck`. Uma faixa fixa no vídeo esconde a troca de música e já confundiu o usuário.
 

@@ -70,6 +70,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Música. Todo duelo precisa trocar a música ao começar e devolver a do lugar ao terminar, no jogo e nas prévias. A correção (tema próprio `treinador`) ainda aguarda a avaliação do usuário.
 - Como verificar. Executar `tests/test_trainers.py` e `tests/test_music.py` e comparar com `previews/treinadores-rota-3.mp4`.
 
+### Monte Lua aprovado
+
+- Aprovado em 22/12/2026, na revisão `5535f92`, com "Ficou bom". A ressalva foi o andar sincronizado dos Pokémon, no jogo todo.
+- Pedido do usuário. Pokémon do mesmo grupo não podem seguir o mesmo caminho ao mesmo tempo. Vale para todo selvagem, atual ou futuro. A correção ainda aguarda a avaliação do usuário.
+- Como verificar. Executar `tests/test_moon.py` e `tests/test_roam.py` e comparar com `previews/monte-lua.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

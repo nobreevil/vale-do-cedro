@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY, MOVES
+from vale.gameplay import roam
 from vale.gameplay.instinct import launch, on_trail
 
 @dataclass(frozen=True)
@@ -25,6 +26,7 @@ class Wildlife:
         self.ready={}
         self.guard_until=0
         self.trail=[home.copy()]
+        self.roam=None
 
     def step(self,g,dt,allowed):
         actor,q,t,c=g.wild,g.foe,g.t,self.profile
@@ -69,6 +71,12 @@ class Wildlife:
                 return
             else:
                 self.state='Patrulha'
+                if roam.active(g,q):
+                    chosen=g.spawns.selected
+                    if chosen is None or chosen.dance is None:
+                        g.wait=roam.step(g,self,actor,q,dt,allowed,g.wait,g.route,chosen.id if chosen else 'primary')
+                    self.record(q)
+                    return
                 if t>=g.wait:
                     dest=g.route[g.waypoint]
                     if not move(dest) or q.distance_to(dest)<.1:
