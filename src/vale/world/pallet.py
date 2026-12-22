@@ -1,7 +1,8 @@
 """Pallet's west ward. Coordinates here are global, except for room interiors."""
 
 from functools import lru_cache
-from vale.world import vale, shore, viridian, cities, pewter
+from math import sin
+from vale.world import contact, vale, shore, viridian, cities, pewter
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -271,6 +272,32 @@ def _room_shadow():
     return shadow
 
 
+# Fogo pintado de cada sala, em pixels da tela.
+FIRES = {
+    "home": (483, 150, 64, 34), "inn": (906, 160, 64, 34), "vr_inn": (130, 160, 64, 34),
+    "baker": (870, 116, 84, 76), "vr_forge": (138, 116, 84, 76),
+}
+
+
+@lru_cache(80)
+def _flames(room, n):
+    x, y, w, h = FIRES[room]
+    a = (pallet_room(room) if room == "home" else interior(room)).subsurface((x, y, w, h))
+    a = pg.transform.scale(a, (w // 2, h // 2)).convert()
+    a = contact.sway(a, a.get_rect(), n / contact.FRAMES, 1.7)
+    return pg.transform.scale(a, (w, h))
+
+
+def fire(g, s, room):
+    if room not in FIRES:
+        return
+    from vale.gameplay.combat import light
+    r = pg.Rect(FIRES[room])
+    s.blit(_flames(room, contact.frame(g.clock)), r)
+    beat = sin(g.clock * 7.3) + .6 * sin(g.clock * 12.7 + 1)
+    light(s, pg.Vector2(r.midbottom), 150, (58, 28, 8), .5 + .17 * beat)
+
+
 def room_draw(g, s):
     room = pewter.ROOMS.get(g.room, g.room)
     if vale.here(g.pos) and room == "vr_care":
@@ -280,6 +307,8 @@ def room_draw(g, s):
     else:
         image = interior(room)
     s.blit(image, (0, 0))
+    if room != "home" or vale.here(g.pos):
+        fire(g, s, room)
     if vale.here(g.pos) and room == "vr_shop":
         vale.life.merchant(g, s)
     im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)

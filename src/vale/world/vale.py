@@ -7,7 +7,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
-from vale.world import areas, moon, route3, water
+from vale.world import areas, contact, moon, route3, water
 from vale.engine import nightlife
 from vale.paths import ASSETS_DIR, MAPS_DIR, DATA_DIR
 
@@ -798,6 +798,11 @@ class Valley:
         pos = point(x, y)
         if i != 144 and self.material(pos) == 3:
             return
+        # Raiz não fica na água, e pedra ou tronco caído não fica em cima da trilha.
+        if i in CROWNS and any(self.material(point(x + u, y + v)) == 3 for u in (-0.6, 0, 0.6) for v in (-0.3, 0.35)):
+            return
+        if i in (78, 80, 79) and w < 76 and any(self.material(point(x + u, y)) in (1, 2, 3) for u in (-0.4, 0, 0.4)):
+            return
         self.props[cell(pos)].append((i, w, pos))
         if solid:
             self.block_base(pos, base or round(w * 0.81), solid)
@@ -834,15 +839,15 @@ class Valley:
         add = self.add
         for key, (x, y, i, w) in BUILDINGS.items():
             offset = FACADES[i][2] if i in FACADES else (0.15 if i == HERBS else 0)
+            offset_cells = offset * w / SIZE
             add(x + offset * w / SIZE, y, i, w, round(w * 0.63), round(w * 0.93))
             if key in ("care", "shop", "home", "lab"):
                 continue
             add(x - w / 128 - 0.18, y, 88, 35, 13, 17)
             if key in ("herbs", "inn", "baker", "vr_garden", "vr_bees"):
-                add(x + w / 128 - 0.26, y + 0.14, 91, 57, 18)
+                add(x + offset_cells + w / 128 + 0.42, y + 0.1, 91, 57, 18)
         # Pallet: clear sightlines along both streets, planted yards behind the curbs.
         for a in [
-            (40.05, -13.22, 91, 56, 20, 43),
             (15.43, -57.92, QUARTZ, 46, 23, 40),
             (16, 15.52, 90, 124, 68, 97),
             (2, 25, 76, 98, 43),
@@ -850,12 +855,12 @@ class Valley:
             (8.45, 35.8, 145, 54, 21),
             (25.72, 17.83, 86, 60, 18, 17),
             (39, 14.75, 86, 60, 20, 18),
-            (47, -15, 87, 90, 28),
+            (48.3, -14.75, 87, 90, 28),
             (22, -37, 151, 157, 46),
             (6, -61, 139, 100, 46),
             (18, -61, 139, 100, 46),
-            (20.35, 13.36, 87, 76, 19),
-            (23.65, 13.27, 91, 69, 20),
+            (20.1, 14.4, 87, 76, 19),
+            (24.8, 13.3, 91, 69, 20),
             (19.2, 23.14, 129, 48, 10),
             (23.6, 24, 86, 59, 18, 19),
             (6.8, 13.44, 87, 66, 18),
@@ -884,9 +889,7 @@ class Valley:
         for x, y, n in [
             (5.2, 14, 3),
             (10.9, 14, 2),
-            (19.68, 14.3, 2),
             (23.63, 14.47, 3),
-            (24.7, 17.61, 2),
             (36.98, 14.57, 4),
             (36.85, 17.58, 3),
             (5, 18.35, 3),
@@ -898,8 +901,6 @@ class Valley:
             (50, -14, 4),
             (-10, 14, 5),
             (-17, 18, 4),
-            (4, -59, 4),
-            (18, -59, 4),
         ]:
             for k in range(n):
                 add(x + k * 0.83, y, 84, 63, 14, 56)
@@ -951,12 +952,12 @@ class Valley:
         # Orchards, pockets of shade, flower beds and the edge of the woods.
         for x, y, which, w in [
             (12, 10.65, 72, 210),
-            (19.48, 10.5, 74, 185),
-            (24.8, 12.5, 72, 163),
+            (19.95, 10.4, 74, 185),
+            (25.35, 12.4, 72, 163),
             (5.37, 12.3, 72, 207),
             (3.4, 13, 74, 170),
             (12.35, 12.28, 73, 102),
-            (19.69, 12.72, 73, 97),
+            (19.05, 12.3, 73, 97),
             (7.32, 18.28, 74, 157),
             (12.55, 19.12, 72, 127),
             (19.1, 19.28, 74, 127),
@@ -988,7 +989,6 @@ class Valley:
             add(x + 0.5, y + 0.14, 77, 49)
         for x, y, n in [
             (11.4, 13, 5),
-            (19.28, 13.78, 4),
             (23.9, 13.92, 6),
             (10.4, 18.04, 6),
             (16.95, 18.5, 5),
@@ -1022,6 +1022,13 @@ class Valley:
         moon.solids(self)
         self.wilds()
 
+    def walled(self, x, y):
+        """Planta não nasce dentro da parede de um prédio."""
+        for u, v, i, w in BUILDINGS.values():
+            left = u + (FACADES[i][2] if i in FACADES else 0) * w / SIZE
+            if abs(x - left) < w / 128 + 0.3 and v - w * 0.55 / SIZE < y < v + 0.2:
+                return True
+
     def wilds(self):
         reserved = list(BUILDINGS.values())
         placed = []
@@ -1034,7 +1041,7 @@ class Valley:
             if 29 <= x <= 31 and -39 <= y <= -37:
                 continue
             t = self.material(point(x, y))
-            if t != 0:
+            if t != 0 or self.walled(x, y):
                 continue
             if any(abs(x - u) < 3.2 and v - 3.2 < y < v + 1.2 for u, v, *_ in reserved):
                 continue
@@ -1208,8 +1215,14 @@ class Valley:
         if abs(i) == 139:
             s.blit(pedestal(i, w), rect.move(-6, 0))
         elif i not in (77, 79, 84, 138):
-            shade = shadow(w)
-            s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
+            if i in CROWNS:
+                shade = shadow(w)
+                s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
+            elif i != 144:
+                spot = sprite(i, w).get_rect(midbottom=foot)
+                s.blit(grounded(i, w), (spot.x - contact.PAD, spot.y - contact.PAD))
+        if i in BRAZIERS:
+            a = brazier(i, w, contact.frame(g.t + foot.x % 7 if g.effects else 0))
         if i in (77, 79, 138):
             s.blit(a, rect)
         else:
@@ -1262,6 +1275,24 @@ def pedestal(index, width):
         layer = mask.to_surface(setcolor=(37, 24, 17, strength), unsetcolor=None)
         shade.blit(layer, (6 + offset // 2, stone.height - depth + offset))
     return shade
+
+
+# A copa faz a sombra redonda. As demais peças usam a própria base.
+CROWNS = {72, 73, 74, 75, 146, 149}
+BRAZIERS = {134: (.1, 0, .8, .37), 140: (.1, 0, .8, .2)}
+
+
+@lru_cache(None)
+def grounded(i, w):
+    return contact.footing(sprite(i, w))
+
+
+@lru_cache(None)
+def brazier(i, w, n):
+    a = sprite(i, w)
+    x, y, u, v = BRAZIERS[i]
+    box = (round(x * a.width), round(y * a.height), round(u * a.width), round(v * a.height))
+    return contact.sway(a, box, n / contact.FRAMES, max(1, w * .035))
 
 
 @lru_cache(100)

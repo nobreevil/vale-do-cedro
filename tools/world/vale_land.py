@@ -53,8 +53,6 @@ TRAILS = [
         (13, -44),
         (13, -54),
     ),
-    (0.64, (32, -6), (32, -16)),
-    (0.64, (54, -6), (54, -16)),
     (0.67, (10, -48), (13, -47), (17, -48)),
 ]
 TRAILS += route3.TRAILS
@@ -132,25 +130,32 @@ def roundel(x, y, paving, grain, m):
 
 def massif(x, y, X, Y, field, mat, tint, light):
     """Serra ao norte: platôs em degraus, com face de pedra voltada para o sul."""
+    lift = 27 / 32 + 0.3 + 0.24 * noise(X, Y * 0, 57) + 0.06 * noise(X, Y * 0, 13)
+
     def level(up):
         yy, YY = y - up / 32, Y - up
         d = np.full(x.shape, 99, np.float32)
         deep = d.copy()
         for bx, by, w, h in OPEN:
             u = np.maximum(np.maximum(bx - 0.5 - x, x - (bx + w - 0.5)), 0)
-            v = np.maximum(np.maximum(by - 0.5 - yy, yy - (by + h - 0.5)), 0)
+            # A face desce sobre a casa fechada ao norte, nunca sobre o chão livre.
+            v = np.maximum(np.maximum(by - 0.5 - lift - yy, yy - (by + h - 0.5)), 0)
             d = np.minimum(d, np.hypot(u, v))
             deep = np.minimum(deep, np.hypot(u * 0.12, v))   # só sobe para o norte, sem lascas verticais
         rise = 1 + deep * 0.42 + 0.8 * noise(X, YY, 190) + 0.1 * noise(X, YY, 37)
-        return np.where((d > 0.12 + 0.1 * noise(X, YY, 11)) & (yy < -44.6), np.clip(np.floor(rise), 1, 9), 0), d
+        return np.where((d > 0.02) & (yy < -44.6), np.clip(np.floor(rise), 1, 9), 0), d
 
+    ground = field.copy()
     here, d = level(0)
     if not here.any() and not level(26)[0].any():
         return
+    shut = np.ones(x.shape, bool)
+    for bx, by, w, h in OPEN:
+        shut &= (x < bx - 0.6) | (x > bx + w - 0.4) | (y < by - 0.6) | (y > by + h - 0.4)
     drop = np.full(x.shape, 99, np.float32)
     for k in range(26, 0, -2):
         drop[level(k)[0] > here] = k
-    rock = (here > 0) | (drop < 27) & (d > 0)
+    rock = (here > 0) | (drop < 27) & shut
     face = rock & (drop < 27)
     top = rock & ~face
 
@@ -162,6 +167,9 @@ def massif(x, y, X, Y, field, mat, tint, light):
     lay(top, palette((150, 138, 112), flat - 12))
     green = top & (noise(X, Y, 61) + 0.35 * noise(X, Y, 13) > 0.18)
     lay(green, palette((112, 130, 66), tint * 0.8))
+    # Nas laterais o chão muda aos poucos, sem emenda reta.
+    mix = np.clip(d / 2.2 + 0.45 * noise(X, Y, 37) + 0.25 * noise(X, Y, 11), 0, 1)[..., None]
+    field[top] = (ground * (1 - mix) + field * mix)[top]
     # Sombra no platô logo abaixo de cada face.
     near = np.full(x.shape, 99, np.float32)
     for k in (34, 30, 27):
@@ -180,7 +188,7 @@ def massif(x, y, X, Y, field, mat, tint, light):
     lay(face & (drop <= 2), palette((211, 200, 160), light))
     tuft = hash2(np.floor(X / 13), 15) > 0.1
     lay(face & tuft & (drop < 5 + 3 * hash2(np.floor(X / 3), 12)), palette((110, 138, 60), tint * 0.8))
-    mat[rock & (d > 0.12)] = 5
+    mat[shut & (y < -44.6)] = 5
 
 
 def cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light):

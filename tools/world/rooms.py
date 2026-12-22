@@ -18,6 +18,7 @@ from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.game import ensure_display
 from vale.paths import MAPS_DIR
+from vale.world.contact import PAD, footing
 
 W, H, BASE = 550, 330, 122          # BASE: linha entre parede e piso
 C = pg.Color
@@ -157,10 +158,18 @@ def window(s, x, view="mata", w=50, h=52, y=20):
 
 def goods(s, r, kind, rng):
     """Conteúdo de uma prateleira. r é o vão entre duas tábuas."""
+    wide, step = {"tecidos": (17, 19), "paes": (15, 18), "potes": (11, 13), "bolas": (13, 15)}.get(kind, (0, 0))
     x = r.x + 2
+    if step:                                                     # nunca um item cortado na lateral
+        n = (r.w - wide) // step + 1
+        x = r.x + (r.w - (n - 1) * step - wide) // 2
     while x < r.right - 5:
+        if step and x + wide > r.right:
+            break
         if kind == "livros":
             w, h = rng.randrange(4, 7), rng.randrange(r.h - 7, r.h - 2)
+            if x + w > r.right:
+                break
             c = rng.choice(["#a33a35", "#2f6c80", "#3d7a4c", "#c48a34", "#6a4a86", "#d9c8a0"])
             pg.draw.rect(s, c, (x, r.bottom - h, w, h))
             pg.draw.line(s, shade(c, .35), (x, r.bottom - h), (x, r.bottom - 1))
@@ -205,6 +214,8 @@ def goods(s, r, kind, rng):
         else:                                                    # caixas e latas
             c = rng.choice(["#b5834e", "#8f633c", "#4d8395", "#a9503e"])
             w, h = rng.randrange(12, 20), rng.randrange(9, r.h - 3)
+            if x + w > r.right:
+                break
             pg.draw.rect(s, INK, (x, r.bottom - h, w, h))
             pg.draw.rect(s, c, (x + 1, r.bottom - h + 1, w - 2, h - 1))
             pg.draw.line(s, shade(c, .4), (x + 1, r.bottom - h + 1), (x + w - 2, r.bottom - h + 1))
@@ -212,12 +223,21 @@ def goods(s, r, kind, rng):
             x += w + 2
 
 
+def grounded(s, r):
+    """Sombra rente a um móvel reto, encostada na base inteira."""
+    r = pg.Rect(r)
+    for d, a in ((5, 34), (3, 48), (1, 78)):
+        m = pg.Surface((r.w + d, r.h + d), pg.SRCALPHA)
+        m.fill((18, 14, 12, a))
+        s.blit(m, r)
+
+
 def shelf(s, x, y, w, rows, kind, wood="#80502f", seed=0, tall=20):
     """Estante. y é o pé do móvel."""
     rng = Random(seed or x * 7 + y)
     h = rows * tall + 5
     r = pg.Rect(x, y - h, w, h)
-    pg.draw.ellipse(s, (30, 16, 10), (x - 3, y - 4, w + 8, 8))
+    grounded(s, pg.Rect(x - 2, y - 4, w + 4, 4))
     pg.draw.rect(s, INK, r.inflate(4, 2))
     pg.draw.rect(s, shade(wood, -.55), r)
     kinds = kind.split("/")
@@ -238,9 +258,7 @@ def shelf(s, x, y, w, rows, kind, wood="#80502f", seed=0, tall=20):
 
 def counter(s, wood, cloth, x=166, w=218, y=119, foot=168, modern=False):
     r = pg.Rect(x, y, w, foot - y)
-    shadow = pg.Surface((w + 24, 22), pg.SRCALPHA)
-    pg.draw.ellipse(shadow, (20, 10, 6, 90), shadow.get_rect())
-    s.blit(shadow, (x - 8, foot - 10))
+    grounded(s, pg.Rect(x - 3, foot - 6, w + 6, 8))
     pg.draw.rect(s, INK, r.inflate(6, 4), border_radius=3)
     pg.draw.rect(s, shade(wood, -.12), (x, y + 17, w, r.h - 17))
     if modern:
@@ -301,17 +319,25 @@ def rug(s, c, gold="#e2b666", mark=None):
     for y in range(r.y + 20, r.bottom - 12, 12):
         for x in (r.x + 10, r.right - 11):
             pg.draw.polygon(s, gold, [(x, y - 3), (x + 3, y), (x, y + 3), (x - 3, y)])
-    for sx in (-1, 1):                   # ramos ao redor do símbolo
-        for i in range(9):
-            a = -pi / 2 + sx * (.5 + i * .27)
-            q = r.centerx + 62 * cos(a), r.centery + 33 * sin(a)
-            leaf = pg.Rect(0, 0, 9, 5)
-            leaf.center = q
-            pg.draw.ellipse(s, shade(gold, -.08 * (i % 2)), leaf)
+    leaf = lambda q, a, n, c: pg.draw.polygon(s, c, [(q[0] + n * cos(a + d) * f, q[1] + n * .8 * sin(a + d) * f)
+                                                     for d, f in ((0, 1), (.7, .55), (pi, .15), (-.7, .55))])
+    for sx in (-1, 1):                   # dois ramos ligados pelo caule
+        path = [(r.centerx + sx * 62 * cos(a), r.centery + 33 * sin(a)) for a in np.linspace(1.35, -1.0, 24)]
+        pg.draw.lines(s, gold, False, path)
+        for i in range(2, 24, 3):
+            a = np.arctan2(path[i][1] - path[i - 1][1], path[i][0] - path[i - 1][0])
+            for side in (-1, 1):
+                leaf(path[i], a + side * .85, 10, shade(gold, -.12 * (side > 0)))
+        leaf(path[-1], np.arctan2(path[-1][1] - path[-2][1], path[-1][0] - path[-2][0]), 10, gold)
     x, y = r.center
     if mark == "agulha":
-        pg.draw.line(s, gold, (x - 20, y + 12), (x + 18, y - 14), 3)
-        pg.draw.arc(s, gold, (x - 14, y - 12, 34, 28), .3, 3.6, 2)
+        for dy in (-17, 12):             # carretel com linha e agulha
+            pg.draw.rect(s, gold, (x - 15, y + dy, 24, 5))
+        for j in range(-11, 12, 3):
+            pg.draw.line(s, shade(gold, .25 if j % 2 else -.1), (x - 11, y + j + 1), (x + 4, y + j - 1), 2)
+        pg.draw.line(s, gold, (x + 17, y - 17), (x + 17, y + 16), 2)
+        pg.draw.ellipse(s, gold, (x + 14, y - 19, 7, 10), 2)
+        pg.draw.lines(s, gold, False, [(x + 4, y + 8), (x + 10, y + 13), (x + 13, y + 4), (x + 17, y - 14)])
     elif mark == "trigo":
         for i in range(6):
             for d in (-1, 1):
@@ -337,38 +363,72 @@ def rug(s, c, gold="#e2b666", mark=None):
             pg.draw.line(s, gold, (x + 13 * cos(a), y + 11 * sin(a)), (x + 23 * cos(a), y + 19 * sin(a)), 2)
         pg.draw.circle(s, gold, (x, y), 9)
     elif mark == "folha":
-        pg.draw.ellipse(s, gold, (x - 11, y - 20, 22, 38))
-        pg.draw.line(s, c, (x, y - 14), (x, y + 24), 2)
+        pts = [(0, -24), (6, -15), (12, -4), (12, 5), (7, 13), (0, 17), (-7, 13), (-12, 5), (-12, -4), (-6, -15)]
+        pg.draw.polygon(s, gold, [(x + a, y + b) for a, b in pts])
+        pg.draw.line(s, gold, (x, y + 16), (x + 3, y + 25), 3)
+        pg.draw.line(s, c, (x, y - 17), (x, y + 15))
+        for j in (-9, -1, 7):
+            for d in (-1, 1):
+                pg.draw.line(s, c, (x, y + j + 4), (x + d * 7, y + j - 1))
     else:
         emblem(s, x, y, 17)
 
 
-def lantern(s, x, y=44):
-    pg.draw.line(s, INK, (x, y - 12), (x, y), 3)
-    pg.draw.rect(s, INK, (x - 6, y - 1, 12, 18), border_radius=2)
-    pg.draw.rect(s, "#f7b23e", (x - 4, y + 2, 8, 12))
-    pg.draw.rect(s, "#fff0a6", (x - 2, y + 4, 4, 9))
-    pg.draw.rect(s, "#c48a45", (x - 6, y - 1, 12, 2))
-    pg.draw.rect(s, "#c48a45", (x - 6, y + 15, 12, 2))
+def lantern(s, x, y=30):
+    """Lampião pintado, preso à viga por uma corrente."""
+    q = [(9, 0), (17, 7), (17, 20), (15, 25), (24, 29), (23, 36), (21, 38), (21, 55), (23, 59), (18, 64), (-1, 64), (-6, 59),
+         (-4, 55), (-4, 38), (-7, 31), (2, 24), (0, 19), (0, 8)]
+    im, _ = cut("library/shops.png", (192, 536, 34, 66), [(a + 8, b) for a, b in q], 1)
+    im = shrink(im, .56)
+    for j in range(7, y + 2, 3):
+        pg.draw.rect(s, INK, (x - 1, j, 3, 3))
+        s.set_at((x, j + 1), C("#c08a4a"))
+    s.blit(im, im.get_rect(midtop=(x, y)))
 
 
-def oven(s, x, y=BASE + 18):
-    r = pg.Rect(x - 43, y - 108, 86, 108)
-    pg.draw.rect(s, INK, r.inflate(4, 2), border_radius=9)
-    pg.draw.rect(s, "#a3583c", r, border_radius=8)
-    s.set_clip(r.inflate(-2, -2))
-    for j in range(r.y + 4, r.bottom, 9):
-        for i in range(r.x - 18 + (j // 9 % 2) * 9, r.right, 18):
-            pg.draw.rect(s, shade("#a3583c", Random(i * j).uniform(-.25, .18)), (i + 1, j, 16, 7))
-    s.set_clip(None)
-    hole = pg.Rect(x - 26, y - 62, 52, 48)
-    pg.draw.rect(s, "#e0b48a", hole.inflate(10, 10), border_top_left_radius=30, border_top_right_radius=30)
-    pg.draw.rect(s, "#1e0c0a", hole, border_top_left_radius=26, border_top_right_radius=26)
-    for w, h, c in ((40, 30, "#d9481f"), (29, 23, "#f78b2b"), (17, 15, "#ffd65c")):
-        for d in (-1, 0, 1):
-            pg.draw.ellipse(s, c, (x - w // 2 + d * w // 4, y - 15 - h + abs(d) * 6, w * .6, h))
-    pg.draw.rect(s, "#6d3a28", (x - 32, y - 14, 64, 7))
-    pg.draw.rect(s, "#e8c89a", (r.x - 4, y - 74, 94, 6))
+def cut(path, box, shape, k):
+    """Recorta uma peça de uma cena pintada. `shape` está em pixels do recorte."""
+    im = pg.image.load(MAPS_DIR / path).convert_alpha().subsurface(box).copy()
+    m = pg.Surface(im.get_size(), pg.SRCALPHA)
+    pg.draw.polygon(m, "white", shape)
+    im.blit(m, (0, 0), special_flags=pg.BLEND_RGBA_MIN)
+    return im, k
+
+
+def shrink(im, k):
+    im = pg.transform.smoothscale_by(im, k)
+    a = pg.surfarray.pixels_alpha(im)
+    a[:] = np.where(a > 120, 255, 0)
+    del a
+    return im
+
+
+# Fogo de cada sala, em pixels da tela, para a animação em pallet.FIRES.
+def oven(s, x, foot=BASE + 26, k=.64):
+    """Forno de pedra da antiga ferraria, com a base completada pela própria alvenaria."""
+    q = [(77, 11), (145, 11), (145, 65), (174, 85), (187, 119), (198, 130), (202, 150), (203, 190), (206, 194), (206, 222),
+         (48, 222), (48, 200), (44, 190), (39, 170), (36, 148), (37, 122), (50, 92), (72, 68), (77, 65)]
+    im, k = cut("library/shops.png", (0, 500, 300, 300), q, k)
+    brick = pg.image.load(MAPS_DIR / "library/shops.png").convert().subsurface((172, 721, 33, 40))
+    im.fill((0, 0, 0, 0), (0, 222, 48, 60))
+    for i in range(5):
+        im.blit(pg.transform.flip(brick, i % 2 == 0, False), (47 + 33 * i, 221), (0, 0, min(33, 209 - 47 - 33 * i), 40))
+    pg.draw.rect(im, INK, (47, 259, 163, 2))
+    im = shrink(im.subsurface((26, 11, 185, 250)), k)
+    stand(s, im, x, foot)
+    return im.get_rect(midbottom=(x, foot))
+
+
+def hearth(s, x, flip=False, foot=BASE + 4):
+    """Lareira pintada da casa de Kaio."""
+    q = [(50, 0), (303, 0), (303, 14), (319, 26), (321, 70), (317, 134), (305, 134), (305, 184), (315, 188), (315, 241),
+         (43, 241), (43, 186), (53, 182), (53, 88), (44, 86), (44, 58), (50, 53)]
+    r = 1619 / 1100
+    im, _ = cut("cottage.png", (round(340 * r), 0, round(322 * r), round(242 * r)), [(a * r, b * r) for a, b in q], 1)
+    im = shrink(im, .5 / r)
+    if flip:
+        im = pg.transform.flip(im, True, False)
+    stand(s, im, x, foot)
 
 
 def board(s, x, y=16, w=112, h=58):
@@ -462,10 +522,6 @@ def notices(s, x, y=18, w=116, h=54):
             pg.draw.circle(s, "#cf3d3d", (q.centerx, q.y + 1), 1)
 
 
-def hearth(s, x):
-    oven(s, x, BASE + 4)
-
-
 def herbs(s, x, y=8, w=150):
     pg.draw.line(s, "#6b4426", (x - w // 2, y), (x + w // 2, y), 3)
     rng = Random(9)
@@ -478,18 +534,28 @@ def herbs(s, x, y=8, w=150):
             pg.draw.circle(s, shade(c, rng.uniform(-.35, .25)), (a + u * 7 * (.4 + v), y + 9 + v * 25), 2)
 
 
-WALL = dict(janela=window, quadro=board, mapa=chart, farol=lens, rede=net, roda=gear, avisos=notices, lareira=hearth, ervas=herbs)
+WALL = dict(janela=window, quadro=board, mapa=chart, farol=lens, rede=net, roda=gear, avisos=notices, lareira=hearth, forno=oven, ervas=herbs)
+
+
+# Peças desenhadas em diagonal: para que lado a frente aponta na arte original.
+RIGHT = {116, 117, 125, 126, 91}
+LEFT = {107, 108, 122, 123}
+
+
+def stand(s, im, x, y):
+    r = im.get_rect(midbottom=(x, y))
+    s.blit(footing(im), (r.x - PAD, r.y - PAD))
+    s.blit(im, r)
 
 
 def piece(s, i, x, y, w, flip=False):
+    if i in RIGHT | LEFT:
+        flip = (x > W / 2) == (i in RIGHT)
     im = pg.image.load(MAPS_DIR / "vale" / f"{i}.png").convert_alpha()
     im = pg.transform.smoothscale(im, (w, round(w * im.get_height() / im.get_width())))
     if flip:
         im = pg.transform.flip(im, True, False)
-    shadow = pg.Surface((w + 10, max(8, w // 4)), pg.SRCALPHA)
-    pg.draw.ellipse(shadow, (20, 10, 6, 80), shadow.get_rect())
-    s.blit(shadow, (x - w // 2 - 5, y - shadow.get_height() * .62))
-    s.blit(im, im.get_rect(midbottom=(x, y)))
+    stand(s, im, x, y)
 
 
 def dye(im, hue):
@@ -527,33 +593,33 @@ CREAM, SAGE, BLUE, ROSE = (226, 201, 158), (168, 180, 138), (140, 170, 180), (21
 # atendente, parede: (peça, x...), estantes: (x, pé, largura, linhas, conteúdo), móveis: (índice, x, pé, largura)
 ROOMS = {
     "tailor": dict(wall=("liso", ROSE, (142, 84, 62)), floor=("madeira", HONEY), desk=("#9a6238", "#8a3f63"), rug=("#7c3b5c", "agulha"),
-                   who="lara", hue=150, hang=[("janela", 70), ("janela", 480)],
-                   shelves=[(172, 116, 66, 4, "tecidos"), (312, 116, 66, 4, "tecidos"), (12, 226, 74, 4, "tecidos"), (462, 226, 74, 4, "tecidos/caixas")],
-                   items=[(129, 118, 152, 36), (124, 66, 318, 96), (129, 440, 152, 36), (126, 488, 306, 100)]),
+                   who="lara", hue=150, hang=[("janela", 122), ("janela", 428)],
+                   shelves=[(14, 116, 72, 5, "tecidos"), (176, 116, 62, 4, "tecidos"), (312, 116, 62, 4, "tecidos"), (464, 116, 72, 5, "tecidos/caixas")],
+                   items=[(126, 60, 230, 104), (124, 62, 318, 98), (129, 512, 176, 30), (124, 490, 252, 98), (129, 516, 320, 44)]),
     "mill": dict(wall=("tabua", (160, 112, 70), (112, 70, 44)), floor=("madeira", WOOD), desk=("#8b5a34", "#b07a2c"), rug=("#8a6128", "trigo"),
                  who="courier", hue=60, hang=[("janela", 62), ("roda", 215), ("roda", 335), ("janela", 488)],
                  lib=[("hay", 62, 232, 92), ("barrels", 484, 226, 92), ("hay", 484, 316, 96), ("barrels", 62, 318, 88)], shelves=[], items=[]),
     "baker": dict(wall=("tijolo", (190, 128, 92), (132, 80, 52)), floor=("ladrilho", (204, 168, 124)), desk=("#a86c3c", "#c8553d"), rug=("#a34a35", "trigo"),
-                  who="gardener", hue=200, hang=[("janela", 180), ("lareira", 446)], bread=True,
-                  shelves=[(330, 116, 62, 4, "paes"), (12, 178, 78, 6, "paes/potes")], lib=[("barrels", 496, 246, 80)],
-                  items=[(124, 60, 316, 94), (129, 118, 152, 34), (116, 494, 326, 54)]),
+                  who="gardener", hue=200, hang=[("janela", 146), ("forno", 458)], bread=True,
+                  shelves=[(14, 116, 90, 5, "paes/potes"), (176, 116, 62, 4, "paes"), (312, 116, 62, 4, "paes/potes")], lib=[("barrels", 496, 236, 78)],
+                  items=[(124, 60, 316, 94), (129, 30, 172, 38), (116, 496, 322, 56)]),
     "school": dict(wall=("liso", SAGE, (124, 82, 54)), floor=("madeira", HONEY), desk=("#93603a", "#2e6e64"), rug=("#2f6a62", None),
                    who="geologist", hue=110, hang=[("janela", 62), ("quadro", 275), ("janela", 488)],
                    shelves=[(122, 116, 68, 4, "livros"), (360, 116, 68, 4, "livros/bolas")],
                    items=[(123, 62, 224, 84), (123, 62, 318, 84), (123, 488, 224, 84), (123, 488, 318, 84)]),
     "archive": dict(wall=("tabua", (134, 92, 62), (98, 62, 42)), floor=("madeira", DARK), desk=("#7b4d2e", "#34557e"), rug=("#2f4d75", "livro"),
-                    who="vendor", hue=130, hang=[("mapa", 275), ("janela", 160, "mata", 38), ("janela", 390, "mata", 38)],
-                    shelves=[(10, 116, 104, 5, "livros"), (436, 116, 104, 5, "livros"), (10, 236, 88, 4, "livros/caixas"), (452, 236, 88, 4, "livros")],
-                    items=[(118, 62, 316, 98), (129, 448, 318, 38), (126, 502, 316, 84)]),
+                    who="vendor", hue=130, hang=[("mapa", 275), ("janela", 146, "mata", 38), ("janela", 404, "mata", 38)],
+                    shelves=[(12, 116, 104, 5, "livros"), (434, 116, 104, 5, "livros"), (176, 116, 40, 4, "livros"), (334, 116, 40, 4, "livros")],
+                    items=[(123, 62, 224, 88), (124, 62, 320, 96), (129, 520, 176, 42), (126, 490, 236, 100), (118, 488, 318, 98)]),
     "beacon": dict(wall=("tijolo", (178, 176, 168), (92, 98, 108)), floor=("pedra", (138, 134, 130)), desk=("#7a5636", "#255d86"), rug=("#24547c", "sol"),
                    who="climber", hue=210, hang=[("janela", 70, "mar"), ("farol", 275), ("janela", 480, "mar")],
                    shelves=[(138, 116, 60, 4, "caixas/livros"), (352, 116, 60, 4, "livros/caixas")],
-                   items=[(145, 62, 226, 84), (118, 64, 316, 96), (145, 488, 222, 76), (125, 488, 314, 78)]),
+                   items=[(145, 62, 226, 84), (123, 62, 320, 90), (145, 488, 222, 76), (125, 490, 318, 80)]),
     "net": dict(wall=("tabua", (128, 150, 150), (84, 100, 104)), floor=("madeira", (142, 104, 72)), desk=("#7f5a3c", "#2b7a86"), rug=("#23697a", "peixe"),
-                who="angler", hue=160, hang=[("janela", 70, "mar"), ("rede", 210), ("rede", 340), ("janela", 480, "mar")],
-                shelves=[(12, 236, 80, 4, "potes/caixas")], items=[(145, 492, 226, 88), (145, 62, 320, 84), (116, 490, 322, 56)]),
+                who="angler", hue=160, hang=[("janela", 44, "mar", 44), ("rede", 210), ("rede", 340), ("janela", 506, "mar", 44)],
+                shelves=[(84, 116, 58, 4, "potes/caixas"), (408, 116, 58, 4, "caixas")], items=[(145, 492, 226, 88), (145, 62, 320, 84), (124, 60, 226, 88), (116, 494, 322, 56)]),
     "wharf": dict(wall=("tabua", (144, 100, 66), (96, 64, 46)), floor=("madeira", (128, 88, 58)), desk=("#76502f", "#35506e"), rug=("#2c4664", "ancora"),
-                  who="tadeu", hue=140, hang=[("janela", 74, "mar", 74), ("rede", 275), ("janela", 476, "mar", 74)],
+                  who="ivo", hue=0, hang=[("janela", 74, "mar", 74), ("rede", 275), ("janela", 476, "mar", 74)],
                   shelves=[(142, 116, 62, 4, "caixas"), (346, 116, 62, 4, "caixas/potes")], lib=[("barrels", 60, 226, 86), ("cart", 488, 232, 104)],
                   items=[(145, 62, 320, 94), (145, 490, 320, 94)]),
     "guild": dict(wall=("tijolo", (170, 146, 122), (112, 74, 50)), floor=("madeira", WOOD), desk=("#8a5732", "#a23b33"), rug=("#8c332e", None),
@@ -561,13 +627,13 @@ ROOMS = {
                   shelves=[(122, 116, 68, 4, "bolas/caixas"), (344, 116, 60, 4, "bolas/potes")],
                   items=[(126, 62, 228, 100), (124, 62, 318, 94), (126, 488, 228, 100), (145, 488, 320, 84)]),
     "inn": dict(wall=("liso", CREAM, (138, 88, 56)), floor=("madeira", HONEY), desk=("#9b6338", "#2d6a8c"), rug=("#2a6284", None),
-                who=10, hang=[("janela", 58, "mar"), ("lareira", 446)],
-                shelves=[(120, 116, 70, 4, "potes/paes"), (206, 116, 60, 4, "livros"), (312, 116, 66, 4, "potes")],
-                items=[(126, 62, 226, 106), (124, 62, 318, 98), (129, 512, 158, 40), (126, 488, 246, 100), (125, 490, 324, 84)]),
+                who=10, hang=[("janela", 40, "mar", 44), ("lareira", 462)],
+                shelves=[(84, 116, 62, 4, "potes/paes"), (176, 116, 60, 4, "livros"), (312, 116, 62, 4, "potes")],
+                items=[(126, 60, 230, 106), (124, 62, 318, 98), (129, 524, 176, 38), (126, 490, 236, 100), (125, 494, 322, 80)]),
     "vr_inn": dict(wall=("tabua", (150, 118, 78), (90, 74, 46)), floor=("madeira", WOOD), desk=("#7d5a34", "#3f7748"), rug=("#38683f", "folha"),
-                   who="dalia", hue=70, hang=[("janela", 486), ("lareira", 104)],
-                   shelves=[(182, 116, 62, 4, "potes/paes"), (312, 116, 66, 4, "livros/potes")],
-                   items=[(124, 62, 236, 98), (126, 62, 320, 104), (129, 440, 154, 38), (122, 488, 230, 92), (122, 488, 320, 92)]),
+                   who="dalia", hue=70, hang=[("janela", 508, "mata", 44), ("lareira", 88, True)],
+                   shelves=[(180, 116, 60, 4, "potes/paes"), (312, 116, 60, 4, "livros/potes"), (404, 116, 66, 4, "livros")],
+                   items=[(124, 62, 234, 98), (126, 60, 320, 104), (129, 26, 172, 38), (122, 488, 226, 92), (122, 488, 318, 92)]),
     "herbs": dict(wall=("liso", SAGE, (106, 90, 58)), floor=("ladrilho", (186, 162, 122)), desk=("#8d6237", "#5b7d35"), rug=("#4d6d31", "folha"),
                   who="gardener", hue=45, hang=[("janela", 60), ("ervas", 275), ("janela", 490)],
                   shelves=[(118, 116, 66, 4, "potes"), (366, 116, 66, 4, "potes")],
@@ -579,11 +645,11 @@ ROOMS = {
     "vr_shop": dict(wall=("liso", (214, 228, 236), (72, 112, 168)), floor=("ladrilho", (208, 216, 220)), desk=("#dfe6ea", "#2f6fc0"), rug=None, modern=True,
                     who=0, hang=[("janela", 34, "mata", 38), ("janela", 516, "mata", 38)], sign="POKÉ MART",
                     shelves=[(150, 116, 58, 4, "bolas/potes", "#8ea2b2"), (342, 116, 58, 4, "potes/bolas", "#8ea2b2")],
-                    items=[(116, 92, 152, 54), (116, 458, 152, 54), (117, 60, 236, 100), (117, 60, 322, 100), (117, 490, 236, 100, True), (117, 490, 322, 100, True)]),
+                    items=[(116, 116, 148, 52), (116, 434, 148, 52), (117, 50, 232, 88), (117, 56, 320, 92), (117, 500, 232, 88), (117, 494, 320, 92)]),
     "vr_forge": dict(wall=("tijolo", (150, 150, 156), (82, 88, 100)), floor=("pedra", (146, 146, 150)), desk=("#6f7a86", "#c8453e"), rug=("#8a3431", None),
-                     who="miner", hang=[("lareira", 98), ("janela", 490)],
-                     shelves=[(180, 116, 60, 4, "bolas"), (310, 116, 60, 4, "bolas/caixas"), (384, 116, 56, 4, "caixas")],
-                     items=[(108, 60, 238, 90), (145, 62, 322, 84), (107, 490, 234, 88), (121, 488, 322, 104)]),
+                     who="tadeu", hang=[("forno", 92), ("janela", 505, "mata", 44)],
+                     shelves=[(178, 116, 60, 4, "bolas"), (312, 116, 60, 4, "bolas"), (400, 116, 66, 4, "bolas/caixas")],
+                     items=[(108, 60, 242, 90), (145, 62, 322, 84), (107, 490, 234, 88), (121, 488, 322, 100)]),
 }
 
 
@@ -610,11 +676,13 @@ def build(key):
         for x in (0, W - 9):
             beam(s, (x, 0, 9, BASE), trim)
         beam(s, (0, 0, W, 8), trim)
-    for name, x, *rest in q["hang"]:
+    for name, x, *rest in sorted(q["hang"], key=lambda v: v[0] in ("lareira", "forno")):
         if name == "mapa" and rest:
             chart(s, x, *rest)
         elif name == "janela" and rest:
             window(s, x, rest[0], *(rest[1:] or (50,)))
+        elif rest:
+            WALL[name](s, x, *rest)
         else:
             WALL[name](s, x)
     if q.get("sign"):
@@ -648,22 +716,26 @@ def build(key):
             n, x, y, w = v
             im = sprite(n)
             im = pg.transform.smoothscale(im, (w, round(w * im.get_height() / im.get_width())))
-            s.blit(im, im.get_rect(midbottom=(x, y)))
+            stand(s, im, x, y)
     spots = [(275, 210, 170, .3)]
     spots += [(x, 150, 74, .26) for name, x, *_ in q["hang"] if name == "janela"]
-    spots += [(x, 118, 88, .4) for name, x, *_ in q["hang"] if name == "lareira"]
-    lamps = [] if modern else [(158, 48), (392, 48)]
+    spots += [(x, 104, 88, .34) for name, x, *_ in q["hang"] if name in ("lareira", "forno")]
+    lamps = [] if modern else [(158, 30), (392, 30)]
     if key in ("archive", "tailor", "school", "guild", "herbs", "beacon", "mill", "net", "vr_guard"):
-        lamps = [(105, 40), (445, 40)]
+        lamps = [(105, 30), (445, 30)]
     if key == "guild":
-        lamps = [(105, 40), (411, 40)]
-    if key in ("archive", "wharf"):
-        lamps = [(126, 40), (424, 40)]
+        lamps = [(105, 30), (411, 30)]
+    if key == "wharf":
+        lamps = [(126, 30), (424, 30)]
+    if key == "archive":
+        lamps = [(196, 30), (354, 30)]
+    if key == "tailor":
+        lamps = [(275, 30)]
     if key in ("inn", "vr_inn", "vr_forge", "baker"):
-        lamps = [(275, 36)]
+        lamps = [(275, 30)]
     for x, y in lamps:
         lantern(s, x, y)
-        spots.append((x, y + 10, 62, .42))
+        spots.append((x, y + 22, 62, .34))
     out = lights(pg.surfarray.array3d(s).swapaxes(0, 1).astype(float), spots, not modern)
     pg.surfarray.blit_array(s, out.astype(np.uint8).swapaxes(0, 1))
     return pg.transform.scale(s, (W * 2, H * 2))

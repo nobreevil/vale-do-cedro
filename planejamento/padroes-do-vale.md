@@ -91,10 +91,15 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Entregue na revisão `9f4768b`. À pergunta "Gostou da água e da transparência, e posso começar a limpeza visual?", respondeu "Pode". Autoriza a etapa seguinte e não traz ressalva, mas também não traz elogio explícito.
 - Critério atual. O cenário nunca é apagado. Quem está coberto aparece só na parte coberta. Executar `tests/test_water.py` e comparar com `previews/agua-e-transparencia.mp4`.
 
-### Limpeza visual, aguardando avaliação
+### Limpeza visual, com ressalvas
 
-- Pedido do usuário em 22/12/2026. Corrigir erros visuais e incongruências deixados por outra IA.
-- Critério atual. Cada prédio tem sala própria, coerente com a função e no nível das salas pintadas. Sem anéis chapados, pedra carimbada em fileira, planta fora do clima do lugar ou minimapa em blocos. Executar `tests/test_cleanup.py` e comparar com `previews/limpeza-visual.mp4`.
+- Entregue na revisão `a704bd3`. Resposta em 22/12/2026: "Melhorou, mas ainda tem coisas estranhas". Apontou o fogo feio e torto, máquinas e mesas que parecem flutuar e um sofá virado para a parede, e pediu esses detalhes no jogo todo.
+- Cada prédio tem sala própria, coerente com a função. Executar `tests/test_cleanup.py`.
+
+### Acabamento das peças, aguardando avaliação
+
+- Pedido do usuário, válido para toda sala e área externa, atual ou futura. Nada flutua, nenhum móvel fica de frente para a parede, nenhum objeto entra em outro e fogo é pintado e se mexe.
+- Como verificar. Executar `tests/test_contact.py`, olhar cada tela ampliada e comparar com `previews/acabamento.mp4`.
 
 ## Verificação a cada revisão do mapa
 
