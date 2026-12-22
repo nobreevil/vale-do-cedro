@@ -12,7 +12,7 @@ from vale.engine import faint
 from vale.engine.faint import Fallen
 from vale.ui import atlas
 from vale.ui import tutorial as tutor_ui
-from vale.ui import chat
+from vale.ui import chat, people, trade
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -389,7 +389,7 @@ class Game:
   return RUN if self.sprint and not self.active and not self.duel else 1
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None)
+  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
@@ -413,7 +413,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)))
+  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -424,9 +424,12 @@ class Game:
   if self.net and self.net.chat.typing:self.net.chat.type(text)
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
+  if self.net and self.net.ties.deal:trade.key(self,k);return
+  if self.net and self.net.ties.panel is not None:people.key(self,k);return
   if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
   if k==p.K_o and self.talk():return
+  if k==p.K_r and self.net and not self.window() and not self.attempt:people.show(self);return
   if self.room and self.shop is None:pallet.room_key(self,k);return
   if self.shop is not None:
    self.shop.key(k)
@@ -727,6 +730,16 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.net:
+   ties=self.net.ties
+   if ties.deal:
+    if button in (1,3):trade.click(self,q,button)
+    return
+   if ties.panel is not None:
+    if button==1:people.click(self,q)
+    return
+   if button==1 and people.prompt_click(self,q):return
+   if button==1 and not self.hidden and not self.room and not self.window() and any(r.collidepoint(q) for _,r in people.rects(self)):people.show(self);return
   if self.wardrobe is not None:
    if button==1:self.wardrobe.click(q);self.fitting()
    return
@@ -801,6 +814,7 @@ class Game:
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
   pt=self.cam+q
+  if button==1 and not self.active and (peer:=people.pick(self,pt)):people.show(self,peer.id);return
   if button==1 and self.fishing.phase=='bite':
    self.fishing.reel(self);return
   if button==1 and self.loot:
@@ -1303,11 +1317,12 @@ class Game:
   self.crossing()
   if self.room:
    pallet.room_draw(self,ui)
-   if self.net and not self.window():self.net.chat.draw(self,ui,590,20)
+   if self.net and not self.window():self.net.chat.draw(self,ui,590,20);people.prompt(self,ui)
    if self.menu=="depot":ux.depot(ui,self,icon)
    if self.summary is not None:summary.draw(self,ui)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
    tutor_ui.draw(self,ui)
+   self.meeting(ui)
    return self.present()
   cam=self.cam
   if vale.here(self.pos):vale.world().paint(self,ui,cam)
@@ -1426,9 +1441,15 @@ class Game:
    base.set_alpha(int(175*(1-self.menu_age/.18)**3))
    ui.blit(base,(0,0))
   return self.present()
+ def meeting(self,ui):
+  """Janelas entre jogadores. Devolve True quando uma delas ocupa a tela."""
+  if self.net and self.net.ties.deal:trade.draw(self,ui);return True
+  if self.net and self.net.ties.panel is not None:people.draw(self,ui);return True
  def overlays(self,ui,show_hud=True):
   if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return
   if not show_hud:return
+  if self.meeting(ui):return
+  people.prompt(self,ui)
   site=pallet.near(self)
   if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.summary is not None):
    ux.toast(ui,"Enter    "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)

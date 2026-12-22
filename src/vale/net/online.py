@@ -12,6 +12,7 @@ from vale.engine.motion import Motion
 from vale.engine.sky import SKIES
 from vale.net.folk import Folk
 from vale.net.hunt import Hunt, stage
+from vale.net.ties import Ties
 from vale.net.protocol import PLAIN, clean_look, clean_name, clean_state, clean_text, number
 from vale.ui.chat import Chat
 
@@ -122,6 +123,7 @@ class Online:
         self.chat = Chat(self)
         self.hunt = Hunt(self)
         self.folk = Folk(self)
+        self.ties = Ties(self)
         self.text, self.said = '', -99.
         self.synced = False
         self.was = 'on'
@@ -152,17 +154,19 @@ class Online:
         self.look = self.link.hello['look'] = look      # vale também se a conexão cair e voltar
         self.link.send(dict(t='look', look=look))
 
-    def say(self, text):
+    def say(self, text, group=False):
         text = clean_text(text)
         if text:
             if self.on:
-                self.link.send(dict(t='say', text=text))
+                self.link.send(dict(t='say', text=text, g=int(group)))
             else:
                 self.chat.add('', 'Sem conexão. A mensagem não foi enviada.', 'note')
 
     # ----- o que chega ------------------------------------------------------
     def receive(self, msg):
         kind = msg['t']
+        if self.hunt.g and self.ties.receive(self.hunt.g, msg):
+            return
         if self.hunt.receive(msg):
             return
         if kind == 'welcome':
@@ -201,7 +205,7 @@ class Online:
         elif kind == 'say':
             name, text, uid = clean_name(msg.get('name')), clean_text(msg.get('text')), msg.get('id')
             if name and text:
-                self.chat.add(name, text, 'mine' if uid == self.id else 'say')
+                self.chat.add(name, text, 'group' if msg.get('g') else 'mine' if uid == self.id else 'say')
                 who = self if uid == self.id else self.peers.get(uid) if type(uid) is int else None
                 if who:
                     who.text, who.said = text, self.t
@@ -255,6 +259,7 @@ class Online:
             peer.step(self.t, dt)
         self.hunt.tick(g, dt)
         self.folk.tick(g, dt)
+        self.ties.tick(g)
         self.chat.step(dt)
         self.wait -= dt
         if self.on and self.wait <= 0:

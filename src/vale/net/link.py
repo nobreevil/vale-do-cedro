@@ -26,6 +26,7 @@ class Link:
         self.password, self.new, self.keys = password, new, {}
         self.sid = token_hex(16)    # marca o progresso desta partida
         self.base = None            # marca do progresso com que ela começou
+        self.epoch = 0             # trocas entre jogadores já aplicadas neste jogo
         self.progress = None        # personagem que veio do servidor, None se ainda não existe
         self.box, self.n, self.kept = None, 0, 0    # último progresso, seu número e o último guardado
         self.birth = None           # o nascimento do personagem, que o servidor confere antes do resto
@@ -48,7 +49,7 @@ class Link:
     def save(self, data):
         """Progresso a guardar no servidor. Só o mais recente importa."""
         self.n += 1
-        self.box = self.n, encode(dict(t='save', mark=[self.sid, self.n], data=data))
+        self.box = self.n, encode(dict(t='save', mark=[self.sid, self.n], e=self.epoch, data=data))
         if self.progress is None and self.birth is None:
             self.birth = self.box
 
@@ -101,7 +102,7 @@ class Link:
 
     def _hello(self):
         self.nonce = token_hex(16)
-        back = dict(mark=[self.sid, self.base]) if self.once else {}
+        back = dict(mark=[self.sid, self.base, self.epoch]) if self.once else {}
         return self.hello | dict(nonce=self.nonce, new=self.new and not self.once) | back
 
     def _answer(self, msg):
@@ -137,6 +138,7 @@ class Link:
                     if msg['t'] == 'welcome':
                         if not self.once:
                             self.progress, self.base = msg.pop('me', None), msg.get('mark')
+                            self.epoch = msg.get('e') if type(msg.get('e')) is int else 0
                             self.hello['name'] = clean_name(msg.get('name')) or self.hello['name']
                         self.sent_n = self.kept
                         self.out = Queue(200)       # a saída da conexão anterior morre com ela

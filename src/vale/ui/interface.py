@@ -248,10 +248,12 @@ def compass(g, s):
         for _, pos, sp in g.spawns.visible(g):
             marks.append((pos, "ffe680" if sp.shiny else RED, False))
     if g.net:
-        marks += [(q.pos, "d79bff", False) for q in g.net.visible()]
+        mates = g.net.ties.mates
+        marks += [(q.pos, "d79bff", False) for q in g.net.visible() if q.name not in mates]
+        marks += [(m.pos, "8fdc98", None) for m in mates.values() if m.uid and m.pos and not m.room]
     for pos, c, keep in marks:
         d = (pos - g.pos) * (.1875 if here else .2)
-        if keep:
+        if keep or keep is None:        # o grupo aparece na borda mesmo de longe
             d.x, d.y = max(-65, min(65, d.x)), max(-55, min(55, d.y))
         x, y = map(round, q + d)
         if keep:
@@ -511,12 +513,15 @@ def battle_list(g, s):
 def hud_rects(g):
     """Áreas ocupadas pelos painéis fixos, onde as etiquetas do mundo somem."""
     rows = 0 if g.bag else len(battle_rows(g))
-    out = [
+    from vale.ui import people
+    out = [r for _, r in people.rects(g)] + [
         p.Rect(14, 14, 196, max((r.bottom for _, r in team_rects(g)), default=14) - 14),
         p.Rect(930, 8, 164, 210 + BL_PITCH * rows),
         p.Rect(BAR_X - 6, 572, 790, 88) if expanded(g) else p.Rect(340, 572, 420, 88),
         p.Rect(405, 8, 290, 76),
     ]
+    if people.visible(g):
+        out.append(people.PROMPT)
     if g.bag:
         out.append(BAG)
     from vale.ui import tutorial
@@ -822,6 +827,9 @@ def world(g, s, icon):
             pause(g, s)
         return
     partybar(g, s)
+    if g.net:
+        from vale.ui import people
+        people.bars(g, s)
     if not g.bag:
         compass(g, s)
         battle_list(g, s)

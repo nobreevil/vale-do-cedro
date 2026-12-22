@@ -47,6 +47,14 @@ Moradores (`net/folk.py`): quem está por perto há mais tempo diz onde cada um 
 - O jogo envia o progresso ao salvar. O servidor grava no disco a cada 10 segundos, na saída e ao encerrar.
 - `net/ledger.py` confere a forma do progresso e se o ganho cabe no tempo. Uma recusa aparece na conversa e no menu.
 
+## Grupo e troca
+
+- **R** abre os jogadores do Vale. Clicar em alguém no mapa também abre. Dali se chama para o grupo ou se pede uma troca.
+- Grupo de até 4. A vida e o lugar de cada um ficam na tela, no minimapa e no mapa. Na conversa, Tab alterna entre todos e o grupo. Quem cai mantém a vaga por 2 minutos. O grupo se desfaz quando o servidor é fechado.
+- Experiência, com o grupo a até 1000 px do selvagem: 100% para quem lutou, 50% para quem acompanhou, mais 10% por companheiro perto. O saque é de quem lutou.
+- Troca de até 4 Pokémon e 10 tipos de item, com moedas e pedras. Os dois confirmam a mesma oferta e o servidor grava os dois personagens. Se a conexão cair logo depois, o resultado chega na volta.
+- Limite: um item gasto no instante da troca, antes de o jogo salvar, ainda conta para o servidor.
+
 ## Antes de abrir para desconhecidos
 
 - O servidor barra um arquivo editado e ganhos impossíveis, mas o dano, a posição e o resultado da captura ainda são calculados em cada jogo. Um jogo modificado ainda consegue trapacear dentro dos limites.

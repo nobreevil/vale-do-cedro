@@ -12,7 +12,7 @@ import re
 from secrets import token_hex
 import time
 
-from vale.net.ledger import excess, sound
+from vale.net.ledger import excess, sound, swap
 
 HEX = re.compile(r'[0-9a-f]{32}')
 KEY = re.compile(r'[0-9a-f]{64}')
@@ -121,23 +121,35 @@ class Seat:
         raw = accounts.read(self.key, 'jogo') or {}
         self.data, self.mark, self.at = raw.get('data'), raw.get('mark'), raw.get('at', time.time())
         self.first, self.since = self.data, self.at     # ponto de partida para conferir os ganhos
+        self.epoch = raw.get('epoch', 0)        # quantas trocas este personagem já fez
+        self.log = raw.get('log', [])           # trocas que o jogo ainda não confirmou: [número, deu, recebeu]
         self.dirty = False
 
-    def put(self, data, mark):
-        """Aceita um progresso, ou devolve o motivo da recusa."""
+    def trade(self, give, get):
+        """Aplica uma troca. Um progresso de antes dela deixa de valer."""
+        self.data, self.first = swap(self.data, give, get), swap(self.first, give, get)
+        self.epoch += 1
+        self.log.append([self.epoch, give, get])
+        self.dirty = True
+
+    def put(self, data, mark, epoch=0):
+        """Aceita um progresso, ou devolve o motivo da recusa. None se ele é de antes da última troca."""
+        if epoch != self.epoch:
+            return None
         why = sound(data) or excess(self.first, data, time.time() - self.since)
         if why:
             return why
         if self.first is None:
             self.first, self.since = data, time.time()
         self.data, self.mark, self.at, self.dirty = data, mark, time.time(), True
+        self.log = []
         return ''
 
     def flush(self):
         if not self.dirty:
             return
         try:
-            self.accounts.write(self.key, 'jogo', dict(mark=self.mark, at=round(self.at), data=self.data))
+            self.accounts.write(self.key, 'jogo', dict(mark=self.mark, at=round(self.at), epoch=self.epoch, log=self.log, data=self.data))
             self.dirty = self.accounts.failed = False
         except OSError:
             self.accounts.failed = True         # tenta de novo na próxima vez

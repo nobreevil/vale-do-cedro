@@ -308,6 +308,9 @@ class Hunt:
         if sp is None or not isinstance(by, list) or type(ball) is not int:
             return
         me = self.net.id
+        rows = msg.get('group')
+        part = next((q[1] / 100 for q in rows if isinstance(q, list) and len(q) == 2 and q[0] == me and number(q[1], 0, 200)), 0) if isinstance(rows, list) else 0
+        prize = part or float(me in by)
         if not sp.alive and not sp.held:
             return
         if ball or not self.seen(sp):
@@ -315,20 +318,20 @@ class Hunt:
                 g.msg(f'{self.net.people[ball][0]} capturou {sp.species.capitalize()}!')
             self.drop(sp)
         elif g.spawns.selected is sp:
-            self.finish(g, me in by)
+            self.finish(g, prize, me in by)
         else:
             with mob.lens(g, sp):
-                self.finish(g, me in by)
+                self.finish(g, prize, me in by)
         sp.alive, sp.held, sp.remote = False, 0, True
         self.alone()
 
     @staticmethod
-    def finish(g, prize):
+    def finish(g, prize, helped=True):
         target = contracts.encounter(g)
         g.hp = 0
         g.down()
         if prize:
-            contracts.victory(g, target)
+            contracts.victory(g, target, share=prize, helped=helped)
 
     def on_cast(self, msg):
         """Golpe de um selvagem conduzido por outro jogador."""

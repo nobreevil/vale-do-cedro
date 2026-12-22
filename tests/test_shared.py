@@ -109,7 +109,7 @@ assert not wild.held, 'Pokébola esquecida se solta'
 send(b, 'ball', m=False)
 old = wild.gen
 send(b, 'free', ok=True)
-assert not wild.alive and got('Ana', 'fell')[-1] == dict(t='fell', i=wild.i, gen=old, by=[b.id], ball=b.id)
+assert not wild.alive and got('Ana', 'fell')[-1] == dict(t='fell', i=wild.i, gen=old, by=[b.id], ball=b.id, group=[])
 send(b, 'hit', n=50)
 wait(wild.spec['respawn'] + 1)
 assert wild.alive and wild.gen == old + 1 and got('Ana', 'born')[-1]['w'] == got('Beto', 'born')[-1]['w']

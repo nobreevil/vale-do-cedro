@@ -15,13 +15,14 @@ FADE = 9.               # segundos até a mensagem sumir com o chat fechado
 SHOWN, OPEN = 4, 9      # linhas com o chat fechado e aberto
 ROW = 20
 SIZE = 15
-INKS = dict(say=PAPER, mine=PAPER, note=MUTED)
+INKS = dict(say=PAPER, mine=PAPER, note=MUTED, group='a9ecb4')
 
 
 class Chat:
     def __init__(self, net):
         self.net = net
         self.lines = []         # (nome, texto, tipo, instante)
+        self.grouped = False    # fala só com o grupo
         self.text = None        # mensagem em edição, ou None
         self.fresh = False      # ignora a letra da tecla que abriu a conversa
         self.t = self.held = 0.
@@ -46,8 +47,11 @@ class Chat:
         elif k in (pg.K_RETURN, pg.K_KP_ENTER):
             text, self.text = self.text.strip(), None
             if text:
-                self.net.say(text)
+                self.net.say(text, self.grouped)
                 self.sent = (self.sent + [text])[-20:]
+        elif k == pg.K_TAB:
+            self.grouped = not self.grouped and self.net.ties.grouped
+            g.audio('tick')
         elif k == pg.K_BACKSPACE:
             self.text, self.held = self.text[:-1], -.4
         elif k in (pg.K_UP, pg.K_DOWN) and self.sent:
@@ -85,7 +89,8 @@ class Chat:
     def top(self, g):
         """Altura livre abaixo da equipe."""
         from vale.ui import interface as ux
-        return max((r.bottom for _, r in ux.team_rects(g)), default=14) + 12
+        from vale.ui import people
+        return max([14] + [r.bottom for _, r in ux.team_rects(g)] + [r.bottom for _, r in people.rects(g)]) + 12
 
     def draw(self, g, s, base=None, high=None):
         from vale.ui import interface as ux
@@ -103,12 +108,14 @@ class Chat:
             card(s, *field, INK, 0, 240, GOLD)
             text = self.text + ('|' if self.t % 1 < .55 else '')
             if self.text:
-                while width(text, 16) > W - 24:
+                while width(text, 16) > W - (96 if self.net.ties.grouped else 24):
                     text = text[1:]
                 label(s, X + 10, field.centery - 1, text, 16, PAPER, 'midleft')
             else:
                 label(s, X + 10, field.centery - 1, text, 16, PAPER, 'midleft')
-                label(s, X + 18, field.centery - 1, 'Fale com todos no Vale', 15, MUTED, 'midleft')
+                label(s, X + 18, field.centery - 1, 'Fale com o grupo' if self.grouped else 'Fale com todos no Vale', 15, MUTED, 'midleft')
+            if self.net.ties.grouped:
+                caption(s, X + W - 10, field.centery - 1, 'Tab    ' + ('Todos' if self.grouped else 'Grupo'), 13, SOFT, 'midright')
             for i, row in enumerate(rows):
                 self.line(s, X + 10, y + ROW * i, row)
             return
@@ -175,9 +182,9 @@ def fold(head, text):
 
 
 # ----- sobre os jogadores ----------------------------------------------------
-def nameplate(s, at, name, own=False, sub=''):
+def nameplate(s, at, name, own=False, sub='', mate=False):
     x, y = round(at.x), round(at.y)
-    label(s, x, y, name, 15, GOLD if own else PAPER, 'center', True)
+    label(s, x, y, name, 15, GOLD if own else JADE if mate else PAPER, 'center', True)
     if sub:
         label(s, x, y + 14, sub, 12, SOFT)
 
@@ -229,7 +236,7 @@ def field(g, s):
         if near.collidepoint(at):
             head = at - V(0, crown(q.state['m'], q.hero))
             if not any(r.collidepoint(head) for r in panels):
-                nameplate(s, head, q.name)
+                nameplate(s, head, q.name, mate=q.name in net.ties.mates)
             said.append((head - V(0, 8), q.text, net.t - q.said))
         if q.pet and q.state['a'] and not q.state['m'] and (g.t - q.busy < 5 or q.state['h'] < 100):
             by = q.pet_pos - g.cam

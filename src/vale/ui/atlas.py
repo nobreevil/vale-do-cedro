@@ -153,6 +153,12 @@ def draw(g, s):
         q = screen(g.trip.goal)
         pg.draw.polygon(s, '#' + INK, [q + V(0, 3), q + V(-9, -15), q + V(9, -15)])
         pg.draw.polygon(s, '#' + GOLD, [q, q + V(-6, -13), q + V(6, -13)])
+    for m in g.net.ties.mates.values() if g.net else ():
+        if m.uid and m.pos and not m.room and vale.here(m.pos):
+            q = screen(m.pos)
+            pg.draw.circle(s, '#' + INK, q, 7)
+            pg.draw.circle(s, '#' + JADE, q, 5)
+            label(s, q.x, q.y + 14, m.name, 13, JADE, title=True)
     me = screen(g.pos)
     pg.draw.circle(s, '#' + INK, me, 9)
     pg.draw.circle(s, '#' + PAPER, me, 7 + sin(g.menu_age * 5))

@@ -155,7 +155,8 @@ def encounter(g):
     )
 
 
-def victory(g, target, count=1):
+def victory(g, target, count=1, share=1., helped=True):
+    """`share` e `helped` são do grupo online: parte da experiência e se lutou ou só acompanhou."""
     if g.legacy:
         g.earn(60 * count)
         return
@@ -175,9 +176,9 @@ def victory(g, target, count=1):
 
     chain = int(getattr(g, "catch_chain", 0))
     cb = capture.chain_bonuses(chain)
-    xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0))
+    xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0) * share)
     g.earn(xp_gain)
-    if hasattr(g, "loot"):
+    if helped and hasattr(g, "loot"):
         for _ in range(max(1, int(count))):
             drop = economy.roll_loot(site, level, g.t, shiny=foe_shiny, rng=g.roll)
             if is_boss:
@@ -186,7 +187,7 @@ def victory(g, target, count=1):
                 drop.items.append((economy.POKEBALL_IDX, 1))
             g.loot.append(drop)
     dropped = None
-    for _ in range(max(1, int(count))):
+    for _ in range(max(1, int(count)) if helped else 0):
         st = None
         if is_boss:
             st = boss.boss_stone_drop(boss_stone, shiny=foe_shiny, rng=g.roll)

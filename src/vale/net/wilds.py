@@ -100,9 +100,10 @@ class Wilds:
     def fall(self, w, ball=0):
         """Derrotado ou capturado. Quem ajudou de verdade e está por perto leva o prêmio."""
         by = [ball] if ball else [k for k, d in w.threat.items() if d >= SHARE * w.top and self.near(self.world.players.get(k), w)]
+        shares = [] if ball else self.world.social.shares(w, by)
         w.alive, w.back = False, self.world.t + w.spec['respawn']
         w.own = w.held = w.flags = w.hp = 0
-        self.world.tell(dict(t='fell', i=w.i, gen=w.gen, by=by, ball=ball))
+        self.world.tell(dict(t='fell', i=w.i, gen=w.gen, by=by, ball=ball, group=shares))
 
     def hello(self, me):
         me.send(dict(t='wilds', w=[w.birth() for w in self.all]))

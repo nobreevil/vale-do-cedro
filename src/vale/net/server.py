@@ -101,7 +101,14 @@ class Server:
                 seat = Seat(self.accounts, name)
             if mark is not None and seat.mark not in (None, mark[1]) and seat.mark[0] != mark[0]:
                 raise Refused('Seu personagem entrou por outro lugar. Entre de novo.')
-            me = self.world.join(name, look, send, mark=seat.mark, me=None if mark else seat.data)
+            me = self.world.join(name, look, send, mark=seat.mark, e=seat.epoch, me=None if mark else seat.data)
+            me.seat = seat
+            if mark:            # trocas que o jogo perdeu com a queda
+                for epoch, give, get in seat.log:
+                    if epoch > mark[2]:
+                        send(dict(t='traded', e=epoch, give=give, get=get))
+            else:
+                seat.log = []
             self.seats[key] = me, writer, seat
             self.log(f'{name} entrou. Jogadores: {len(self.world.players)}')
             await self.listen(me, reader, seat)
@@ -135,7 +142,7 @@ class Server:
         if look is None or not isinstance(mine, str) or not HEX.fullmatch(mine):
             raise Refused('Conexão inválida.')
         mark = hello.get('mark')
-        if mark is not None and not (isinstance(mark, list) and len(mark) == 2 and isinstance(mark[0], str)):
+        if mark is not None and not (isinstance(mark, list) and len(mark) == 3 and isinstance(mark[0], str) and type(mark[2]) is int):
             raise Refused('Conexão inválida.')
         ip = (writer.get_extra_info('peername') or ('',))[0]
         if self.accounts.waiting((ip, name.casefold())):
@@ -192,7 +199,9 @@ class Server:
                 mark = msg.get('mark')
                 if not (isinstance(mark, list) and len(mark) == 2 and isinstance(mark[0], str) and HEX.fullmatch(mark[0]) and type(mark[1]) is int):
                     return
-                why = seat.put(msg.get('data'), mark)
+                why = seat.put(msg.get('data'), mark, msg.get('e'))
+                if why is None:
+                    continue            # o jogo ainda vai saber da troca e mandar outro
                 me.send(dict(t='saved', n=mark[1], ok=int(not why), why=why))
                 if why:
                     self.log(f'Progresso de {me.name} recusado: {why}')

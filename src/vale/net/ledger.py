@@ -98,3 +98,55 @@ def excess(old, new, seconds):
             or grown[COINS] > FREE_CASH + CASH * seconds or items > FREE_ITEMS + ITEMS * seconds):
         return 'O servidor recusou um ganho rápido demais.'
     return ''
+
+
+# ----- trocas entre jogadores ----------------------------------------------
+def size():
+    return len(get_catalog().items)
+
+
+def lacking(data, give):
+    """Motivo para esta oferta não valer, ou ''."""
+    known = {q['uid'] for q in data['instances']}
+    if not set(give['mon']) <= known:
+        return 'O servidor ainda está guardando seu progresso. Tente de novo.'
+    if data['starter'] in give['mon']:
+        return 'O primeiro parceiro não pode ser trocado.'
+    if data['partner'] in give['mon']:
+        return 'O parceiro em campo não pode ser trocado.'
+    if any(data['pack'][int(k)] < n for k, n in give['pack'].items()) or any(data['stones'].get(k, 0) < n for k, n in give['stones'].items()):
+        return 'Faltam itens na mochila para esta oferta.'
+    return ''
+
+
+def crowded(data, give, get):
+    if len(data['instances']) - len(give['mon']) + len(get['mon']) > MAX_PARTY + NUM_BOXES * BOX_CAPACITY:
+        return 'não há lugar no PC.'
+    return ''
+
+
+def swap(data, give, get):
+    """O progresso depois da troca. O original não muda."""
+    gone, new = set(give['mon']), dict(data)
+    team = [dict(q) for q in data['instances'] if q['uid'] not in gone]
+    party = [u for u in data['party'] if u not in gone]
+    stored = [u for u in data['stored'] if u not in gone]
+    xp = {k: v for k, v in data['xp'].items() if k not in gone}
+    for q in get['mon']:
+        q = dict(q, box=None)
+        if len(party) < MAX_PARTY:
+            party.append(q['uid'])
+        else:
+            full = [sum(o['box'] == b for o in team) for b in range(NUM_BOXES)]
+            q['box'] = next((b for b, n in enumerate(full) if n < BOX_CAPACITY), NUM_BOXES - 1)
+            stored.append(q['uid'])
+        team.append(q)
+        xp[q['uid']] = q['xp_total']
+    pack, stones = list(data['pack']), dict(data['stones'])
+    for part, way in ((give, -1), (get, 1)):
+        for k, n in part['pack'].items():
+            pack[int(k)] = max(0, pack[int(k)] + way * n)
+        for k, n in part['stones'].items():
+            stones[k] = max(0, stones.get(k, 0) + way * n)
+    new.update(instances=team, party=party, stored=stored, xp=xp, pack=pack, stones={k: n for k, n in stones.items() if n})
+    return new

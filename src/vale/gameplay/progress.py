@@ -383,40 +383,59 @@ class Growth:
         self.save()
         return True, 'Equipe'
 
+    def trade(self, give, get):
+        """Aplica uma troca que o servidor já fez."""
+        from vale.net.ledger import swap
+        new = swap(self.payload(), give, get)
+        self.instances = {q['uid']: self.instances.get(q['uid']) or PokemonInstance.from_dict(q) for q in new['instances']}
+        self.party_uids, self.stored = new['party'], set(new['stored'])
+        for uid in give['mon']:
+            self.total.pop(uid, None)
+            self.session.get('team', {}).pop(uid, None)
+        self.pack[:], self.stones = new['pack'], new['stones']
+        self.refresh()
+        for q in get['mon']:
+            if q['uid'] in self.instances:
+                self.register(self.instances[q['uid']].compute(LINES)[3])
+        self.save()
+
+    def payload(self):
+        self._sync_storage()
+        # Keep total synced from instances before writing legacy xp dict
+        for uid, inst in self.instances.items():
+            self.total[uid] = inst.xp_total
+        return {
+            'version': 2,
+            'journal': asdict(self.journal),
+            'starter': self.starter, 'delivered': self.delivered,
+            'respawns': self.respawns,
+            'cleared': sorted(self.cleared),
+            'badges': list(self.badges),
+            'seen': sorted(self.seen), 'caught': sorted(self.caught),
+            'session': self.session,
+            'lesson': self.lesson,
+            'crystal_loot': self.crystal_loot,
+            'partner': self.key,
+            'party': list(self.party_uids),
+            'instances': [inst.to_dict() for inst in self.instances.values()],
+            'xp': {k: int(v) for k, v in self.total.items()},
+            'captured': self.captured,
+            'stored': sorted(self.stored),
+            'pack': list(self.pack),
+            'vault': list(self.vault),
+            'selected_ball': self.selected_ball,
+            'stones': {k: int(v) for k, v in self.stones.items() if v > 0},
+            'fishing_lv': int(self.fishing_lv),
+            'fishing_xp': int(self.fishing_xp),
+            'selected_bait': self.selected_bait,
+            'baits': {k: max(0, int(self.baits.get(k, 0))) for k in ('special', 'supreme')},
+        }
+
     def save(self):
         if not (self.path or self.sink) or self._load_failed:
             return
         try:
-            self._sync_storage()
-            # Keep total synced from instances before writing legacy xp dict
-            for uid, inst in self.instances.items():
-                self.total[uid] = inst.xp_total
-            payload = {
-                'version': 2,
-                'journal': asdict(self.journal),
-                'starter': self.starter, 'delivered': self.delivered,
-                'respawns': self.respawns,
-                'cleared': sorted(self.cleared),
-                'badges': list(self.badges),
-                'seen': sorted(self.seen), 'caught': sorted(self.caught),
-                'session': self.session,
-                'lesson': self.lesson,
-                'crystal_loot': self.crystal_loot,
-                'partner': self.key,
-                'party': list(self.party_uids),
-                'instances': [inst.to_dict() for inst in self.instances.values()],
-                'xp': {k: int(v) for k, v in self.total.items()},
-                'captured': self.captured,
-                'stored': sorted(self.stored),
-                'pack': list(self.pack),
-                'vault': list(self.vault),
-                'selected_ball': self.selected_ball,
-                'stones': {k: int(v) for k, v in self.stones.items() if v > 0},
-                'fishing_lv': int(self.fishing_lv),
-                'fishing_xp': int(self.fishing_xp),
-                'selected_bait': self.selected_bait,
-                'baits': {k: max(0, int(self.baits.get(k, 0))) for k in ('special', 'supreme')},
-            }
+            payload = self.payload()
             if self.sink:
                 self.sink(payload)
                 return

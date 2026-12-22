@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as tmp:
     controls.load(None)
     Settings(path)
     assert controls.keys['catch'] == p.K_r and controls.keys['bag'] == p.K_t
-    assert controls.translate(p.K_r) == p.K_e and controls.translate(p.K_e) is None
+    assert controls.translate(p.K_r) == p.K_e and controls.translate(p.K_e) == p.K_r
     assert controls.translate(p.K_5) == p.K_5
     assert controls.localize('E    Capturar Oddish') == 'R    Capturar Oddish'
     assert controls.localize('Aperte E. Se ele escapar, tente') == 'Aperte R. Se ele escapar, tente'

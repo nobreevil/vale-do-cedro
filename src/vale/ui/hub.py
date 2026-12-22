@@ -7,7 +7,7 @@ from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, SOFT, badge,
 
 ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
         ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j),
-        ('look', 'cap', 'Aparência', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
+        ('people', 'cap', 'Jogadores', p.K_r), ('look', 'cap', 'Aparência', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
         ('keys', 'claw', 'Teclas e controle', None))
 
 
@@ -15,7 +15,7 @@ def items(g):
     """Dentro do Centro antigo só valem as opções que não abrem telas do campo."""
     if g.area:
         return [q for q in ROWS if q[0] in ('back', 'options', 'keys')]
-    return [q for q in ROWS if not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
+    return [q for q in ROWS if (g.net or q[0] != 'people') and not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
 
 
 def row(i):
