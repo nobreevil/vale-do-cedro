@@ -169,7 +169,7 @@ class SpawnManager:
         if g.attempt or g.caught or not g.life:
             return False
         from vale.world.east import inside
-        if self.saved is not None and self.primary_state(g)[0]:
+        if self.saved is not None and not g.duel and self.primary_state(g)[0]:
             actor, pos = self.saved[:2]
             if inside(pos)==inside(g.pos) and actor.rig.contains(pos,pt):
                 if g.active and g.t-g.hit<g.move.duration:
@@ -177,7 +177,7 @@ class SpawnManager:
                 self.release(g)
                 g.default_attack()
                 return True
-        live = [sp for sp in self.spawns if sp.alive and inside(sp.pos)==inside(g.pos) and sp.actor.rig.contains(sp.pos,pt)]
+        live = [sp for sp in self.spawns if sp.alive and (not g.duel or sp in g.duel.foes) and inside(sp.pos)==inside(g.pos) and sp.actor.rig.contains(sp.pos,pt)]
         if not live:
             return False
         sp = min(live, key=lambda s: pt.distance_to(s.pos - V(0, 48)))
@@ -208,12 +208,12 @@ class SpawnManager:
         """Battle List entries (nearest first): wild Pokémon around Kaio that can be locked."""
         out = []
         alive, pos, hp, lv, mx, shiny = self.primary_state(g)
-        if alive:
+        if alive and not g.duel:
             out.append({'kind': 'primary', 'obj': None, 'species': g.primary_spec['species'], 'level': lv, 'hp': hp,
                         'max_hp': mx, 'shiny': shiny, 'pos': pos, 'dist': pos.distance_to(g.pos),
                         'selected': self.selected is None, 'aggro': g.primary_spec['aggro'], 'boss': False})
         for sp in self.spawns:
-            if not sp.alive:
+            if not sp.alive or g.duel and sp not in g.duel.foes:
                 continue
             cur = g.hp if sp is self.selected else sp.hp
             spos = g.foe if sp is self.selected else sp.pos

@@ -110,6 +110,9 @@ SPECIAL = dict(
     angler=(9.53, 33, "Pescador"),
     vendor=(48.9, -66.3, "Comprar com o mascate"),
     climber=(52.7, -66.2, "Alpinista"),
+    nico=(41, -54.1, "Duelar com Nico"),
+    lara=(44.3, -62.5, "Duelar com Lara"),
+    tadeu=(36.6, -68, "Duelar com Tadeu"),
     moon=(*route3.MOUTH, "Entrada do Monte Lua"),
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
@@ -265,6 +268,9 @@ ROUNDS = {
     "leader": ((83.08, -26.35), 1.1),
     "vendor": ((50.2, -66.3), 1.4),
     "climber": ((51.4, -66.2), 1.2),
+    "nico": ((42.7, -54.1), 1.4),
+    "lara": ((45.9, -62.5), 1.8),
+    "tadeu": ((38.2, -68), 2.),
 }
 
 
@@ -287,9 +293,9 @@ def step_residents(g, dt):
         focus = g.pos - pos
         if focus.length_squared() > 900**2:
             continue
-        if key == "leader" and g.duel:
+        if g.duel and key == g.duel.cfg["who"]:
             actor.walking = False
-            actor.look(V(0, 1))
+            actor.look(V(0, 1) if g.duel.gym else g.pet - pos)
             continue
         destination, rest = ROUNDS[key]
         index, wait = g.rounds[key]
@@ -1303,6 +1309,8 @@ def title(key):
 
 
 def interact(g, key):
+    from vale.gameplay import duel
+
     if key in ("cave_in", "cave_out"):
         g.fishing.cancel()
         arrive(g, point(81, 21) if key == "cave_in" else point(57, 10))
@@ -1320,6 +1328,8 @@ def interact(g, key):
     elif key == "leader":
         g.trial = "offer"
         g.audio("open")
+    elif key in duel.TRAINERS:
+        duel.invite(g, key)
     elif key in DIALOG:
         g.msg(DIALOG[key])
     elif key == "harbor":

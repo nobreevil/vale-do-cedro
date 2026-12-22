@@ -113,8 +113,7 @@ def brace(g):
 
 def soften(g, amount, shot=False):
     if g.duel:
-        from vale.gameplay.gym import endure
-        amount = endure(g, amount)
+        amount = g.duel.endure(g, amount)
     if amount and g.t < g.ai.guard_until:
         amount = max(1, round(amount * .6))
     from vale.gameplay.tutorial import spare
@@ -189,7 +188,7 @@ def provoke(g, spawns):
     """O selvagem mais próximo que percebe o jogador assume o encontro."""
     from vale.world.east import inside
     if (not g.tactical or g.active or g.pending or g.counter or g.attempt or not g.life or g.caught
-            or g.field.busy or g.herd.selected or g.t < g.calm_until or on_trail(g)):
+            or g.duel or g.field.busy or g.herd.selected or g.t < g.calm_until or on_trail(g)):
         return
     near = []
     for sp in spawns.spawns:

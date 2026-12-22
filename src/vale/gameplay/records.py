@@ -5,6 +5,7 @@ arquivo antigo já abre com o que o jogador fez marcado.
 """
 from dataclasses import dataclass
 from typing import Callable
+from vale.gameplay.duel import TRAINERS, beaten
 
 SIGHT = 380     # distância em que um selvagem entra nos vistos
 CONTRACTS, TEAM, VETERAN = 5, 3, 20
@@ -106,6 +107,8 @@ GOALS = (
          lambda g: (int('pewter' in g.progress.badges), 1), lambda g: 'Pewter', 'shield'),
     Goal('Ao pé do Monte Lua', 'Siga a Rota 3 a leste de Pewter e cure a equipe no Centro do acampamento.',
          lambda g: (int('r3_camp' in g.progress.cleared), 1), lambda g: 'Acampamento do Sopé', 'triangle'),
+    Goal('Treinadores da Rota 3', 'Aceite o duelo de Nico, Lara e Tadeu. Cada primeira vitória rende um prêmio.',
+         lambda g: (sum(beaten(g.progress, k) for k in TRAINERS), len(TRAINERS)), lambda g: 'Rota 3', 'swords'),
     Goal('Trabalho de campo', 'Conclua cinco contratos do mural. Eles pagam experiência e moedas.',
          lambda g: (min(CONTRACTS, g.progress.journal.finished), CONTRACTS), lambda g: None, 'footprints'),
     Goal('Parceiro veterano', 'Leve um Pokémon ao nível 20.',

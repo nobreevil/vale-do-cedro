@@ -78,7 +78,11 @@ run(music.HOLD + 2)
 assert deck.theme == 'cedros'
 
 # No ginásio, o desafio usa o tema do ginásio, mesmo em combate.
-g.duel, g.active = object(), True
+from vale.gameplay import duel, gym
+g.duel, g.active = duel.Duel(g, 'nico'), True
+deck.watch(g, .1)
+assert deck.theme == 'batalha'      # treinador da rota
+g.duel = gym.Duel(g)
 run(.5)
 assert deck.theme == 'ginasio'
 g.duel, g.active = None, False

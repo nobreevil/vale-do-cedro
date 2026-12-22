@@ -6,10 +6,12 @@ from vale.gameplay import gym
 from vale.gameplay.combat import ripple, star, unit
 from vale.gameplay.capture import shell
 from vale.engine.spritesheet import gallery
+from vale.ui import duel as talk
 from vale.ui.design import (
     GOLD, INK, JADE, MUTED, PAPER, SOFT, badge as ball, box, button, cast, label, paragraph, stage,
 )
 
+RIVAL = ('dare', 'beaten', 'rematch')     # conversas de treinador, em ui/duel.py
 ACCEPT = pg.Rect(700, 584, 330, 48)
 LATER = pg.Rect(498, 584, 190, 48)
 DONE = pg.Rect(430, 560, 240, 48)
@@ -45,6 +47,8 @@ def stone(size, won=True):
 
 
 def key(g, k):
+    if g.trial in RIVAL:
+        return talk.key(g, k)
     if g.trial == 'offer' and k in (pg.K_1, pg.K_RETURN, pg.K_KP_ENTER):
         if g.life > 0:
             gym.start(g)
@@ -57,6 +61,8 @@ def key(g, k):
 def click(g, q, button):
     if button != 1:
         return
+    if g.trial in RIVAL:
+        return talk.click(g, q)
     if g.trial == 'offer':
         if ACCEPT.collidepoint(q):
             key(g, pg.K_1)
@@ -67,6 +73,8 @@ def click(g, q, button):
 
 
 def draw(g, s):
+    if g.trial in RIVAL:
+        return talk.draw(g, s)
     cfg = gym.GYMS['pewter']
     won = 'pewter' in g.progress.badges
     if g.trial == 'offer':
@@ -142,18 +150,18 @@ def field(g, s):
     d = g.duel
     if not d:
         return
-    if d.phase == 'send' and d.spot and 0 <= d.age:
+    for spot in d.spots[:len(d.wave)] if d.phase == 'send' and 0 <= d.age else ():
         k = unit(d.age / .8)
-        source = g.residents['leader'][1] - g.cam - V(0, 45)
-        q = source.lerp(d.spot - g.cam, k) - V(0, 90 * k * (1 - k) * 4 * .5)
+        source = g.residents[d.cfg['who']][1] - g.cam - V(0, 45)
+        q = source.lerp(spot - g.cam, k) - V(0, 90 * k * (1 - k) * 4 * .5)
         if k < 1:
             im = shell()
             s.blit(im, im.get_rect(center=q))
         else:
             u = unit((d.age - .8) / .3)
             for i in range(10):
-                star(s, d.spot - g.cam - V(0, 20) + V(20 + 56 * u, 0).rotate(i * 36), 13 * (1 - u) + 3, 'ff9aa2' if i % 2 else 'ffffff')
-            ripple(s, d.spot - g.cam, 74 * u, 'ffd0c0')
+                star(s, spot - g.cam - V(0, 20) + V(20 + 56 * u, 0).rotate(i * 36), 13 * (1 - u) + 3, 'ff9aa2' if i % 2 else 'ffffff')
+            ripple(s, spot - g.cam, 74 * u, 'ffd0c0')
     if g.active and g.t < d.exposed:
         left = (d.exposed - g.t) / gym.EXPOSED
         q = g.foe - g.cam
@@ -174,7 +182,7 @@ def score(g, s):
     label(s, 716, 30, d.cfg['leader'], 15, PAPER, 'midleft', True)
     for i in range(len(team)):
         x = 778 + 24 * i
-        if i < d.index:
+        if i < d.fallen:
             pg.draw.circle(s, '#6d727a', (x, 31), 8, 2)
         else:
             ball(s, x, 31, 8)

@@ -231,10 +231,37 @@ def mountaineer(s, y):
 
 
 # Variações de roupa: anatomia de base, tingimento e mãos livres.
+def catcher(s, y):
+    # Chapéu verde de abas largas e colete roxo para o caçador de insetos.
+    recolor(s, (28, y, 90, y + 37), lambda r, g, b: r > 95 and .62 < g / r < .87 and b < r * .62 and g > b * 1.25,
+            lambda r, g, b: (r * .52, g * .92, b * .8))
+    recolor(s, (40, y + 53, 76, y + 76), lambda r, g, b: g > b * 1.38 and g > r * .86,
+            lambda r, g, b: (r + 18, g * .52, b * 1.5 + 30))
+
+
+def hiker(s, y):
+    # Cabelo loiro-escuro, macacão azul e avental coral da trilheira.
+    recolor(s, (24, y, 92, y + 51), lambda r, g, b: r > g * 1.72 and g < 125,
+            lambda r, g, b: (r * .84, r * .56, b * 1.1))
+    recolor(s, (28, y + 46, 90, y + 90), lambda r, g, b: g > b * 1.45 and r < g * 1.3 and r < 178,
+            lambda r, g, b: (r * .42, g * .82, g * 1.25 + 14))
+
+
+def highlander(s, y):
+    # Capacete vermelho e roupa azul-acinzentada do montanhista.
+    recolor(s, (24, y, 92, y + 37), lambda r, g, b: r > 120 and g > r * .5 and b < g * .55,
+            lambda r, g, b: (r * .85, g * .3, b * .5 + 26))
+    recolor(s, (28, y + 40, 90, y + 79), lambda r, g, b: 60 < r < 172 and r > b * 1.25,
+            lambda r, g, b: (r * .52, g * .92, b * 1.6 + 8))
+
+
 OUTFITS = {
     "courier": ("scout", apprentice, True),
     "vendor": ("guide", peddler, False),
     "climber": ("angler", mountaineer, True),
+    "nico": ("scout", catcher, False),
+    "lara": ("gardener", hiker, True),
+    "tadeu": ("miner", highlander, True),
 }
 
 
@@ -252,5 +279,6 @@ def resident_rigs():
             pre_finished=True,
             gait_frames=12,
         )
-        for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48)).items()
+        for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48), nico=(66, 24, 60),
+                                                  lara=(72, 17, 50), tadeu=(76, 16, 44)).items()
     }

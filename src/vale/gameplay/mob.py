@@ -107,7 +107,7 @@ def scatter(g):
 
 def follow(g):
     """Sem alvo em luta, o mais próximo do grupo assume."""
-    if g.duel or not g.life or g.attempt or g.lensed:
+    if not g.life or g.attempt or g.lensed:
         return False
     left = fighting(g)
     if not left:
@@ -130,7 +130,7 @@ def blocked(g, sp):
 
 def drive(g, sp, dt, allowed):
     """Um passo do selvagem em luta, em alerta ou de volta para casa. False = ronda comum."""
-    if not g.tactical or g.duel or g.herd.selected or getattr(sp, 'trainer', None):
+    if not g.tactical or g.herd.selected or g.duel and not getattr(sp, 'trainer', None):
         return False
     if not sp.engaged and sp.ai.state not in ('Retorno', 'Alerta'):
         near = min(sp.pos.distance_to(g.pos), sp.pos.distance_to(g.pet))
@@ -255,9 +255,9 @@ def victims(g, move):
     """Outros selvagens alcançados pela área, além do alvo."""
     from vale.gameplay import tutorial
     from vale.world.east import inside
-    if not g.tactical or g.duel or g.herd.selected or tutorial.active(g) or not reach_of(move):
+    if not g.tactical or g.herd.selected or tutorial.active(g) and not g.duel or not reach_of(move):
         return []
-    return [sp for sp in g.spawns.spawns if sp.alive and sp is not g.spawns.selected
+    return [sp for sp in g.spawns.spawns if sp.alive and sp is not g.spawns.selected and (not g.duel or sp in g.duel.foes)
             and inside(sp.pos) == inside(g.pos) and covers(g, move, sp.pos, 12)]
 
 

@@ -1,21 +1,20 @@
 """Desafios de ginásio: convite, equipe do líder, investida e insígnia.
 
-O adversário usa o mesmo WildSpawn, IA e golpes dos selvagens. Este módulo cuida
-da ordem da equipe, do que é proibido durante a prova e da recompensa única.
+A equipe, a ordem e as proibições vêm de duel.py. Aqui ficam só as regras do líder
+e a recompensa única.
 """
 from dataclasses import replace
 from pygame import Vector2 as V
-from vale.gameplay import economy
+from vale.gameplay import duel, economy
 from vale.gameplay.combat import MOVES_BY_ID, fade
 from vale.gameplay.instinct import color
 from vale.gameplay.tactics import Telegraph
-from vale.gameplay.wildlife import Territory
 
 GYMS = {
     'pewter': dict(
-        leader='Brock', badge='Insígnia Pedra', team=(('geodude', 11), ('onix', 13)),
+        who='leader', leader='Brock', field=1, badge='Insígnia Pedra', team=(('geodude', 11), ('onix', 13)),
         coins=600, balls=3, xp=250,
-        kaio=(80.6, -13.4), pet=(81.6, -14.3), foe=(81.5, -17.6),
+        kaio=(80.6, -13.4), pet=(81.6, -14.3), foe=((81.5, -17.6),),
     ),
 }
 EXPOSED = 2.8       # Onix se recupera: janela para contra-atacar
@@ -39,66 +38,35 @@ class Lane(Telegraph):
         return pos.distance_to(self.start_point + way * k) > LANE + 12
 
 
-class Duel:
-    def __init__(self, g, key='pewter'):
-        self.key, self.cfg = key, GYMS[key]
-        self.phase, self.age, self.index = 'intro', 0., 0
-        self.foe = None
-        self.lane, self.turns, self.exposed = None, 0, 0.
-        self.first = key not in g.progress.badges
-        self.spot = None
+class Duel(duel.Duel):
+    theme = 'ginasio'
+    gym = True
 
-    def step(self, g, dt):
-        self.age += dt
-        if self.phase == 'intro':
-            if self.spot is None and self.age >= .5:
-                self.enter(g)
-            if self.age >= 1.:
-                self.phase, self.age = 'send', 0.
-                g.audio('toss')
-        elif self.phase == 'send':
-            if self.age >= 1.1:
-                self.send(g)
-        elif self.phase == 'fight':
-            self.charge(g)
-            if not self.foe.alive:
-                self.index += 1
-                self.phase = 'send' if self.index < len(self.cfg['team']) else 'won'
-                self.age = -1.1 if self.phase == 'send' else 0.
-                self.lane = None
-        elif self.phase == 'won' and self.age >= 1.3 and g.life:
-            self.win(g)
+    def __init__(self, g, key='pewter'):
+        super().__init__(g, key, GYMS[key])
+        self.lane, self.turns = None, 0
+        self.first = key not in g.progress.badges
+
+    def away(self, g):
+        return False            # a arena é fechada
 
     def enter(self, g):
-        from vale.world import vale
-        vale.arrive(g, vale.point(*self.cfg['kaio']))
-        g.pet = vale.point(*self.cfg['pet'])
-        self.spot = vale.point(*self.cfg['foe'])
-        g._cam_pos = g._cam_target()
+        super().enter(g)
         g.weather.transition('Limpo', .1)
-        for actor, pos in ((g.hero, g.pos), (g.companion, g.pet)):
-            actor.look(self.spot - pos)
+
+    def bulk(self, species):
+        return 1.25 if species == 'onix' else 1
 
     def send(self, g):
-        from vale.gameplay.pokemon import default_ivs
-        from vale.gameplay.spawns import WildSpawn
-        species, level = self.cfg['team'][self.index]
-        sp = WildSpawn(dict(id=f'gym_{self.key}_{self.index}', species=species, level_range=(level, level),
-                            route=[tuple(self.spot)], temper='territorial'), 700 + self.index, g.roll)
-        sp.trainer = self.cfg['leader']
-        sp.shiny = False
-        sp.traits.update(shiny=False, ivs=default_ivs(18), nature='Dócil')
-        sp.max_hp = sp.hp = round(sp.max_hp * (1.25 if species == 'onix' else 1))
-        sp.ai.profile = Territory(notice=0, radius=900, reach=255, flee_health=0, cadence=3.3, leash=False)
-        self.foe = sp
-        self.turns = 0
-        g.spawns.spawns.append(sp)
-        g.spawns.focus(g, sp)
-        g.target_locked = g.active = True
-        g.next = g.t + 1.6
-        g.audio('release')
-        g.msg(f"{self.cfg['leader']} enviou {species.capitalize()}!")
-        self.phase, self.age = 'fight', 0.
+        self.lane, self.turns = None, 0
+        super().send(g)
+
+    def endure(self, g, amount):
+        """Robustez segura golpes muito fortes. A janela de recuperação soma depois."""
+        if not amount:
+            return amount
+        amount = min(amount, round(self.foe.max_hp * STURDY))
+        return round(amount * OPENING) if g.t < self.exposed else amount
 
     def special(self, g):
         """Onix abre com a investida e a repete a cada três golpes."""
@@ -125,7 +93,7 @@ class Duel:
         g.msg('Onix vai investir!   •   Saia da linha com Espaço')
         return True
 
-    def charge(self, g):
+    def act(self, g):
         lane = self.lane
         if not lane or not self.foe.alive:
             return
@@ -149,21 +117,6 @@ class Duel:
             g.progress.save()
         g.audio('won')
 
-    def close(self, g):
-        """Encerra sem vitória e retira o Pokémon do líder da arena."""
-        g.spawns.release(g)
-        if self.foe in g.spawns.spawns:
-            g.spawns.spawns.remove(self.foe)
-        g.duel = None
-
-
-def endure(g, amount):
-    """Robustez segura golpes muito fortes. A janela de recuperação soma depois."""
-    if not amount:
-        return amount
-    amount = min(amount, round(g.duel.foe.max_hp * STURDY))
-    return round(amount * OPENING) if g.t < g.duel.exposed else amount
-
 
 def advice(g):
     """Dica conforme os golpes que a equipe já conhece."""
@@ -179,11 +132,7 @@ def advice(g):
 
 
 def start(g):
-    g.trial = None
-    g.duel = Duel(g)
-    g.goal = None
-    g.bag = False
-    g.audio('accept')
+    duel.start(g, Duel(g))
 
 
 def leave(g):

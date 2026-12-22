@@ -264,6 +264,11 @@ with TemporaryDirectory() as root:
         elif key == "vendor":
             assert g.shop
             g.keydown(p.K_ESCAPE)
+        elif key in ("nico", "lara", "tadeu"):
+            assert g.trial == "dare" and g.rival == key
+            g.draw()
+            g.keydown(p.K_ESCAPE)
+            assert g.trial is None and g.duel is None
         else:
             assert g.note == vale.DIALOG[key]
         g.draw()

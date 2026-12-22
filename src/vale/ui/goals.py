@@ -11,7 +11,7 @@ SHEET = pg.Rect(204, 28, 692, 592)
 
 
 def row(i):
-    return pg.Rect(205, 82 + 56 * i, 690, 55)
+    return pg.Rect(205, 82 + 51 * i, 690, 50)
 
 
 def show(g):
@@ -79,13 +79,13 @@ def draw(g, s):
         have, need = q.count(g)
         hot(s, r, on, r.collidepoint(g.cursor))
         symbol(s, 'check' if ok else q.icon, r.x + 32, r.centery, 21, JADE if ok else GOLD if q is now else MUTED)
-        label(s, r.x + 60, r.y + 18, q.title, 18, MUTED if ok else PAPER, 'midleft', True)
-        label(s, r.x + 60, r.y + 39, q.detail, fit(q.detail, 500, 14, False), MUTED if ok else SOFT, 'midleft')
+        label(s, r.x + 60, r.y + 16, q.title, 18, MUTED if ok else PAPER, 'midleft', True)
+        label(s, r.x + 60, r.y + 36, q.detail, fit(q.detail, 500, 14, False), MUTED if ok else SOFT, 'midleft')
         if ok:
             label(s, r.right - 18, r.centery, 'Concluído', 14, JADE, 'midright')
         elif need > 1:
-            label(s, r.right - 18, r.y + 18, f'{have}/{need}', 15, PAPER, 'midright', True)
-            meter(s, r.right - 98, r.y + 34, 80, 7, have / need, GOLD)
+            label(s, r.right - 18, r.y + 16, f'{have}/{need}', 15, PAPER, 'midright', True)
+            meter(s, r.right - 98, r.y + 31, 80, 7, have / need, GOLD)
         elif q is now:
             label(s, r.right - 18, r.centery, 'Agora', 15, GOLD, 'midright', True)
         rule(s, r.x + 16, r.bottom, r.w - 32)

@@ -5,7 +5,7 @@ from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.gameplay import mob, records
 from vale.ui import goals, summary
-from vale.ui import jobs, gym as gym_ui
+from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
 from vale import controls
 from vale.engine import faint
@@ -256,7 +256,7 @@ class Game:
   self.telegraphs=[]
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
-  self.duel=None;self.trial=None;self.last_scene=None;self.veil=0.
+  self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
   self.atlas=None;self.goals=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
@@ -417,7 +417,7 @@ class Game:
   if k==p.K_BACKSPACE and not self.paused and tutorial.skip(self):return
   if self.dex is not None:ux.dex_key(self,k);return
   if self.duel and k==p.K_x:self.msg('Termine o desafio antes de explorar.');return
-  if self.duel and k in (p.K_l,p.K_m):return
+  if self.duel and k in (p.K_l,p.K_m,p.K_k):return
   if self.field.key(k):return
   if k==p.K_TAB and not self.area and not self.paused and not self.attempt and not self.swapping and self.growing is None:
    self.hidden=self.bag=False
@@ -657,7 +657,9 @@ class Game:
  def _cam_target(self):
   if vale.here(self.pos):
    view=vale.camera(self.pos,W,H)
-   if self.duel:view.y=max(vale.point(0,-32.5).y,view.y+max(-72,min(55,(self.foe.y-self.pos.y)*.4)) if self.active else view.y-72)
+   if self.duel and not self.duel.gym:
+    if self.duel.spots:view.x+=max(-170,min(170,(self.duel.spots[0].x-self.pos.x)*.5))
+   elif self.duel:view.y=max(vale.point(0,-32.5).y,view.y+max(-72,min(55,(self.foe.y-self.pos.y)*.4)) if self.active else view.y-72)
    return view
   x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
   limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
@@ -987,7 +989,7 @@ class Game:
      else:self.reserve[k]=(pr.max_hp,ready)
     self.hp=self.primary_max_hp
     self.audio('clinic_ok')
-    self.msg('Brock venceu desta vez. O Centro recuperou a sua equipe!' if beaten else 'Enfermeira Lia recuperou toda a sua equipe!')
+    self.msg(f"{beaten.cfg['leader']} venceu desta vez. O Centro recuperou a sua equipe!" if beaten else 'Enfermeira Lia recuperou toda a sua equipe!')
    return
   if self.area:village.step(self,dt,d);return
   if self.swapping:party.advance(self,dt);return
@@ -1089,7 +1091,7 @@ class Game:
    self.area='hall';self.local=self.pos-village.HALL;self.goal=None;self.bag=False;self.until=0
    self.audio('clinic_in');return
   if previous!=east.region(self):
-   self.region_until=self.t+2.4
+   self.region_until=0 if self.duel else self.t+2.4
 
    if east.inside(self.foe)!=east.inside(self.pos):
     if self.spawns.selected:self.spawns.release(self)
@@ -1268,6 +1270,7 @@ class Game:
   gym_ui.field(self,ui)
   if vale.here(self.pos) and vale.region(self.pos) in vale.life.OUTDOORS:
    vale.life.street(self,ui)
+   duel_ui.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
   b+=lunge(self,age)

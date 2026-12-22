@@ -57,7 +57,7 @@ class Deck:
         """Escolhe o tema pelo estado do jogo. Uma luta curta não corta a música a cada queda."""
         self.scene = place(g)
         if self.scene == 'ginasio' or g.duel:
-            self.theme = 'ginasio'
+            self.theme = g.duel.theme if g.duel else 'ginasio'
             self.calm = 0
         elif fighting(g):
             self.theme, self.calm = 'batalha', HOLD
