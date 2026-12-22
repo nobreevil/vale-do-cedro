@@ -13,6 +13,7 @@ ensure_display()
 from vale.actors.actors import RIGS
 from vale.catalog import get_catalog, validate_catalog
 from vale.engine.motion import Motion
+from vale.engine.spritesheet import load_spritesheet
 from vale.gameplay import boss, economy, gear, mega, party, rules
 from vale.gameplay.pokemon import PokemonInstance, default_ivs
 from vale.net import arena
@@ -36,6 +37,24 @@ for form, q in cat.megas.items():
     assert len(set(views)) >= 4 and portrait(form, 50).get_size() == (50, 50)
     base = Motion(RIGS[q['base']]).pose(0)[0].get_bounding_rect()
     assert 1 <= Motion(rig).pose(0)[0].get_bounding_rect().h / base.h <= 1.45, form
+    # Passada: três quadros por direção, com o tronco do mesmo tamanho e no mesmo lugar.
+    meta, frames = load_spritesheet(form)
+    assert meta['columns'] == ['idle', 'step_a', 'step_b'] and rig.tag <= rig.anchor - 6
+    for view, cells in frames.items():
+        assert len({p.image.tobytes(im, 'RGBA') for im in cells.values()}) == 3, (form, view)
+        rest = p.mask.from_surface(cells['idle'], 125)
+        for name in ('step_a', 'step_b'):
+            step = p.mask.from_surface(cells[name], 125)
+            common = rest.overlap_area(step, (0, 0)) / min(rest.count(), step.count())
+            assert common > (.6 if meta['hovering'] else .84), (form, view, name, common)
+            low = cells[name].get_bounding_rect(125).bottom - cells['idle'].get_bounding_rect(125).bottom
+            assert meta['hovering'] or -12 <= low <= 5, (form, view, name, low)
+    walker = Motion(rig, 2)
+    walker.walking, seen = True, set()
+    for k in range(4):
+        walker.phase = k * 3.14159 / 2 + .1
+        seen.add(p.image.tobytes(walker.pose(k)[0], 'RGBA'))
+    assert len(seen) >= 3, form
     assert sum(q['base_stats'].values()) > sum(cat.species[q['base']]['base_stats'].values())
 
 # ----- pedra: só na espécie certa, fora da loja

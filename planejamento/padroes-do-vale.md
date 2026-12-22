@@ -186,4 +186,4 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 ## Mega Evolução, aguardando avaliação
 
-Desenhos do usuário sem redesenho, pouco maiores que a espécie. Dura 30 s em luta, com espera de 90 s, e a vida não muda. Vale para as 13 formas, no jogo sozinho, no mundo online e nos duelos. Verificar com `tests/test_mega.py`.
+Desenhos do usuário sem redesenho, pouco maiores que a espécie, com os passos do pacote dele e o corpo do mesmo tamanho em todos os quadros. Dura 30 s em luta, com espera de 90 s, e a vida não muda. Vale para as 13 formas, no jogo sozinho, no mundo online e nos duelos. Verificar com `tests/test_mega.py`.

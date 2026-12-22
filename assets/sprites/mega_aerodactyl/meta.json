@@ -2,10 +2,10 @@
   "id": "mega_aerodactyl",
   "layout": "cardinal",
   "cell_size": [
-    128,
-    128
+    160,
+    160
   ],
-  "display_size": 128,
+  "display_size": 160,
   "pixel_step": 1,
   "hovering": true,
   "winged": false,
@@ -16,16 +16,19 @@
     "east"
   ],
   "columns": [
-    "idle"
+    "idle",
+    "step_a",
+    "step_b"
   ],
   "box": [
     110,
     100
   ],
+  "rise": 101,
   "bottoms": [
-    97,
-    114,
-    111,
-    111
+    119,
+    130,
+    127,
+    127
   ]
 }

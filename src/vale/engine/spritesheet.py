@@ -58,13 +58,14 @@ def has_spritesheet(actor_id: str) -> bool:
 def _metadata(actor_id):
     meta = json.loads((sprite_dir(actor_id) / "meta.json").read_text(encoding="utf-8"))
     if actor_id in get_catalog().megas:
-        # Pouco maior que a espécie. Um desenho por direção, na escala da folha própria.
+        # Pouco maior que a espécie, na escala da folha própria.
         field = get_catalog().species[get_catalog().megas[actor_id]["base"]]["field"]
         tall = field["height"] * field["factor"]
         tall *= 1.25 if tall < 120 else 1.1
         meta["factor"] = min(tall / meta["box"][1], 214 / meta["box"][0])
-        tall = round(meta["box"][1] * meta["factor"])
-        meta["anchor"] = tall + 14 + (9 if meta["hovering"] else 0)
+        lift = 14 + (9 if meta["hovering"] else 0)
+        meta["tall"] = round(meta["box"][1] * meta["factor"]) + lift       # parado, para o nome
+        meta["anchor"] = round(meta["rise"] * meta["factor"]) + lift        # com as asas no alto
     field = get_catalog().species.get(actor_id, {}).get("field")
     if field:
         factor = field["factor"]
@@ -131,8 +132,6 @@ def load_spritesheet(actor_id: str) -> tuple:
                     return _field_outline(canvas, k)
 
                 frames[view][name] = give(cut(1), cut)
-            for name in ("step_a", "step_b"):       # folha com um desenho por direção
-                frames[view].setdefault(name, frames[view]["idle"])
         return meta, frames
     rows = meta["rows"]
     hd = detail.atlas(d / "sheet.png", sheet.get_size())

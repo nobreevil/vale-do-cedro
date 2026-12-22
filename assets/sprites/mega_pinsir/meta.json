@@ -2,10 +2,10 @@
   "id": "mega_pinsir",
   "layout": "cardinal",
   "cell_size": [
-    128,
-    128
+    160,
+    160
   ],
-  "display_size": 128,
+  "display_size": 160,
   "pixel_step": 1,
   "hovering": true,
   "winged": false,
@@ -16,16 +16,19 @@
     "east"
   ],
   "columns": [
-    "idle"
+    "idle",
+    "step_a",
+    "step_b"
   ],
   "box": [
     112,
     104
   ],
+  "rise": 104,
   "bottoms": [
-    106,
-    107,
-    116,
-    116
+    122,
+    123,
+    132,
+    132
   ]
 }

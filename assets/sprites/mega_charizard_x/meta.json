@@ -2,10 +2,10 @@
   "id": "mega_charizard_x",
   "layout": "cardinal",
   "cell_size": [
-    128,
-    128
+    160,
+    160
   ],
-  "display_size": 128,
+  "display_size": 160,
   "pixel_step": 1,
   "hovering": false,
   "winged": false,
@@ -16,16 +16,19 @@
     "east"
   ],
   "columns": [
-    "idle"
+    "idle",
+    "step_a",
+    "step_b"
   ],
   "box": [
     110,
     104
   ],
+  "rise": 104,
   "bottoms": [
-    110,
-    115,
-    116,
-    116
+    126,
+    131,
+    132,
+    132
   ]
 }

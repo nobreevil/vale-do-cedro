@@ -4,7 +4,7 @@ Pedido do usuário em 22/12/2026: "Tambem quero que tenha pokemons mega no jogo"
 
 ## Situação
 
-As 13 formas estão no jogo com os desenhos do pacote enviado pelo usuário em 22/12/2026. Cada direção tem um desenho só. Para ter passada própria, faltam os dois quadros de passo por direção. Mewtwo X e Y ficam para a etapa dos lendários.
+As 13 formas estão no jogo com os desenhos do pacote enviado pelo usuário em 22/12/2026. O segundo pacote, do mesmo dia, trouxe os dois quadros de passo por direção das 13 formas, e todas andam ou batem asas com eles. Mewtwo X e Y ficam para a etapa dos lendários.
 
 A Mega Pedra vem dos Alfas no modo sozinho (3%) e dos chefes do mundo no online (10% para quem mais ajudou, cerca de 3% para os outros). Ginásios em revanche não dão a pedra.
 

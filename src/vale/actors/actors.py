@@ -909,7 +909,7 @@ def get_deer():
 from functools import partial
 from vale.actors.turtles import turtle
 from vale.actors.nurse import attendant
-from vale.engine.spritesheet import has_spritesheet, make_spritesheet_draw
+from vale.engine.spritesheet import has_spritesheet, make_spritesheet_draw, _metadata
 
 def _rig(name, fallback_draw):
  cfg = rig_params(name)
@@ -956,8 +956,7 @@ RIGS={
 for sid in get_catalog().species:
  if sid not in RIGS:RIGS[sid]=_rig(sid,None)
 for sid in get_catalog().megas:
- q=_rig(sid,None)
- RIGS[sid]=replace(q,tag=q.anchor-6)
+ RIGS[sid]=replace(_rig(sid,None),tag=_metadata(sid)['tall']-6)
 
 
 # A younger trail guide uses the trainer gait with a green field uniform.
