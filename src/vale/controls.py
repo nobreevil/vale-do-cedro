@@ -21,7 +21,7 @@ ACTIONS = {
     'fish': ('Pescar', p.K_k), 'bait': ('Trocar isca', p.K_u),
     'follow': ('Chamar parceiro', p.K_f), 'hide': ('Ocultar interface', p.K_h),
     'alpha': ('Rastrear Alfa', p.K_n), 'center': ('Achar um Centro', p.K_c),
-    'summary': ('Ficha do Pokémon', p.K_y),
+    'summary': ('Ficha do Pokémon', p.K_y), 'potion': ('Usar Poção', p.K_z),
 }
 DEFAULT = {name: k for name, (_, k) in ACTIONS.items()}
 FIXED = {p.K_ESCAPE, p.K_RETURN, p.K_KP_ENTER, p.K_TAB, p.K_BACKSPACE, p.K_UP, p.K_DOWN, p.K_LEFT, p.K_RIGHT,
@@ -39,6 +39,9 @@ def load(saved):
     keys.update(DEFAULT)
     if isinstance(saved, dict):
         fresh = {a: k for a, k in saved.items() if a in DEFAULT and type(k) is int and k > 0 and k not in FIXED}
+        if 'potion' not in fresh and DEFAULT['potion'] in fresh.values():
+            # Arquivo anterior ao atalho da Poção: ela fica com a tecla que sobrou.
+            fresh['potion'] = DEFAULT[next(a for a, k in fresh.items() if k == DEFAULT['potion'])]
         merged = DEFAULT | fresh
         if len(set(merged.values())) == len(merged):
             keys.update(merged)

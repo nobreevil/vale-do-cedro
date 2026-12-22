@@ -98,9 +98,10 @@ def run(path):
     assert g.menu == "depot"
     g.draw()
     g.keydown(p.K_TAB)
-    g.keydown(p.K_RIGHT)
+    g.keydown(p.K_g)
     assert Growth(path).vault[0] == 1
-    g.click(V(612, 238), 1)
+    from vale.ui import box
+    g.click(V(box.TAKE.center), 1)
     assert Growth(path).vault[0] == 0
     g.keydown(p.K_ESCAPE)
     assert not g.menu and g.room == "vr_care"

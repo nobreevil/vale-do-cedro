@@ -20,18 +20,18 @@ ROWS = (
     ("keys", "Teclas e controle", "page"),
 )
 PX, PY, PW, PH = 250, 66, 600, 528
-ROW_Y0, PITCH = 178, 41
-BACK = p.Rect(628, 514, 184, 50)
+ROW_Y0, PITCH = 150, 47
+BACK = p.Rect(640, 536, 190, 42)
 STEP = 0.1
 SHEET = p.Rect(160, 58, 780, 584)
-BACK_KEYS = p.Rect(720, 556, 190, 40)
-RESET = p.Rect(300, 556, 190, 40)
-TABS = [p.Rect(520, 82, 130, 34), p.Rect(658, 82, 130, 34)]
+BACK_KEYS = p.Rect(732, 584, 190, 42)
+RESET = p.Rect(178, 584, 190, 42)
+TABS = [p.Rect(650, 62, 136, 42), p.Rect(790, 62, 136, 42)]
 
 
 def key_rect(i):
-    col, line = divmod(i, 13)
-    return p.Rect(186 + 368 * col, 136 + 31 * line, 360, 29)
+    col, line = divmod(i, 14)
+    return p.Rect(170 + 384 * col, 118 + 33 * line, 376, 32)
 
 
 class OptionsMenu:
@@ -46,11 +46,14 @@ class OptionsMenu:
         self.waiting = None     # ação que espera uma tecla
         self.note = ""
 
+    def open_keys(self):
+        self.page, self.cell, self.note = 0, 0, ""
+
     # ----- layout ---------------------------------------------------------
     @staticmethod
     def row_rect(i):
         y = ROW_Y0 + PITCH * i
-        return p.Rect(279, y - 18, 542, 37)
+        return p.Rect(251, y - 23, 598, 46)
 
     @staticmethod
     def controls(i):
@@ -64,7 +67,7 @@ class OptionsMenu:
             }
         if kind == "page":
             return {}
-        return {"pill": p.Rect(749, y - 13, 51, 26)}
+        return {"pill": p.Rect(772, y - 12, 54, 24)}
 
     # ----- behaviour ------------------------------------------------------
     def _changed(self, key):
@@ -111,7 +114,7 @@ class OptionsMenu:
         elif k == p.K_TAB:
             self.page, self.note = 1 - self.page, ""
         elif self.page == 0 and k in (p.K_UP, p.K_DOWN, p.K_LEFT, p.K_RIGHT):
-            self.cell = (self.cell + {p.K_UP: -1, p.K_DOWN: 1, p.K_LEFT: -12, p.K_RIGHT: 12}[k]) % len(names)
+            self.cell = (self.cell + {p.K_UP: -1, p.K_DOWN: 1, p.K_LEFT: -14, p.K_RIGHT: 14}[k]) % len(names)
         elif self.page == 0 and k == p.K_RETURN:
             self.waiting, self.note = names[self.cell], ""
 
@@ -195,106 +198,65 @@ class OptionsMenu:
 
     # ----- drawing --------------------------------------------------------
     def draw_page(self, s, cursor):
+        self.cursor = cursor
         ux.sheet(s, *SHEET)
-        ux.heading(s, 186, 78, "Controles", "move-right")
+        ux.heading(s, 178, 62, "Teclas e controle", "claw")
+        ux.rule(s, SHEET.x + 1, 105, SHEET.w - 2)
         for i, (r, text) in enumerate(zip(TABS, ("Teclado", "Controle"))):
-            ux.card(s, *r, ux.JADE if i == self.page else ux.SLATE, 10)
-            ux.label(s, *r.center, text, 15, ux.INK if i == self.page else ux.PAPER, title=True)
+            ux.tab(s, r, text, i == self.page, r.collidepoint(cursor))
         if self.page:
             for i, (button, use) in enumerate(controls.PAD_HELP):
-                y = 150 + 31 * i
-                ux.card(s, 186, y - 13, 220, 27, ux.SLATE, 8)
-                ux.label(s, 296, y, button, 15, ux.JADE)
-                ux.label(s, 424, y, use, 16, ux.PAPER, "midleft")
+                y = 132 + 34 * i
+                ux.label(s, 190, y, button, 16, ux.GOLD, "midleft", True)
+                ux.label(s, 430, y, use, 16, ux.PAPER, "midleft")
+                ux.rule(s, 178, y + 16, 744)
         else:
             for i, (action, (text, _)) in enumerate(controls.ACTIONS.items()):
                 r = key_rect(i)
-                on = i == self.cell
-                ux.card(s, *r, ux.SLATE if on or r.collidepoint(cursor) else ux.BASE, 8, 255, ux.JADE if on else None)
-                ux.label(s, r.x + 12, r.centery, text, 15, ux.PAPER, "midleft")
+                ux.hot(s, r, i == self.cell, r.collidepoint(cursor))
+                ux.label(s, r.x + 16, r.centery, text, 16, ux.PAPER, "midleft")
                 wait = action == self.waiting
                 name = "Aperte…" if wait else controls.of(action)
                 changed = controls.keys[action] != controls.DEFAULT[action]
-                ux.label(s, r.right - 14, r.centery, name, 15, ux.GOLD if wait or changed else ux.JADE, "midright", True)
-            ux.card(s, *RESET, ux.EDGE if RESET.collidepoint(cursor) else ux.SLATE, 11)
-            ux.label(s, *RESET.center, "Restaurar padrão", 15)
+                ux.label(s, r.right - 16, r.centery, name, 16, ux.GOLD if wait or changed else ux.SOFT, "midright", True)
+            ux.button(s, self, *RESET, "Restaurar padrão")
         hint = self.note or ("Aperte a nova tecla ou Esc para cancelar" if self.waiting
-                             else "Clique numa ação para trocar. As setas também movem Kaio." if not self.page else "")
+                             else "Clique numa ação para trocar a tecla." if not self.page else "")
         if hint:
-            ux.label(s, 550, 624, hint, 14, ux.GOLD if self.note or self.waiting else ux.MUTED)
-        ux.card(s, *BACK_KEYS, "fff09e" if BACK_KEYS.collidepoint(cursor) else ux.GOLD, 12)
-        ux.label(s, *BACK_KEYS.center, "Esc    Voltar", 16, ux.INK, title=True)
+            ux.label(s, 550, 604, hint, 14, ux.GOLD if self.note or self.waiting else ux.MUTED)
+        ux.button(s, self, *BACK_KEYS, "Esc    Voltar", True)
 
     def draw(self, s, cursor=V()):
-        ux.shade(s)
+        self.cursor = cursor
+        ux.shade(s, 160)
         if self.page is not None:
             self.draw_page(s, cursor)
             return
         ux.sheet(s, PX, PY, PW, PH)
-        ux.heading(s, 290, 99, "Configurações", "settings-2")
-        ux.label(s, 808, 121, "Salvamento automático", 14, ux.JADE, "midright")
+        ux.heading(s, 268, 70, "Configurações", "gear")
+        ux.label(s, 830, 91, "Salva sozinho", 14, ux.MUTED, "midright")
+        ux.rule(s, PX + 1, 118, PW - 2)
         for i, (key, text, kind) in enumerate(ROWS):
             r = self.row_rect(i)
             y = r.centery
             val = self.settings.data.get(key)
             on = i == self.sel
-            ux.card(
-                s,
-                *r,
-                ux.SLATE if on or r.collidepoint(cursor) else ux.BASE,
-                10,
-                255,
-                ux.JADE if on else None,
-            )
-            ux.symbol(
-                s,
-                [
-                    "audio-lines",
-                    "volume-2",
-                    "sparkles",
-                    "swords",
-                    "maximize",
-                    "activity",
-                    "footprints",
-                    "move-right",
-                ][i],
-                309,
-                y,
-                20,
-                ux.JADE if on else ux.MUTED,
-            )
-            ux.label(s, 334, y, text, 17, ux.PAPER, "midleft")
+            ux.hot(s, r, on, r.collidepoint(cursor))
+            ux.label(s, 274, y, text, 17, ux.PAPER, "midleft", on)
             b = self.controls(i)
             if kind == "slider":
-                for k, ch in [("minus", "–"), ("plus", "+")]:
-                    a = b[k]
-                    ux.label(
-                        s,
-                        *a.center,
-                        ch,
-                        23,
-                        ux.GOLD if a.collidepoint(cursor) else ux.PAPER,
-                    )
+                for k, ch in (("minus", "–"), ("plus", "+")):
+                    ux.label(s, *b[k].center, ch, 23, ux.GOLD if b[k].collidepoint(cursor) else ux.PAPER)
                 a = b["bar"]
-                ux.meter(s, *a, val, ux.JADE)
-                ux.dot(s, ux.PAPER, a.x + a.w * val, y, 7)
-                ux.label(s, 803, y, f"{round(val*100)}%", 16, ux.PAPER, "midright")
+                ux.meter(s, *a, val, ux.GOLD)
+                s.fill(ux.C(ux.PAPER), (round(a.x + a.w * val) - 3, y - 9, 6, 18))
+                ux.label(s, 826, y, f"{round(val*100)}%", 16, ux.PAPER, "midright")
             elif kind == "page":
-                ux.label(s, 803, y, "Abrir", 15, ux.GOLD, "midright", True)
+                ux.label(s, 826, y, "Abrir", 16, ux.GOLD, "midright", True)
             else:
-                ux.label(
-                    s,
-                    736,
-                    y,
-                    "Ativado" if val else "Desativado",
-                    14,
-                    ux.JADE if val else ux.MUTED,
-                    "midright",
-                )
-                ux.card(s, 749, y - 13, 51, 26, ux.JADE if val else "45556b", 13)
-                ux.dot(s, ux.INK if val else ux.PAPER, 786 if val else 763, y, 10)
-        ux.label(
-            s, 294, 539, "Setas   Navegar e ajustar", 15, ux.MUTED, "midleft"
-        )
-        ux.card(s, *BACK, "fff09e" if BACK.collidepoint(cursor) else ux.GOLD, 13)
-        ux.label(s, *BACK.center, "Esc    Voltar", 17, ux.INK, title=True)
+                pill = b["pill"]
+                ux.label(s, pill.x - 12, y, "Ligado" if val else "Desligado", 15, ux.PAPER if val else ux.MUTED, "midright")
+                ux.card(s, *pill, ux.GOLD if val else "000000", 0, 255 if val else 140, ux.HAIR)
+                s.fill(ux.C(ux.INK if val else ux.MUTED), (pill.right - 25 if val else pill.x + 4, pill.y + 4, 21, pill.h - 8))
+        ux.caption(s, 274, 557, "Setas    Escolher e ajustar", 14, ux.MUTED, "midleft")
+        ux.button(s, self, *BACK, "Esc    Voltar", True)

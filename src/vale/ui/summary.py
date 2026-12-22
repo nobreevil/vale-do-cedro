@@ -5,14 +5,13 @@ from vale.engine.spritesheet import gallery
 from vale.gameplay import evolution, party
 from vale.gameplay.pokemon import NATURES, STAT_KEYS
 from vale.gameplay.skills import BOOKS
-from vale.ui.design import (BASE, EDGE, GOLD, INK, JADE, MUTED, PAPER, RED, SLATE, button, card, chip, fit, label,
-                            meter, shade, sheet)
+from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, button, card, cast, fit, footer, kind,
+                            label, number, paragraph, slant, stage, tint)
 
 STATS = dict(hp='Vida', atk='Ataque', **{'def': 'Defesa'}, sp_atk='Ataque esp.', sp_def='Defesa esp.', speed='Velocidade')
-BOX = pg.Rect(117, 34, 866, 592)
-NAME = pg.Rect(145, 560, 236, 42)
-PREV, NEXT = pg.Rect(500, 560, 46, 42), pg.Rect(700, 560, 46, 42)
-CLOSE = pg.Rect(815, 560, 140, 42)
+NAME = pg.Rect(36, 562, 250, 42)
+PREV, NEXT = pg.Rect(24, 280, 38, 60), pg.Rect(398, 280, 38, 60)
+CLOSE = pg.Rect(1036, 24, 40, 36)
 LIMIT = 12
 
 
@@ -82,7 +81,7 @@ def click(g, at):
         if NAME.collidepoint(at):
             return confirm(g)
         q.text = None
-    if CLOSE.collidepoint(at) or not BOX.collidepoint(at):
+    if CLOSE.collidepoint(at):
         return key(g, pg.K_ESCAPE)
     for r, k in ((NAME, pg.K_n), (PREV, pg.K_LEFT), (NEXT, pg.K_RIGHT)):
         if r.collidepoint(at):
@@ -95,96 +94,95 @@ def nature_text(nature):
 
 
 def draw(g, s):
-    from vale.ui.interface import TYPES, skill_art
+    from vale.ui.interface import TYPES, art_of
     q = g.summary
     q.fresh = False
     pr, hp, _ = party.stats(g, q.uid)
     inst = g.progress.instance(q.uid)
     entry = get_catalog().species[pr.form]
-    shade(s)
-    sheet(s, *BOX)
-    # Retrato e identidade
-    card(s, 145, 60, 236, 244, BASE, 18)
-    art = gallery(pr.form, 1, 196, 176)
+    element = entry['types'][0]
+    stage(s, element)
+    number(s, 6, -34, f"{entry['dex_number']:03}", element)
+    art = gallery(pr.form, 1, 330, 330)
     if inst.shiny:
         from vale.engine.shiny import recolor_shiny
         art = recolor_shiny(art, pr.form)
-    pg.draw.ellipse(s, '#0b1829', (193, 268, 140, 22))
-    s.blit(art, art.get_rect(midbottom=(263, 282)))
-    chip(s, 178, 78, f"#{entry['dex_number']:03}")
-    if inst.shiny:
-        chip(s, 346, 78, 'Shiny', GOLD)
-    title = pr.name()
-    label(s, 145, 328, title, fit(title, 160, 25), GOLD if inst.shiny else PAPER, 'midleft', True)
-    label(s, 381, 329, f'Nv. {pr.level}', 18, JADE, 'midright', True)
-    label(s, 145, 354, entry['name'] + '   •   ' + ' / '.join(TYPES[t][0] for t in entry['types']), 14, MUTED, 'midleft')
-    for y, name, a, b, color in ((382, 'Vida', hp, pr.max_hp, JADE if hp * 3 > pr.max_hp else RED),
-                                 (416, 'Experiência', pr.xp, pr.need, GOLD)):
-        label(s, 145, y, name, 13, MUTED, 'midleft')
-        label(s, 381, y, f'{hp if name == "Vida" else a}/{b}', 13, PAPER, 'midright')
-        meter(s, 145, y + 11, 236, 7, a / max(1, b), color)
-    where = ('Na equipe, em campo' if q.uid == g.progress.key else f'Na equipe, F{g.progress.party_uids.index(q.uid) + 1}'
+    cast(s, art, midbottom=(230, 492))
+    if len(q.uids) > 1:
+        button(s, g, *PREV, '<')
+        button(s, g, *NEXT, '>')
+    where = ('Em campo' if q.uid == g.progress.key else f'Na equipe, F{g.progress.party_uids.index(q.uid) + 1}'
              if q.uid in g.progress.party_uids else f'No PC, Box {inst.box + 1}')
-    origin = inst.captured_at
-    label(s, 145, 456, where, 14, PAPER, 'midleft')
-    text = f'Origem: {origin}'
-    label(s, 145, 478, text, fit(text, 236, 14, False), MUTED, 'midleft')
-    hint = ('Pokémon Shiny não evoluem.' if inst.shiny else evolution.evolution_hint(pr.form).split(' • ')[0].rstrip('.') + '.')
-    words, line, y = hint.split(), '', 508
-    for word in words + [None]:
-        from vale.ui.design import face
-        if word is None or face(14).size(f'{line} {word}')[0] > 236:
-            label(s, 145, y, line.strip(), 14, JADE, 'midleft')
-            line, y = '', y + 20
-        line += ' ' + (word or '')
+    label(s, 36, 520, where, 22, PAPER, 'midleft', True, True)
+    text = f'Origem: {inst.captured_at}'
+    label(s, 36, 543, text, fit(text, 370, 15, False), PAPER, 'midleft')
+    # Identidade
+    title = pr.name()
+    r = label(s, 588, 48, title, fit(title, 330, 50, True, 30, True), GOLD if inst.shiny else PAPER, 'midleft', True, True)
+    label(s, r.right + 16, 53, f'Nv. {pr.level}', 26, GOLD, 'midleft', True, True)
+    button(s, g, *CLOSE, '×')
+    x = 580
+    for t in entry['types']:
+        kind(s, x, 90, t, 70)
+        x += 76
+    note = ('Shiny     ' if inst.shiny else '') + (entry['name'] + '     ' if inst.nickname else '') + f'Potencial {inst.iv_pct}%'
+    label(s, x + 8, 90, note, 18, SOFT, 'midleft', False, True)
+    for x, name, value, k, c in ((572, 'Vida', f'{hp} / {pr.max_hp}', hp / pr.max_hp, tint(hp / pr.max_hp)),
+                                 (824, 'Experiência', f'{pr.xp} / {pr.need}', pr.xp / max(1, pr.need), BLUE)):
+        label(s, x, 122, name, 16, SOFT, 'midleft', False, True)
+        label(s, x + 226, 122, value, 17, PAPER, 'midright', True, True)
+        slant(s, x - 4, 134, 230, 9, k, c)
     # Atributos
-    label(s, 412, 74, 'ATRIBUTOS', 14, MUTED, 'midleft', True)
-    label(s, 955, 74, f'Potencial {inst.iv_pct}%', 14, JADE, 'midright', True)
     block, mod = inst.stat_block(pr.level, pr.form), NATURES[inst.nature]
     block['hp'] = pr.max_hp
     top = max(60, max(block.values()))
     for i, name in enumerate(STAT_KEYS):
-        y = 104 + 27 * i
-        tone = JADE if mod and mod[0] == name else RED if mod and mod[1] == name else PAPER
-        label(s, 412, y, STATS[name], 15, tone, 'midleft')
-        label(s, 560, y, block[name], 16, tone, 'midright', True)
-        if mod and name in mod:
-            pg.draw.polygon(s, '#' + tone, [(569, y + 4), (579, y + 4), (574, y - 4)] if name == mod[0]
-                            else [(569, y - 4), (579, y - 4), (574, y + 4)])
-        meter(s, 592, y - 4, 268, 8, block[name] / top, tone if tone != PAPER else 'ffbf62')
+        y = 166 + 24 * i
+        x = 560 - 5 * i
+        tone = JADE if mod and mod[0] == name else 'ff9a86' if mod and mod[1] == name else PAPER
+        label(s, x, y, STATS[name], 18, tone, 'midleft', False, True)
+        label(s, x + 148, y, block[name], 20, tone, 'midright', True, True)
+        slant(s, x + 164, y - 4, 250, 9, block[name] / top, mix_bar(element))
         iv = inst.ivs.get(name, 15)
-        label(s, 955, y, f'IV {iv}/31', 13, GOLD if iv >= 28 else MUTED, 'midright')
-    label(s, 412, 268, nature_text(inst.nature), 14, GOLD, 'midleft')
-    label(s, 955, 268, 'IV de Vida e Vel. sem efeito ainda', 13, MUTED, 'midright')
+        label(s, 1052, y, f'IV {iv}', 15, GOLD if iv >= 28 else MUTED, 'midright', False, True)
+    label(s, 528, 314, nature_text(inst.nature), 16, SOFT, 'midleft', False, True)
+    label(s, 1052, 314, 'IV de Vida e Velocidade ainda sem efeito', 14, MUTED, 'midright', False, True)
+    hint = 'Pokémon Shiny não evoluem.' if inst.shiny else evolution.evolution_hint(pr.form).split(' • ')[0].rstrip('.') + '.'
+    label(s, 524, 336, hint, 16, SOFT, 'midleft', False, True)
     # Golpes
-    label(s, 412, 304, 'GOLPES', 14, MUTED, 'midleft', True)
     book = BOOKS[pr.form]
-    learnt = sum(k.level <= pr.level for k in book)
-    label(s, 955, 304, f'{learnt} de {len(book)} aprendidos', 14, JADE, 'midright')
+    label(s, 516, 370, 'Golpes', 24, PAPER, 'midleft', True, True)
+    label(s, 1052, 370, f'{sum(k.level <= pr.level for k in book)} de {len(book)} aprendidos', 16, SOFT, 'midright', False, True)
     for i, skill in enumerate(book[:10]):
-        x, y = 412 + 276 * (i % 2), 322 + 43 * (i // 2)
+        x, y = 508 - 9 * (i // 2) + 276 * (i % 2), 388 + 41 * (i // 2)
         ready = skill.level <= pr.level
-        card(s, x, y, 267, 38, SLATE if ready else BASE, 10)
-        icon = skill_art(skill.name, skill.move.element, 26).copy()
-        icon.set_alpha(255 if ready else 90)
-        s.blit(icon, (x + 7, y + 6))
-        label(s, x + 42, y + 19, skill.name, fit(skill.name, 122, 15, False), PAPER if ready else MUTED, 'midleft')
-        kind = TYPES.get(skill.move.element, ('',))[0]
-        note = f'Nv. {skill.level}' if not ready else f'{kind}  {skill.move.power}' if skill.move.power > 0 else kind
-        label(s, x + 257, y + 19, note, 13, GOLD if not ready else MUTED, 'midright')
+        icon = art_of(skill, 36)
+        if not ready:
+            icon = pg.transform.grayscale(icon)
+            icon.set_alpha(110)
+        s.blit(icon, (x, y))
+        label(s, x + 46, y + 11, skill.name, 19, PAPER if ready else MUTED, 'midleft', True, True)
+        sort = TYPES.get(skill.move.element, ('',))[0]
+        note = f'Aprende no nível {skill.level}' if not ready else f'{sort}, dano {skill.move.power}' if skill.move.power > 0 else sort
+        label(s, x + 46, y + 28, note, 15, SOFT if ready else MUTED, 'midleft', False, True)
     # Rodapé
+    pairs = [('Esc', 'Voltar')]
+    if len(q.uids) > 1:
+        pairs.insert(0, ('< >', f'Trocar, {q.i + 1} de {len(q.uids)}'))
     if q.text is None:
-        button(s, g, *NAME, 'N    Dar apelido' if not inst.nickname else 'N    Trocar apelido', True)
+        footer(s, pairs)
+        button(s, g, *NAME, 'N    Trocar apelido' if inst.nickname else 'N    Dar apelido', True)
     else:
-        card(s, *NAME, INK, 12, 255, GOLD)
+        footer(s, [('Enter', 'Confirmar'), ('Esc', 'Cancelar')])
+        card(s, *NAME, INK, 0, 245, GOLD)
         caret = '|' if pg.time.get_ticks() // 450 % 2 else ' '
         label(s, NAME.x + 14, NAME.centery, (q.text or 'Apelido') + caret, 18, PAPER if q.text else MUTED, 'midleft', True)
         label(s, NAME.right - 12, NAME.centery, f'{len(q.text)}/{LIMIT}', 13, MUTED, 'midright')
-    tip = q.warn or ('Enter confirma. Vazio volta ao nome da espécie.' if q.text is not None else '')
+    tip = q.warn or ('Vazio volta ao nome da espécie.' if q.text is not None else '')
     if tip:
-        label(s, 145, 613, tip, 13, RED if q.warn else JADE, 'midleft')
-    if len(q.uids) > 1:
-        button(s, g, *PREV, '<')
-        button(s, g, *NEXT, '>')
-        label(s, 623, 581, f'{q.i + 1} de {len(q.uids)}', 16, PAPER)
-    button(s, g, *CLOSE, 'Esc    Voltar')
+        label(s, 36, 622, tip, 15, 'ff9a86' if q.warn else PAPER, 'midleft')
+
+
+def mix_bar(element):
+    from vale.ui.design import hue, mix
+    return mix(hue(element), 'ffffff', .22)

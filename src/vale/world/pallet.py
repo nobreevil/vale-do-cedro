@@ -309,17 +309,17 @@ def room_draw(g, s):
         )
     if g.room in shore.PLACES and g.indoor.y <= 530:
         label = "Conversar • " + shore.PLACES[g.room][2]
-    hint = "Enter   " + label + "     •     Esc   Voltar à rua"
+    hint = "Enter    " + label + "   •   Esc    Voltar à rua"
     if label == "Aproxime-se do balcão":
-        hint = label + "     •     Esc   Voltar à rua"
+        hint = label + "   •   Esc    Voltar à rua"
     elif label == "Sair":
-        hint = "Enter ou Esc   Voltar à rua"
+        hint = "Enter    Voltar à rua"
     message = g.room_note or hint
-    width = ui.face(18).size(message)[0] + 40
+    width = ui.width(message, 17) + 40
     # Keep the exit visible as the trainer walks south.
     x = 1080 - width // 2 if label == "Sair" and not g.room_note else 550
-    ui.card(s, x - width // 2, 602, width, 40, ui.INK, 12, 220)
-    ui.label(s, x, 622, message, 18, ui.PAPER)
+    ui.box(s, x - width // 2, 602, width, 40, 220)
+    ui.caption(s, x, 621, message, 17)
 
 
 def coast(s, cam, t):

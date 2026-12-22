@@ -1,13 +1,14 @@
 import tempfile
 from test_clinic import *
-g=setup();g.click(V(950,224),1);assert g.dex==8
+from vale.ui import dex,interface as ux
+g=setup();g.click(V(ux.tray_rect('dex').center),1);assert g.dex==8
 for i in (9,10,11,12,13,14):
  g.keydown(p.K_RIGHT);assert g.dex==i
  for j in range(8):
   g.keydown(p.K_UP);walk(g,3);g.draw()
 assert g.t==0 and g.hit<0
 p.image.save(g.ui, str(Path(tempfile.gettempdir())/'dex.png'))
-g.click(V(275,535),1);assert g.dex==12
+g.click(V(dex.dex_cell(0).center),1);assert g.dex==13
 g.keydown(p.K_ESCAPE);walk(g,1);assert g.t>0 and g.dex is None
 g=setup();g.life=120;g.keydown(p.K_8);walk(g,5)
 assert g.active

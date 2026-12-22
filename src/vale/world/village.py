@@ -1,4 +1,5 @@
 from vale.ui import interface as ux
+from vale.ui import box as pc
 from vale.world import east
 """North bridge, plaza, clinic and persistent depot."""
 from vale.gameplay.combat import *
@@ -41,11 +42,6 @@ def owned(g):
  return party.owned(g)
 SORTS=('Captura','Nível','Nome','Espécie','Potencial')
 FILTERS=('Todos','Equipe','Esta Box','Shiny','Repetidos')
-SORT_BOX=p.Rect(434,62,196,36)
-FILTER_BOX=p.Rect(638,62,214,36)
-ACTIONS=(('left',p.Rect(204,535,132,39),'←   Retirar'),('right',p.Rect(344,535,132,39),'Guardar   →'),
-         ('sheet',p.Rect(484,535,132,39),'Enter   Ficha'),('free',p.Rect(624,535,120,39),'S   Soltar'),
-         ('tab',p.Rect(752,535,143,39),'Tab   Trocar aba'))
 FREE_YES=p.Rect(362,386,180,44)
 FREE_NO=p.Rect(558,386,180,44)
 def _depot_list(g):
@@ -97,10 +93,10 @@ def release(g):
  tell(g,f'{name} voltou para a natureza. Até logo!' if not g.progress.error else 'Falha ao salvar o progresso')
 def _sync_page(g):
  total=len(_depot_list(g))
- max_page=max(0,(total-1)//5)
+ max_page=max(0,(total-1)//pc.PER)
  g.page=max(0,min(max_page,g.page))
  g.row=max(0,min(max(0,total-1),g.row))
- g.page=g.row//5
+ g.page=g.row//pc.PER
 def transfer(g,put):
  pr=g.progress;items=_depot_list(g)
  if not items:return
@@ -143,40 +139,34 @@ def click(g,q,button):
   elif FREE_NO.collidepoint(q):control(g,p.K_ESCAPE)
   return
  if g.menu=='depot':
-  if not g.tab and SORT_BOX.collidepoint(q):arrange(g,'sort');return
-  if not g.tab and FILTER_BOX.collidepoint(q):arrange(g,'filter');return
-  if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
-  elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
-   g.tab=int(q.x>550);g.row=0;g.page=0;g.until=0
-  elif 171<=q.y<197:
-   if g.tab==0:
-    for b in range(4):
-     if p.Rect(204+b*116,171,110,25).collidepoint(q):
-      g.box_index=b;_sync_page(g);tell(g,f'Box {b+1} selecionada');return
-   total=len(_depot_list(g));max_page=max(0,(total-1)//5)
-   if p.Rect(744,171,40,25).collidepoint(q) and g.page>0:
-    g.page-=1;g.row=g.page*5;g.until=0
-   elif p.Rect(855,171,40,25).collidepoint(q) and g.page<max_page:
-    g.page+=1;g.row=g.page*5;g.until=0
-  elif 212<=q.y<497:
-   vis=int((q.y-212)//57)
-   abs_row=g.page*5+vis
-   items=_depot_list(g)
-   if 0<=abs_row<len(items) and 203<=q.x<=896:
-    g.row=abs_row
-    if p.Rect(550,219+57*vis,134,38).collidepoint(q):transfer(g,False)
-    elif p.Rect(732,219+57*vis,134,38).collidepoint(q):transfer(g,True)
-  elif 535<=q.y<575:
-   for name,r,_ in ACTIONS:
+  if pc.CLOSE.collidepoint(q):control(g,p.K_ESCAPE);return
+  for i,r in enumerate(pc.TABS):
+   if r.collidepoint(q):
+    if i!=g.tab:control(g,p.K_TAB)
+    return
+  if not g.tab:
+   if pc.SORT.collidepoint(q):arrange(g,'sort');return
+   if pc.FILTER.collidepoint(q):arrange(g,'filter');return
+   for b,r in enumerate(pc.BOXES):
     if r.collidepoint(q):
-     if name=='tab':control(g,p.K_TAB)
-     elif name=='sheet':open_sheet(g)
-     elif name=='free':ask_release(g)
-     else:transfer(g,name=='right')
-  elif 490<=q.x<=610 and 577<=q.y<=612:control(g,p.K_ESCAPE)
+     g.box_index=b;_sync_page(g);tell(g,f'Box {b+1} selecionada');return
+   for i,uid in enumerate(party.roster(g)):
+    if pc.mate(i).collidepoint(q):
+     if uid not in _depot_list(g):g.pc_filter=0
+     g.row=_depot_list(g).index(uid);g.page=g.row//pc.PER;g.until=0;g.audio('tick');return
+   if pc.OPEN.collidepoint(q):open_sheet(g);return
+   if pc.FREE.collidepoint(q):ask_release(g);return
+  if pc.TAKE.collidepoint(q):transfer(g,False);return
+  if pc.STORE.collidepoint(q):transfer(g,True);return
+  total=len(_depot_list(g))
+  for r,step in ((pc.PREV,-1),(pc.NEXT,1)):
+   if r.collidepoint(q) and 0<=g.page+step<=max(0,total-1)//pc.PER:
+    g.page+=step;g.row=g.page*pc.PER;g.until=0;g.audio('page');return
+  for i in range(min(pc.PER,total-g.page*pc.PER)):
+   if pc.cell(i).collidepoint(q):g.row=g.page*pc.PER+i;g.until=0;g.audio('tick');return
  elif g.menu=='talk':
-  if p.Rect(702,559,271,54).collidepoint(q):control(g,p.K_ESCAPE)
-  elif p.Rect(388,559,288,54).collidepoint(q):control(g,p.K_RETURN)
+  if ux.NO.collidepoint(q):control(g,p.K_ESCAPE)
+  elif ux.YES.collidepoint(q):control(g,p.K_RETURN)
  else:control(g,p.K_RETURN)
 def control(g,k):
  if g.menu=='depot' and g.freeing:
@@ -187,7 +177,7 @@ def control(g,k):
   if g.menu:g.menu=None;g.until=0
   else:g.paused=not g.paused
   return
- if g.paused:return
+ if g.paused:ux.pause_key(g,k);return
  if g.menu=='depot':
   if k==p.K_TAB:g.audio('page');g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
   elif k==p.K_o:arrange(g,'sort')
@@ -196,12 +186,16 @@ def control(g,k):
   elif k in (p.K_RETURN,p.K_KP_ENTER,p.K_y):open_sheet(g)
   elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;_sync_page(g);tell(g,f'Box {g.box_index+1} selecionada')
   elif k in (p.K_e,p.K_PAGEDOWN) and g.tab==0:g.box_index=(g.box_index+1)%4;_sync_page(g);tell(g,f'Box {g.box_index+1} selecionada')
-  elif k in (p.K_UP,p.K_DOWN):
+  elif k in (p.K_UP,p.K_DOWN,p.K_LEFT,p.K_RIGHT):
    n=len(_depot_list(g))
    if n:
-    g.row=(g.row+(1 if k==p.K_DOWN else -1))%n
-    g.page=g.row//5;g.until=0
-  elif k in (p.K_LEFT,p.K_RIGHT):transfer(g,k==p.K_RIGHT)
+    g.row=max(0,min(n-1,g.row+{p.K_UP:-pc.COLS,p.K_DOWN:pc.COLS,p.K_LEFT:-1,p.K_RIGHT:1}[k]))
+    g.page=g.row//pc.PER;g.until=0
+  elif k in (p.K_r,p.K_g):transfer(g,k==p.K_g)
+  elif k==p.K_SPACE:
+   # Uma tecla só: guarda quem está com Kaio e retira quem está no PC.
+   items=_depot_list(g)
+   if items:transfer(g,bool(g.progress.pack[g.row]) if g.tab else items[g.row] not in g.progress.stored)
   return
  if k==p.K_m and not g.menu:g.open_shop();return
  if k not in ACCEPT:return

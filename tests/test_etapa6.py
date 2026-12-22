@@ -5,6 +5,7 @@ from arena import arena
 from vale.game import Game, Growth, V, p, party, get_ui
 from vale.settings import Settings
 from vale.ui import interface as ux
+from vale.ui.dex import CLOSE as DEX_CLOSE
 from vale.ui.title import TitleScreen
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -82,16 +83,16 @@ def check_viewports():
             pos = round(dst.left + x * dst.w / 1100), round(dst.top + y * dst.h / 660)
             g.click(logical_pointer(pos, dst), 1)
 
-        click(605, 629)
+        click(*ux.tray_rect('bag').center)
         assert g.bag
-        click(1047, 230)
+        click(*ux.BAG_CLOSE.center)
         assert not g.bag
-        click(990, 223)
+        click(*ux.tray_rect('dex').center)
         assert g.dex is not None
         g.draw()
-        click(240, 540)
-        assert g.dex == 8
-        click(904, 97)
+        click(*ux.dex_cell(3).center)
+        assert g.dex == 3
+        click(*DEX_CLOSE.center)
         assert g.dex is None
 
 

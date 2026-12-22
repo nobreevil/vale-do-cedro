@@ -50,7 +50,7 @@ for number in ("001", "025", "150", "151", "234"):
     assert ux.DEX[tuple(ux.DEX)[g.dex]][0] == int(number)
     g.draw()
 g.keydown(p.K_RIGHT)
-g.click(V(500, 306), 1)
+g.click(V(ux.dex_skill(0).center), 1)
 assert g.dex_preview[0] == BOOKS["bulbasaur"][0].move
 g.step(0.3, V())
 g.draw()

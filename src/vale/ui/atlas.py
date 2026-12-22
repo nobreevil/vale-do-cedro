@@ -6,8 +6,8 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import ASSETS_DIR
 from vale.world import vale
-from vale.ui.design import (BASE, EDGE, GOLD, INK, JADE, MUTED, PAPER, RED, SLATE, badge, card, chip, face, fit,
-                            heading, label, shade, sheet)
+from vale.ui.design import (GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, button, card, fit, heading, hot, label,
+                            portrait, rule, shade, sheet, width)
 
 IMAGE = ASSETS_DIR / 'ui' / 'regiao.png'
 BOUNDS = (-24, -72, 87, 111)    # célula inicial, colunas e linhas
@@ -129,11 +129,11 @@ def draw(g, s):
     shade(s)
     sheet(s, 110, 20, 880, 620)
     s.blit(picture(), MAP)
-    pg.draw.rect(s, '#' + EDGE, MAP.inflate(4, 4), 2, border_radius=4)
+    pg.draw.rect(s, '#0a0b0d', MAP.inflate(4, 4), 2)
     s.set_clip(MAP)
     if g.trip:
-        path = g.trip.trail(g.pos)
-        for q in path[::2]:
+        for q in g.trip.trail(g.pos)[::2]:
+            pg.draw.circle(s, '#' + INK, screen(q), 3)
             pg.draw.circle(s, '#' + GOLD, screen(q), 2)
     for _, care, shop in vale.CITIES:
         badge(s, *map(round, screen(vale.door(care)) - V(0, 5)), 6)
@@ -142,61 +142,58 @@ def draw(g, s):
     s.set_clip(None)
     for i, (name, at, _, _) in enumerate(PLACES):
         q = screen(vale.point(*at))
-        half = face(13).size(name)[0] / 2 + 10
-        q.x = max(MAP.left + half, min(MAP.right - half, q.x))
-        chip(s, *map(round, q), name, GOLD if i == g.atlas else PAPER)
+        on = i == g.atlas
+        w = width(name, 14, True) + 14
+        q.x = max(MAP.left + w / 2, min(MAP.right - w / 2, q.x))
+        card(s, q.x - w / 2, q.y - 10, w, 20, GOLD if on else INK, 0, 255 if on else 190)
+        label(s, q.x, q.y - 1, name, 14, INK if on else PAPER, title=True)
     if g.trip:
         q = screen(g.trip.goal)
         pg.draw.polygon(s, '#' + INK, [q + V(0, 3), q + V(-9, -15), q + V(9, -15)])
         pg.draw.polygon(s, '#' + GOLD, [q, q + V(-6, -13), q + V(6, -13)])
     me = screen(g.pos)
     pg.draw.circle(s, '#' + INK, me, 9)
-    pg.draw.circle(s, '#' + RED, me, 7 + sin(g.menu_age * 5))
-    pg.draw.circle(s, '#' + PAPER, me, 3)
+    pg.draw.circle(s, '#' + PAPER, me, 7 + sin(g.menu_age * 5))
+    pg.draw.circle(s, '#' + RED, me, 4)
 
-    heading(s, 596, 40, 'Mapa do Vale', 'map-pin')
-    badge(s, 604, 113, 6)
-    label(s, 616, 113, 'Centro', 14, MUTED, 'midleft')
-    pg.draw.circle(s, '#4aa8ff', (690, 113), 5)
-    label(s, 702, 113, 'Mart', 14, MUTED, 'midleft')
-    pg.draw.circle(s, '#' + RED, (762, 113), 5)
-    label(s, 774, 113, 'Você', 14, MUTED, 'midleft')
+    heading(s, 596, 34, 'Mapa do Vale', 'map')
+    badge(s, 604, 104, 6)
+    label(s, 616, 104, 'Centro', 14, SOFT, 'midleft')
+    pg.draw.circle(s, '#4aa8ff', (690, 104), 5)
+    label(s, 702, 104, 'Mart', 14, SOFT, 'midleft')
+    pg.draw.circle(s, '#' + PAPER, (762, 104), 6)
+    pg.draw.circle(s, '#' + RED, (762, 104), 4)
+    label(s, 774, 104, 'Você', 14, SOFT, 'midleft')
+    rule(s, 588, 124, 390)
     here = current(g)
     for i, (name, *_) in enumerate(PLACES):
         r = row(i)
         on = i == g.atlas
-        card(s, *r, SLATE if on or r.collidepoint(g.cursor) else BASE, 8, 255, GOLD if on else None)
-        label(s, r.x + 14, r.centery, name, 16, GOLD if on else PAPER, 'midleft', on)
+        hot(s, r, on, r.collidepoint(g.cursor))
+        label(s, r.x + 14, r.centery, name, 16, PAPER, 'midleft', on)
         note = 'Você está aqui' if i == here else 'Destino' if g.trip and g.trip.name == name else ''
-        label(s, r.right - 12, r.centery, note, 13, JADE, 'midright')
+        label(s, r.right - 12, r.centery, note, 14, JADE if i == here else GOLD, 'midright')
     y = row(len(PLACES)).y + 8
+    rule(s, 588, y - 6, 390)
     i = g.atlas
     found = dwellers(g, i)
-    label(s, 596, y + 6, 'Pokémon selvagens' if found else 'Área segura', 15, JADE, 'midleft', True)
+    label(s, 596, y + 8, 'Pokémon selvagens' if found else 'Área segura', 16, PAPER, 'midleft', True)
     if not found:
-        kind = PLACES[i][2]
-        text = 'Centro Pokémon, Poké Mart e moradores.' if kind[0] == 'door' else 'Píer e pesca com K perto da água.'
-        label(s, 596, y + 34, text, 15, PAPER, 'midleft')
-    from vale.gameplay import party
+        text = 'Centro Pokémon, Poké Mart e moradores.' if PLACES[i][2][0] == 'door' else 'Píer e pesca com K perto da água.'
+        label(s, 596, y + 34, text, 15, SOFT, 'midleft')
     from vale.gameplay.progress import LINES
     owned = {q.compute(LINES)[3] for q in g.progress.instances.values()}
     for n, (species, (low, high)) in enumerate(list(found.items())[:4]):
-        x = 596 + 188 * (n % 2)
-        top = y + 21 + 47 * (n // 2)
-        card(s, x, top, 182, 42, BASE, 9)
-        im = pg.transform.smoothscale(party.portrait(species, 'circle', 48, False), (34, 34))
-        s.blit(im, (x + 5, top + 4))
+        x, top = 596 + 188 * (n % 2), y + 22 + 47 * (n // 2)
+        s.blit(portrait(species, 42), (x, top))
         name = species.capitalize()
-        label(s, x + 46, top + 13, name, fit(name, 104, 15), PAPER, 'midleft', True)
-        label(s, x + 46, top + 30, f'Nv. {low} a {high}', 13, MUTED, 'midleft')
+        label(s, x + 52, top + 12, name, fit(name, 104, 16), PAPER, 'midleft', True)
+        label(s, x + 52, top + 31, f'Nv. {low} a {high}', 14, MUTED, 'midleft')
         if species in owned:
-            badge(s, x + 166, top + 13, 6)
+            badge(s, x + 168, top + 13, 6)
     marked = g.trip and g.trip.name == PLACES[i][0]
-    for r, text, main in ((MARK, 'Enter    ' + ('Remover destino' if marked else 'Marcar destino'), True),
-                          (CLOSE, 'Esc    Voltar', False)):
-        hover = r.collidepoint(g.cursor)
-        card(s, *r, ('fff09e' if hover else GOLD) if main else (EDGE if hover else SLATE), 12)
-        label(s, *r.center, text, 16, INK if main else PAPER, title=True)
+    button(s, g, *MARK, 'Enter    ' + ('Remover destino' if marked else 'Marcar destino'), True)
+    button(s, g, *CLOSE, 'Esc    Voltar')
 
 
 class Route:

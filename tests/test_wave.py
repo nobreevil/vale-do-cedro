@@ -24,7 +24,8 @@ for i in range(570):
  if i==470:assert g.last_hits==1
 assert g.life<120 and events.count('wave')==3
 g=setup();g.weather.rain=.65
-g.click(V(550,620),1)
+from vale.ui.interface import move_rect
+g.click(V(move_rect(6).center),1)
 assert g.attack==3 and g.pending==30
 for i in range(68):g.step(1/30,V())
 assert g.hp==70

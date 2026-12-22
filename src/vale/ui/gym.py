@@ -7,12 +7,12 @@ from vale.gameplay.combat import ripple, star, unit
 from vale.gameplay.capture import shell
 from vale.engine.spritesheet import gallery
 from vale.ui.design import (
-    BASE, GOLD, INK, JADE, MUTED, PAPER, SLATE, badge as ball, button, card, chip, label, shade, sheet,
+    GOLD, INK, JADE, MUTED, PAPER, SOFT, badge as ball, box, button, cast, label, paragraph, stage,
 )
 
-ACCEPT = pg.Rect(566, 486, 262, 50)
-LATER = pg.Rect(368, 486, 180, 50)
-DONE = pg.Rect(430, 486, 240, 50)
+ACCEPT = pg.Rect(700, 584, 330, 48)
+LATER = pg.Rect(498, 584, 190, 48)
+DONE = pg.Rect(430, 560, 240, 48)
 
 
 @lru_cache(4)
@@ -69,47 +69,50 @@ def click(g, q, button):
 def draw(g, s):
     cfg = gym.GYMS['pewter']
     won = 'pewter' in g.progress.badges
-    shade(s)
-    sheet(s, 222, 92, 656, 470)
     if g.trial == 'offer':
-        card(s, 246, 118, 192, 340, BASE, 18)
-        im = portrait(262)
-        s.blit(im, im.get_rect(midbottom=(342, 430)))
-        label(s, 464, 138, 'Ginásio de Pewter', 15, JADE, 'midleft')
-        label(s, 464, 168, 'Brock', 32, PAPER, 'midleft', True)
-        lines = (('Boa luta aquela! Quer uma revanche?', 'Só pela experiência, sem novo prêmio.') if won else
-                 ('Rocha não tem pressa. Espera, avança', 'e só então mostra onde é fraca.'))
-        for i, line in enumerate(lines):
-            label(s, 464, 204 + 23 * i, line, 17, PAPER, 'midleft')
+        stage(s, 'rock', 540, 400)
+        im = stone(300)
+        im.set_alpha(70)
+        s.blit(im, im.get_rect(center=(120, 170)))
+        cast(s, portrait(430), midbottom=(222, 622))
+        label(s, 566, 66, 'Brock', 62, PAPER, 'midleft', True, True)
+        label(s, 556, 112, 'Líder do Ginásio de Pewter', 22, GOLD, 'midleft', True, True)
+        quote = ('Boa luta aquela! Quer uma revanche? Só pela experiência, sem novo prêmio.' if won else
+                 'Rocha não tem pressa. Espera, avança e só então mostra onde é fraca.')
+        paragraph(s, 548, 152, quote, 500, 20, PAPER, 27)
         for i, (species, level) in enumerate(cfg['team']):
-            x = 464 + i * 194
-            card(s, x, 258, 184, 78, SLATE, 14)
-            art = gallery(species, 2, 66, 66)
-            s.blit(art, art.get_rect(center=(x + 42, 297)))
-            label(s, x + 82, 285, species.capitalize(), 18, PAPER, 'midleft', True)
-            label(s, x + 82, 310, f'Nv. {level}', 15, GOLD, 'midleft')
-        label(s, 464, 362, 'Onix investe em linha reta. Esquive para o lado e', 15, MUTED, 'midleft')
-        label(s, 464, 382, 'ataque enquanto ele se recupera.', 15, MUTED, 'midleft')
-        tip = gym.advice(g).split('. ', 1)
-        for i, line in enumerate(tip):
-            label(s, 464, 414 + 21 * i, line + ('.' if i == 0 and len(tip) > 1 else ''), 15, JADE, 'midleft')
-        button(s, g, *LATER, 'Agora não   •   Esc')
-        button(s, g, *ACCEPT, '1   Aceitar desafio', True)
+            x = 540 + i * 262
+            art = gallery(species, 2, 116, 116)
+            cast(s, art, midbottom=(x + 56, 348))
+            label(s, x + 118, 292, species.capitalize(), 28, PAPER, 'midleft', True, True)
+            label(s, x + 118, 320, f'Nv. {level}', 20, GOLD, 'midleft', True, True)
+        label(s, 498, 394, 'Como vencer', 24, PAPER, 'midleft', True, True)
+        y = paragraph(s, 490, 424, 'Onix investe em linha reta. Esquive para o lado e ataque enquanto ele se recupera.', 550, 17, SOFT, 23)
+        paragraph(s, 484, y + 8, gym.advice(g), 550, 17, JADE, 23)
+        button(s, g, *LATER, 'Esc    Agora não')
+        button(s, g, *ACCEPT, '1    Aceitar desafio', True)
         return
     first = g.trial == 'badge'
-    im = stone(132)
+    stage(s, 'rock', 1600, 1500)
     c = V(550, 214)
     if g.effects:
+        rays = pg.Surface(s.get_size(), pg.SRCALPHA)
+        for i in range(12):
+            a = i * 30 + g.clock * 9
+            pg.draw.polygon(rays, (255, 236, 180, 26), [c, c + V(980, 0).rotate(a - 5), c + V(980, 0).rotate(a + 5)])
+        s.blit(rays, (0, 0))
         for i in range(10):
-            star(s, c + V(84 + 6 * (i % 3), 0).rotate(i * 36 + g.clock * 24), 8, 'ffe9a0')
+            star(s, c + V(136 + 8 * (i % 3), 0).rotate(i * 36 + g.clock * 24), 9, 'ffe9a0')
+    im = stone(210)
     s.blit(im, im.get_rect(center=c))
-    label(s, 550, 346, 'Insígnia Pedra conquistada!' if first else 'Revanche vencida!', 29, GOLD, title=True)
-    label(s, 550, 384, 'Brock reconhece a sua vitória. Pewter vai lembrar disso.' if first else
-          'Você está mais forte. Volte quando quiser.', 17)
+    label(s, 550, 380, 'Insígnia Pedra conquistada!' if first else 'Revanche vencida!', 52, PAPER, title=True, tall=True)
+    label(s, 550, 426, 'Brock reconhece a sua vitória. Pewter vai lembrar disso.' if first else
+          'Você está mais forte. Volte quando quiser.', 19, SOFT)
     if first:
-        label(s, 550, 424, f"+{cfg['coins']} moedas     •     +{cfg['balls']} Great Balls     •     +{cfg['xp']} XP", 18, JADE)
-        label(s, 550, 454, 'Insígnias   1 / 8', 15, MUTED)
-    button(s, g, *DONE, 'Continuar   •   Enter', True)
+        for i, (n, name) in enumerate(((cfg['coins'], 'moedas'), (cfg['balls'], 'Great Balls'), (cfg['xp'], 'XP'), ('1/8', 'insígnias'))):
+            label(s, 340 + 140 * i, 476, n if i == 3 else f'+{n}', 34, GOLD, title=True, tall=True)
+            label(s, 340 + 140 * i, 506, name, 16, SOFT)
+    button(s, g, *DONE, 'Enter    Continuar', True)
 
 
 def lane(s, tg, cam, now):
@@ -157,8 +160,8 @@ def field(g, s):
         for i in range(5):
             a = V(1, 0).rotate(i * 72 + g.t * 190)
             star(s, q + V(a.x * 46, a.y * 15 - g.wild.rig.tag * .82), 9, 'ffe259')
-        pg.draw.rect(s, '#2b2018', (q.x - 42, q.y + 34, 84, 8), border_radius=4)
-        pg.draw.rect(s, '#ffe259', (q.x - 40, q.y + 36, max(1, round(80 * left)), 4), border_radius=2)
+        pg.draw.rect(s, '#2b2018', (q.x - 42, q.y + 34, 84, 8))
+        pg.draw.rect(s, '#ffe259', (q.x - 40, q.y + 36, max(1, round(80 * left)), 4))
 
 
 def score(g, s):
@@ -167,14 +170,14 @@ def score(g, s):
         return
     team = d.cfg['team']
     w = 74 + 24 * len(team)
-    card(s, 730, 27, w, 38, INK, 14, 243)
-    label(s, 742, 46, d.cfg['leader'], 15, PAPER, 'midleft', True)
+    box(s, 704, 14, w, 34)
+    label(s, 716, 30, d.cfg['leader'], 15, PAPER, 'midleft', True)
     for i in range(len(team)):
-        x = 804 + 24 * i
+        x = 778 + 24 * i
         if i < d.index:
-            pg.draw.circle(s, '#40526a', (x, 46), 8, 2)
+            pg.draw.circle(s, '#6d727a', (x, 31), 8, 2)
         else:
-            ball(s, x, 46, 8)
+            ball(s, x, 31, 8)
 
 
 def curtain(g, s):

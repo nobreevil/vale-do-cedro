@@ -91,9 +91,8 @@ with TemporaryDirectory() as tmp:
     assert g.box_index == 1
     g.keydown(p.K_q)
     assert g.box_index == 0
-    for _ in range(6):
-        g.keydown(p.K_DOWN)
-    assert g.page == 1
+    g.keydown(p.K_DOWN)
+    assert g.row == 6 and g.page == 0
     g.draw()
 
 # 2. Multi-enemy world spawns, target cycling ('T'), open-world capture & respawn

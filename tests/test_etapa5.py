@@ -118,8 +118,9 @@ def test_pause_options_and_pokedex():
     g = Game(tactical=True, settings=Settings(None))
     g.keydown(p.K_ESCAPE)
     assert g.paused
-    # Click 'O Configurações' right half of the split row
-    g.click(V(650, 440), 1)
+    # Click 'O Configurações' right half of list
+    from vale.ui import hub
+    g.click(V(hub.row([q[0] for q in hub.items(g)].index('options')).center), 1)
     assert g.options is not None
     g.draw()
     g.keydown(p.K_ESCAPE)
@@ -130,7 +131,7 @@ def test_pause_options_and_pokedex():
     # Open Pokédex and verify scalable owned counter + pagination helpers
     g.keydown(p.K_TAB)
     assert g.dex is not None
-    assert ux.dex_page(g) == 8
+    assert ux.dex_page(g) == 0
     owned = ux.dex_owned(g)
     assert 'blastoise' in owned and 'squirtle' in owned
     g.draw()

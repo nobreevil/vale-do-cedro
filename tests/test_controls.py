@@ -31,18 +31,18 @@ class Held(dict):
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / 'configuracoes.json'
     st = Settings(path)
-    assert controls.bind('catch', p.K_z) and controls.bind('bag', p.K_t)
+    assert controls.bind('catch', p.K_o) and controls.bind('bag', p.K_t)
     assert controls.keys['target'] == p.K_i, 'conflito troca as duas'
     assert not controls.bind('catch', p.K_1) and not controls.bind('catch', p.K_ESCAPE)
     st.save()
     controls.load(None)
     Settings(path)
-    assert controls.keys['catch'] == p.K_z and controls.keys['bag'] == p.K_t
-    assert controls.translate(p.K_z) == p.K_e and controls.translate(p.K_e) is None
+    assert controls.keys['catch'] == p.K_o and controls.keys['bag'] == p.K_t
+    assert controls.translate(p.K_o) == p.K_e and controls.translate(p.K_e) is None
     assert controls.translate(p.K_5) == p.K_5
-    assert controls.localize('E    Capturar Oddish') == 'Z    Capturar Oddish'
-    assert controls.localize('Aperte E. Se ele escapar, tente') == 'Aperte Z. Se ele escapar, tente'
-    assert controls.localize('J: objetivo. E: capturar.') == 'J: objetivo. Z: capturar.'
+    assert controls.localize('E    Capturar Oddish') == 'O    Capturar Oddish'
+    assert controls.localize('Aperte E. Se ele escapar, tente') == 'Aperte O. Se ele escapar, tente'
+    assert controls.localize('J: objetivo. E: capturar.') == 'J: objetivo. O: capturar.'
     assert controls.localize('Enter    Marcar destino') == 'Enter    Marcar destino'
     g = play(settings=Settings(path))
     g.press(p.K_i)

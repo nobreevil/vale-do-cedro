@@ -7,11 +7,11 @@ from vale.gameplay.capture import shell
 from vale.ui import interface as ux
 
 PX, PY, PW, PH = 210, 56, 680, 548
-CLOSE = p.Rect(834, 74, 42, 38)
-TAB_BUY = p.Rect(236, 126, 306, 38)
-TAB_SELL = p.Rect(558, 126, 306, 38)
-PAGE_PREV = p.Rect(746, 174, 34, 24)
-PAGE_NEXT = p.Rect(830, 174, 34, 24)
+CLOSE = p.Rect(850, 62, 34, 32)
+TAB_BUY = p.Rect(400, 60, 120, 42)
+TAB_SELL = p.Rect(524, 60, 120, 42)
+PAGE_PREV = p.Rect(778, 562, 34, 30)
+PAGE_NEXT = p.Rect(846, 562, 34, 30)
 ROWS_PER_PAGE = 6
 
 
@@ -54,11 +54,11 @@ class PokeMart:
 
     @staticmethod
     def row_rect(vis: int) -> p.Rect:
-        return p.Rect(236, 206 + vis * 54, 628, 48)
+        return p.Rect(211, 104 + vis * 75, 678, 74)
 
     @staticmethod
     def action_rect(vis: int) -> p.Rect:
-        return p.Rect(730, 214 + vis * 54, 122, 32)
+        return p.Rect(752, 122 + vis * 75, 122, 38)
 
     def _max_page(self) -> int:
         return max(0, (len(self._entries()) - 1) // ROWS_PER_PAGE)
@@ -127,102 +127,57 @@ class PokeMart:
                 self._tell(msg, ok)
                 return
 
+    def _describe(self, entry):
+        """Arte, nome, descrição, quantidade, preço e se a troca é possível."""
+        from vale.gameplay import fishing
+        pr, cat = self.g.progress, get_catalog()
+        kind, key, price = entry[:3]
+        rich = economy.coins(pr) >= price
+        if kind in ('buy', 'item'):
+            item = cat.items[key]
+            im = p.transform.smoothscale(shell(0, item['id']), (40, 40)) if item.get('category') == 'ball' else ux.item_art(cat.item_icons[key], 44)
+            qty = pr.pack[key]
+            return im, cat.item_names[key], entry[3] if kind == 'buy' else item['description'], qty, price, rich if kind == 'buy' else qty > 0
+        if kind == 'bait':
+            cfg = fishing.BAITS[key]
+            need = f". Pede pesca nível {cfg['min_lv']}" if cfg['min_lv'] > 1 else ''
+            return fishing.bait_icon(key, 44), cfg['name'], entry[3] + need, pr.bait_count(key), price, rich
+        return evolution.stone_icon(key, 44), evolution.STONES[key]['name'], 'Pedra rara de evolução', pr.stone_count(key), price, True
+
     def draw(self, s, icon_fn, cursor=V()):
-        pr = self.g.progress
-        cat = get_catalog()
-        ux.shade(s, 145)
+        ux.shade(s)
         ux.sheet(s, PX, PY, PW, PH)
-        ux.heading(s, PX + 26, PY + 18, 'Poké Mart', 'sparkles')
-        # Live coin balance pill
-        ux.card(s, 588, 76, 224, 34, ux.SLATE, 10, 255, ux.GOLD)
-        icon_fn(610, 93, 8)
-        ux.label(s, 632, 93, f'{economy.coins(pr)} moedas', 15, ux.GOLD, 'midleft', True)
-        ux.button(s, self.g, CLOSE.x, CLOSE.y, CLOSE.w, CLOSE.h, '×')
-
-        for ti, rect, txt in ((0, TAB_BUY, 'Comprar'), (1, TAB_SELL, 'Vender (Itens e Pedras)')):
-            sel = ti == self.tab
-            hov = rect.collidepoint(cursor)
-            ux.card(s, rect.x, rect.y, rect.w, rect.h, ux.JADE if sel else (ux.EDGE if hov else ux.SLATE), 10)
-            ux.label(s, rect.centerx, rect.centery, txt, 15, ux.INK if sel else ux.PAPER, title=sel)
-
+        ux.heading(s, PX + 16, PY + 4, 'Poké Mart', 'bag')
+        for i, rect, txt in ((0, TAB_BUY, 'Comprar'), (1, TAB_SELL, 'Vender')):
+            ux.tab(s, rect, txt, i == self.tab, rect.collidepoint(cursor))
+        ux.label(s, CLOSE.x - 14, 79, f'{economy.coins(self.g.progress)} moedas', 16, ux.GOLD, 'midright', True)
+        ux.button(s, self.g, *CLOSE, '×')
+        ux.rule(s, PX + 1, 102, PW - 2)
         entries = self._entries()
-        mp = self._max_page()
-        ux.label(
-            s,
-            242,
-            186,
-            'Clique em um item para comprar' if self.tab == 0 else 'Venda itens extras ou Pedras Elementais raras',
-            12,
-            ux.MUTED,
-            'midleft',
-        )
-        if mp > 0:
-            ux.button(s, self.g, PAGE_PREV.x, PAGE_PREV.y, PAGE_PREV.w, PAGE_PREV.h, '<')
-            ux.label(s, 805, 186, f'{self.page + 1}/{mp + 1}', 13, ux.GOLD)
-            ux.button(s, self.g, PAGE_NEXT.x, PAGE_NEXT.y, PAGE_NEXT.w, PAGE_NEXT.h, '>')
-
-        bal = economy.coins(pr)
-        slice_e = entries[self.page * ROWS_PER_PAGE : (self.page + 1) * ROWS_PER_PAGE]
-        for vis, entry in enumerate(slice_e):
-            r = self.row_rect(vis)
-            ar = self.action_rect(vis)
-            hov = r.collidepoint(cursor)
-            ux.card(s, r.x, r.y, r.w, r.h, ux.SLATE if hov else ux.BASE, 10)
-            kind = entry[0]
-            if kind == 'buy':
-                idx, price, desc = entry[1], entry[2], entry[3]
-                name = cat.item_names[idx]
-                qty = pr.pack[idx]
-                it_cat = cat.items[idx].get('category')
-                if it_cat == 'ball':
-                    im = p.transform.smoothscale(shell(0, cat.items[idx]['id']), (30, 30))
-                    s.blit(im, im.get_rect(center=(r.x + 26, r.centery)))
-                else:
-                    icon_fn(r.x + 26, r.centery, cat.item_icons[idx])
-                ux.label(s, r.x + 54, r.centery - 8, name, 15, ux.PAPER, 'midleft', True)
-                ux.label(s, r.x + 54, r.centery + 10, f'{desc}   •   Na mochila: {qty}', 11, ux.MUTED, 'midleft')
-                can_afford = bal >= price
-                ux.card(s, ar.x, ar.y, ar.w, ar.h, ux.JADE if (can_afford and ar.collidepoint(cursor)) else (ux.EDGE if can_afford else ux.INK), 9)
-                ux.label(s, ar.centerx, ar.centery, f'{price} m', 13, ux.INK if (can_afford and ar.collidepoint(cursor)) else (ux.GOLD if can_afford else ux.MUTED), title=True)
-            elif kind == 'bait':
-                from vale.gameplay import fishing
-                bid, price, desc = entry[1], entry[2], entry[3]
-                cfg = fishing.BAITS[bid]
-                qty = pr.bait_count(bid)
-                ic = fishing.bait_icon(bid, 30)
-                s.blit(ic, ic.get_rect(center=(r.x + 26, r.centery)))
-                ux.label(s, r.x + 54, r.centery - 8, cfg['name'], 15, cfg['color'], 'midleft', True)
-                req = f"  •  Req. Pesca Nv.{cfg['min_lv']}" if cfg['min_lv'] > 1 else ''
-                ux.label(s, r.x + 54, r.centery + 10, f'{desc}{req}   •   Na mochila: {qty}', 11, ux.MUTED, 'midleft')
-                can_afford = bal >= price
-                ux.card(s, ar.x, ar.y, ar.w, ar.h, ux.JADE if (can_afford and ar.collidepoint(cursor)) else (ux.EDGE if can_afford else ux.INK), 9)
-                ux.label(s, ar.centerx, ar.centery, f'{price} m', 13, ux.INK if (can_afford and ar.collidepoint(cursor)) else (ux.GOLD if can_afford else ux.MUTED), title=True)
-            elif kind == 'item':
-                idx, price = entry[1], entry[2]
-                name = cat.item_names[idx]
-                qty = pr.pack[idx]
-                it_cat = cat.items[idx].get('category')
-                if it_cat == 'ball':
-                    im = p.transform.smoothscale(shell(0, cat.items[idx]['id']), (30, 30))
-                    s.blit(im, im.get_rect(center=(r.x + 26, r.centery)))
-                else:
-                    icon_fn(r.x + 26, r.centery, cat.item_icons[idx])
-                ux.label(s, r.x + 54, r.centery - 8, name, 15, ux.PAPER, 'midleft', True)
-                ux.label(s, r.x + 54, r.centery + 10, f'Na mochila: {qty}', 11, ux.MUTED, 'midleft')
-                can_sell = qty > 0
-                ux.card(s, ar.x, ar.y, ar.w, ar.h, ux.GOLD if (can_sell and ar.collidepoint(cursor)) else (ux.EDGE if can_sell else ux.INK), 9)
-                ux.label(s, ar.centerx, ar.centery, f'+{price} m', 13, ux.INK if (can_sell and ar.collidepoint(cursor)) else (ux.JADE if can_sell else ux.MUTED), title=True)
+        for vis, entry in enumerate(entries[self.page * ROWS_PER_PAGE:(self.page + 1) * ROWS_PER_PAGE]):
+            r, act = self.row_rect(vis), self.action_rect(vis)
+            im, name, desc, qty, price, ok = self._describe(entry)
+            over = r.collidepoint(cursor)
+            if over:
+                ux.card(s, *r, 'ffffff', 0, 16)
+            ux.card(s, r.x + 16, r.y + 11, 52, 52, '000000', 0, 120, ux.HAIR)
+            s.blit(im, im.get_rect(center=(r.x + 42, r.y + 37)))
+            ux.label(s, r.x + 86, r.y + 26, name, 18, ux.PAPER, 'midleft', True)
+            desc = desc.replace(' • ', ', ')
+            ux.label(s, r.x + 86, r.y + 49, desc, ux.fit(desc, 350, 14, False), ux.SOFT, 'midleft')
+            ux.label(s, act.x - 20, r.centery, f'Você tem {qty}', 14, ux.MUTED, 'midright')
+            text = f'{price} moedas' if self.tab == 0 else f'+{price} moedas'
+            if ok:
+                ux.button(s, self.g, *act, text, over)
             else:
-                sid, price = entry[1], entry[2]
-                cfg = evolution.STONES[sid]
-                qty = pr.stone_count(sid)
-                ic = evolution.stone_icon(sid, 30)
-                s.blit(ic, ic.get_rect(center=(r.x + 26, r.centery)))
-                ux.label(s, r.x + 54, r.centery - 8, cfg['name'], 15, cfg['accent'], 'midleft', True)
-                ux.label(s, r.x + 54, r.centery + 10, f'Pedra rara   •   Na mochila: {qty}', 11, ux.MUTED, 'midleft')
-                ux.card(s, ar.x, ar.y, ar.w, ar.h, ux.GOLD if ar.collidepoint(cursor) else ux.EDGE, 9)
-                ux.label(s, ar.centerx, ar.centery, f'+{price} m', 13, ux.INK if ar.collidepoint(cursor) else ux.GOLD, title=True)
-
-        now = self._now()
-        foot_msg = self.msg if now < self.msg_until and self.msg else 'Tab   Alternar aba     •     M / Esc   Fechar'
-        ux.label(s, 550, 566, foot_msg, 13, ux.JADE if (now < self.msg_until and self.msg) else ux.MUTED)
+                ux.label(s, *act.center, text, 15, ux.MUTED)
+            ux.rule(s, r.x + 16, r.bottom, r.w - 32)
+        last = self._max_page()
+        if last:
+            ux.button(s, self.g, *PAGE_PREV, '<')
+            ux.label(s, 829, 577, f'{self.page + 1}/{last + 1}', 14, ux.SOFT)
+            ux.button(s, self.g, *PAGE_NEXT, '>')
+        if self.msg and self._now() < self.msg_until:
+            ux.label(s, 228, 577, self.msg, 16, ux.GOLD, 'midleft', True)
+        else:
+            ux.caption(s, 228, 577, 'Clique    ' + ('Comprar' if self.tab == 0 else 'Vender') + '   •   Tab    Trocar aba   •   Esc    Fechar', 14, ux.MUTED, 'midleft')

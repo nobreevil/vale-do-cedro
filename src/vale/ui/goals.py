@@ -2,15 +2,16 @@
 import pygame as pg
 from vale.gameplay import records
 from vale.ui import atlas
-from vale.ui.design import (BASE, EDGE, GOLD, INK, JADE, MUTED, PAPER, SLATE, button, card, heading, label, meter,
-                            shade, sheet, symbol)
+from vale.ui.design import (GOLD, JADE, MUTED, PAPER, SOFT, button, fit, heading, hot, label, meter, rule, shade, sheet,
+                            symbol)
 
 MARK = pg.Rect(232, 556, 306, 44)
 CLOSE = pg.Rect(560, 556, 306, 44)
+SHEET = pg.Rect(204, 28, 692, 592)
 
 
 def row(i):
-    return pg.Rect(232, 120 + 54 * i, 634, 49)
+    return pg.Rect(205, 82 + 56 * i, 690, 55)
 
 
 def show(g):
@@ -54,7 +55,7 @@ def key(g, k):
 
 
 def click(g, q):
-    if CLOSE.collidepoint(q) or not pg.Rect(204, 28, 692, 604).collidepoint(q):
+    if CLOSE.collidepoint(q) or not SHEET.collidepoint(q):
         return close(g)
     if MARK.collidepoint(q):
         return mark(g)
@@ -66,33 +67,32 @@ def click(g, q):
 
 def draw(g, s):
     shade(s)
-    sheet(s, 204, 28, 692, 604)
+    sheet(s, *SHEET)
     done = sum(q.done(g) for q in records.GOALS)
-    heading(s, 232, 52, 'Objetivos', 'compass')
-    label(s, 862, 74, f'{done} de {len(records.GOALS)} concluídos', 16, JADE, 'midright')
+    heading(s, 222, 34, 'Objetivos', 'goals')
+    label(s, 876, 54, f'{done} de {len(records.GOALS)} concluídos', 15, SOFT, 'midright')
+    rule(s, 205, 81, 690)
     now = records.current(g)
     for i, q in enumerate(records.GOALS):
         r = row(i)
         ok, on = q.done(g), i == g.goals
         have, need = q.count(g)
-        card(s, *r, SLATE if on or r.collidepoint(g.cursor) else BASE, 12, 255, GOLD if on else None)
-        color = JADE if ok else GOLD if q is now else MUTED
-        card(s, r.x + 10, r.y + 6, 37, 37, INK, 11)
-        symbol(s, 'check' if ok else q.icon, r.x + 28, r.centery, 19, color)
-        label(s, r.x + 60, r.y + 16, q.title, 17, MUTED if ok else PAPER, 'midleft', True)
-        label(s, r.x + 60, r.y + 35, q.detail, 13, MUTED, 'midleft')
+        hot(s, r, on, r.collidepoint(g.cursor))
+        symbol(s, 'check' if ok else q.icon, r.x + 32, r.centery, 21, JADE if ok else GOLD if q is now else MUTED)
+        label(s, r.x + 60, r.y + 18, q.title, 18, MUTED if ok else PAPER, 'midleft', True)
+        label(s, r.x + 60, r.y + 39, q.detail, fit(q.detail, 500, 14, False), MUTED if ok else SOFT, 'midleft')
         if ok:
-            label(s, r.right - 14, r.y + 16, 'Concluído', 13, JADE, 'midright')
+            label(s, r.right - 18, r.centery, 'Concluído', 14, JADE, 'midright')
         elif need > 1:
-            label(s, r.right - 14, r.y + 15, f'{have}/{need}', 14, color, 'midright', True)
-            meter(s, r.right - 142, r.y + 12, 78, 6, have / need, color)
+            label(s, r.right - 18, r.y + 18, f'{have}/{need}', 15, PAPER, 'midright', True)
+            meter(s, r.right - 98, r.y + 34, 80, 7, have / need, GOLD)
         elif q is now:
-            label(s, r.right - 14, r.y + 16, 'Agora', 14, GOLD, 'midright', True)
+            label(s, r.right - 18, r.centery, 'Agora', 15, GOLD, 'midright', True)
+        rule(s, r.x + 16, r.bottom, r.w - 32)
     name = place(g)
     if name:
         button(s, g, *MARK, 'Enter    Marcar ' + (name if len(name) < 19 else 'destino'), True)
     else:
         text = 'Tudo pronto por aqui!' if now is None else 'Objetivo concluído' if records.GOALS[g.goals].done(g) else 'Sem lugar fixo'
-        card(s, *MARK, EDGE, 12)
         label(s, *MARK.center, text, 16, MUTED)
     button(s, g, *CLOSE, 'Esc    Voltar')

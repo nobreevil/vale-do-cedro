@@ -138,7 +138,7 @@ def sunlight(s, g):
 
 def speech(s, point, txt, avoid=(), panels=()):
     x, y = map(round, point)
-    w = ui.face(17).size(txt)[0] + 30
+    w = ui.width(txt, 17) + 30
     if not 0 < x < s.width or not 44 < y < s.height:
         return
     center = max(w // 2 + 5, min(s.width - w // 2 - 5, x))
@@ -156,9 +156,9 @@ def speech(s, point, txt, avoid=(), panels=()):
         pointer = True
     if pg.Rect(center - w // 2, y - 41, w, 41).collidelist(list(panels)) != -1:
         return
-    ui.card(s, center - w // 2, y - 41, w, 34, r=10, alpha=239, stroke="b69c64")
+    ui.card(s, center - w // 2, y - 41, w, 34, ui.INK, alpha=225, stroke=ui.HAIR)
     if pointer:
-        pg.draw.polygon(s, "#" + ui.BASE, [(x - 6, y - 9), (x + 6, y - 9), (x, y)])
+        pg.draw.polygon(s, "#" + ui.INK, [(x - 6, y - 9), (x + 6, y - 9), (x, y)])
     ui.label(s, center, y - 25, txt, 17)
 
 

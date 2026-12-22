@@ -1,0 +1,117 @@
+"""Menu de pausa: lista de telas à esquerda e cartão do treinador à direita."""
+import pygame as p
+from vale import controls
+from vale.gameplay import economy, party
+from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, SOFT, badge, caption, card, footer, label, meter,
+                            paragraph, poly, portrait, rule, shade, symbol, tint)
+
+ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
+        ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j),
+        ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
+        ('keys', 'claw', 'Teclas e controle', None))
+
+
+def items(g):
+    """Dentro do Centro antigo só valem as opções que não abrem telas do campo."""
+    if g.area:
+        return [q for q in ROWS if q[0] in ('back', 'options', 'keys')]
+    return [q for q in ROWS if not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
+
+
+def row(i):
+    return p.Rect(56 - i * 5, 128 + 44 * i, 330, 42)
+
+
+def choose(g, i):
+    name, _, _, k = items(g)[i]
+    if name in ('options', 'keys'):
+        g.open_options()
+        if name == 'keys':
+            g.options.open_keys()
+        return
+    g.action(p.K_ESCAPE)
+    if k != p.K_ESCAPE:
+        g.keydown(k)
+
+
+def pause_key(g, k):
+    """Setas e Enter no menu. Devolve False quando a tecla não é daqui."""
+    n = len(items(g))
+    at = min(getattr(g, 'pause_row', 0), n - 1)
+    if k in (p.K_UP, p.K_w, p.K_DOWN, p.K_s):
+        g.pause_row = (at + (1 if k in (p.K_DOWN, p.K_s) else -1)) % n
+        g.audio('tick')
+    elif k in (p.K_RETURN, p.K_KP_ENTER):
+        choose(g, at)
+    elif k == p.K_o:
+        g.open_options()
+    else:
+        return False
+    return True
+
+
+def pause_click(g, q):
+    for i in range(len(items(g))):
+        if row(i).collidepoint(q):
+            g.pause_row = i
+            choose(g, i)
+            return
+
+
+def pause(g, s):
+    from vale.world import east
+    pr = g.progress
+    shade(s, 212)
+    poly(s, [(-2, -2), (470, -2), (394, 662), (-2, 662)], (*C(INK)[:3], 238))
+    poly(s, [(470, -2), (476, -2), (400, 662), (394, 662)], GOLD)
+    label(s, 60, 72, 'Pausa', 54, PAPER, 'midleft', True, True)
+    rows = items(g)
+    for i, (_, icon, text, k) in enumerate(rows):
+        r = row(i)
+        if r.collidepoint(g.cursor):
+            g.pause_row = i
+        on = i == min(getattr(g, 'pause_row', 0), len(rows) - 1)
+        if on:
+            poly(s, [(r.x + 8, r.y), (r.right + 5, r.y), (r.right, r.bottom), (r.x + 3, r.bottom)], GOLD)
+        if text == 'Voltar ao jogo':
+            symbol(s, 'play', r.x + 32, r.centery, 24, INK if on else PAPER)
+        else:
+            symbol(s, icon, r.x + 32, r.centery, 28)
+        label(s, r.x + 60, r.centery - 1, text, 24, INK if on else PAPER, 'midleft', True, True)
+        if k:
+            name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()
+            label(s, r.right - 14, r.centery, name, 16, '7a5608' if on else MUTED, 'midright', True)
+    # Cartão do treinador
+    x, w = 520, 540
+    from vale.engine.spritesheet import gallery
+    im = gallery('trainer', 1, 150, 176)
+    s.blit(im, im.get_rect(midbottom=(x + 70, 236)))
+    label(s, x + 160, 82, 'Kaio', 46, PAPER, 'midleft', True, True)
+    minute = int(g.hour * 60)
+    label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}h{minute % 60:02}', 17, SOFT, 'midleft')
+    facts = [('Moedas', economy.coins(pr)), ('Insígnias', f'{len(pr.badges)} / 8'), ('Contratos', pr.journal.finished),
+             ('Capturados', len(pr.caught) if pr.starter else len(pr.instances))]
+    for i, (name, value) in enumerate(facts):
+        xx = x + 160 + 98 * i
+        label(s, xx, 160, value, 26, GOLD, 'midleft', True, True)
+        label(s, xx, 184, name, 14, MUTED, 'midleft')
+    label(s, x, 268, 'Equipe', 24, PAPER, 'midleft', True, True)
+    rule(s, x, 288, w)
+    for i, key in enumerate(party.roster(g)):
+        q, hp, _ = party.stats(g, key)
+        inst = pr.instance(key)
+        xx, y = x + 274 * (i % 2), 302 + 60 * (i // 2)
+        s.blit(portrait(q.form, 48, inst.shiny), (xx, y))
+        label(s, xx + 58, y + 11, q.name(), 17, GOLD if inst.shiny else PAPER, 'midleft', True)
+        label(s, xx + 262, y + 11, f'Nv. {q.level}', 14, GOLD, 'midright')
+        meter(s, xx + 58, y + 24, 204, 9, hp / q.max_hp, tint(hp / q.max_hp))
+        meter(s, xx + 58, y + 37, 204, 5, q.xp / q.need, BLUE)
+    if pr.starter:
+        label(s, x, 508, 'Agora', 24, PAPER, 'midleft', True, True)
+        rule(s, x, 526, w)
+        paragraph(s, x, 546, g.objective().split('   •   J')[0].replace('   •   ', '. '), w, 16, SOFT)
+    saved = '' if not pr.path else 'Falha ao salvar' if pr.error else 'Progresso salvo'
+    if saved:
+        label(s, 1060, 72, saved, 14, 'ff9a86' if pr.error else JADE, 'midright')
+    caption(s, 1060, 634, 'Setas    Escolher   •   Enter    Abrir   •   F8    ' + ('Desligar' if g.effects else 'Ligar') + ' tremor e luzes',
+            15, SOFT, 'midright')

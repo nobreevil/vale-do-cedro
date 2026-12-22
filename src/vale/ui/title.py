@@ -1,5 +1,6 @@
 """Start screen: animated forest backdrop, logo, Continue / New game / Settings / Quit."""
 
+from functools import lru_cache
 from math import sin
 from pathlib import Path
 import pygame as p
@@ -9,9 +10,12 @@ from vale.ui.options import OptionsMenu
 from vale.gameplay.progress import STARTERS, START_LEVEL
 
 W, H = 1100, 660
-BTN_X, BTN_W, BTN_H, BTN_Y0, BTN_PITCH = 68, 340, 52, 298, 64
-CONFIRM_OK = p.Rect(352, 392, 190, 48)
-CONFIRM_NO = p.Rect(558, 392, 190, 48)
+BTN_X, BTN_W, BTN_H, BTN_Y0, BTN_PITCH = 60, 330, 52, 330, 58
+CONFIRM_OK = p.Rect(330, 398, 212, 46)
+CONFIRM_NO = p.Rect(558, 398, 212, 46)
+TINTS = dict(pikachu='electric', charmander='fire', squirtle='water', bulbasaur='grass')
+TIPS = dict(pikachu='Thunder Wave paralisa o adversário.', charmander='Ember pode deixar o adversário queimado.',
+            squirtle='Dança da Chuva fortalece os golpes de água.', bulbasaur='Síntese recupera até 30% da vida.')
 
 
 class TitleScreen:
@@ -57,7 +61,7 @@ class TitleScreen:
             return None
 
     def button_rect(self, i):
-        return p.Rect(BTN_X, BTN_Y0 + BTN_PITCH * i, BTN_W, BTN_H)
+        return p.Rect(BTN_X - 6 * i, BTN_Y0 + BTN_PITCH * i, BTN_W, BTN_H)
 
     # ----- input ------------------------------------------------------------
     def choose(self, i):
@@ -78,7 +82,8 @@ class TitleScreen:
             self.result = "quit"
 
     starters = STARTERS
-    pick_button = p.Rect(702, 550, 316, 54)
+    pick_button = p.Rect(752, 584, 308, 50)
+    pick_back = p.Rect(604, 584, 136, 50)
 
     def select(self, i):
         if self.starter != self.starters[i]:
@@ -131,7 +136,7 @@ class TitleScreen:
         if self.picking:
             if self.pick_button.collidepoint(q):
                 self.key(p.K_RETURN)
-            elif p.Rect(376, 582, 139, 37).collidepoint(q):
+            elif self.pick_back.collidepoint(q):
                 self.key(p.K_ESCAPE)
             for i in range(len(self.starters)):
                 if self.pick_rect(i).collidepoint(q):
@@ -175,63 +180,62 @@ class TitleScreen:
                 im, max(1150 / im.get_width(), 704 / im.get_height())
             )
             self._grade = p.Surface((W, H), p.SRCALPHA)
-            for x in range(W):
-                k = max(0, 1 - (x / 675) ** 2)
-                self._grade.fill((5, 21, 42, int(216 * k)), (x, 0, 1, H))
+            ux.poly(self._grade, [(-2, -2), (560, -2), (428, 662), (-2, 662)], (14, 15, 18, 214))
+            ux.poly(self._grade, [(560, -2), (567, -2), (435, 662), (428, 662)], ux.GOLD)
             self.logo = wordmark()
         return self._bg
 
     @staticmethod
     def pick_rect(i):
-        return p.Rect((278,457,643,819)[i]-85,194,170,217)
+        return p.Rect(24 + 268 * i, 92, 244, 330)
+
+    @lru_cache(8)
+    def column(self, species, on):
+        """Faixa inclinada na cor do tipo."""
+        im = ux.blank(350, 470)
+        c = ux.hue(TINTS[species])
+        c = ux.mix(c, "101014", .06 if on else .55)
+        ux.poly(im, [(76, 0), (346, 0), (270, 470), (0, 470)], (*ux.C(c)[:3], 255 if on else 235))
+        fade = ux.blank(350, 470)
+        for y in range(470):
+            fade.fill((12, 8, 12, round(150 * (y / 470) ** 2)), (0, y, 350, 1))
+        keep = p.mask.from_surface(im).to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))
+        fade.blit(keep, (0, 0), special_flags=p.BLEND_RGBA_MIN)
+        im.blit(fade, (0, 0))
+        return im
 
     def draw_starters(self, s, cursor):
         from vale.engine.spritesheet import gallery
 
-        from vale.world.pallet import interior
-        s.blit(interior("lab"), (0,0))
-        ux.card(s,24,21,322,67,ux.INK,15,235)
-        ux.label(s,44,42,"PALLET   •   LABORATÓRIO",15,ux.JADE,"midleft",True)
-        ux.label(s,44,67,"Professor Carvalho",21,ux.PAPER,"midleft",True)
-        palettes = {
-            "pikachu": ("ffdb67", "403529", "Thunder Wave paralisa o adversário."),
-            "charmander": (
-                "ff9970",
-                "472c36",
-                "Ember pode deixar o adversário queimado.",
-            ),
-            "squirtle": (
-                "7ed6ff",
-                "163450",
-                "Dança da Chuva fortalece os golpes de água.",
-            ),
-            "bulbasaur": ("76e6ae", "153636", "Síntese recupera até 30% da vida."),
-        }
+        self.cursor = cursor
+        s.fill((16, 15, 19))
         for i, species in enumerate(self.starters):
-            tint, base, _ = palettes[species]
-            r = self.pick_rect(i)
-            x = r.centerx
-            selected = self.starter == species
-            art=gallery(species,2,112,98 if selected else 82)
-            if selected:
-                ux.light(s,V(x,291),92,ux.C(tint)[:3],.6)
-            s.blit(art,art.get_rect(midbottom=(x,296+round(2*sin(self.t*3+i)))))
-            color=ux.GOLD if selected else ux.JADE if r.collidepoint(cursor) else ux.PAPER
-            ux.card(s,x-80,347,160,38,base if selected else ux.INK,11,239,color if selected else None)
-            ux.label(s,x,366,f"{i+1}  {species.capitalize()}",17,color,title=True)
-        species=self.starter
-        tint,_,tip=palettes[species]
-        kinds=" / ".join(ux.TYPES[k][0] for k in ux.get_catalog().species[species]["types"])
-        ux.card(s,52,455,996,169,ux.INK,21,244,ux.EDGE)
-        ux.label(s,81,486,"Qual deles vai explorar Kanto com você?",24,ux.PAPER,"midleft",True)
-        ux.label(s,81,527,f"{species.capitalize()}   •   {kinds}   •   Nv. {START_LEVEL}",19,tint,"midleft",True)
-        ux.label(s,81,565,tip,17,ux.PAPER,"midleft")
-        ux.label(s,81,599,"1–4   Selecionar      •      Enter   Confirmar      •      Esc   Voltar",15,ux.MUTED,"midleft")
-        for j,skill in enumerate(k for k in ux.BOOKS[species] if k.level<=START_LEVEL):
-            art=ux.skill_art(skill.name,skill.move.element,43)
-            s.blit(art,art.get_rect(center=(804+j*58,505)))
-        self.cursor=cursor
-        ux.button(s,self,*self.pick_button,"Escolher "+species.capitalize(),True)
+            on = species == self.starter
+            s.blit(self.column(species, on), (-32 + 278 * i, 0))
+        for i, species in enumerate(self.starters):
+            r, on = self.pick_rect(i), species == self.starter
+            art = gallery(species, 2 if not on else 1, 250 if on else 190, 250 if on else 190)
+            ux.cast(s, art, midbottom=(r.centerx + 8, 372 + round(3 * sin(self.t * 3) if on else 0)))
+            size = 34 if on else 26
+            half = ux.width(species.capitalize(), size, True, True) / 2
+            ux.label(s, r.centerx - half - 8, 411, f"{i+1}", 18, ux.GOLD if on else ux.SOFT, "midright", True, True)
+            ux.label(s, r.centerx, 408, species.capitalize(), size, ux.PAPER if on or r.collidepoint(cursor) else ux.SOFT, "center", True, True)
+        ux.poly(s, [(-2, 470), (1102, 440), (1102, 662), (-2, 662)], (16, 15, 19, 255))
+        ux.poly(s, [(-2, 465), (1102, 435), (1102, 441), (-2, 471)], ux.GOLD)
+        species = self.starter
+        ux.label(s, 40, 506, "Com quem você vai explorar Kanto?", 38, ux.PAPER, "midleft", True, True)
+        x = 40
+        for k in ux.get_catalog().species[species]["types"]:
+            ux.kind(s, x, 548, k, 70)
+            x += 76
+        ux.label(s, x + 6, 548, f"{species.capitalize()}, nível {START_LEVEL}", 18, ux.GOLD, "midleft", True)
+        ux.label(s, 40, 580, TIPS[species], 18, ux.SOFT, "midleft")
+        for j, skill in enumerate(k for k in ux.BOOKS[species] if k.level <= START_LEVEL):
+            s.blit(ux.art_of(skill, 42), (752 + 158 * (j % 2), 480 + 48 * (j // 2)))
+            ux.label(s, 802 + 158 * (j % 2), 501 + 48 * (j // 2), skill.name, ux.fit(skill.name, 104, 19, True, 13, True), ux.PAPER, "midleft", True, True)
+        ux.caption(s, 40, 622, "1 – 4    Selecionar   •   < >    Trocar", 15, ux.MUTED, "midleft")
+        ux.button(s, self, *self.pick_back, "Esc    Voltar")
+        ux.button(s, self, *self.pick_button, "Enter    Escolher " + species.capitalize(), True)
 
     def draw(self, s, cursor=V()):
         bg = self.backdrop()
@@ -277,118 +281,38 @@ class TitleScreen:
         if self.picking:
             self.draw_starters(s, cursor)
             return
-        s.blit(self.logo, (40, 44 + round(2 * sin(self.t * 1.4))))
-        if self.summary:
-            ux.badge(s, 82, 268, 11)
-            ux.label(
-                s, 102, 268, "Kaio    /    " + self.summary, 16, ux.PAPER, "midleft"
-            )
-        else:
-            ux.label(s, 70, 267, "Sua jornada começa aqui.", 18, ux.PAPER, "midleft")
+        s.blit(self.logo, (52, 66))
+        name, *facts = self.summary.split("   •   ") if self.summary else ["Sua jornada começa aqui."]
+        ux.label(s, 62, 272, name, 26, ux.PAPER, "midleft", True, True)
+        ux.label(s, 60, 300, ", ".join(facts), 17, ux.SOFT, "midleft")
         for i, item in enumerate(self.items):
             r = self.button_rect(i)
-            chosen = i == self.sel
-            c = ux.INK if chosen else ux.PAPER
-            ux.card(
-                s,
-                *r,
-                ux.GOLD if chosen else "102038",
-                r=17,
-                alpha=255 if chosen else 207,
-                stroke=None if chosen else "405569",
-            )
-            ux.symbol(
-                s,
-                {
-                    "continue": "play",
-                    "new": "plus",
-                    "options": "settings-2",
-                    "quit": "log-out",
-                }[item],
-                r.x + 30,
-                r.centery,
-                22,
-                c,
-            )
-            ux.label(
-                s, r.x + 56, r.centery, self.LABELS[item], 20, c, "midleft", chosen
-            )
-            if chosen:
-                ux.symbol(
-                    s,
-                    "arrow-right",
-                    r.right - 30 + round(3 * sin(self.t * 4)),
-                    r.centery,
-                    24,
-                    c,
-                )
-        cy = round(BTN_Y0 + BTN_H / 2 + BTN_PITCH * self.focus)
-        img = p.transform.rotozoom(ux.ball(28), -180 * self.focus, 0.51)
-        s.blit(img, img.get_rect(center=(42, cy)))
-        for i, (key, txt) in enumerate([("W / S", "Escolher"), ("Enter", "Confirmar")]):
-            x = 92 + i * 151
-            ux.chip(s, x, 604, key)
-            ux.label(s, x + 35, 604, txt, 15, ux.PAPER, "midleft")
+            on = i == self.sel
+            if on:
+                ux.poly(s, [(r.x + 6, r.y), (r.right + 5, r.y), (r.right - 1, r.bottom), (r.x, r.bottom)], ux.GOLD)
+            ux.label(s, r.x + 22, r.centery - 1, self.LABELS[item], 32, ux.INK if on else ux.PAPER, "midleft", True, True)
+        ux.caption(s, 34, 628, "W / S    Escolher   •   Enter    Confirmar", 15, ux.MUTED, "midleft")
         if self.confirm:
-            ux.shade(s)
-            ux.sheet(s, 307, 209, 486, 258)
-            ux.heading(s, 352, 240, "Novo jogo", "plus")
-            ux.label(
-                s,
-                352,
-                313,
-                "Substituir o progresso de Kaio?",
-                21,
-                ux.PAPER,
-                "midleft",
-                True,
-            )
-            ux.label(
-                s,
-                352,
-                350,
-                "   •   ".join(self.summary.split("   •   ")[:2])
-                if self.summary
-                else "O arquivo atual não pôde ser lido.",
-                16,
-                ux.MUTED,
-                "midleft",
-            )
-            for r, txt, on in (
-                (CONFIRM_OK, "Enter    Substituir", True),
-                (CONFIRM_NO, "Esc    Cancelar", False),
-            ):
-                ux.card(
-                    s,
-                    *r,
-                    ux.RED if on else ux.SLATE,
-                    12,
-                    255,
-                    ux.PAPER if r.collidepoint(cursor) else None,
-                )
-                ux.label(s, *r.center, txt, 16, ux.INK if on else ux.PAPER, title=True)
+            self.cursor = cursor
+            ux.shade(s, 160)
+            ux.sheet(s, 307, 226, 486, 240)
+            ux.label(s, 330, 262, "Começar um novo jogo?", 25, ux.PAPER, "midleft", True)
+            ux.paragraph(s, 330, 302, "O progresso atual de Kaio será substituído e não poderá ser recuperado.", 440, 17, ux.SOFT)
+            text = ", ".join(self.summary.split("   •   ")[:2]) if self.summary else "O arquivo atual não pôde ser lido."
+            ux.label(s, 330, 366, text, 16, ux.GOLD, "midleft", True)
+            ux.button(s, self, *CONFIRM_OK, "Enter    Substituir")
+            ux.button(s, self, *CONFIRM_NO, "Esc    Cancelar", True)
         if self.options is not None:
             self.options.draw(s, cursor)
 
 
 def wordmark():
-    # Two-layer hand-set lockup, ball for the final O, on an upward baseline.
-    im = ux.blank(1010, 440)
-    f = p.font.Font(ux.DIR / "Outfit950.ttf", 242)
-    f.set_italic(True)
-    small = p.font.Font(ux.DIR / "Outfit950.ttf", 114)
-    small.set_italic(True)
-    for ft, txt, x, y, col in [
-        (small, "VALE DO", 111, 4, ux.PAPER),
-        (f, "CEDR", 18, 69, ux.GOLD),
-    ]:
-        ink = ft.render(txt, True, ux.C("082039"))
-        for dx in (-8, 0, 8):
-            for dy in (-6, 5, 18):
-                im.blit(ink, (x + dx, y + dy))
-        im.blit(ft.render(txt, True, ux.C(col)), (x, y))
-    ux.badge(im, 820, 222, 98)
-    ux.star(im, V(919, 115), 37, "ffffff")
-    ux.star(im, V(963, 167), 15, ux.GOLD)
-    im = im.subsurface(im.get_bounding_rect())
-    return p.transform.rotozoom(im, 5, 0.409)
+    """Vale do Cedro em itálico condensado, com a Pokébola no lugar do último O."""
+    face = lambda n: p.font.Font(ux.FONTS / "BarlowCondensed-ExtraBoldItalic.ttf", n)
+    small, big = face(54).render("VALE DO", True, ux.C(ux.PAPER)), face(158).render("CEDR", True, ux.C(ux.PAPER))
+    im = ux.blank(big.get_width() + 130, 200)
+    im.blit(small, (12, 0))
+    im.blit(big, (0, 22))
+    ball = p.transform.rotozoom(ux.ball(50), -10, 1)
+    im.blit(ball, ball.get_rect(center=(big.get_width() + 50, 122)))
+    return im

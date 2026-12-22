@@ -7,6 +7,7 @@ from vale.game import Game, V, p
 from vale.gameplay import economy, gym, instinct
 from vale.gameplay.pokemon import xp_for_level
 from vale.gameplay.progress import Growth
+from vale.ui import gym as gym_ui
 from vale.world import vale
 
 
@@ -76,7 +77,7 @@ if __name__ == '__main__':
         g.keydown(p.K_ESCAPE)
         assert g.trial is None and g.duel is None
         talk(g)
-        g.click(V(570, 500), 1)
+        g.click(V(gym_ui.ACCEPT.center), 1)
         wait(g, lambda: g.active)
         assert g.spawns.selected.species == 'geodude' and g.spawns.selected.trainer == 'Brock'
         # Não há captura, contrato, exploração nem saída durante a prova.

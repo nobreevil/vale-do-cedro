@@ -4,10 +4,10 @@ from math import sin
 import pygame as pg
 from pygame import Vector2 as V
 from vale.gameplay import tutorial
-from vale.ui.design import EDGE, GOLD, INK, JADE, MUTED, PAPER, SLATE, card, chip, label
+from vale.ui.design import GOLD, INK, JADE, MUTED, PAPER, SOFT, box, caption, chip, label
 
-RECT = pg.Rect(16, 404, 386, 112)
-SKIP = pg.Rect(292, 484, 100, 24)
+RECT = pg.Rect(14, 392, 396, 112)
+SKIP = pg.Rect(262, 474, 144, 26)
 
 
 @lru_cache(1)
@@ -39,18 +39,17 @@ def draw(g, s):
     lesson = tutorial.active(g)
     if lesson:
         arrow(g, s)
-    card(s, *RECT, INK, 16, 246, GOLD if lesson else EDGE)
-    s.blit(portrait(), (RECT.x + 12, RECT.y + 14))
-    pg.draw.rect(s, '#' + (GOLD if lesson else JADE), (RECT.x + 11, RECT.y + 13, 78, 78), 2, border_radius=6)
-    label(s, 118, RECT.y + 22, title, 18, GOLD, 'midleft', True)
+    box(s, *RECT, 225)
+    s.fill('#' + (GOLD if lesson else JADE), (RECT.x, RECT.y, 3, RECT.h))
+    s.blit(portrait(), (RECT.x + 16, RECT.y + 18))
+    label(s, 120, RECT.y + 20, title, 18, GOLD, 'midleft', True)
     for i, line in enumerate(body):
-        label(s, 118, RECT.y + 46 + 20 * i, line, 15, PAPER, 'midleft')
+        label(s, 120, RECT.y + 44 + 20 * i, line, 15, PAPER, 'midleft')
     if lesson:
         n = g.progress.lesson
         for i in range(len(tutorial.LESSONS)):
-            pg.draw.circle(s, '#' + (JADE if i <= n else SLATE), (122 + 14 * i, RECT.y + 93), 4)
-        card(s, *SKIP, SLATE, 8, 255, JADE if SKIP.collidepoint(g.cursor) else None)
-        label(s, *SKIP.center, 'Backspace  Pular', 11, MUTED)
+            s.fill('#' + (GOLD if i <= n else '4a4e56'), (120 + 15 * i, RECT.y + 94, 12, 4))
+        caption(s, SKIP.right - 6, SKIP.centery, 'Backspace    Pular', 13, PAPER if SKIP.collidepoint(g.cursor) else MUTED, 'midright')
 
 
 def arrow(g, s):

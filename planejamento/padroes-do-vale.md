@@ -57,6 +57,13 @@ Preservar o peso do nível no dano, os números maiores em críticos e golpes fo
 
 O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGames. Toda mecânica nova de combate deve funcionar contra um alvo e contra um grupo. Executar `python tests/test_mob.py`. A primeira versão está em `previews/combate-em-grupo.mp4` e ainda aguarda a avaliação do usuário.
 
+### Interface do Vale, direção visual aprovada
+
+- Aprovado pelo usuário em 22/12/2026, ao ver as duas propostas, com "Pode ser, mistura as duas". A aprovação vale para a direção visual. O resultado aplicado em todas as telas ainda aguarda a opinião dele.
+- Alcance. Campo, luta e janelas rápidas ficam discretos: fundo escuro quase transparente, cantos retos, linha fina e dourado só na escolha ou ação principal. Abertura, escolha do inicial, pausa, Pokédex, ficha e ginásio ficam sem caixas: cor do tipo, corte diagonal, Pokémon grande e letra condensada. Telas novas seguem uma das duas.
+- Rejeitado. Interface em pixel art, por lembrar jogo antigo de GBA. Molduras metálicas ou douradas, por lembrar jogo genérico de celular. Aparência genérica de painéis iguais em todas as telas.
+- Como verificar. Fotografar com `tools/checks/telas.py`, comparar as telas lado a lado, rodar `tests/test_interface.py` e conferir a prévia `tools/demos/interface_vale_demo.py`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

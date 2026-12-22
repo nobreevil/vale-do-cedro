@@ -413,7 +413,7 @@ class Game:
    self.options.key(k)
    if self.options.closed:self.options=None
    return
-  if self.paused and k==p.K_o:self.open_options();return
+  if self.paused and ux.pause_key(self,k):return
   if k==p.K_BACKSPACE and not self.paused and tutorial.skip(self):return
   if self.dex is not None:ux.dex_key(self,k);return
   if self.duel and k==p.K_x:self.msg('Termine o desafio antes de explorar.');return
@@ -712,15 +712,12 @@ class Game:
   if not self.area and self.field.click(q,button):return
   if self.area:village.click(self,q,button);return
   visible=self.book_mode and not self.hidden
-  if visible and not self.bag and p.Rect(920,200,112,40).collidepoint(q):
-   if button==1:self.keydown(p.K_TAB)
-   return
-  if visible and q.distance_to(V(1008,91))<73:
+  if visible and not self.bag and ux.COMPASS.collidepoint(q):
    if button==1 and vale.here(self.pos) and self.tactical and not self.active:self.keydown(p.K_m)
    return
   if visible and ux.expanded(self) and self.tactical and not self.bag and button==1:
-   if p.Rect(108,543,140,22).collidepoint(q):self.action(p.K_SPACE);return
-   if p.Rect(839,543,162,22).collidepoint(q):self.action(p.K_v);return
+   if ux.DODGE.collidepoint(q):self.action(p.K_SPACE);return
+   if ux.AUTO.collidepoint(q):self.action(p.K_v);return
   if visible and not self.bag and button==1:
    if ux.battle_button(self).collidepoint(q):self.action(p.K_b);return
    for r,entry in ux.battle_rows(self):
@@ -732,43 +729,22 @@ class Game:
      if button==3 or key==self.progress.key:summary.show(self,key)
      elif button==1:party.choose(self,key)
      return
-  if self.bag and p.Rect(786,198,300,362).collidepoint(q):
-   if p.Rect(1029,205,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
-   elif button==1:
-    for tab_i,rect in ux.bag_tab_rects():
-     if rect.collidepoint(q):
-      self.bag_tab=tab_i;self.audio("tick");return
-    if self.bag_tab==0:
-     if ux.bag_shop_rect().collidepoint(q):
-      self.find_shop();return
-     from vale.gameplay import economy
-     for idx,rect in ux.bag_item_rects():
-      if rect.collidepoint(q):
-       ok,info=economy.use_item(self,idx)
-       if info:self.msg(info)
-       if not ok:self.audio("dismiss")
-       return
-     from vale.gameplay.capture import BALL_NAMES
-     for bid,rect in ux.bag_ball_rects():
-      if rect.collidepoint(q):
-       self.progress.select_ball(bid);self.audio("tick")
-       self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');break
-    else:
-     for sid,rect in ux.bag_stone_rects():
-      if rect.collidepoint(q):
-       self.use_stone(sid);break
+  if self.bag and ux.BAG.collidepoint(q):
+   if button==1:ux.bag_click(self,q)
    return
-  if visible and not self.bag and not ux.expanded(self) and p.Rect(429,612,242,34).collidepoint(q):
-   if button==1 and q.x>=626:self.action(p.K_ESCAPE);return
-   if button==1 and q.x>=583:self.action(p.K_i);return
-   if button==1:self.bar_time=2.;self.audio("open")
-   return
-  if visible and not self.bag and 575<=q.y<653 and 89<=q.x<1009 and ux.expanded(self):
+  if visible and not self.bag and not ux.expanded(self):
+   for name,*_ in ux.TRAY:
+    if ux.tray_rect(name).collidepoint(q):
+     if button!=1:return
+     if name=='moves':self.bar_time=2.;self.audio("open")
+     else:self.keydown(ux.TRAY_KEYS[name])
+     return
+  if visible and not self.bag and ux.BAR_Y-4<=q.y<656 and ux.BAR_X<=q.x<ux.action_rect(4).right and ux.expanded(self):
    if button!=1:return
    if ux.move_rect(-1).collidepoint(q):self.action(p.K_g);return
    for i in range(len(self.book)):
     if ux.move_rect(i).collidepoint(q):self.cast(i);return
-   for i,k in enumerate((p.K_e,p.K_f,p.K_i,p.K_ESCAPE)):
+   for i,k in enumerate((p.K_e,p.K_z,p.K_f,p.K_i,p.K_ESCAPE)):
     if ux.action_rect(i).collidepoint(q):self.action(k);return
    return
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
@@ -884,6 +860,12 @@ class Game:
    self.fishing.reel(self);return
   if k==p.K_SPACE and self.tactical:
    self.dodge();return
+  if k==p.K_z and not self.legacy:
+   from vale.gameplay import economy
+   ok,info=economy.use_item(self,economy.POTION_IDX)
+   if info:self.msg(info)
+   if not ok:self.audio('dismiss')
+   return
   if k==p.K_v and self.tactical:
    self.auto_attack=not self.auto_attack;self.settings.set('auto_attack',self.auto_attack)
    self.msg('Auto-ataque ligado' if self.auto_attack else 'Auto-ataque desligado');return
@@ -976,8 +958,8 @@ class Game:
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
   self.last_overlay=overlay
-  self.hover_time=self.hover_time+dt if self.cursor.y>=567 and 89<=self.cursor.x<=1009 and not p.Rect(425,606,250,48).collidepoint(self.cursor) and not self.bag and not self.paused else 0.
-  self.bar_time=.45 if self.hover_time>.24 or (self.bar_time>0 and self.cursor.y>=567) else max(0,self.bar_time-dt)
+  self.hover_time=self.hover_time+dt if self.cursor.y>=ux.BAR_Y and ux.BAR_X<=self.cursor.x<=ux.action_rect(4).right and not p.Rect(350,596,400,64).collidepoint(self.cursor) and not self.bag and not self.paused else 0.
+  self.bar_time=.45 if self.hover_time>.24 or (self.bar_time>0 and self.cursor.y>=ux.BAR_Y-4 and ux.BAR_X<=self.cursor.x<=ux.action_rect(4).right) else max(0,self.bar_time-dt)
   if self.dex is not None:
    self.dex_time+=dt;self.specimen.react(dt);return
   if self.paused:return
@@ -1351,23 +1333,17 @@ class Game:
   if self.growing is not None and self.growing>=0:
    a=self.growing
    growth_fx(ui,b,a,self.evolving,self.effects)
-   if show_hud and not self.paused:
-    ux.sheet(ui,302,461,496,87)
-    ux.symbol(ui,'sparkles',342,503,30,ux.GOLD)
-   title='Evoluindo…' if self.evolving and a<2.2 else self.progress.form.capitalize()+'   •   Nível '+str(self.progress.level)
-   if show_hud and not self.paused:ux.label(ui,568,487,title,24,ux.GOLD,title=True)
+   title='Evoluindo…' if self.evolving and a<2.2 else f'{self.progress.name()} chegou ao nível {self.progress.level}!'
    lead=f'+{self.award} XP' if self.award else 'Evolução por pedra'
    detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'{lead}   •   Vida máxima {self.progress.max_hp}'
-   if show_hud and not self.paused:ux.label(ui,568,522,detail,17,ux.JADE)
-  elif 0<=t-self.reward<.94:
+   if show_hud and not self.paused:ux.announce(ui,title,detail)
+  elif 0<=t-self.reward<.94 and self.dex is None and not self.paused and not self.modal():
    text(b.x,b.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
   if self.whiteout_age is not None:
    fade_a=round(255*unit(self.whiteout_age/1.3))
    curtain=blank(W,H);curtain.fill((8,10,18,fade_a));ui.blit(curtain,(0,0))
-   ux.sheet(ui,311,254,478,151)
-   ux.symbol(ui,'heart-pulse',550,285,30,ux.RED)
-   ux.label(ui,550,325,'Equipe sem energia',28,ux.PAPER,title=True)
-   ux.label(ui,550,364,'Retornando ao Centro Pokémon…',17,ux.MUTED)
+   ux.label(ui,550,300,'Equipe sem energia',46,ux.PAPER,title=True,tall=True)
+   ux.label(ui,550,346,'Voltando ao Centro Pokémon…',18,ux.SOFT)
   self.overlays(ui,show_hud)
   if reveal:
    base.set_alpha(int(175*(1-self.menu_age/.18)**3))
@@ -1377,7 +1353,7 @@ class Game:
   if not show_hud:return
   site=pallet.near(self)
   if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.summary is not None):
-   ux.toast(ui,"Enter   •   "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
+   ux.toast(ui,"Enter    "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.atlas is not None:atlas.draw(self,ui);return
@@ -1385,7 +1361,7 @@ class Game:
   if self.summary is not None:summary.draw(self,ui);return
   if self.trial:gym_ui.draw(self,ui);return
   gym_ui.curtain(self,ui)
-  if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
+  if self.settings.show_fps:ux.chip(ui,890,24,f'{self.fps:.0f} FPS',ux.JADE)
   if self.options is not None:self.options.draw(ui,self.cursor)
  def crossing(self):
   """Clareia a cena depois de atravessar uma porta ou uma passagem."""

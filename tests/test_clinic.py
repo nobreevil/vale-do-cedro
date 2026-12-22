@@ -2,6 +2,7 @@ import _bootstrap  # noqa: F401
 from vale.game import *
 from arena import arena
 from tempfile import TemporaryDirectory
+from vale.ui import box
 def walk(g,n,d=V()):
  for _ in range(n):g.step(1/30,d)
 def enter(g):
@@ -26,11 +27,11 @@ if __name__=='__main__':
   g.keydown(p.K_ESCAPE);age=g.care;walk(g,30);assert g.care==age
   g.keydown(p.K_ESCAPE);walk(g,125);assert g.menu=='done' and not clinic.needed(g)
   confirm();walk(g,51,V(1,0));confirm();assert g.menu=='depot',g.local
-  g.keydown(p.K_DOWN);g.keydown(p.K_RIGHT);assert 'squirtle' not in party.roster(g)
-  g.keydown(p.K_TAB);g.keydown(p.K_RIGHT);assert g.balls==8
+  g.keydown(p.K_RIGHT);g.keydown(p.K_g);assert 'squirtle' not in party.roster(g)
+  g.keydown(p.K_TAB);g.keydown(p.K_g);assert g.balls==8
   h=Game(Growth(path));assert h.balls==8 and h.progress.stored=={'squirtle'} and h.progress.vault[0]==1
-  g.keydown(p.K_LEFT);assert g.balls==9
-  g.keydown(p.K_TAB);g.keydown(p.K_DOWN);g.keydown(p.K_LEFT);assert len(party.roster(g))==3
+  g.keydown(p.K_r);assert g.balls==9
+  g.keydown(p.K_TAB);g.keydown(p.K_RIGHT);g.keydown(p.K_SPACE);assert len(party.roster(g))==3
   g.keydown(p.K_ESCAPE);walk(g,51,V(-1,0));walk(g,55,V(0,1))
   assert not g.area
   walk(g,114,V(0,1))
@@ -39,14 +40,15 @@ if __name__=='__main__':
  g=Game();enter(g)
  g.click(V(548,208),1);confirm();assert g.menu=='healthy'
  confirm();walk(g,51,V(1,0));confirm()
- g.click(V(802,238),1);assert g.progress.key=='squirtle' and g.progress.stored=={'blastoise'}
- g.click(V(802,295),1);assert g.progress.stored=={'blastoise'}
- g.click(V(612,238),1);assert not g.progress.stored
+ tap=lambda *q:[g.click(V(r.center),1) for r in q]
+ tap(box.cell(0),box.STORE);assert g.progress.key=='squirtle' and g.progress.stored=={'blastoise'}
+ tap(box.cell(1),box.STORE);assert g.progress.stored=={'blastoise'}
+ tap(box.cell(0),box.TAKE);assert not g.progress.stored
  g.keydown(p.K_TAB)
  for i in range(5):
   count=g.progress.pack[i]
-  g.click(V(802,238+i*57),1);assert g.progress.pack[i]==count-1
-  g.click(V(612,238+i*57),1);assert g.progress.pack[i]==count
+  tap(box.cell(i),box.STORE);assert g.progress.pack[i]==count-1
+  tap(box.TAKE);assert g.progress.pack[i]==count
  print('Depósito por mouse, parceiro ativo e proteção da equipe OK')
  g=Game();walk(g,9,V(1,0))
  for i in range(171):

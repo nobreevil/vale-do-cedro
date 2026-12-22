@@ -8,7 +8,7 @@ from vale.game import Game, V, p, ensure_display
 from vale.gameplay import records
 from vale.gameplay.pokemon import NATURES, STAT_KEYS
 from vale.gameplay.progress import Growth, xp_for_level
-from vale.ui import atlas, goals, interface as ux, summary
+from vale.ui import atlas, box, goals, interface as ux, summary
 from vale.world import vale, village
 
 ensure_display()
@@ -107,13 +107,13 @@ if __name__ == '__main__':
         for name in village.FILTERS:
             shown[village.FILTERS[g.pc_filter]] = village._depot_list(g)
             g.draw()
-            g.click(V(village.FILTER_BOX.center), 1)
+            g.click(V(box.FILTER.center), 1)
         assert len(shown['Equipe']) == 6 and len(shown['Esta Box']) == total - 6 and len(shown['Shiny']) == 1
         assert len(shown['Repetidos']) == 3
         g.pc_filter = 2
         g.keydown(p.K_e)                    # Box 2 está vazia
         assert village._depot_list(g) == [] and g.menu == 'depot'
-        for k in (p.K_RETURN, p.K_s, p.K_RIGHT, p.K_DOWN):
+        for k in (p.K_RETURN, p.K_s, p.K_g, p.K_SPACE, p.K_DOWN):
             g.keydown(k)
         assert g.summary is None and g.freeing is None
         g.draw()
@@ -155,7 +155,7 @@ if __name__ == '__main__':
         g.draw()
         ux.dex_select(g, tuple(ux.DEX).index('pidgey'))
         g.draw()
-        g.click(V(500, 306), 1)
+        g.click(V(ux.dex_skill(0).center), 1)
         assert g.dex_preview is None
         g.keydown(p.K_ESCAPE)
         sp = next(s for s in g.spawns.spawns if s.id == 'campina')
