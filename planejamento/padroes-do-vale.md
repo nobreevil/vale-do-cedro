@@ -160,10 +160,11 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Equipe, batalha, mochila, golpes, menu, registro e conversa no campo. Substitui a preferência por campo livre. A linguagem visual aprovada da interface não muda.
 - Como verificar. Executar `tests/test_dock.py` e `tests/test_interface.py` e comparar com `previews/paineis.mp4`.
 
-### Viridian moderna, aguardando avaliação
+### Viridian moderna · revisão d98bf45 aprovada ("Muito melhor")
 
 - Em 22/12/2026 o usuário enviou os desenhos da cidade de amostra. Seis prédios deixaram de ser medievais, e a rua ganhou calçada, praça com Pokébola, postes, painéis, máquinas, bancos e árvores mais finas.
-- Alcance. Só Viridian e a mata que encosta nela. Pallet, Pewter e o acampamento esperam a aprovação desta amostra.
+- Alcance. Em 22/12/2026 o usuário aprovou e autorizou levar o padrão a Pallet e Pewter. É a referência das próximas cidades: fachada de frente com símbolo luminoso, calçada, mobília moderna, praça própria, árvores de copa compacta e interiores com letreiro. Os desenhos novos são feitos pelo usuário a partir de `planejamento/pedidos/pallet-pewter-gemini.txt`.
+- Substitui o visual medieval das cidades. Os moradores, as conversas e os ofícios aprovados de Pallet e Pewter continuam, adaptados aos prédios novos.
 - Substitui, em Viridian, o fogo e a fumaça da forja pela solda da linha de montagem e pela fumaça da chaminé. Continuam a conversa da jardineira com o caçador, a rega, as borboletas e as abelhas junto às colmeias.
 - Como verificar. Executar `tests/test_viridian_moderna.py`, `tests/test_city_life.py` e `tests/test_nightlife.py`, e comparar com `previews/viridian-moderna.mp4`.
 

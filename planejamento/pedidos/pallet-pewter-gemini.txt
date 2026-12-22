@@ -1,0 +1,90 @@
+PALLET, PEWTER E ACAMPAMENTO - PEDIDOS PARA O GEMINI
+====================================================
+
+COMO USAR
+1. Em CADA conversa nova, anexe a imagem "referencia-cidades.png" (sao os seus predios de Viridian).
+2. Cole primeiro o texto REGRAS. Depois cole um pedido por vez (1 a 13).
+3. Os pedidos 1 a 6 e o 11 tem DOIS predios na mesma imagem, lado a lado. Confira se eles nao se encostam.
+4. Se sair com texto errado, gente, chao ou sombra, peca: "refaca sem isso".
+5. Salve em PNG com o nome indicado, na maior qualidade, sem recortar nem reduzir.
+6. Junte tudo em um ZIP e me mande. Nao precisa tirar o fundo: eu tiro.
+
+Pode mandar em partes: 1 a 8 ja fecham Pallet, 9 a 13 fecham Pewter e o acampamento.
+Calcada, postes, bancos, paineis, maquinas, cercas e a maioria das arvores eu reaproveito de Viridian.
+
+
+--- REGRAS (cole primeiro) ---
+
+Vou te pedir desenhos para um RPG 2D visto de cima, no estilo da imagem anexada. Siga sempre:
+- Mesmo estilo da referencia: pixel art pintada, muito detalhada, contorno escuro fino, cores vivas.
+- Mesmo angulo da referencia: fachada de frente para a camera, vista um pouco de cima, com o telhado aparecendo. Nada de vista isometrica ou em diagonal.
+- Luz do dia vindo de cima e da esquerda.
+- Mundo Pokemon moderno: paredes claras, vidro, telhas ou metal colorido, letreiros luminosos. Nada medieval: sem castelo, madeira rustica, palha, tochas, lampioes, brasoes ou bandeiras.
+- Fundo magenta liso (#FF00FF) em toda a volta. Sem chao, grama, calcada, sombra no chao, pessoas ou Pokemon. Nada de rosa ou roxo forte nos vidros.
+- Sem palavras escritas. Use simbolos.
+- Cada objeto inteiro dentro da imagem, com folga nas bordas, sem cortar nada.
+- Quando eu pedir dois predios, desenhe os dois lado a lado, do mesmo tamanho, apoiados na mesma linha, com um vao largo de magenta entre eles.
+- Imagem quadrada, na maior resolucao possivel.
+
+
+===== PALLET: cidade pequena a beira-mar, casas claras, calma, verde e azul =====
+
+--- 1. casa_laboratorio.png ---
+Dois predios separados.
+Esquerda: a casa do heroi, dois andares, pequena e acolhedora. Paredes brancas, telhado vermelho de telhas, porta azul no centro, janelas com vasos de flores, uma antena de TV e uma caixa de correio vermelha na frente.
+Direita: laboratorio do professor Pokemon, largo, dois andares. Paredes brancas com faixa azul-petroleo, telhado azul-petroleo, porta de vidro automatica no centro, cupula de observatorio e paineis solares no telhado, antena parabolica e uma grande Pokebola luminosa sobre a porta.
+
+--- 2. farmacia_pousada.png ---
+Dois predios separados.
+Esquerda: farmacia de remedios naturais para Pokemon, um andar. Paredes brancas, telhado verde, toldo listrado verde e branco, porta de vidro no centro, vitrine com frascos coloridos, vasos de ervas na frente e um simbolo de frasco com folha luminoso sobre a porta.
+Direita: pousada pequena de praia, dois andares. Paredes creme, telhado azul-claro, varanda com guarda-corpo branco no andar de cima, porta de vidro no centro, guarda-sol e um simbolo de cama luminoso na fachada.
+
+--- 3. atelie_padaria.png ---
+Dois predios separados.
+Esquerda: atelie de roupas, um andar. Paredes brancas, telhado lilas-azulado, toldo listrado azul e branco, porta de vidro no centro, vitrine com dois manequins usando jaqueta e bone, e um simbolo de camiseta luminoso sobre a porta.
+Direita: padaria moderna, um andar. Paredes creme, telhado laranja, toldo listrado laranja e branco, porta de vidro no centro, vitrine cheia de paes e bolos, chamine metalica no telhado e um simbolo de pao luminoso sobre a porta.
+
+--- 4. energia_farol.png ---
+Dois predios separados, mais altos que largos.
+Esquerda: usina de vento da cidade. Uma torre branca e fina com turbina eolica de tres pas brancas, saindo de uma base pequena de paredes brancas com faixa verde, porta de vidro no centro e paineis solares ao lado. As pas inteiras dentro da imagem.
+Direita: farol moderno a beira-mar. Torre branca com faixas vermelhas, cabine de vidro com luz amarela no topo, sacada com guarda-corpo, base redonda baixa com porta azul no centro.
+
+--- 5. escola_arquivo.png ---
+Dois predios separados.
+Esquerda: escola de treinadores, larga, dois andares. Paredes brancas com faixa vermelha, telhado vermelho, porta dupla de vidro no centro, muitas janelas, relogio redondo e uma Pokebola na fachada.
+Direita: biblioteca e arquivo da cidade, dois andares. Paredes creme com colunas lisas modernas, telhado plano azul-marinho, janelas de vidro altas mostrando estantes de livros, porta de vidro no centro e um simbolo de livro aberto luminoso sobre a porta.
+
+--- 6. pesca_armazem.png ---
+Dois predios separados.
+Esquerda: loja de pesca, um andar. Paredes de tabuas pintadas de azul-claro, telhado branco, toldo azul, porta de vidro no centro, varas de pescar e boias na frente e um simbolo de peixe com anzol luminoso sobre a porta.
+Direita: armazem do porto, um andar alto. Paredes de metal cinza-azuladas, telhado metalico azul, porta de enrolar aberta no centro mostrando caixas empilhadas, um conteiner laranja ao lado e um simbolo de ancora na fachada.
+
+--- 7. expedicoes.png ---
+Um predio sozinho: casa das expedicoes, base de exploradores, dois andares. Paredes brancas com faixa laranja, telhado verde-escuro, porta de vidro no centro, antena de radio, painel digital de mapa na fachada, mochilas e uma bicicleta na frente e um simbolo de bussola luminoso sobre a porta.
+
+--- 8. pallet_pecas.png ---
+Uma folha com 8 objetos separados, em 4 colunas e 2 linhas, com bastante espaco entre eles, todos de frente e do mesmo estilo:
+linha 1: chafariz redondo de pedra clara com uma Pokebola no topo e agua azul caindo; palmeira alta com copa compacta; arvore redonda com frutinhas vermelhas e tronco visivel; arbusto redondo com frutinhas vermelhas.
+linha 2: lancha pequena branca e azul vista de lado; guarda-sol azul e branco com cadeira de praia; tres caixotes de plastico de porto empilhados, com uma boia; caixa de colmeia moderna amarela e branca com telhadinho.
+
+
+===== PEWTER: cidade de pedra e montanha, cinza-claro, areia e laranja =====
+
+--- 9. museu.png ---
+Um predio sozinho: museu de ciencias, largo e grande, dois andares. Paredes de pedra clara lisa e vidro, cupula de vidro azul no centro do telhado, grande entrada de vidro no centro, esqueleto de fossil de dinossauro aparecendo atras do vidro e um simbolo de amonite luminoso sobre a porta.
+
+--- 10. ginasio.png ---
+Um predio sozinho: ginasio Pokemon do tipo pedra, grande e imponente. Paredes cinza e areia com blocos de rocha nas laterais, telhado cinza-escuro curvo como o de um estadio, faixa laranja, entrada larga de vidro no centro com poucos degraus, refletores no telhado e um grande emblema luminoso de rocha com uma Pokebola sobre a porta.
+
+--- 11. mineracao_barraca.png ---
+Dois predios separados.
+Esquerda: oficina de corte de pedra, um andar alto. Paredes cinza-claras com faixa laranja, telhado metalico laranja, porta de vidro no centro, portao aberto a direita mostrando um bloco de pedra e uma serra moderna, e um simbolo de martelo com cristal luminoso sobre a porta.
+Direita: barraca de vendas de acampamento, um trailer branco e vermelho com balcao aberto no centro, toldo listrado vermelho e branco, prateleira com pocoes, Pokebolas e mochilas, e luzinhas no toldo.
+
+--- 12. pewter_pecas.png ---
+Uma folha com 8 objetos separados, em 4 colunas e 2 linhas, com bastante espaco entre eles, todos de frente e do mesmo estilo:
+linha 1: estatua de Rhydon em pedra cinza sobre pedestal moderno liso; arvore de outono laranja, redonda e compacta, com tronco visivel; arvore de outono amarela, fina e alta; arbusto alaranjado redondo.
+linha 2: vitrine de rua com um fossil dentro; grupo de cristais azuis saindo de uma rocha; pilar baixo de pedra com luz laranja no topo; barraca de camping moderna laranja e cinza.
+
+--- 13. praca_pewter.png ---
+Um piso circular decorado visto de cima, em forma de oval deitado (altura = 70% da largura): praca de pedra cinza e areia com o desenho de uma montanha dentro de uma Pokebola e um anel de luz laranja na borda. Fundo magenta em volta.
