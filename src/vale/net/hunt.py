@@ -553,4 +553,4 @@ def stage(g, peer, move, aim, at):
     """O que `foe_fx` precisa para desenhar o golpe do parceiro de um vizinho."""
     from types import SimpleNamespace as N
     return N(foe_move=move, foe_delay=0., foe_duration=move.duration, foe_aim=aim, pulse=at, t=g.t, cam=g.cam, active=True,
-             effects=g.effects, foe=peer.pet_pos, wild=peer.pet, companion=N(rig=N(tag=70)))
+             effects=g.effects, foe_shots=(), foe_blows=(), foe=peer.pet_pos, wild=peer.pet, companion=N(rig=N(tag=70)))

@@ -1,5 +1,5 @@
 from vale.gameplay import flow, party, peril
-from vale.engine import faint, field_fx, foe_fx, nightlife, strikes
+from vale.engine import body, faint, field_fx, foe_fx, nightlife, strikes
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
 from vale.gameplay.skills import *
@@ -56,18 +56,21 @@ def render(s,g,h,b,f):
  facing=-1 if b.x>f.x else 1
  axis=(f-b).normalize() if f!=b else V(1,0)
  human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else pulse(age,.83))
- b=b+lunge(g,age)-axis*(kick*6+hurt*13)+axis*7*pulse(t-g.auto_at,.24)
+ lean=body.Stance()
+ if firing and not g.pet_down and not g.swapping:
+  aimed=g.impact_position if g.impact_position is not None else g.foe
+  lean=body.of(move,move in CONTACT,age,g.pet.distance_to(aimed),g.companion.rig.hovering)
+ if g.active and not g.pet_down and not g.swapping and not g.legacy:lean=lean+body.jab(t-g.auto_at)
+ b=b+lunge(g,age)-axis*(kick*6+hurt*13)+axis*9*pulse(t-g.auto_at,.3)
  if g.rebound:
   back,when=g.rebound
   b+=back*(1-fade(t,when,when+.3))
+  if back.length()>12:lean=lean+body.hop(t-when)
  if g.companion.rig is RIGS['stantler']:
-  turtle,muzzles=g.companion.pose(t,ram=brace,shock=hurt)
+  turtle,muzzles=body.pose(g.companion,t,lean,ram=brace,shock=hurt)
  else:
   actor=g.companion
-  if move==SPIN and firing and 0<age<move.duration:
-   from copy import copy
-   actor=copy(actor);actor.facing=(actor.facing+round(16*fade(age,0,move.duration)))%8
-  turtle,muzzles=actor.pose(t,kick=kick,brace=brace,hurt=hurt)
+  turtle,muzzles=body.pose(actor,t,lean+(body.struck(t-g.pet_struck,g.companion.rig.hovering) if smooth and hurt else body.Stance()),kick=kick,brace=brace,hurt=hurt)
  if g.growing is not None and g.effects and g.growing>0:
   flash=pulse(g.growing-1.5,1.4)
   if flash:
@@ -81,6 +84,7 @@ def render(s,g,h,b,f):
  if g.active and move==WAVE:strikes.sea(s,t,g.wave_center-g.cam,age,WAVE_X,WAVE_Y)
  if visible:
   f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)+foe_fx.lunge(g)
+  poise=(foe_fx.stance(g,g.spawns.selected) if g.foe_move is not PSY else body.Stance())+(body.struck(min(q for q in (age-move.impact,*(t-b_.hit-b_.cast_move.impact for b_ in g.flow if b_.cast_move)) if 0<q<.43),g.wild.rig.hovering) if shock and not g.herd.selected else body.Stance())
  if getattr(g,'loot',None):
   from vale.gameplay.economy import draw_loot
   for drop in g.loot:
@@ -118,6 +122,7 @@ def render(s,g,h,b,f):
  if pet_shiny:
   turtle=shiny_fx.recolor_shiny(turtle,g.progress.form)
  images=field_fx.actors(g,s,h,b,human,turtle)
+ if not g.field.busy:images=[body.entry(q,im,a,lean) if im is turtle and not o else (q,im,a,*o) for q,im,a,*o in images]
  if t-g.hurt_at<.22 or g.whiteout_age is not None and not g.vigor:
   now,base=tinted(human,(150,20,20) if t-g.hurt_at<.22 else None),g.hero.rig.anchor
   if g.whiteout_age is not None and not g.vigor:now,base=faint.topple(now,base,g.whiteout_age,1 if g.foe.x<h.x+g.cam.x else -1)
@@ -168,9 +173,11 @@ def render(s,g,h,b,f):
    pt=q-g.cam
    if -150<pt.x<s.get_width()+150 and -30<pt.y<s.get_height()+actor.rig.tag+16:
     struck=t-getattr(sp,'struck',-10)
-    sp_im,ports=actor.pose(t,shock=pulse(struck,.43)) if 0<struck<.43 else actor.pose(t)
+    held=body.struck(struck,actor.rig.hovering) if 0<struck<.43 else body.Stance()
     if getattr(sp,'fight',None):
-     with mob.lens(g,sp):pt=pt+foe_fx.lunge(g)
+     with mob.lens(g,sp):pt=pt+foe_fx.lunge(g);held=foe_fx.stance(g,sp)+held
+    sp_im,ports=body.pose(actor,t,held,**(dict(shock=pulse(struck,.43)) if 0<struck<.43 else {}))
+    if getattr(sp,'fight',None):
      mobs.append((sp,pt,ports))
     if 0<struck<.5:splash.append((pt-V(0,actor.rig.tag*.5),pt,struck,getattr(sp,'struck_by',move)))
     if sp.shiny:
@@ -178,9 +185,9 @@ def render(s,g,h,b,f):
      shiny_auras.append((pt,sp.actor.rig.tag))
     if getattr(sp,'is_boss',False) or getattr(sp,'titan',False):
      boss_auras.append((pt,sp.actor.rig.tag))
-    images.append((pt,sp_im,actor))
+    images.append(body.entry(pt,sp_im,actor,held))
  if visible:
-  target,orbs=g.wild.pose(t,shock=shock,ram=ram)
+  target,orbs=body.pose(g.wild,t,poise,shock=shock,ram=ram)
   sp_name,_,_,_,foe_shiny,_=g.target_info()
   if foe_shiny:
    target=shiny_fx.recolor_shiny(target,sp_name)
@@ -191,7 +198,7 @@ def render(s,g,h,b,f):
   if g.attempt:
    pose=g.attempt.absorb(target,g.wild.rig.anchor)
    if pose:images.append((f,pose[0],g.wild,pose[1]))
-  else:images.append((f,target,g.wild))
+  else:images.append(body.entry(f,target,g.wild,poise))
  aim=f
  if g.impact_position is not None and age<move.duration:aim=g.impact_position-g.cam
  scene.combat(g,b,f,muzzles,orbs if visible else [],aim)
@@ -319,12 +326,15 @@ def draw_group(s,images,scene=None,props=(),shown=()):
  drawables=[]
  for q,img,motion,*override in images:
   anchor=override[0] if override else motion.rig.anchor
-  if not override or anchor==motion.rig.anchor:ground(s,q,*motion.rig.shadow)
+  air=override[1] if len(override)>1 else None
+  if not override or air or anchor==motion.rig.anchor:ground(s,q,*motion.rig.shadow)
   if scene:scene.add(q-V(0,anchor*.4),135,(67,61,50),scene.night,casts=False)
   if motion.walking and not motion.rig.hovering:dust(s,q,motion.phase,motion.rig.shadow[0]/71,nightlife.footing(q+scene.cam) if scene else None)
-  if not override:
-   if scene:scene.shadow(s,q,img,anchor)
-   else:shade(s,q,img,anchor)
+  if air and air.dust is not None and not motion.rig.hovering:dust(s,q,air.dust,motion.rig.shadow[0]/60,nightlife.footing(q+scene.cam) if scene else None)
+  if not override or air:
+   on=motion.rig.anchor if air else anchor
+   if scene:scene.shadow(s,q,img,on)
+   else:shade(s,q,img,on)
   drawables.append((q.y,img,(round(q.x-img.get_width()/2),round(q.y-anchor))))
  for prop_img,prop_pos,sort_y in props:
   drawables.append((sort_y,prop_img,(round(prop_pos.x),round(prop_pos.y))))

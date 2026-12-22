@@ -301,13 +301,17 @@ def make_spritesheet_draw(actor_id: str):
         shock = float(action.get("shock", 0.0))
         order = float(action.get("order", 0.0))
 
+        gait = round(float(action.get("gait", 0)))
+
         attack_val = max(brace, kick * 0.8, ram, order)
         hurt_val = max(hurt, shock)
 
         if cardinal:
             frame_name = "idle"
             if hurt_val <= 0.35:
-                if attack_val > 0.25:
+                if gait:
+                    frame_name = ("step_a", "idle", "step_b", "idle")[gait - 1]
+                elif attack_val > 0.25:
                     frame_name = "step_a"
                 elif not walking and not wings and abs(e.sway) > .75:
                     # Troca o apoio das patas no auge do balanço.
@@ -323,8 +327,10 @@ def make_spritesheet_draw(actor_id: str):
             frame_name = _pick_frame_name(
                 rows, phase, walking, attack_val, hurt_val, e.breath
             )
+            if gait and hurt_val <= .35 and f"walk{gait - 1}" in rows:
+                frame_name = f"walk{gait - 1}"
         base_img = frames[view][frame_name]
-        if cardinal and hurt_val <= .35 and attack_val <= .25:
+        if cardinal and hurt_val <= .35 and attack_val <= .25 and not gait:
             air, lean, _ = idle_key(e, walking, hovering)
             if hovering:
                 base_img = floating(base_img, air * 2 - 3)

@@ -388,14 +388,23 @@ class Online:
     @staticmethod
     def posed(g, q):
         """Parceiro do vizinho, na pose do golpe em curso."""
+        from vale.engine import body
         from vale.gameplay.combat import fade, pulse
         age, move = g.t - q.at, q.move
         if move is None or not 0 <= age < move.duration or move.power < 0:
             return q.pet.pose(g.t)
+        lean = Online.stance(g, q)
         brace = fade(age, 0, move.release) * (1 - fade(age, move.impact + move.sustain - .12, move.duration))
         if q.form == 'stantler':
-            return q.pet.pose(g.t, ram=brace)
-        return q.pet.pose(g.t, kick=pulse(age - move.release, .31) * 1.35, brace=brace)
+            return body.pose(q.pet, g.t, lean, ram=brace)
+        return body.pose(q.pet, g.t, lean, kick=pulse(age - move.release, .31) * 1.35, brace=brace)
+
+    @staticmethod
+    def stance(g, q):
+        from vale.engine import body, foe_fx
+        jabs = [g.t - born for _, _, born in q.shots]
+        now = foe_fx.stance(stage(g, q, q.move, q.aim, q.at)) if q.move else body.Stance()
+        return now + body.jab(min(jabs)) if jabs else now
 
     @staticmethod
     def lunge(g, q):
@@ -423,7 +432,7 @@ class Online:
 
     def images(self, g, s):
         """Peças dos vizinhos para render.draw_group, na mesma ordem de profundidade."""
-        from vale.engine import field_fx, shiny
+        from vale.engine import body, field_fx, shiny
         from vale.gameplay.field import Field
         out, area = self.hunt.images(g, s), s.get_rect().inflate(340, 340)
         for q in self.visible():
@@ -441,5 +450,5 @@ class Online:
             if q.pet and st['a'] and not (g.versus and g.versus.uid == q.id):
                 im, q.ports = self.posed(g, q)
                 by = by + self.lunge(g, q)
-                out.append((by, shiny.recolor_shiny(im, q.form) if st['s'] else im, q.pet))
+                out.append(body.entry(by, shiny.recolor_shiny(im, q.form) if st['s'] else im, q.pet, self.stance(g, q)))
         return out

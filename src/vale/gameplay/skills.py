@@ -57,9 +57,8 @@ def lunge(g,age):
  dst=g.impact_position if g.impact_position is not None else g.foe
  v=dst-g.pet
  if v.length()<1:return V()
- k=fade(age,move.release,move.impact)*(1-fade(age,move.impact+.07,move.duration))
- leap=38 if move==STOMP else 12 if move in (SKULL,ZEN,HORN) else 4
- return v.normalize()*max(0,v.length()-g.companion.rig.shadow[0]-17)*k-V(0,leap*sin(k*m.pi))
+ from vale.engine import body
+ return body.route(move,age,v,body.gap(g.companion.rig,g.wild.rig,v))
 
 def special(s,move,ports,body,end,age,fx):
  if not 0<=age<move.duration:return

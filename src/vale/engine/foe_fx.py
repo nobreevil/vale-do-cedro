@@ -1,25 +1,62 @@
 """Golpes dos selvagens: investida, preparo e o desenho de engine/strikes.py."""
 from pygame import Vector2 as V
-from vale.engine import strikes
-from vale.gameplay.combat import WAVE, WAVE_X, WAVE_Y, fade, unit
+from vale.engine import body as body_fx, strikes
+from vale.gameplay.combat import WAVE, WAVE_X, WAVE_Y, unit
 from vale.gameplay.instinct import lens
 from vale.gameplay.skills import CONTACT
+
+EARLY = .14
 
 
 def age_of(g):
     return g.t - g.pulse - g.foe_delay
 
 
+def age_since(g):
+    return g.t - g.pulse
+
+
 def lunge(g):
     """Investida até a marca no chão, com volta à posição real."""
+    return sum((dash(g) for _ in returning(g)), dash(g))
+
+
+def dash(g):
     move, age = g.foe_move, age_of(g)
-    if move not in CONTACT or g.foe_aim is None or not g.active or not 0 <= age < move.duration:
+    if move not in CONTACT or g.foe_aim is None or not g.active or not -EARLY <= age < move.duration or age_since(g) < 0:
         return V()
     way = g.foe_aim - g.foe
     if way.length() < 1:
         return V()
-    k = fade(age, move.release, move.impact) * (1 - fade(age, move.impact + .07, move.duration))
-    return way.normalize() * max(0, way.length() - g.wild.rig.shadow[0] - 17) * k
+    return body_fx.route(move, age, way, body_fx.gap(g.wild.rig, (g.hero if getattr(g, 'exposed', False) else g.companion).rig, way), early_of(g))
+
+
+def returning(g):
+    """Investidas anteriores que ainda estão voltando quando o próximo golpe já começou."""
+    for blow in g.foe_blows:
+        if blow['foe_move'] in CONTACT:
+            with lens(g, blow):
+                if 0 <= age_of(g) < g.foe_move.duration:
+                    yield
+
+
+def early_of(g):
+    """No fim do aviso o selvagem já dispara, para a corrida ser vista."""
+    return min(EARLY, g.foe_delay)
+
+
+def stance(g, sp=None):
+    """Pose de quem ataca: golpe com nome, ataque básico ou repouso."""
+    if not g.active or g.foe_aim is None and not g.foe_shots:
+        return body_fx.Stance()
+    now = body_fx.Stance()
+    if g.foe_aim is not None:
+        now = body_fx.of(g.foe_move, g.foe_move in CONTACT, age_of(g), g.foe.distance_to(g.foe_aim),
+                         g.wild.rig.hovering, early_of(g), g.foe_delay)
+    for _ in returning(g):
+        now = body_fx.of(g.foe_move, True, age_of(g), g.foe.distance_to(g.foe_aim), g.wild.rig.hovering, early_of(g), g.foe_delay)
+    shots = [g.t - q.born for q in g.foe_shots if q.mark is sp]
+    return now + body_fx.jab(min(shots)) if shots else now
 
 
 def center_of(g):
