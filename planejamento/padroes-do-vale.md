@@ -109,6 +109,7 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 ### Skins e aparência, aguardando avaliação
 
 - Pedido em 22/12/2026, com o pacote de nove skins do usuário: escolher skin, tamanho e a cor de boné, cabelo, olhos, pele, roupa de cima, roupa de baixo e sapatos. Nas palavras dele, "não quero nada estranho" nas animações.
+- Em 22/12/2026 o usuário enviou a outra parte do pacote, com treze skins (Luffy, Zoro, Nami, Naruto, Hinata, Goku, Bulma, Ichigo, Rukia, Levi, Mikasa, Meliodas e Elizabeth). Os quadros foram igualados: a altura, a cabeça e a roupa não mudam entre parado e andando, nem as cores das peças entre o mapa e as ações.
 - Alcance. Toda skin nova passa por parado, andar, montar, voar, surfar, teleporte e lançar, nas quatro vistas, no tamanho do jogo e ampliada.
 - Como verificar. Executar `tests/test_outfits.py` e `tests/test_port_studies.py`, e comparar com `previews/skins.mp4`.
 

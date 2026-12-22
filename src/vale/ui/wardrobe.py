@@ -21,7 +21,7 @@ RESET, SHUFFLE, WEAR = p.Rect(596, 530, 152, 42), p.Rect(758, 530, 118, 42), p.R
 
 
 def skin_rect(i):
-    return p.Rect(40, 106 + 46 * i, 196, 43)
+    return p.Rect(34 + 104 * (i % 2), 98 + 38 * (i // 2), 101, 36)
 
 
 def move_rect(i):
@@ -170,10 +170,9 @@ class Wardrobe:
         for i, q in enumerate(looks.SKINS):
             r, on = skin_rect(i), i == self.look[0]
             hot(s, r, on, r.collidepoint(cursor))
-            im = looks.head((i, 2, *self.colors.get(i, PLAIN[2:])), 44)
-            s.blit(im, im.get_rect(midbottom=(r.x + 28, r.bottom - 2)))
-            label(s, r.x + 58, r.y + 14, q.name, 18, GOLD if on else PAPER, 'midleft', True)
-            label(s, r.x + 58, r.y + 32, q.origin, 13, SOFT, 'midleft')
+            im = looks.head((i, 2, *self.colors.get(i, PLAIN[2:])), 36)
+            s.blit(im, im.get_rect(midbottom=(r.x + 21, r.bottom - 2)))
+            label(s, r.x + 41, r.centery, q.name, fit(q.name, 57, 16), GOLD if on else PAPER, 'midleft', True)
         for i, name in enumerate(MOVES):
             r = move_rect(i)
             tab(s, r, NAMES.get(name, name), i == self.move, r.collidepoint(cursor))
@@ -182,6 +181,7 @@ class Wardrobe:
             hot(s, r, False, r.collidepoint(cursor))
             label(s, r.centerx, r.centery - 1, '<' if way == 'Q' else '>', 22, PAPER, 'center', True)
         label(s, FLOOR.x, 546, skin.name, 26, PAPER, 'center', True, True)
+        label(s, FLOOR.x, 570, skin.origin, 14, SOFT)
         self.line(s, 0, 'Tamanho', looks.SIZE_NAMES[self.look[1]], self.row == 1)
         for j in range(SIZES):
             r = size_rect(j)

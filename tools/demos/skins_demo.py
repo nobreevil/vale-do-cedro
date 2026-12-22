@@ -57,10 +57,10 @@ def ride(rec, form, key, verb, who, at, way):
 
 
 def lineup(rec, g, caption, seconds, walking, colors=None):
-    """As dez skins juntas na praça, girando: serve para comparar altura, passada e repouso."""
+    """As treze skins novas juntas na praça, girando: serve para comparar altura, passada e repouso."""
     from vale.engine import render
     from vale.engine.motion import Motion
-    cast = [Motion(looks.rig(colors[i] if colors else (i, 2) + ZERO), 2, seed=i + 3) for i in range(10)]
+    cast = [Motion(looks.rig(colors[i] if colors else (i + 10, 2) + ZERO), 2, seed=i + 3) for i in range(13)]
     vale.arrive(g, vale.point(15.5, 17.4))
     g.region_until = g.expire = 0
     g.hidden = True
@@ -72,7 +72,7 @@ def lineup(rec, g, caption, seconds, walking, colors=None):
             m.walking = walking
             m.phase = (m.phase + tau * 160 / FPS / m.rig.stride) % tau if walking else 0
             m.react(1 / FPS)
-            at = V(150 + 200 * (i % 5), 245 + 190 * (i // 5))
+            at = V(94 + 152 * (i % 7) + 76 * (i // 7), 265 + 200 * (i // 7))
             im = p.transform.scale_by(m.pose(g.t)[0], 2)
             glow = p.Surface((96, 26), p.SRCALPHA)
             p.draw.ellipse(glow, (20, 18, 10, 90), glow.get_rect())
@@ -92,10 +92,10 @@ def main():
         rec.run(g, 'Menu de pausa: nova opção Aparência', .9)
         aim(rec, g, 'Menu de pausa: nova opção Aparência', hub.row([q[0] for q in hub.items(g)].index('look')))
         w = g.wardrobe
-        for i in range(1, 10):
-            aim(rec, g, 'As 9 skins do seu pacote, mais o Kaio', wardrobe.skin_rect(i), .5)
-        text = 'Boné, cabelo, olhos, pele, roupas e sapatos: cor por cor'
-        aim(rec, g, text, wardrobe.skin_rect(1))
+        for i in range(10, 23):
+            aim(rec, g, 'As 13 skins novas: agora são 22, mais o Kaio', wardrobe.skin_rect(i), .5)
+        text = 'Chapéu, cabelo, olhos, pele, roupas e sapatos: cor por cor'
+        aim(rec, g, text, wardrobe.skin_rect(10))
         w.turn(0)
         w.face = 2
         for i, j in enumerate((7, 9, 4, 5, 9, 16, 3, 2)):
@@ -111,23 +111,23 @@ def main():
         lineup(rec, g, 'Andando, nas oito direções', 5.2, True)
         from random import Random
         dice = Random(12)
-        wild = [(i, i % 5) + tuple(dice.randint(0, len(looks.palette(k))) for k in range(1, 9)) for i in range(10)]
-        lineup(rec, g, 'As mesmas skins com cores e tamanhos sorteados', 4.2, True, wild)
+        wild = [(i + 10, i % 5) + tuple(dice.randint(0, len(looks.palette(k))) for k in range(1, 9)) for i in range(13)]
+        lineup(rec, g, 'As novas com cores e tamanhos sorteados', 4.2, True, wild)
 
         text = 'No mapa: {}'
-        for i, a, b in ((1, (13, 16.4), (17, 16.4)), (7, (17, 16.4), (14, 16.8)), (9, (14, 16.8), (17.4, 16.3)), (0, (17.4, 16.3), (14, 16.5))):
+        for i, a, b in ((10, (13, 16.4), (17, 16.4)), (13, (17, 16.4), (14, 16.8)), (15, (14, 16.8), (17.4, 16.3)), (19, (17.4, 16.3), (14, 16.5))):
             g.wear((i, 2) + ZERO)
             vale.arrive(g, vale.point(*a))
             g.region_until = g.expire = 0
-            rec.walk(g, text.format(looks.SKINS[i].name + (', com a passada refeita' if not i else '')), b, sprint=i == 7)
+            rec.walk(g, text.format(looks.SKINS[i].name + ''), b, sprint=i == 13)
         # Montarias com os parceiros que o jogo já tem.
         square = [((1, 0), .7), ((0, 1), .5), ((-1, 0), .7), ((0, -1), .5)]
-        ride(rec, 'rapidash', 'Ride', 'Montando', (5, 6, 8), vale.point(13, 16), square)
-        ride(rec, 'charizard', 'Fly', 'Voando', (4, 3, 2), vale.point(14, 16), square)
+        ride(rec, 'rapidash', 'Ride', 'Montando', (11, 16, 21), vale.point(13, 16), square)
+        ride(rec, 'charizard', 'Fly', 'Voando', (17, 12, 18), vale.point(14, 16), square)
         bank, _ = min(BANKS, key=lambda q: q[0].distance_to(vale.point(33, 22)))
-        ride(rec, 'lapras', 'Surf', 'Surfando', (1, 9, 7), bank, [((-1, 0), .55), ((0, 1), .55), ((1, 0), .55), ((0, -1), .55)])
+        ride(rec, 'lapras', 'Surf', 'Surfando', (10, 14, 20), bank, [((-1, 0), .55), ((0, 1), .55), ((1, 0), .55), ((0, -1), .55)])
         g = partner(rec, 'alakazam')
-        for i, at in ((9, (17.5, 17)), (5, (12, 17))):
+        for i, at in ((15, (17.5, 17)), (22, (12, 17))):
             g.wear((i, 2) + ZERO)
             vale.arrive(g, vale.point(*at))
             g.region_until = g.expire = 0

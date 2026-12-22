@@ -36,22 +36,35 @@ class Skin:
     name: str
     origin: str
     extra: str = ''         # o que a última cor pinta nesta skin
-    cap: bool = False
+    cap: str = ''            # nome da peça da cabeça, para quem usa
     top: str = ''
     bottom: str = ''
 
 
 SKINS = (
-    Skin('trainer', 'Kaio', 'Vale do Cedro', 'Cachecol', True, 'Jaqueta', 'Calça'),
-    Skin('ash', 'Ash', 'Pokémon', 'Mochila e luvas', True, 'Colete', 'Calça'),
-    Skin('misty', 'Misty', 'Pokémon', 'Suspensório', False, 'Blusa', 'Short'),
-    Skin('kirito', 'Kirito', 'Sword Art Online', 'Detalhes do casaco', False, 'Casaco', 'Calça'),
-    Skin('asuna', 'Asuna', 'Sword Art Online', 'Detalhes do uniforme', False, 'Uniforme', 'Saia'),
-    Skin('tanjiro', 'Tanjiro', 'Demon Slayer', 'Uniforme', False, 'Haori', 'Calça'),
-    Skin('nezuko', 'Nezuko', 'Demon Slayer', 'Pontas do cabelo', False, 'Haori', 'Quimono'),
-    Skin('itadori', 'Itadori', 'Jujutsu Kaisen', 'Capuz', False, 'Uniforme', 'Calça'),
-    Skin('maki', 'Maki', 'Jujutsu Kaisen', 'Meias', False, 'Uniforme', 'Saia'),
-    Skin('frieren', 'Frieren', 'Frieren', 'Bordados', False, 'Vestido', 'Meia-calça'),
+    Skin('trainer', 'Kaio', 'Vale do Cedro', 'Cachecol', 'Boné', 'Jaqueta', 'Calça'),
+    Skin('ash', 'Ash', 'Pokémon', 'Mochila e luvas', 'Boné', 'Colete', 'Calça'),
+    Skin('misty', 'Misty', 'Pokémon', 'Suspensório', '', 'Blusa', 'Short'),
+    Skin('kirito', 'Kirito', 'Sword Art Online', 'Detalhes do casaco', '', 'Casaco', 'Calça'),
+    Skin('asuna', 'Asuna', 'Sword Art Online', 'Detalhes do uniforme', '', 'Uniforme', 'Saia'),
+    Skin('tanjiro', 'Tanjiro', 'Demon Slayer', 'Uniforme', '', 'Haori', 'Calça'),
+    Skin('nezuko', 'Nezuko', 'Demon Slayer', 'Pontas do cabelo', '', 'Haori', 'Quimono'),
+    Skin('itadori', 'Itadori', 'Jujutsu Kaisen', 'Capuz', '', 'Uniforme', 'Calça'),
+    Skin('maki', 'Maki', 'Jujutsu Kaisen', 'Meias', '', 'Uniforme', 'Saia'),
+    Skin('frieren', 'Frieren', 'Frieren', 'Bordados', '', 'Vestido', 'Meia-calça'),
+    Skin('luffy', 'Luffy', 'One Piece', 'Fita e faixa', 'Chapéu', 'Colete', 'Bermuda'),
+    Skin('zoro', 'Zoro', 'One Piece', 'Faixa', '', 'Casaco', 'Calça'),
+    Skin('nami', 'Nami', 'One Piece', 'Cinto', '', 'Biquíni', 'Calça'),
+    Skin('naruto', 'Naruto', 'Naruto', 'Bandana', '', 'Jaqueta', 'Calça'),
+    Skin('hinata', 'Hinata', 'Naruto', 'Mangas e capuz', '', 'Casaco', 'Calça'),
+    Skin('goku', 'Goku', 'Dragon Ball', 'Camiseta e faixa', '', 'Quimono', 'Calça'),
+    Skin('bulma', 'Bulma', 'Dragon Ball', 'Laços', '', 'Vestido', 'Saia'),
+    Skin('ichigo', 'Ichigo', 'Bleach', 'Alça', '', 'Quimono', 'Hakama'),
+    Skin('rukia', 'Rukia', 'Bleach', 'Faixa', '', 'Quimono', 'Hakama'),
+    Skin('levi', 'Levi', 'Attack on Titan', 'Capa', '', 'Jaqueta', 'Calça'),
+    Skin('mikasa', 'Mikasa', 'Attack on Titan', 'Cachecol', '', 'Jaqueta', 'Calça'),
+    Skin('meliodas', 'Meliodas', 'Nanatsu no Taizai', 'Camisa', '', 'Colete', 'Bermuda'),
+    Skin('elizabeth', 'Elizabeth', 'Nanatsu no Taizai', 'Laço e meia', '', 'Blusa', 'Saia'),
 )
 CLOTH = (('Vermelho', 'c8322d'), ('Laranja', 'e8792b'), ('Amarelo', 'f0c23c'), ('Oliva', '7c8a3c'), ('Verde', '3f9c4a'),
          ('Turquesa', '2fb3a6'), ('Azul', '2f6fd0'), ('Marinho', '2f4078'), ('Roxo', '7a4fc0'), ('Rosa', 'e87aa8'), ('Vinho', '85283f'),
@@ -74,7 +87,7 @@ def palette(part):
 def options(look):
     """Partes que esta skin deixa pintar, com o nome de cada uma."""
     skin = SKINS[look[0]]
-    names = {CAP: 'Boné' if skin.cap else '', TOP: skin.top, BOTTOM: skin.bottom, EXTRA: skin.extra}
+    names = {CAP: skin.cap, TOP: skin.top, BOTTOM: skin.bottom, EXTRA: skin.extra}
     return [(part, names.get(part, PARTS[part - 1])) for part in range(1, 9) if names.get(part, 'x')]
 
 

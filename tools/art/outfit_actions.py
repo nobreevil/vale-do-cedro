@@ -9,6 +9,8 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
+import outfit_heroes as heroes
+
 FOLDERS = {'ride': 'ride_fly', 'surf': 'surf', 'warp': 'teleport'}
 SIDES = {'s': 'sul', 'n': 'norte', 'w': 'oeste', 'e': 'leste'}
 # Restos de fundo: branco puro cercado de escuro (limite do contorno em volta), mais as caixas
@@ -48,6 +50,18 @@ def clean(name, key, a):
             near = nd.binary_dilation(q, iterations=2)
             ring = near & ~nd.binary_dilation(q)
             if q.sum() > 2 and solid[near].all() and rgb[q].mean() > 246 and rgb[ring].mean() < RING[name]:
+                gone |= nd.binary_dilation(q, iterations=2, mask=pale)
+    if name in heroes.FOLDERS and key[:4] != 'ride':
+        # Branco puro e fechado: entre as pernas no surf, entre o braço e o rosto no teleporte.
+        labels, n = nd.label(solid & (lo > 240) & (hi - lo < 10))
+        for i in range(1, n + 1):
+            q = labels == i
+            y, x = np.nonzero(q)
+            y, x = (y.min() + y.max() + 1) / 2, (x.min() + x.max() + 1) / 2
+            here = 80 < y < 97 and 48 < x < 77 if key[:4] == 'surf' else 40 < y < 57 and abs(x - 64) > 8
+            here |= (name, key) in (('rukia', 'warp s'), ('rukia', 'warp n')) and y > 95 and abs(x - 64) > 15
+            here |= name == 'nami' and key == 'warp s' and 80 < y < 90 and x > 74
+            if here and q.sum() > 8 and rgb[q].mean() > 246 and solid[nd.binary_dilation(q, iterations=2)].all():
                 gone |= nd.binary_dilation(q, iterations=2, mask=pale)
     for k, x0, y0, x1, y1 in SPOTS.get(name, ()):
         if k == key:
@@ -100,6 +114,8 @@ def marks(name, a, act, still):
     if act != 'ride':           # água e energia nunca mudam com a roupa
         sea = (h > 168) & (h < (194 if name == 'misty' else 202)) & (s > .16) & (v > .4)
         rows = np.arange(a.shape[0])[:, None]
+        if act == 'warp' and name in ('bulma', 'nami'):     # a trança e o bastão têm a cor da energia
+            sea &= (nd.binary_dilation(a[..., 3] < 60, iterations=9) & (abs(np.arange(a.shape[1]) - 64) > 24)) | (rows > 104)
         out[sea & ((rows > (62 if act == 'surf' else 40)))] = 0
         if act == 'surf':       # brancos da prancha: colados na água, abaixo dos joelhos
             foam = (s < .16) & (v > .72) & (rows > 84) & (nd.uniform_filter(sea.astype(float), 9) > .22)
@@ -111,6 +127,15 @@ def marks(name, a, act, still):
         out[labels != body] = 0
         if act == 'surf':
             out[(out == 7) & (rows > dict(tanjiro=113, itadori=116, misty=111).get(name, 108))] = 0
+        if act == 'surf' and name in heroes.FOLDERS:    # cabelo e enfeite não chegam à prancha
+            out[(out == 2) & (rows > 92)] = 0
+            if name != 'elizabeth':                     # a meia dela é do grupo dos enfeites
+                out[(out == 8) & (rows > 92)] = 0
+            if name == 'hinata':
+                out[(out == 8) & (rows > 80)] = 0
+        if act == 'surf' and name == 'nami':        # contorno da prancha, da cor da calça
+            cloth = out == 6
+            out[cloth & ~nd.binary_dilation(nd.binary_opening(cloth, np.ones((4, 4))), iterations=2)] = 0
     eyes = np.zeros(out.shape, bool)        # olho só no lugar dos olhos
     (cx, cy), (bx, by) = head(a), head(still[0][0])
     y, x = np.nonzero(still[0][1] == 3)
@@ -126,7 +151,9 @@ def marks(name, a, act, still):
         if act == 'warp':
             pale |= sea & (out == 0)
         wild = pale & nd.binary_dilation(a[..., 3] < 60, iterations=2)
-        out[nd.binary_propagation(wild, mask=pale)] = 9
+        # Nas pranchas brancas a espuma não pode comer as listras: só avança poucos pixels.
+        near_edge = act == 'surf' and name in heroes.FOLDERS
+        out[nd.binary_dilation(wild, iterations=3, mask=pale) if near_edge else nd.binary_propagation(wild, mask=pale)] = 9
         out[(labels_of(a) != 1) & (a[..., 3] > 0) & (rows > 30)] = 9
         rest = np.where((out == 9)[..., None], 0, a)        # respingo que a espuma separou do corpo
         labels, n = nd.label(rest[..., 3] > 40)
@@ -143,12 +170,12 @@ def labels_of(a):
     return np.where(labels == body, 1, 0)
 
 
-def actions(pack, folder, name, still):
+def actions(pack, folder, name, still, resize=lambda act, a, side: a):
     """{(ação, vista): (desenho, partes)}. `still` traz os quadros a pé de cada vista."""
     out = {}
     for act in FOLDERS:
         for side in 'snwe':
-            a = clean(name, f'{act} {side}', load(pack, folder, name, act, side))
+            a = resize(act, clean(name, f'{act} {side}', load(pack, folder, name, act, side)), side)
             out[act, side] = a, marks(name, a, act, still[side])
     return out
 

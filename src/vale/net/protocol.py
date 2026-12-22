@@ -7,12 +7,12 @@ from math import isfinite
 import re
 import unicodedata
 
-VERSION = 2
+VERSION = 3
 PORT = 7531
 MAX_LINE = 4096         # maior linha aceita de um jogador
 MAX_REPLY = 1 << 18     # maior linha aceita do servidor
 NAME_MAX, TEXT_MAX = 14, 120
-SKINS, SIZES = 10, 5        # skins e tamanhos de personagem
+SKINS, SIZES = 23, 5        # skins e tamanhos de personagem
 TINTS = (16, 14, 10, 8, 16, 16, 16, 16)     # cores de boné, cabelo, olhos, pele, cima, baixo, sapato e detalhe
 PLAIN = (0, 2, *(0,) * 8)   # Kaio original, tamanho normal
 MODES = ('', 'Ride', 'Fly', 'Surf')

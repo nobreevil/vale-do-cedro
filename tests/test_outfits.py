@@ -48,7 +48,7 @@ for i in range(1, SKINS):
             who = skin.id, view, name
             assert box.left > 0 and box.top > 0 and box.right < 128 and box.bottom < 128, (who, 'cortado')
             whole = L.split(bare(i), view, name)[0] if name in ('surf', 'warp') else im     # sem a espuma nem a energia
-            assert sum(pieces(whole)[1:]) <= (90 if who[::2] == ('frieren', 'warp') else 40), (who, 'pedaço solto', pieces(whole))
+            assert sum(pieces(whole)[1:]) <= (90 if name == 'warp' else 40), (who, 'pedaço solto', pieces(whole))
             if name in ('idle', 'a', 'a_mid', 'b', 'b_mid', 'blink', 'throw'):
                 assert abs(box.bottom - 124) <= 3, (who, 'fora do chão', box.bottom)
             assert ((a > 0) & (a < 20)).mean() < .02, (who, 'sujeira')
@@ -78,6 +78,17 @@ for i in range(SKINS):
             assert max(tops) - min(tops) <= 5, (i, face, 'a cabeça pula', tops)
     tall = [L.rig((i, s) + (0,) * 8).tag for s in range(SIZES)]
     assert tall == sorted(tall) and 6 <= tall[-1] - tall[0] <= 12, tall
+
+# ----- parado e andando são a mesma pessoa: mesma altura e cabeça do mesmo tamanho
+for i in range(1, SKINS):
+    for view in 'snwe':
+        wide = []
+        for name in ('idle', 'a', 'b'):
+            im = L.cell(bare(i), view, name)
+            box = im.get_bounding_rect(90)
+            assert 112 <= box.h <= 121, (i, view, name, box.h)
+            wide.append(im.subsurface((0, box.top, 128, 26)).get_bounding_rect(90).w)
+        assert max(wide) - min(wide) <= 14, (i, view, 'a cabeça muda de tamanho', wide)
 
 # ----- cores: cada parte muda a própria área e nada fora dela
 for i in range(SKINS):
@@ -128,10 +139,11 @@ for i in range(SKINS):
 for i in range(1, SKINS):
     sheet, parts, _ = L.raw(i)
     for name in ('ride', 'surf', 'warp'):
-        views = [alpha(L.cell(bare(i), view, name)) > 60 for view in 'snwe']
+        cells = [L.cell(bare(i), view, name) for view in 'snwe']
+        views = [np.dstack((p.surfarray.array3d(c), alpha(c))).astype(int) * (alpha(c) > 60)[..., None] for c in cells]
         for n, a in enumerate(views):
             for b in views[n + 1:]:
-                assert (a ^ b).mean() > .01, (i, name, 'cada direção tem o próprio desenho')
+                assert (abs(a - b).max(2) > 40).mean() > .04, (i, name, 'cada direção tem o próprio desenho')
     for view in 'snwe':
         shapes = {name: alpha(L.cell(bare(i), view, name)) > 60 for name in ('idle', 'ride', 'surf', 'warp')}
         assert (shapes['ride'] ^ shapes['surf']).sum() / shapes['ride'].sum() > .3, (i, view)

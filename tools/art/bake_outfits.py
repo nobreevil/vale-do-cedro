@@ -2,6 +2,8 @@
 
     python tools/art/bake_outfits.py PASTA_DAS_SKINS PASTA_DAS_ACOES [--conferir SAIDA.png]
 
+PASTA_DAS_SKINS reúne as duas partes: 01_luffy a 22_ash. As regras das 13 primeiras estão em `outfit_heroes.py`.
+
 Limpa restos de fundo, corrige quadros incoerentes, monta os que o pacote não traz (meia
 passada e piscada) e separa cada parte que pode mudar de cor. Montar, voar, surfar e
 teleporte vêm prontos do segundo pacote (`outfit_actions.py`). `sheet.png` guarda o
@@ -15,7 +17,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-from outfit_actions import actions, modules
+import outfit_heroes as heroes
+from outfit_actions import actions, load as load_action, modules
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets/outfits'
@@ -30,12 +33,13 @@ SOURCES = {
     'seat': (D, 'montaria_surf'), 'throw': (D, 'lancar_pokebola'),
 }
 FOLDERS = {'kirito': '14_kirito', 'asuna': '15_asuna', 'nezuko': '16_nezuko', 'tanjiro': '17_tanjiro', 'maki': '18_maki',
-           'itadori': '19_itadori', 'frieren': '20_frieren', 'misty': '21_misty', 'ash': '22_ash'}
+           'itadori': '19_itadori', 'frieren': '20_frieren', 'misty': '21_misty', 'ash': '22_ash', **heroes.FOLDERS}
 
 
 def load(pack, name, key):
-    folder, file = SOURCES[key]
-    return np.array(Image.open(pack / FOLDERS[name] / folder / '128x128/transparente' / f'{file}.png').convert('RGBA'))
+    file = SOURCES[key][1]          # o número das pastas muda de uma personagem para outra
+    path = next((pack / FOLDERS[name]).glob(f'*/128x128/transparente/{file}.png'))
+    return np.array(Image.open(path).convert('RGBA'))
 
 
 def hsv(a):
@@ -55,8 +59,10 @@ def flesh(a):
 
 # ----- limpeza -------------------------------------------------------------------
 # Brancos que são mesmo da roupa ficam: só sai o que está cercado por contorno, sem pele em volta.
-KEEP = {'asuna', 'frieren', 'ash', 'tanjiro'}
-HOLES = {   # restos que a regra geral não alcança: (quadro, x0, y0, x1, y1)
+KEEP = {'asuna', 'frieren', 'ash', 'tanjiro', *heroes.FOLDERS}
+HOLES = {
+    **heroes.HOLES,
+    # restos que a regra geral não alcança: (quadro, x0, y0, x1, y1)
     'frieren': [('s', 78, 25, 87, 46), ('sa', 78, 25, 87, 46), ('sb', 78, 25, 87, 46), ('throw', 44, 78, 54, 90)],
     'itadori': [('seat', 34, 62, 43, 78)],
     'asuna': [('throw', 74, 47, 84, 68)],
@@ -99,7 +105,7 @@ def clean(name, key, a):
         hand = flesh(a) | (near(h, 85, 165) & (s > .25))
         a = a.copy()
         a[..., 3][ball & ~hand & (x > cx - 7)] = 0
-    if key == 'throw':  # a Pokébola solta é desenhada pelo jogo
+    if key == 'throw' and name not in heroes.FOLDERS:  # a Pokébola solta é desenhada pelo jogo
         labels, n = nd.label(a[..., 3] > 40, np.ones((3, 3)))
         big = np.argmax(nd.sum(np.ones_like(labels), labels, range(1, n + 1))) + 1
         a = a.copy()
@@ -109,8 +115,12 @@ def clean(name, key, a):
     return a
 
 
-def frames(pack, name):
+def frames(pack, name, moves=None):
     """Quadros limpos e coerentes entre si."""
+    if name in heroes.FOLDERS:
+        f = {k: clean(name, k, heroes.fit(name, k, load(pack, name, k))) for k in SOURCES if k != 'seat'}
+        ride = heroes.action(name, 'ride', load_action(moves, FOLDERS[name], name, 'ride', 'n'), 'n')
+        return heroes.settle(name, f, ride)
     f = {k: clean(name, k, load(pack, name, k)) for k in SOURCES}
     if name == 'ash':
         # A mochila existia de costas e numa passada só; passa a existir em todos os perfis.
@@ -140,6 +150,10 @@ def frames(pack, name):
 def boxes(name, key):
     """Caixas dos olhos em cada quadro."""
     e = EYES[name]
+    if key in ('eb', 'wb') and name in heroes.FOLDERS:
+        key = key[0] + 'a'
+    if key in e and len(key) == 2:
+        return e[key]
     if key in ('s', 'sa', 'sb'):
         return e['s']
     if key in ('e', 'ea', 'eb'):
@@ -152,6 +166,7 @@ def boxes(name, key):
 
 
 EYES = {
+    **heroes.EYES,
     'kirito': dict(s=[(52, 30, 59, 36), (65, 30, 72, 36)], e=[(70, 29, 76, 36)], w=[(50, 29, 56, 36)], seat=[(65, 31, 71, 38), (78, 31, 83, 37)], throw=[(57, 30, 62, 37), (67, 30, 73, 37)]),
     'asuna': dict(s=[(52, 30, 59, 35), (67, 30, 74, 35)], e=[(76, 29, 82, 36)], w=[(46, 29, 52, 36)], seat=[(64, 30, 70, 37), (75, 30, 81, 37)], throw=[(62, 30, 69, 36), (74, 30, 80, 37)]),
     'nezuko': dict(s=[(53, 30, 60, 38), (68, 30, 75, 38)], e=[(75, 30, 82, 38)], w=[(46, 30, 53, 38)], seat=[(60, 30, 67, 38), (74, 30, 81, 38)], throw=[(59, 30, 66, 38), (72, 30, 79, 38)]),
@@ -170,6 +185,7 @@ def near(h, a, b):
 
 # Espadas e cajados não mudam de cor com a roupa: (quadros, x0, y0, x1, y1, raio).
 THINGS = {
+    **heroes.THINGS,
     'kirito': [('s sa sb', 37, 34, 49, 46, 4), ('s sa sb', 83, 88, 94, 100, 4), ('n na nb', 90, 33, 38, 99, 4.6),
                ('e ea eb', 41, 35, 52, 57, 5), ('w wa wb', 87, 35, 76, 57, 5), ('seat', 36, 33, 46, 52, 4.5), ('seat', 45, 69, 20, 94, 4),
                ('throw', 29, 33, 42, 54, 4.5), ('throw', 41, 68, 14, 90, 4)],
@@ -210,7 +226,9 @@ def segment(name, key, a):
         out[solid & where & (True if over else out == 0)] = part
 
     front = key[0] == 's' and key != 'seat'
-    if name == 'kirito':
+    if name in heroes.FOLDERS:
+        heroes.parts(name, key, h, s, v, x, y, skin, put)
+    elif name == 'kirito':
         put(SKIN, skin)
         put(HAIR, (y < 46) & (v < .55) & grey & ((y < 41) | ((key[0] == 'n') & (abs(x - 64) < 14))))
         put(SHOE, (y > 110) & (v < .5))
@@ -312,7 +330,10 @@ def segment(name, key, a):
         white = (s < .14) & (v > .74)
         out[q & solid & (out != SKIN) & ~skin] = 0
         iris = q & solid & ~skin & ~white & (v > .16)
-        if name == 'nezuko':
+        if name in heroes.IRIS:
+            low, high, rich = heroes.IRIS[name]
+            iris &= near(h, low, high) & (s > rich)
+        elif name == 'nezuko':
             iris &= near(h, 270, 345)
         elif name in ('frieren', 'misty'):
             iris &= near(h, 115, 205) & (s > .13)
@@ -378,15 +399,16 @@ def shut(name, key, pair):
 
 
 COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'surf', 'warp', 'blink')
-LEFT = {'nezuko', 'maki', 'itadori'}      # quem joga a Pokébola para a esquerda no pacote
+LEFT = {'nezuko', 'maki', 'itadori', *heroes.LEFT}      # quem joga a Pokébola para a esquerda no pacote
 
 
 def build(pack, moves, name):
-    f = frames(pack, name)
+    f = frames(pack, name, moves)
     g = {k: (a, segment(name, k, a)) for k, a in f.items()}
     flip = lambda q: (q[0][:, ::-1].copy(), q[1][:, ::-1].copy())
     east = flip(g['throw']) if name in LEFT else g['throw']
-    acts = actions(moves, FOLDERS[name], name, {d: [g[d], g[d + 'a'], g[d + 'b']] for d in 'snwe'})
+    resize = lambda act, a, side: heroes.action(name, act, a, side)
+    acts = actions(moves, FOLDERS[name], name, {d: [g[d], g[d + 'a'], g[d + 'b']] for d in 'snwe'}, resize)
     rows = {}
     for d in 'snwe':
         idle, a, b = g[d], g[d + 'a'], g[d + 'b']
