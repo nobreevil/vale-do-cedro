@@ -26,7 +26,8 @@ def check_source_effects(name, facing, n, state, parts):
         for effect in remaining:
             b = effect.get_bounding_rects()[0]
             target = p.Rect(left+round(b.x*scale),top+round(b.y*scale),round(b.w*scale),round(b.h*scale))
-            if target.inflate(6,6).contains(rect) and rect.colliderect(target):
+            # A folga vertical cobre a respiração e a flutuação do repouso.
+            if target.inflate(8,14).contains(rect) and rect.colliderect(target):
                 remaining.remove(effect)
                 break
         else:

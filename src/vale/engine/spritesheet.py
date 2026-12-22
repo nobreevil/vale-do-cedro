@@ -178,11 +178,73 @@ def _contact_socket(image, anchor):
     raise ValueError("Quadro sem pixels visíveis")
 
 
+@lru_cache(None)
+def winged(actor_id):
+    """Quem tem asas e flutua bate as asas sem parar; os outros só flutuam."""
+    kinds = {str(k).lower() for k in get_catalog().species.get(actor_id, {}).get("types", ())}
+    return bool(kinds & {"flying", "bug", "voador", "inseto"})
+
+
+@lru_cache(None)
+def shuffles(actor_id, view, name):
+    """Só mexe as patas parado quando o quadro de passo mantém a postura de repouso."""
+    _, frames = load_spritesheet(actor_id)
+    rest, step = frames[view]["idle"], frames[view][name]
+    a, b = pg.mask.from_surface(rest, 125), pg.mask.from_surface(step, 125)
+    shared = a.overlap_area(b, (0, 0))
+    feet = rest.get_bounding_rect(125).bottom - step.get_bounding_rect(125).bottom
+    return shared / max(1, a.count() + b.count() - shared) > .78 and abs(feet) <= 3
+
+
+def idle_key(face, walking, hovering):
+    """Estados do repouso: ar no peito (0 a 3), peso do corpo (-2 a 2) e batida de asa."""
+    air = round(max(0, min(1, (face.breath + 1) / 2)) * 3)
+    beat = int(face.wing % tau * 4 / tau) % 4 if hovering else 0
+    if walking and not hovering:
+        return 0, 0, 0
+    return air, 0 if walking else round(face.sway * 2), beat
+
+
+@lru_cache(1024)
+def breathing(image, air, lean):
+    """Peito e cabeça sobem poucos pixels e o peso muda de lado, com os pés firmes no chão.
+
+    Linhas inteiras são repetidas ou deslocadas: não há escala nem borrão no desenho original.
+    """
+    box = image.get_bounding_rect(min_alpha=80)
+    lift = min(round(max(1, min(3, box.h * .04)) * air / 3), max(0, box.top - 2))
+    if not lift and not lean:
+        return image
+    w = image.get_width()
+    out = pg.Surface(image.get_size(), pg.SRCALPHA)
+    # Pontos onde o tronco estica uma linha, do peito ao quadril.
+    cuts = [box.top + round(box.h * k) for k in (.5, .62, .74)[:lift]]
+    for y in range(image.get_height()):
+        up = sum(y < c for c in cuts)
+        k = max(0, min(1, (box.bottom - y) / box.h))
+        dx = round(lean * k * k)
+        out.blit(image, (dx, y - up), (0, y, w, 1))
+        if y in cuts:
+            out.blit(image, (dx, y - up - 1), (0, y, w, 1))
+    return out
+
+
+@lru_cache(512)
+def floating(image, dy):
+    box = image.get_bounding_rect()
+    dy = max(2 - box.top, min(image.get_height() - 2 - box.bottom, dy))
+    out = pg.Surface(image.get_size(), pg.SRCALPHA)
+    out.blit(image, (0, dy))
+    return out
+
+
 def make_spritesheet_draw(actor_id: str):
     """Return a Motion/Rig-compatible draw function backed by true multi-frame sheets."""
     meta = _metadata(actor_id)
     step = meta.get("pixel_step", 2)
     cardinal = meta.get("layout") == "cardinal"
+    hovering = meta.get("hovering", False)
+    wings = hovering and winged(actor_id)
     rows = meta.get("rows", [])
     sockets_map = meta.get("muzzles", {})
     vec_sockets = {
@@ -208,14 +270,27 @@ def make_spritesheet_draw(actor_id: str):
             if hurt_val <= 0.35:
                 if attack_val > 0.25:
                     frame_name = "step_a"
-                elif walking:
+                elif not walking and not wings and abs(e.sway) > .75:
+                    # Troca o apoio das patas no auge do balanço.
+                    name = "step_a" if e.sway > 0 else "step_b"
+                    frame_name = name if shuffles(actor_id, view, name) else "idle"
+                elif walking or wings:
+                    # Asas seguem o relógio próprio e também a distância voada.
+                    beat = idle_key(e, walking, hovering)[2] if wings else 0
+                    stride = int(phase % tau * 4 / tau) if walking else 1
                     cycle = ("step_a", "idle", "step_b", "idle")
-                    frame_name = cycle[int(phase % tau * 4 / tau) % 4]
+                    frame_name = cycle[(stride + beat) % 4]
         else:
             frame_name = _pick_frame_name(
                 rows, phase, walking, attack_val, hurt_val, e.breath
             )
         base_img = frames[view][frame_name]
+        if cardinal and hurt_val <= .35 and attack_val <= .25:
+            air, lean, _ = idle_key(e, walking, hovering)
+            if hovering:
+                base_img = floating(base_img, air * 2 - 3)
+            elif not walking:
+                base_img = breathing(base_img, air, lean)
         if actor_id == "trainer" and walking and frame_name.startswith("walk"):
             from vale.engine.gait import walk
             base_img = walk(frames[view]["idle"],view,phase)

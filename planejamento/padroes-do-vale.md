@@ -72,9 +72,14 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 ### Monte Lua aprovado
 
-- Aprovado em 22/12/2026, na revisão `5535f92`, com "Ficou bom". A ressalva foi o andar sincronizado dos Pokémon, no jogo todo.
-- Pedido do usuário. Pokémon do mesmo grupo não podem seguir o mesmo caminho ao mesmo tempo. Vale para todo selvagem, atual ou futuro. A correção ainda aguarda a avaliação do usuário.
+- Aprovado em 22/12/2026, na revisão `5535f92`, com "Ficou bom". A ressalva foi o andar sincronizado dos Pokémon, no jogo todo, resolvida em `df384f6`.
+- Pedido do usuário. Pokémon do mesmo grupo não podem seguir o mesmo caminho ao mesmo tempo. Vale para todo selvagem, atual ou futuro.
 - Como verificar. Executar `tests/test_moon.py` e `tests/test_roam.py` e comparar com `previews/monte-lua.mp4`.
+
+### Passeio individual dos selvagens aprovado
+
+- Aprovado em 22/12/2026, na revisão `df384f6`, com "Ficou bom agora". Preservar destino, ritmo, pausa e partida próprios de cada Pokémon, em todo o mapa. Comparar com `previews/passeio-individual.mp4` e executar `tests/test_roam.py`.
+- Pedido do usuário. Pokémon parado não pode parecer travado nem ficar completamente imóvel. Vale para selvagens e parceiros de qualquer espécie. A correção ainda aguarda a avaliação do usuário. Executar `tests/test_idle.py`.
 
 ## Verificação a cada revisão do mapa
 

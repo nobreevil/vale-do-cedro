@@ -26,6 +26,7 @@ class Roam:
         self.pace = self.random.uniform(.32, .52)
         self.calm = self.random.uniform(.75, 1.45)
         self.fresh = True
+        self.glance = 0
 
     def choose(self, pos, allowed, others):
         from vale.world import vale
@@ -61,6 +62,10 @@ class Roam:
             self.dest = None
             return max(wait, now + r.uniform(.2, 4))
         if now < wait:
+            # No meio da pausa, vira a cabeça para outro lado e às vezes volta a olhar para onde estava.
+            if self.glance and now >= self.glance:
+                self.glance = now + r.uniform(1.1, 2.6) if r.random() < .6 else 0
+                actor.facing = (actor.facing + r.choice((-2, -1, 1, 2))) % 8
             return wait
         if self.dest is None:
             if r.random() < .18:
@@ -75,6 +80,7 @@ class Roam:
         moved = gap > 1 and actor.move(pos, self.dest - pos, dt * self.speed, allowed, gap)
         if not moved or gap < 2 or now > self.limit:
             self.dest = None
+            self.glance = now + r.uniform(.8, 2)
             return now + self.rest()
         return wait
 

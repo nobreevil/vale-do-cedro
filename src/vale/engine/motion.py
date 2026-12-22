@@ -84,6 +84,9 @@ class Motion:
                 face.rest > 0.5,
                 face.tired > 0.5,
             )
+            if self.rig.cardinal:
+                from vale.engine.spritesheet import idle_key
+                mood_key = idle_key(face, self.walking, self.rig.hovering)
             act_key = tuple(sorted((k, round(float(v) * 4)) for k, v in action.items()))
             t_b = 0
             key = (id(self.rig), self.facing, self.walking, ph_b, mood_key, act_key, t_b)

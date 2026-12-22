@@ -21,6 +21,8 @@ class Expression:
     notice: float = 0
     tired: float = 0
     gaze: float = 0
+    sway: float = 0     # transferência de peso no gesto de descanso, de -1 a 1
+    wing: float = 0     # batida de asa de quem flutua, em radianos
 
 seeds=count(500)
 
@@ -31,7 +33,7 @@ class Behavior:
         self.phase=self.random.random()*tau
         self.blink_in=self.random.uniform(.6,3.2)
         self.idle=-profile.first_rest
-        self.face=Expression()
+        self.face=Expression(wing=self.phase)
 
     def step(self,dt,walking,combat,health,focus=None):
         e=self.face
@@ -40,6 +42,7 @@ class Behavior:
         e.tired+=(target-e.tired)*min(1,dt*4)
         self.phase+=dt*tau*p.breaths/60*(1+.36*combat+.5*walking+.6*e.tired)
         e.breath=sin(self.phase)*(1+.65*e.tired)
+        e.wing=(e.wing+dt*tau*1.7*(1+.35*(combat or walking)))%tau
         self.blink_in-=dt
         if self.blink_in<-.115:
             self.blink_in=self.random.uniform(.62,1.42)*p.blink
@@ -52,12 +55,14 @@ class Behavior:
             if self.idle>=0:self.idle=-self.random.uniform(.7,1.6)
             e.rest=max(0,e.rest-dt*5)
             if combat or walking:e.rest=e.notice=0
+            e.sway=0
         else:
             self.idle+=dt
             e.rest=sin(pi*max(0,self.idle)/p.duration)**2
             if self.idle>=p.duration:
                 self.idle=-self.random.uniform(2.2,5.1)
                 e.rest=0
+            e.sway=sin(tau*max(0,self.idle)/p.duration)
 
 def butterfly(t):
     k=t%17

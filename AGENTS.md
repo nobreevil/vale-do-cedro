@@ -176,6 +176,9 @@ O combate é aberto a vários selvagens ao mesmo tempo, como no PokeXGames. `gam
 ## Passeio dos selvagens
 Selvagens fora de luta usam `gameplay/roam.py`, um por indivíduo em `Wildlife.roam`. Cada um sorteia destino, ritmo, pausa e partida, dentro do território do percurso cadastrado (`route`) e sem pisar na trilha. Não volte a percorrer os pontos de `route` em ordem nem use pausas fixas: o usuário rejeitou o grupo andando em sincronia. O sorteio não usa `g.roll`. A roda das Clefairy é a única dança sincronizada, de propósito. Valide com tests/test_roam.py e grave tools/demos/passeio_demo.py.
 
+## Repouso vivo
+As folhas de quatro direções têm um só quadro de repouso, e o usuário rejeitou o Pokémon parado como imagem fixa. `spritesheet.idle_key` transforma os relógios de `Behavior` em estados: ar no peito, peso do corpo e batida de asa. `breathing` repete e desloca linhas inteiras, com os pés no chão, sem escala. `floating` sobe e desce quem flutua, e só `winged` bate asas. No auge do balanço a pata troca de apoio, e `Roam.glance` vira o selvagem para olhar em volta. Vale para toda espécie nova sem cadastro extra. Nunca pinte nem altere a superfície devolvida por `Motion.pose`, que fica em cache. Valide com tests/test_idle.py e grave tools/demos/repouso_demo.py.
+
 ## Música nos vídeos
 Duelo de treinador usa o tema `treinador`, e o Monte Lua o tema `lua`. Toda prévia nova usa `tools/demos/gravador.py`, que mistura a trilha real de `music.deck`. Uma faixa fixa no vídeo esconde a troca de música e já confundiu o usuário.
 

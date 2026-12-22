@@ -19,7 +19,13 @@ for species in ("bulbasaur", "geodude"):
             actor.walking = True
             actor.phase = (i + 0.1) * tau / 4
             surface, _ = actor.pose(0)
-            assert surface is frames[view][name]
+            if RIGS[species].hovering:
+                # Quem flutua usa o mesmo quadro, só mais alto ou mais baixo.
+                source = frames[view][name]
+                a, b = (q.subsurface(q.get_bounding_rect()) for q in (surface, source))
+                assert p.image.tobytes(a, "RGBA") == p.image.tobytes(b, "RGBA")
+            else:
+                assert surface is frames[view][name]
             assert (
                 surface.get_rect().inflate(-6, -6).contains(surface.get_bounding_rect())
             )
