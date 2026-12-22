@@ -30,8 +30,8 @@ TABS = [p.Rect(520, 82, 130, 34), p.Rect(658, 82, 130, 34)]
 
 
 def key_rect(i):
-    col, line = divmod(i, 12)
-    return p.Rect(186 + 368 * col, 136 + 34 * line, 360, 31)
+    col, line = divmod(i, 13)
+    return p.Rect(186 + 368 * col, 136 + 31 * line, 360, 29)
 
 
 class OptionsMenu:

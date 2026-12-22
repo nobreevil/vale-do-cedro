@@ -34,7 +34,7 @@ def deploy(g,key):
  g.cast_move=None;g.attack=0;g.hit=-10;g.goal=None;g.utility_at=-10
  g.impact_position=None;g.running=False
  shiny=' (Shiny)' if g.progress.instance(key).shiny else ''
- g.msg(f'{profile.form.capitalize()}{shiny}   •   Nível {profile.level}')
+ g.msg(f'{profile.name()}{shiny}   •   Nível {profile.level}')
 def choose(g,key=None,quick=False):
  if g.swapping or g.attempt or g.paused or g.growing is not None or ((g.caught or not g.hp) and not g.primary_respawn_at):return
  order=roster(g)

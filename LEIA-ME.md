@@ -80,7 +80,7 @@ A barra de golpes aparece durante o combate, ao travar um alvo, clicar em Golpes
 A música original e os efeitos são arquivos pré-renderizados. Para regenerá-los em Linux, use tools/audio/vale_score.py com NumPy, SciPy, pyFluidSynth, libfluidsynth e TimGM6mb. O jogo só precisa dos WAV. A prévia usa uma mixagem estéreo normalizada para celular.
 
 ## Sprites de Kanto
-O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. O bairro e a praça ficam livres de encontros. A trilha tem Pidgey, Caterpie e Rattata. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J no caminho para consultar a tarefa de Lia. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
+O carregador lê as folhas transparentes de 64 × 64 por quadro do pacote enviado. Cada direção usa as duas passadas e o repouso. Nas diagonais aparecem os perfis e as ações reaproveitam poses existentes. Em Novo jogo, escolha Pikachu, Charmander, Squirtle ou Bulbasaur no nível 5 com as setas, teclas 1 a 4 ou mouse. Confirme com Enter ou clique no botão de escolha. O bairro e a praça ficam livres de encontros. A trilha tem Pidgey, Caterpie e Rattata. Um Stantler vive no bosque do Salto e um Geodude na pedreira. Use J para consultar os objetivos. Consulte [JORNADA.md](JORNADA.md) para ver o percurso e as propostas de progressão. Dentro da gruta, use T para mirar no Geodude, reduza a vida dele a 30% ou menos e use E para tentar capturá-lo. O local de captura fica salvo com o Pokémon.
 
 Na praça, suba os degraus do Centro Pokémon. Seu parceiro aguarda na praça. Use Enter no balcão para falar com Lia ou no terminal da direita para abrir o depósito. Desça pelo tapete para voltar à praça.
 
@@ -120,9 +120,16 @@ O jogo continua exigindo apenas pygame-ce. Ao substituir um PNG original, o jogo
 
 ## Teclas, controle e corrida
 
-Em **Configurações → Teclas e controle** (também na pausa, tecla `O`) dá para trocar 24 teclas. Se a nova tecla já tem dono, as duas ações trocam entre si. Números, F1 a F12, setas, Enter, Esc e Tab são fixos. **Restaurar padrão** desfaz tudo. **Correr sempre** inverte a corrida: Kaio corre e `Shift` faz andar.
+Em **Configurações → Teclas e controle** (também na pausa, tecla `O`) dá para trocar 25 teclas. Se a nova tecla já tem dono, as duas ações trocam entre si. Números, F1 a F12, setas, Enter, Esc e Tab são fixos. **Restaurar padrão** desfaz tudo. **Correr sempre** inverte a corrida: Kaio corre e `Shift` faz andar.
 
 O jogo aceita controles no padrão Xbox e os demais reconhecidos pelo SDL, inclusive ligados com o jogo aberto. A aba **Controle** lista os botões. A alavanca direita move o cursor para as telas que dependem do mouse.
+
+## Ficha, objetivos, PC e Pokédex
+
+- **Ficha (`Y`)**: atributos, natureza, potencial, evolução e golpes de cada parceiro. Também abre com um clique no parceiro em campo ou com o botão direito nos outros. `N` dá um apelido de até 12 letras.
+- **Objetivos (`J`)**: a história de Lia e o que vem depois dela, com o avanço de cada um. `Enter` marca o lugar no mapa.
+- **PC**: `O` muda a ordem (captura, nível, nome, espécie, potencial) e `F` escolhe o que mostrar (todos, equipe, Box aberta, Shiny, repetidos). `Enter` abre a ficha e `S` solta um Pokémon guardado, depois de confirmar. O primeiro parceiro não pode ser solto.
+- **Pokédex (`Tab`)**: separa vistos de capturados e mostra onde cada espécie aparece. Quem você ainda não encontrou fica como silhueta, com uma pista do lugar quando há uma.
 
 ## Luta contra grupos
 

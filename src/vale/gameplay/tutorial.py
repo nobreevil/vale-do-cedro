@@ -228,4 +228,4 @@ def lines(g):
             return 'Quase lá', 'Suba até o balcão e aperte Enter', 'para curar a equipe.'
         return 'Belo trabalho!', 'Cure a equipe no Centro Pokémon.', 'Siga a seta e aperte Enter na porta.'
     balls, money = GIFT
-    return 'Você está pronto!', f'Tome {balls} Pokébolas e {money} moedas.', 'L: contratos. J: objetivo. M: mapa.'
+    return 'Você está pronto!', f'Tome {balls} Pokébolas e {money} moedas.', 'J: objetivos. Y: ficha. M: mapa.'

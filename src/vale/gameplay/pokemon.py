@@ -25,6 +25,13 @@ NATURES = {
 NATURE_NAMES = tuple(NATURES.keys())
 
 
+def clean_name(raw) -> str | None:
+    """Apelido de até 12 letras visíveis, ou None."""
+    if not isinstance(raw, str):
+        return None
+    return ' '.join(''.join(c for c in raw if c.isprintable()).split())[:12].strip() or None
+
+
 def line_for_species(species: str) -> str:
     return 'squirtle' if species in ('wartortle','blastoise') else species
 
@@ -163,7 +170,7 @@ class PokemonInstance:
             nature=nature,
             shiny=bool(data.get('shiny', False)),
             box=box,
-            nickname=data.get('nickname'),
+            nickname=clean_name(data.get('nickname')),
             captured_at=str(data.get('captured_at', 'Pallet • Trilha')),
             evolved_form=evolved,
         )

@@ -8,12 +8,13 @@ from vale.actors.actors import RIGS
 from vale.engine.lighting import sky
 from vale.gameplay.capture import shell
 from vale.gameplay import party,clinic
+from vale.gameplay.progress import LINES
 from vale.catalog import get_catalog
 ITEMS=get_catalog().item_names
 ACCEPT=(p.K_RETURN,p.K_c,p.K_SPACE,p.K_e)
 def init(g):
  g.area=None;g.menu=None;g.local=V();g.clock=0;g.message='';g.until=0;g.entered=-10
- g.box_index=0;g.page=0
+ g.box_index=0;g.page=0;g.pc_sort=g.pc_filter=0;g.freeing=None
  g.nurse=Motion(RIGS['attendant'],2,seed=17)
 def change(g,area,x,y,facing):
  g.area=area;g.local=V(x,y);g.menu=None;g.goal=None;g.bag=False
@@ -38,8 +39,62 @@ def tell(g,message):
  g.message=message;g.until=g.clock+1.6
 def owned(g):
  return party.owned(g)
+SORTS=('Captura','Nível','Nome','Espécie','Potencial')
+FILTERS=('Todos','Equipe','Esta Box','Shiny','Repetidos')
+SORT_BOX=p.Rect(434,62,196,36)
+FILTER_BOX=p.Rect(638,62,214,36)
+ACTIONS=(('left',p.Rect(204,535,132,39),'←   Retirar'),('right',p.Rect(344,535,132,39),'Guardar   →'),
+         ('sheet',p.Rect(484,535,132,39),'Enter   Ficha'),('free',p.Rect(624,535,120,39),'S   Soltar'),
+         ('tab',p.Rect(752,535,143,39),'Tab   Trocar aba'))
+FREE_YES=p.Rect(362,386,180,44)
+FREE_NO=p.Rect(558,386,180,44)
 def _depot_list(g):
- return list(ITEMS) if g.tab else list(owned(g))
+ """Linhas da aba aberta, com o filtro e a ordem escolhidos."""
+ if g.tab:return list(ITEMS)
+ pr=g.progress;uids=list(owned(g));mode=FILTERS[g.pc_filter]
+ info={u:pr.instances[u].compute(LINES) for u in uids}
+ if mode=='Equipe':uids=[u for u in uids if u not in pr.stored]
+ elif mode=='Esta Box':uids=[u for u in uids if u in pr.stored and pr.instance(u).box==g.box_index]
+ elif mode=='Shiny':uids=[u for u in uids if pr.instance(u).shiny]
+ elif mode=='Repetidos':
+  forms=[info[u][3] for u in uids]
+  uids=[u for u in uids if forms.count(info[u][3])>1]
+ order=SORTS[g.pc_sort]
+ number=lambda u:get_catalog().species[info[u][3]]['dex_number']
+ if order=='Nível':uids.sort(key=lambda u:-info[u][0])
+ elif order=='Nome':uids.sort(key=lambda u:pr.name(u).casefold())
+ elif order=='Espécie':uids.sort(key=lambda u:(number(u),-info[u][0]))
+ elif order=='Potencial':uids.sort(key=lambda u:-pr.instance(u).iv_pct)
+ return uids
+def arrange(g,what):
+ """Próxima ordem ou próximo filtro, com a lista de volta ao começo."""
+ if g.tab:return
+ if what=='sort':g.pc_sort=(g.pc_sort+1)%len(SORTS)
+ else:g.pc_filter=(g.pc_filter+1)%len(FILTERS)
+ g.row=g.page=0;g.until=0;g.audio('tick')
+def selected(g):
+ items=_depot_list(g)
+ return items[g.row] if not g.tab and g.row<len(items) else None
+def open_sheet(g):
+ from vale.ui import summary
+ key=selected(g)
+ if key:summary.show(g,key,_depot_list(g))
+def ask_release(g):
+ key=selected(g)
+ if not key:return
+ pr=g.progress
+ if key==pr.starter:tell(g,'Seu primeiro parceiro fica com você.');return
+ if key not in pr.stored:tell(g,'Guarde no PC antes de soltar.');return
+ g.freeing=key;g.audio('open')
+def release(g):
+ key,g.freeing=g.freeing,None
+ name=g.progress.name(key)
+ ok,info=g.progress.release(key)
+ if not ok:tell(g,info);return
+ g.reserve.pop(key,None)
+ for k in [k for k in g.cooldowns if k[0]==key]:del g.cooldowns[k]
+ _sync_page(g);g.audio('release')
+ tell(g,f'{name} voltou para a natureza. Até logo!' if not g.progress.error else 'Falha ao salvar o progresso')
 def _sync_page(g):
  total=len(_depot_list(g))
  max_page=max(0,(total-1)//5)
@@ -63,14 +118,14 @@ def transfer(g,put):
     party.deploy(g,nextkey)
    ok,info=pr.store_to_box(key,g.box_index)
    if not ok:tell(g,info);return
-   name=party.stats(g,key)[0].form.capitalize()
+   name=pr.name(key)
    dest_lbl=f'Box {g.box_index+1}'
   else:
    ok,info=pr.withdraw_from_box(key)
    if not ok:tell(g,info);return
-   name=party.stats(g,key)[0].form.capitalize()
+   name=pr.name(key)
    dest_lbl='Com Kaio'
-  g.audio('store' if put else 'withdraw')
+  g.audio('store' if put else 'withdraw');_sync_page(g)
   tell(g,f'{dest_lbl}   •   {name}' if not pr.error else 'Falha ao salvar o progresso')
  else:
   source,dest=(pr.pack,pr.vault) if put else (pr.vault,pr.pack)
@@ -83,7 +138,13 @@ def click(g,q,button):
  if g.care is not None:return
  if button==3:control(g,p.K_ESCAPE);return
  if button!=1:return
+ if g.menu=='depot' and g.freeing:
+  if FREE_YES.collidepoint(q):release(g)
+  elif FREE_NO.collidepoint(q):control(g,p.K_ESCAPE)
+  return
  if g.menu=='depot':
+  if not g.tab and SORT_BOX.collidepoint(q):arrange(g,'sort');return
+  if not g.tab and FILTER_BOX.collidepoint(q):arrange(g,'filter');return
   if p.Rect(862,60,42,38).collidepoint(q):control(g,p.K_ESCAPE)
   elif 118<=q.y<165 and (204<=q.x<546 or 553<=q.x<895):
    g.tab=int(q.x>550);g.row=0;g.page=0;g.until=0
@@ -91,7 +152,7 @@ def click(g,q,button):
    if g.tab==0:
     for b in range(4):
      if p.Rect(204+b*116,171,110,25).collidepoint(q):
-      g.box_index=b;tell(g,f'Box {b+1} selecionada');return
+      g.box_index=b;_sync_page(g);tell(g,f'Box {b+1} selecionada');return
    total=len(_depot_list(g));max_page=max(0,(total-1)//5)
    if p.Rect(744,171,40,25).collidepoint(q) and g.page>0:
     g.page-=1;g.row=g.page*5;g.until=0
@@ -106,15 +167,22 @@ def click(g,q,button):
     if p.Rect(550,219+57*vis,134,38).collidepoint(q):transfer(g,False)
     elif p.Rect(732,219+57*vis,134,38).collidepoint(q):transfer(g,True)
   elif 535<=q.y<575:
-   if 648<=q.x<=866:control(g,p.K_TAB)
-   elif 233<=q.x<=428:transfer(g,False)
-   elif 452<=q.x<=621:transfer(g,True)
+   for name,r,_ in ACTIONS:
+    if r.collidepoint(q):
+     if name=='tab':control(g,p.K_TAB)
+     elif name=='sheet':open_sheet(g)
+     elif name=='free':ask_release(g)
+     else:transfer(g,name=='right')
   elif 490<=q.x<=610 and 577<=q.y<=612:control(g,p.K_ESCAPE)
  elif g.menu=='talk':
   if p.Rect(702,559,271,54).collidepoint(q):control(g,p.K_ESCAPE)
   elif p.Rect(388,559,288,54).collidepoint(q):control(g,p.K_RETURN)
  else:control(g,p.K_RETURN)
 def control(g,k):
+ if g.menu=='depot' and g.freeing:
+  if k in (p.K_RETURN,p.K_KP_ENTER):release(g)
+  elif k==p.K_ESCAPE:g.freeing=None;g.audio('dismiss')
+  return
  if k==p.K_ESCAPE:
   if g.menu:g.menu=None;g.until=0
   else:g.paused=not g.paused
@@ -122,8 +190,12 @@ def control(g,k):
  if g.paused:return
  if g.menu=='depot':
   if k==p.K_TAB:g.audio('page');g.tab=1-g.tab;g.row=0;g.page=0;g.until=0
-  elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;tell(g,f'Box {g.box_index+1} selecionada')
-  elif k in (p.K_e,p.K_PAGEDOWN) and g.tab==0:g.box_index=(g.box_index+1)%4;tell(g,f'Box {g.box_index+1} selecionada')
+  elif k==p.K_o:arrange(g,'sort')
+  elif k==p.K_f:arrange(g,'filter')
+  elif k==p.K_s:ask_release(g)
+  elif k in (p.K_RETURN,p.K_KP_ENTER,p.K_y):open_sheet(g)
+  elif k in (p.K_q,p.K_PAGEUP) and g.tab==0:g.box_index=(g.box_index-1)%4;_sync_page(g);tell(g,f'Box {g.box_index+1} selecionada')
+  elif k in (p.K_e,p.K_PAGEDOWN) and g.tab==0:g.box_index=(g.box_index+1)%4;_sync_page(g);tell(g,f'Box {g.box_index+1} selecionada')
   elif k in (p.K_UP,p.K_DOWN):
    n=len(_depot_list(g))
    if n:

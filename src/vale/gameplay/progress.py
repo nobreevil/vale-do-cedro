@@ -12,6 +12,7 @@ from vale.gameplay.pokemon import (
     MAX_PARTY,
     NUM_BOXES,
     BOX_CAPACITY,
+    clean_name,
     PokemonInstance,
     default_ivs,
     line_for_species,
@@ -70,6 +71,8 @@ class Growth:
         self.respawns = {}
         self.cleared = set()
         self.badges: list[str] = []
+        self.seen: set[str] = set()
+        self.caught: set[str] = set()
         self.session: dict = {}
         self.lesson: int | None = None
         self.crystal_loot = False
@@ -90,6 +93,10 @@ class Growth:
                     self.journal = Journal.load(data.get("journal"))
                     self.cleared = set(data.get("cleared", []))
                     self.badges = [b for b in dict.fromkeys(data.get("badges", [])) if isinstance(b, str)]
+                    for field in ('seen', 'caught'):
+                        raw = data.get(field)
+                        if isinstance(raw, list):
+                            setattr(self, field, {q for q in raw if isinstance(q, str) and q in _cat.species})
                     self.session = clean(data.get("session"))
                     lesson = data.get("lesson")
                     self.lesson = lesson if type(lesson) is int and 0 <= lesson < 7 else None
@@ -118,6 +125,7 @@ class Growth:
         g.pack = get_catalog().journey_pack
         g.baits['special'] = 0
         g.total = {starter: xp}
+        g.seen, g.caught = set(), set()
         g.refresh()
         g.save()
         return g
@@ -326,6 +334,7 @@ class Growth:
         )
         self.instances[uid] = inst
         self.total[uid] = xp_total
+        self.register(species)
         if len(self.party_uids) < MAX_PARTY:
             self.party_uids.append(uid)
             dest = 'party'
@@ -386,6 +395,7 @@ class Growth:
                 'respawns': self.respawns,
                 'cleared': sorted(self.cleared),
                 'badges': list(self.badges),
+                'seen': sorted(self.seen), 'caught': sorted(self.caught),
                 'session': self.session,
                 'lesson': self.lesson,
                 'crystal_loot': self.crystal_loot,
@@ -452,6 +462,42 @@ class Growth:
                 self.total[uid] = inst.xp_total
         inst = self.instances[self.key]
         self.level, self.xp, self.need, self.form, self.skills, self.max_hp = inst.compute(LINES)
+        if self.form not in self.caught:
+            self.register(*(q.compute(LINES)[3] for q in self.instances.values()))
+
+    def register(self, *species):
+        """Capturar ou evoluir conta como visto e capturado, mesmo depois de soltar."""
+        self.caught.update(species)
+        self.seen.update(species)
+
+    def name(self, uid=None):
+        """Apelido, ou o nome da espécie."""
+        uid = uid or self.key
+        form = self.form if uid == self.key else self.instances[uid].compute(LINES)[3]
+        return self.instances[uid].nickname or form.capitalize()
+
+    def rename(self, uid, text):
+        nick = clean_name(text)
+        if nick and nick.lower() == 'kaio':
+            return False, 'Esse nome já é do treinador.'
+        self.instances[uid].nickname = nick
+        self.save()
+        return True, ''
+
+    def release(self, uid):
+        """Solta um Pokémon guardado no PC. Parceiros da equipe e o inicial ficam."""
+        if uid not in self.instances:
+            return False, 'Pokémon não encontrado.'
+        if uid == self.starter:
+            return False, 'Seu primeiro parceiro fica com você.'
+        if uid not in self.stored:
+            return False, 'Guarde no PC antes de soltar.'
+        self.instances.pop(uid)
+        self.stored.discard(uid)
+        self.total.pop(uid, None)
+        self.session.get('team', {}).pop(uid, None)
+        self.save()
+        return True, ''
 
     def switch(self):
         self._sync_storage()

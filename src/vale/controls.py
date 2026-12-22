@@ -16,11 +16,12 @@ ACTIONS = {
     'auto': ('Auto-ataque', p.K_v), 'support': ('Golpe de suporte', p.K_g),
     'partner': ('Trocar parceiro', p.K_p), 'bag': ('Mochila', p.K_i),
     'ball': ('Trocar Pokébola', p.K_q), 'map': ('Mapa do Vale', p.K_m),
-    'jobs': ('Contratos', p.K_l), 'goal': ('Objetivo', p.K_j),
+    'jobs': ('Contratos', p.K_l), 'goal': ('Objetivos', p.K_j),
     'explore': ('Exploração', p.K_x), 'list': ('Lista de batalha', p.K_b),
     'fish': ('Pescar', p.K_k), 'bait': ('Trocar isca', p.K_u),
     'follow': ('Chamar parceiro', p.K_f), 'hide': ('Ocultar interface', p.K_h),
     'alpha': ('Rastrear Alfa', p.K_n), 'center': ('Achar um Centro', p.K_c),
+    'summary': ('Ficha do Pokémon', p.K_y),
 }
 DEFAULT = {name: k for name, (_, k) in ACTIONS.items()}
 FIXED = {p.K_ESCAPE, p.K_RETURN, p.K_KP_ENTER, p.K_TAB, p.K_BACKSPACE, p.K_UP, p.K_DOWN, p.K_LEFT, p.K_RIGHT,

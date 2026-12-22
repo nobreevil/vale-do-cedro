@@ -176,8 +176,8 @@ def partybar(g, s):
                 s,
                 78,
                 35,
-                pr.form.capitalize(),
-                fit(pr.form.capitalize(), 119 - face(12).size(f"Nv.{pr.level}")[0], 16),
+                pr.name(),
+                fit(pr.name(), 119 - face(12).size(f"Nv.{pr.level}")[0], 16),
                 GOLD if inst.shiny else PAPER,
                 "midleft",
                 True,
@@ -194,12 +194,13 @@ def partybar(g, s):
                 star(s, V(r.right - 5, r.y + 6), 5, GOLD)
         if hover and not g.paused:
             x, y = 16, 135
-            sheet(s, x, y, 239, 112)
+            sheet(s, x, y, 239, 132)
+            label(s, x + 16, y + 110, "Clique para ver a ficha" if active else "Botão direito para a ficha", 13, MUTED, "midleft")
             label(
                 s,
                 x + 16,
                 y + 21,
-                f"F{i+1}    {pr.form.capitalize()}   Nv. {pr.level}",
+                f"F{i+1}    {pr.name()}   Nv. {pr.level}",
                 16,
                 JADE,
                 "midleft",
@@ -968,7 +969,15 @@ def depot(s, g, icon):
     shade(s)
     sheet(s, 169, 37, 762, 586)
     heading(s, 204, 60, "PC de Kaio", "monitor")
-    label(s, 835, 80, "Centro Pokémon", 16, MUTED, "midright")
+    from vale.world import village
+    if g.tab == 0:
+        for r, txt in (
+            (village.SORT_BOX, "O    " + village.SORTS[g.pc_sort]),
+            (village.FILTER_BOX, "F    " + village.FILTERS[g.pc_filter]),
+        ):
+            card(s, *r, EDGE if r.collidepoint(g.cursor) else BASE, 12, 255, EDGE)
+            label(s, r.x + 14, r.centery, ("Ordem   " if r is village.SORT_BOX else "Mostrar   ") + txt[5:], 15, PAPER, "midleft")
+            label(s, r.right - 14, r.centery, txt[0], 14, GOLD, "midright", True)
     button(s, g, 862, 60, 42, 38, "×")
     for j, name in enumerate(("Pokémon", "Itens")):
         button(s, g, 204 + j * 349, 118, 342, 47, name, g.tab == j)
@@ -1003,7 +1012,9 @@ def depot(s, g, icon):
                 INK if sel else PAPER,
                 title=sel,
             )
-        all_items = list(party.owned(g))
+        all_items = village._depot_list(g)
+        if not all_items:
+            label(s, 550, 350, "Nenhum Pokémon neste filtro.   F   Mostrar outros", 16, MUTED)
         max_page = max(0, (len(all_items) - 1) // 5)
         if g.page > 0:
             button(s, g, 744, 171, 40, 25, "<")
@@ -1011,7 +1022,7 @@ def depot(s, g, icon):
         if g.page < max_page:
             button(s, g, 855, 171, 40, 25, ">")
         page_items = all_items[g.page * 5 : g.page * 5 + 5]
-        label(s, 349, 204, "Parceiro", 12, MUTED)
+        label(s, 349, 204, f"{len(all_items)} Pokémon", 12, MUTED)
         label(s, 617, 204, "Equipe", 12, MUTED)
         label(s, 799, 204, f"Box {g.box_index+1}", 12, MUTED)
     else:
@@ -1053,8 +1064,9 @@ def depot(s, g, icon):
             im = party.portrait(pr.form, 'square', 46, inst.shiny)
             s.blit(im, im.get_rect(center=(244, y)))
             is_shiny = inst.shiny
-            name = f"{pr.form.capitalize()}   Nv. {pr.level}"
-            sub = f"{inst.nature} • IV {inst.iv_pct}%" + (
+            name = f"{pr.name()}   Nv. {pr.level}"
+            species = f"{pr.form.capitalize()} • " if inst.nickname else ""
+            sub = f"{species}{inst.nature} • Potencial {inst.iv_pct}%" + (
                 " • Shiny" if is_shiny else ""
             )
             if key in g.progress.stored:
@@ -1122,13 +1134,23 @@ def depot(s, g, icon):
             14,
             JADE,
         )
-    for x, w, t in [
-        (233, 195, "←   Retirar"),
-        (452, 169, "Guardar   →"),
-        (648, 218, "Tab   Trocar aba"),
-    ]:
-        button(s, g, x, 535, w, 39, t)
+    for name, r, t in village.ACTIONS:
+        if g.tab == 0 or name not in ("sheet", "free"):
+            button(s, g, *r, t)
     label(s, 550, 594, "Esc   Fechar", 14, MUTED)
+    if g.freeing:
+        pr, _, _ = party.stats(g, g.freeing)
+        inst = g.progress.instance(g.freeing)
+        shade(s, 120)
+        sheet(s, 332, 196, 436, 262)
+        im = party.portrait(pr.form, "square", 64, inst.shiny)
+        s.blit(im, im.get_rect(center=(396, 256)))
+        label(s, 446, 242, f"Soltar {pr.name()}?", fit(f"Soltar {pr.name()}?", 296, 24), PAPER, "midleft", True)
+        label(s, 446, 272, f"Nv. {pr.level}   •   Potencial {inst.iv_pct}%", 15, GOLD if inst.shiny else MUTED, "midleft")
+        label(s, 550, 322, "Ele volta para a natureza e não pode ser recuperado.", 15, PAPER)
+        label(s, 550, 346, "Este é um Pokémon Shiny!" if inst.shiny else "O registro na Pokédex continua.", 14, GOLD if inst.shiny else JADE)
+        button(s, g, *village.FREE_YES, "Enter    Soltar")
+        button(s, g, *village.FREE_NO, "Esc    Ficar com ele", True)
 
 
 def hall(g, s, here, icon):
@@ -1143,7 +1165,7 @@ def hall(g, s, here, icon):
                 ("Balcão", "Recupere sua equipe com Lia."),
                 ("Terminal direito", "Guarde Pokémon e itens (Boxes)."),
                 ("Ponte ao sul", "Vá a leste até a cachoeira."),
-                ("L   •   Contratos", "J   •   História de Lia") if g.progress.starter else ("F1 a F6", "Troque de parceiro na trilha."),
+                ("L   •   Contratos", "J   •   Objetivos") if g.progress.starter else ("F1 a F6", "Troque de parceiro na trilha."),
             ]
         ):
             card(s, 260, 218 + j * 52, 582, 46, SLATE if j % 2 == 0 else BASE, 10)
@@ -1254,8 +1276,9 @@ def dex_key(g, k):
         g.dex = None
         g.specimen = None
     elif k == p.K_x:
+        from vale.gameplay import records
         mode = fs.animation(tuple(DEX)[g.dex])
-        if mode:
+        if mode and not records.hidden(g, tuple(DEX)[g.dex]):
             g.dex_field = None if g.dex_field else mode
             g.dex_preview = None
             g.audio("tick")
@@ -1282,7 +1305,17 @@ def dex_page(g):
     return (g.dex // DEX_PAGE) * DEX_PAGE
 
 
+def silhouette(im):
+    """Sombra de uma espécie ainda não vista."""
+    im = im.copy()
+    im.fill((0, 0, 0, 255), special_flags=p.BLEND_RGBA_MULT)
+    im.fill((11, 20, 34, 0), special_flags=p.BLEND_RGBA_ADD)
+    return im
+
+
 def dex_owned(g):
+    if g.progress.starter:
+        return set(g.progress.caught)
     try:
         return {party.stats(g, k)[0].form for k in party.owned(g)}
     except Exception:
@@ -1290,7 +1323,9 @@ def dex_owned(g):
 
 
 def dex_click(g, q):
-    for i,skill in enumerate(BOOKS[tuple(DEX)[g.dex]]):
+    from vale.gameplay import records
+    unknown = records.hidden(g, tuple(DEX)[g.dex])
+    for i,skill in enumerate(() if unknown else BOOKS[tuple(DEX)[g.dex]]):
         if skill.move.vfx and p.Rect(486+235*(i//5),289+37*(i%5),221,34).collidepoint(q):
             g.dex_field = None
             g.dex_preview = skill.move, g.dex_time
@@ -1356,7 +1391,9 @@ def pokedex(g, s):
     num, element, height, mass, bio, evo = DEX[form]
     start = dex_page(g)
     keys = tuple(DEX)
+    from vale.gameplay import records
     owned = dex_owned(g)
+    unknown = records.hidden(g, form)
     pages = (len(keys) + DEX_PAGE - 1) // DEX_PAGE
     heading(s, 155, 73, "Pokédex", "book-open")
     badge(s, 353, 95, 10)
@@ -1364,22 +1401,26 @@ def pokedex(g, s):
         s,
         374,
         95,
-        f"{len(owned & set(keys))} de {len(keys)} na coleção",
+        f"{len(owned & set(keys))} capturados   •   {len(g.progress.seen & set(keys))} vistos   •   {len(keys)} no total"
+        if g.progress.starter
+        else f"{len(owned & set(keys))} de {len(keys)} na coleção",
         15,
         JADE,
         "midleft",
     )
-    label(s, 850, 95, "← →   Trocar     •     Digite o número", 15, MUTED, "midright")
+    label(s, 868, 95, "← →   ou número", 15, MUTED, "midright")
     button(s, g, 880, 78, 65, 42, "Esc")
     diorama(s, g, element)
     chip(s, 195, 166, f"#{num:03}")
     name, c = TYPES[element]
     card(s, 340, 151, 105, 32, INK, 16)
-    label(s, 393, 167, name, 16, PAPER, title=True)
+    label(s, 393, 167, "???" if unknown else name, 16, PAPER, title=True)
     if g.dex_field:
         im = fs.preview(g.dex_field, form, g.specimen.facing, g.dex_time)
     else:
         im = gallery(form, g.specimen.facing, 248, 185)
+    if unknown:
+        im = silhouette(im)
     shadow(s, 308, 365, round(im.get_width() * 0.41), 10)
     s.blit(
         im,
@@ -1392,26 +1433,38 @@ def pokedex(g, s):
         kanto.effect(s,move,(308,287),(g.dex_time-stamp)/.8,202)
     symbol(s, "rotate-cw", 232, 396, 17, INK)
     hint = "Clique para girar"
-    if fs.animation(form):
+    if fs.animation(form) and not unknown:
         hint = "Girar   •   X  Animação" if not g.dex_field else "Girar   •   X  Voltar"
         if g.dex_field == "Teleport":
             hint = "Teleport   •   X  Voltar"
     label(s, 326, 395, hint, 15, INK)
     for x, key, v in [(230, "ALTURA", height), (385, "PESO", mass)]:
         label(s, x, 427, key, 11, "415773", title=True)
-        label(s, x, 451, v, 19, INK, title=True)
-    label(s, 490, 157, get_catalog().species[form]["name"], 34, PAPER, "midleft", True)
-    chip(s,879,157,"Porte "+get_catalog().species[form]["size_class"],JADE)
-    label(s, 490, 202, bio, 16, PAPER, "midleft")
+        label(s, x, 451, "???" if unknown else v, 19, INK, title=True)
+    label(s, 490, 157, "???" if unknown else get_catalog().species[form]["name"], 34, PAPER, "midleft", True)
+    if not unknown:chip(s,879,157,"Porte "+get_catalog().species[form]["size_class"],JADE)
+    places = records.where(g, form)
+    label(s, 490, 200, "Ainda não encontrado. Chegue perto de um para registrar." if unknown else bio, 16, PAPER, "midleft")
     from vale.gameplay import evolution
-    label(s, 490, 228, evolution.evolution_hint(form), 14, JADE, "midleft")
-    label(s, 490, 269, "GOLPES", 14, MUTED, "midleft", True)
+    if not unknown:
+        label(s, 490, 223, evolution.evolution_hint(form), 14, JADE, "midleft")
+    symbol(s, "map-pin", 497, 246, 14, GOLD)
+    spots = ", ".join(places) if places else "Ainda não aparece nesta parte de Kanto"
+    if unknown and places:
+        spots = "Pista: " + places[0].split(" (")[0]
+    spots = spots[0].upper() + spots[1:]
+    label(s, 510, 246, spots, fit(spots, 440, 14, False), GOLD if places else MUTED, "midleft")
+    if not unknown:
+        label(s, 490, 272, "GOLPES", 14, MUTED, "midleft", True)
     from vale.gameplay.field import options
     field_moves = options(form)
     detail = None
-    if any(s.move.vfx for s in BOOKS[form]):
+    if unknown:
+        field_moves = ()
+        label(s, 717, 370, "Os golpes aparecem depois do primeiro encontro.", 16, MUTED)
+    elif any(s.move.vfx for s in BOOKS[form]):
         label(s,940,269,"Clique em um golpe para ver o efeito",13,JADE,"midright")
-    for i, skill in enumerate(BOOKS[form]):
+    for i, skill in enumerate(() if unknown else BOOKS[form]):
         x = 490 + 235 * (i // 5)
         y = 306 + 37 * (i % 5)
         hot = p.Rect(x - 4, y - 17, 221, 34).collidepoint(g.cursor)
@@ -1436,6 +1489,9 @@ def pokedex(g, s):
         hot = p.Rect(x, 502, 186, 70).collidepoint(g.cursor)
         card(s, x, 502, 186, 70, GOLD if active else EDGE if hot else SLATE, 14)
         im = party.portrait(k, 'square', 48)
+        far = records.hidden(g, k)
+        if far:
+            im = silhouette(gallery(k, 0, 50, 50))
         s.blit(im, im.get_rect(center=(x + 34, 537)))
         label(
             s, x + 68, 524, f"#{DEX[k][0]:03}", 13, INK if active else MUTED, "midleft"
@@ -1444,7 +1500,7 @@ def pokedex(g, s):
             s,
             x + 68,
             547,
-            get_catalog().species[k]["name"],
+            "???" if far else get_catalog().species[k]["name"],
             16,
             INK if active else PAPER,
             "midleft",
@@ -1452,6 +1508,8 @@ def pokedex(g, s):
         )
         if k in owned:
             badge(s, x + 166, 521, 9)
+        elif g.progress.starter and not far:
+            symbol(s, "eye", x + 166, 521, 15, INK if active else MUTED)
     if pages > 1:
         for bx, txt, on in (
             (143, "chevron-left", start > 0),
@@ -1463,7 +1521,7 @@ def pokedex(g, s):
         s,
         550,
         593,
-        detail or ("Exploração    •    " + "    /    ".join(field_moves) if field_moves else "Passe o mouse sobre um golpe para ver os detalhes."),
+        "Passe perto de selvagens para completar os vistos." if unknown else detail or ("Exploração    •    " + "    /    ".join(field_moves) if field_moves else "Passe o mouse sobre um golpe para ver os detalhes."),
         15,
         JADE if detail else MUTED,
     )

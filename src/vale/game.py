@@ -3,7 +3,8 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import mob
+from vale.gameplay import mob, records
+from vale.ui import goals, summary
 from vale.ui import jobs, gym as gym_ui
 from vale.gameplay import session, tutorial
 from vale import controls
@@ -254,7 +255,7 @@ class Game:
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
   self.duel=None;self.trial=None;self.last_scene=None;self.veil=0.
-  self.atlas=None;self.trip=None;self.sprint=False;self.chasing=False
+  self.atlas=None;self.goals=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.fallen=[];self.pet_down=None;self.rebound=None
@@ -293,13 +294,15 @@ class Game:
   self._cam_pos=self._cam_target()
   self.spawns.restore(self)
   self.world_state=self.observers.snapshot(self)
-  if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   História de Lia")
+  if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   Objetivos")
  def objective(self):
   if vale.here(self.pos) and not self.progress.delivered:
    if self.progress.crystal_loot:return 'Leve o estojo à Lia no Centro de Pallet.'
    if vale.cell(self.pos)[0]>68:return 'O estojo está no extremo norte da gruta.'
    return 'Atravesse a ponte de Pallet a leste. Procure a gruta ao fim da Rota 1.'
-  if self.progress.delivered:return 'Entrega concluída   •   Equipe de resgate de Pallet'
+  if self.progress.delivered:
+   goal=records.current(self)
+   return f'{goal.title}   •   {goal.detail}' if goal else 'Todos os objetivos do Vale concluídos!'
   if self.progress.crystal_loot:
    if east.inside(self.pos):return 'Saia ao sul e leve o estojo à Lia no Centro Pokémon.'
    if self.pos.x>east.SEAM:return 'Volte pela ponte a oeste com o estojo da Lia.'
@@ -361,15 +364,19 @@ class Game:
   return RUN if self.sprint and not self.active and not self.duel else 1
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused)
+  return bool(self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None)
  def menus(self):
   """Telas em que o direcional do controle navega."""
-  return bool(self.menu or self.bag or self.board or self.atlas is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
+  return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
  def press(self,k):
   """Entrada do teclado físico, com as teclas escolhidas nas configurações."""
   k=k if self.modal() else controls.translate(k)
   if k is not None:self.keydown(k)
+ def type(self,text):
+  """Texto digitado, só quando a ficha está pedindo um apelido."""
+  if self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
+  if self.summary is not None:summary.key(self,k);return
   if self.room and self.shop is None:pallet.room_key(self,k);return
   if self.shop is not None:
    self.shop.key(k)
@@ -377,6 +384,7 @@ class Game:
    return
   if self.board:jobs.key(self,k);return
   if self.atlas is not None:atlas.key(self,k);return
+  if self.goals is not None:goals.key(self,k);return
   if self.trial:gym_ui.key(self,k);return
   if self.duel and self.duel.phase=='intro':return
   if self.options is not None:
@@ -649,6 +657,9 @@ class Game:
   base=self._cam_pos if self.tactical else self._cam_target()
   return camera(self)+V(round(base.x),round(base.y))
  def click(self,q,button):
+  if self.summary is not None:
+   if button==1:summary.click(self,q)
+   return
   if self.room and self.menu=="depot":village.click(self,q,button);return
   if self.room and self.shop is None:return
   if self.shop is not None:
@@ -658,6 +669,9 @@ class Game:
   if self.board:jobs.click(self,q,button);return
   if self.atlas is not None:
    if button==1:atlas.click(self,q)
+   return
+  if self.goals is not None:
+   if button==1:goals.click(self,q)
    return
   if self.trial:gym_ui.click(self,q,button);return
   if self.duel and self.duel.phase=='intro':return
@@ -693,7 +707,8 @@ class Game:
   if visible:
    for key,r in ux.team_rects(self):
     if r.collidepoint(q):
-     if button==1:party.choose(self,key)
+     if button==3 or key==self.progress.key:summary.show(self,key)
+     elif button==1:party.choose(self,key)
      return
   if self.bag and p.Rect(786,198,300,362).collidepoint(q):
    if p.Rect(1029,205,42,38).collidepoint(q):self.bag=False;self.audio("dismiss")
@@ -825,7 +840,9 @@ class Game:
    if (self.active and self.hp and not self.caught) or self.pending or self.counter or self.auto_shots or not self.life:
     self.msg('Saia do combate para consultar o mural.');return
    self.bag=False;self.board=True;self.audio('open');return
+  if k==p.K_j and self.progress.starter and self.tactical:goals.show(self);return
   if k==p.K_j and self.progress.starter:self.msg(self.objective());return
+  if k==p.K_y and not self.legacy:summary.show(self);return
   if k==p.K_c and vale.here(self.pos):
    self.msg(vale.directions(self));return
   if k==p.K_c:self.msg('Siga a rua de pedra para leste até o Centro.' if self.pos.x<0 else 'Atravesse a ponte ao norte e caminhe até a porta do Centro');return
@@ -923,6 +940,7 @@ class Game:
   self.veil=max(0.,self.veil-dt)
   self._advance(dt,d)
   tutorial.tick(self,dt)
+  records.tick(self,dt)
   atlas.step(self)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
@@ -930,7 +948,7 @@ class Game:
   if self.shop is not None:
    self.clock+=dt;self.t+=dt;return
   if self.board:return
-  if self.atlas is not None:self.menu_age+=dt;return
+  if self.atlas is not None or self.goals is not None or self.summary is not None:self.menu_age+=dt;return
   if self.trial:self.clock+=dt;return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
@@ -1211,6 +1229,7 @@ class Game:
   if self.room:
    pallet.room_draw(self,ui)
    if self.menu=="depot":ux.depot(ui,self,icon)
+   if self.summary is not None:summary.draw(self,ui)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
    tutor_ui.draw(self,ui)
    return self.present()
@@ -1254,7 +1273,7 @@ class Game:
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
    label.x=f.x+(-106 if b.x<=f.x else 106)
   if not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
-  if not self.field.busy and not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
+  if not self.field.busy and not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
@@ -1337,11 +1356,13 @@ class Game:
  def overlays(self,ui,show_hud=True):
   if not show_hud:return
   site=pallet.near(self)
-  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None):
+  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.summary is not None):
    ux.toast(ui,"Enter   •   "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.atlas is not None:atlas.draw(self,ui);return
+  if self.goals is not None:goals.draw(self,ui);return
+  if self.summary is not None:summary.draw(self,ui);return
   if self.trial:gym_ui.draw(self,ui);return
   gym_ui.curtain(self,ui)
   if self.settings.show_fps:ux.chip(ui,880,21,f'{self.fps:.0f} FPS',ux.JADE)
@@ -1431,6 +1452,7 @@ def main(save_path=None):
     paused=g.paused
     g.click(logical_pointer(p.mouse.get_pos(),dst),1) if k==controls.CLICK else g.keydown(k)
     if g.paused and not paused:session.store(g)
+   if e.type==p.TEXTINPUT:g.type(e.text)
    if e.type==p.MOUSEBUTTONDOWN:g.click(logical_pointer(e.pos,dst),e.button)
    if g.options:
     if e.type==p.MOUSEMOTION:g.options.drag((e.pos[0]-dst.left)*W/max(1,dst.width))
