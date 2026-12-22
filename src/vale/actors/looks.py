@@ -19,13 +19,13 @@ from vale.paths import ASSETS_DIR
 
 ROOT = ASSETS_DIR / 'outfits'
 CELL, GROUND, HEIGHT = 128, 123, 118
-PELVIS, SOLE = 90, 121       # apoio das poses de ação: sela e prancha
+PELVIS, DECK = 87, 108       # apoio das poses de ação: sela e linha d'água da prancha
 FACTOR = .578               # mesma altura de Kaio no mapa
 SIZES = (.92, .96, 1, 1.03, 1.06)       # só a altura: a largura acompanha menos, para ninguém virar gigante
 SIZE_NAMES = ('Muito baixo', 'Baixo', 'Normal', 'Alto', 'Muito alto')
 ROWS = 'snwe'
 VIEWS = dict(south='s', north='n', west='w', east='e')
-COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'ride_b', 'fly', 'fly_b', 'surf', 'surf_b', 'warp', 'blink')
+COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'surf', 'warp', 'blink')
 CAP, HAIR, EYE, SKIN, TOP, BOTTOM, SHOE, EXTRA = range(1, 9)
 PARTS = ('Boné', 'Cabelo', 'Olhos', 'Pele', 'Roupa de cima', 'Roupa de baixo', 'Sapatos', 'Detalhe')
 
@@ -269,7 +269,9 @@ def frame(look, view, name, zoom=1.):
     from vale.engine.spritesheet import _field_outline
     k = FACTOR * scale_of(look) * zoom
     n, w = round(CELL * k), round(CELL * FACTOR * width_of(look) * zoom)
-    im = cell(look, view, name)
+    im, spray = cell(look, view, name), None
+    if name in ('surf', 'warp'):
+        im, spray = split(look, view, name)
     if k > 1.3:             # telas grandes: dobra os pixels antes, para não borrar
         im = pg.transform.scale_by(im, 2)
     im = pg.transform.smoothscale(im, (w, n))
@@ -278,7 +280,22 @@ def frame(look, view, name, zoom=1.):
     top = ground - round(zoom) - round(GROUND * k)
     out = pg.Surface((w + 2 * pad, ground + round(9 * zoom)), pg.SRCALPHA)
     out.blit(im, (pad, top))
-    return _field_outline(out), ground
+    out = _field_outline(out)
+    if spray:               # espuma e energia por cima, sem contorno escuro
+        out = out.copy()
+        out.blit(pg.transform.smoothscale(spray, (w, n)), (pad, top))
+    return out, ground
+
+
+def split(look, view, name):
+    """O corpo com a prancha de um lado, a espuma ou a energia (parte 9) do outro."""
+    im = cell(look, view, name)
+    x, y = im.get_offset()
+    loose = raw(look[0])[1][x:x + CELL, y:y + CELL] == 9
+    body, spray = im.copy(), im.copy()
+    pg.surfarray.pixels_alpha(body)[loose] = 0
+    pg.surfarray.pixels_alpha(spray)[~loose] = 0
+    return body, spray
 
 
 def anchor_of(look, zoom=1.):
@@ -375,18 +392,17 @@ def big(hero, look, t, zoom):
     return pg.transform.scale_by(hero.pose(t)[0], zoom), round(hero.rig.anchor * zoom)
 
 
-# ----- montaria e teleporte ----------------------------------------------------------------
+# ----- montar, voar, surfar e teleporte -----------------------------------------------------
 def rider(look, mode, row, col):
-    """Treinador em ação. Devolve (imagem, linha que encosta na sela, no dorso ou na prancha)."""
+    """Treinador montado, sem o Pokémon. Devolve (imagem, linha que encosta na sela)."""
     from vale.engine import field_sheets as fs
     look = fixed(look)
     k = scale_of(look)
     if look[0]:
-        im, ground = frame(look, ROWS[row], mode.lower() + ('_b' if col == 1 else ''))
-        return im, ground - 1 - round((GROUND - (SOLE if mode == 'Surf' else PELVIS)) * FACTOR * k)
-    im = fs.scaled(mode, 'player', row * 3 + col, 78 if mode == 'Surf' else 76)
-    foot = im.get_bounding_rect().bottom
-    at = foot if mode == 'Surf' else foot - 14
+        im, ground = frame(look, ROWS[row], 'ride')
+        return im, ground - 1 - round((GROUND - PELVIS) * FACTOR * k)
+    im = fs.scaled(mode, 'player', row * 3 + col, 76)
+    at = im.get_bounding_rect().bottom - 14
     if mode == 'Ride':
         at = round(fs.RIDER_HIPS[row][col] * im.get_height() / 64)
     im = dress(im, look, mode)
@@ -395,73 +411,63 @@ def rider(look, mode, row, col):
     return im, at
 
 
+def surfer(look, row, col):
+    """Treinador de pé na prancha. Devolve (imagem, linha d'água)."""
+    look = fixed(look)
+    k = scale_of(look)
+    if look[0]:             # o desenho já traz a prancha
+        im, ground = frame(look, ROWS[row], 'surf')
+        return im, ground - 1 - round((GROUND - DECK) * FACTOR * k)
+    return _kaio_surf(look, row, col)
+
+
+@lru_cache(60)
+def _kaio_surf(look, row, col):
+    from vale.engine import field_sheets as fs
+    im = dress(fs.scaled('Surf', 'player', row * 3 + col, 74), look, 'Surf')
+    im = _resized(im, width_of(look), scale_of(look))
+    out = pg.Surface((120, 140), pg.SRCALPHA)
+    board = fs.board(row, 66 if row < 2 else 74)
+    out.blit(board, board.get_rect(center=(60, 98)))
+    out.blit(im, (60 - im.get_width() // 2, 103 - im.get_bounding_rect(60).bottom))
+    return out, 108
+
+
+# Tempo de cada quadro do efeito, em ms: ida, troca de lugar e volta.
+WARP = (('f1', 120, 1), ('f2', 140, 1), ('f3', 180, 0), ('f4', 140, 0), ('f3', 180, 0), ('f2', 140, 1), ('f1', 120, 1), ('', 140, 1))
+
+
+def warp(look, row, phase, human=None, anchor=0):
+    """Teleporte: dois dedos na testa, anel, feixe e clarão. Tela de 130 x 130, chão em 112."""
+    from vale.engine import field_sheets as fs
+    look = fixed(look)
+    clock, name, seen = phase * sum(q[1] for q in WARP), '', 1
+    for name, ms, seen in WARP:
+        if clock < ms:
+            break
+        clock -= ms
+    if look[0]:
+        im, ground = frame(look, ROWS[row], 'warp')
+    elif human:
+        im, ground = human, anchor
+    else:
+        im, ground = rig(look).draw(0, 0, False, 'front')[0], rig(look).anchor
+    out = pg.Surface((130, 130), pg.SRCALPHA)
+    fx = name and fs.teleport_fx(int(name[1]) - 1)
+    if name == 'f1':        # o anel passa por trás e pela frente das pernas
+        out.blit(fx, (0, 0), (0, 0, 130, 110))
+    if seen:
+        out.blit(im, (65 - im.get_width() // 2, 112 - ground))
+    if name == 'f1':
+        out.blit(fx, (0, 110), (0, 110, 130, 20))
+    elif name:
+        out.blit(fx, (0, 0))
+    return out
+
+
 @lru_cache(200)
 def _resized(im, w, k):
     return pg.transform.smoothscale(im, (round(im.get_width() * w), round(im.get_height() * k)))
-
-
-WARP = 14                   # passos entre o corpo inteiro e o último brilho
-
-
-@lru_cache(90)
-def warp(look, step):
-    """Teleporte: o corpo flutua e se desfaz em luz, dos pés à cabeça. Tela de 120 x 97, chão em 83."""
-    look = fixed(look)
-    u = min(1, step / (WARP - 1))
-    if look[0]:
-        im, ground = frame(look, 's', 'warp')
-    else:
-        from vale.actors.actors import RIGS
-        im, ground = rig(look).draw(0, 0, False, 'front')[0], rig(look).anchor
-    out = pg.Surface((120, 97), pg.SRCALPHA)
-    for i in range(2):              # anéis que se abrem no chão
-        v = u * 1.3 - i * .3
-        if 0 < v < 1:
-            w = round(24 + 66 * v)
-            ring = pg.Surface((w, w // 3 + 2), pg.SRCALPHA)
-            pg.draw.ellipse(ring, (150, 236, 255, round(235 * (1 - v))), ring.get_rect(), 2)
-            out.blit(ring, ring.get_rect(center=(60, 83)))
-    rgba = np.dstack([pg.surfarray.array3d(im), pg.surfarray.array_alpha(im)])
-    box = im.get_bounding_rect(60)
-    left, top = 60 - im.get_width() // 2, 83 - ground - round(6 * min(1, u * 2.4))
-    front = box.bottom + 13 - (box.h + 22) * max(0, (u - .16) / .74)      # linha que sobe apagando o corpo
-    glow = min(1, u * 3)
-    if 0 < u < .97:
-        halo = pg.mask.from_surface(im, 90)
-        halo = halo.to_surface(setcolor=(120, 206, 255, 255), unsetcolor=(0, 0, 0, 0))
-        if front < box.bottom:
-            halo.fill((0, 0, 0, 0), (0, max(0, round(front)), halo.get_width(), halo.get_height()))
-        halo = pg.transform.gaussian_blur(_padded(halo, 10), 5)
-        halo.set_alpha(round(210 * glow))
-        out.blit(halo, (left - 10, top - 10))
-    x, y = np.mgrid[:rgba.shape[0], :rgba.shape[1]]
-    grain = (x // 2 * 73 + y // 2 * 151 + (x // 2) * (y // 2) * 31) % 97 / 97         # blocos de 2 px
-    gap = front - y - grain * 12
-    solid = rgba[..., 3] > 60
-    stay = solid & (gap > 0)
-    near = np.clip(1 - gap / 20, 0, 1)[..., None] * (u > 0)
-    lit = rgba[..., :3].astype(np.float32)
-    lit = lit * (1 - near * .92) + np.array([206, 246, 255], np.float32) * near * .92
-    lit += np.array([10, 26, 44]) * glow
-    body = pg.Surface(im.get_size(), pg.SRCALPHA)
-    pg.surfarray.pixels3d(body)[:] = np.clip(lit, 0, 255).astype(np.uint8)
-    pg.surfarray.pixels_alpha(body)[:] = np.where(stay, rgba[..., 3], 0)
-    out.blit(body, (left, top))
-    # O que se soltou sobe em blocos de luz, cada vez menores.
-    for px, py in zip(*np.nonzero(solid & (gap <= 0) & (x % 5 == 0) & (y % 5 == 0))):
-        age = -float(gap[px, py])
-        fade = 1 - age / (34 + 26 * grain[px, py])
-        if fade > 0:
-            size = 3 if fade > .55 else 2
-            ink = (214, 248, 255) if grain[px, py] < .5 else (150, 190, 255)
-            out.fill((*ink, round(255 * fade)), (left + px + round(3 * sin(age * .3 + px)), top + py - round(age * (.7 + .6 * grain[px, py])), size, size))
-    return out
-
-
-def _padded(im, n):
-    out = pg.Surface((im.get_width() + 2 * n, im.get_height() + 2 * n), pg.SRCALPHA)
-    out.blit(im, (n, n))
-    return out
 
 
 def head(look, size, view='s'):

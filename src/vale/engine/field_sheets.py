@@ -43,18 +43,6 @@ LAND = {
     "rhydon": (33, (24, 24, 24), (21, 22, 22), (24, 25, 25)),
 }
 
-# Broad backs that carry the trainer standing on them: x and the feet height of
-# each beat, in cells, for south, north and west views. The other swimmers
-# escort the board. The head and neck of those in NECKS stand in front of the trainer, who
-# keeps to one side when they would hide the face.
-BACKS = {
-    "lapras": ((47, (40, 40, 40)), (32, (41, 41, 41)), (38, (35, 35, 35))),
-    "blastoise": ((32, (24, 28, 27)), (32, (33, 33, 33)), (38, (23, 26, 26))),
-    "gyarados": ((47, (41, 41, 41)), (32, (46, 45, 45)), (42, (38, 38, 38))),
-    "dewgong": ((32, (30, 30, 30)), (32, (35, 35, 35)), (35, (33, 34, 34))),
-}
-NECKS = {"lapras", "gyarados", "blastoise"}
-
 # Pelvis inside the trainer sheet, independent of leg extension.
 RIDER_HIPS = ((44, 40, 45), (44, 40, 45), (41, 37, 42), (41, 37, 42))
 
@@ -130,12 +118,35 @@ def pose(mode, sid, row, col):
     return im, V(32, floor) * size / 64, V(x, y) * size / 64
 
 
-def teleport(sid, phase, look=None):
+@lru_cache(None)
+def moves(name, i):
+    """Cell of the shared action art: the empty board or the teleport effect."""
+    im = pg.image.load(ASSETS_DIR / "field_moves" / (name + ".png"))
+    out = pg.Surface((128, 128), pg.SRCALPHA, 32)
+    out.blit(im, (0, 0), (128 * i, 0, 128, 128))
+    return out
+
+
+@lru_cache(64)
+def board(row, size=74):
+    return pg.transform.smoothscale(moves("prancha", row), (size, size))
+
+
+@lru_cache(None)
+def teleport_fx(i):
+    """One of the four effect frames, with its ring on the ground line (112) of a 130 px canvas."""
+    ring, size = ((58, 72), (95, 96), (95, 100), (103, 96))[i]
+    out = pg.Surface((130, 130), pg.SRCALPHA)
+    im = pg.transform.smoothscale(moves("teleporte", i), (size, size))
+    out.blit(im, (65 - size // 2, 110 - round(ring * size / 128)))
+    return out
+
+
+def teleport(sid, phase, look=None, face=2, human=None, anchor=0):
     index = min(3, int(phase * 8)) if phase < 0.5 else min(3, int((1 - phase) * 8))
     from vale.actors import looks
 
-    near = min(phase, 1 - phase)
-    hu = looks.warp(looks.fixed(look), round(min(1, near / 0.44) * (looks.WARP - 1)))
+    hu = looks.warp(look, ROWS[face], phase, human, anchor)
     size = round(extent(sid) * 1.3)
     pet = scaled("Teleport", sid, index, size)
     # Keep stationary feet during charge and discharge. Hide the partner

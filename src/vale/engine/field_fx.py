@@ -80,6 +80,8 @@ def wings(s, base, w, t):
 def mount(g, s, h, human):
     f = g.field
     key = f.mode or f.casting
+    if key == "Surf":
+        return surf(g, s, h, human)
     k = fade(f.phase, 0, 1)
     if f.exiting:
         k = 1 - k
@@ -89,7 +91,6 @@ def mount(g, s, h, human):
     row = fs.ROWS[face]
     col = fs.cycle(actor, key, g.t)
     air = key == "Fly"
-    sea = key == "Surf"
     q = (f.start_pet - g.cam).lerp(h, fade(k, 0, 0.46))
     phase = g.t * 2 * pi * 2.05
     lift = f.elevation
@@ -103,57 +104,31 @@ def mount(g, s, h, human):
         r = img.get_bounding_rect()
         foot = V(img.get_width() / 2, actor.rig.anchor)
         seat = V(r.centerx, r.top + r.h * (0.15, 0.36, 0.36, 0.36)[row])
-        if sid == "stantler" and row > 1:      # behind the withers, clear of the antlers
-            seat = V(r.centerx + r.w * (0.13 if row == 2 else -0.13), r.top + r.h * 0.5)
-        if sea:
-            foot.y -= r.h * 0.2
+        if sid == "stantler":       # behind the withers, clear of the antlers
+            side = r.w * (0.13 if row == 2 else -0.13) if row > 1 else 0
+            seat = V(r.centerx + side, r.top + r.h * (0.27, 0.42, 0.5, 0.5)[row])
     at = base - foot - V(0, lift)
     if air and sid == "pidgeotto":
         wings(canvas, at + seat, img.get_bounding_rect().w, phase)
-    if sea:
-        # Broad backs carry the trainer. Smaller swimmers escort the board,
-        # which always stays between them and the camera.
-        back = fs.BACKS.get(sid)
-        at.y += 2 * sin(g.t * 5)
-        if back:
-            offset = 0
-            x, y = back[min(row, 2)]
-            y = y[col]
-            carried = at + V(64 - x if row == 3 else x, y) * img.get_width() / 64
-        else:
-            wide = img.get_bounding_rect().w
-            offset = wide * 0.26 + 12 if row < 2 else (-1 if row == 3 else 1) * wide * 0.12
-            at -= V(offset, 0 if row < 2 else 24) * k
-        canvas.blit(img, at)
-        canvas.fill((0, 0, 0, 0), (0, round(base.y + 6), 520, 46))
-        board = fs.scaled("surf_prancha", "player", row * 3 + col, 93)
-        pivot = base + V(offset * k, -7 + 2 * sin(g.t * 5 + 0.5))
-        if k > 0.14 and not back:
-            canvas.blit(board, board.get_rect(center=pivot))
-            for i in range(3):
-                age = (g.t * 1.1 + i / 3) % 1
-                ripple(s, q + V(offset, 0), 24 + age * 35, "85dbef", 0.23)
-        saddle = carried if back else pivot + V(0, 12 if row < 2 else 3)
-    else:
-        saddle = at + seat
-        shadow = p.Surface((184, 46), p.SRCALPHA)
-        radius = min(87, actor.rig.shadow[0])
-        p.draw.ellipse(
-            shadow, (18, 14, 32, 80 if air else 125), (92 - radius, 14, 2 * radius, 18)
-        )
-        s.blit(shadow, q - V(92, 23))
-        if air and actor.walking:
-            for j in range(5):
-                v = (g.t * 1.7 + j / 5) % 1
-                a = (
-                    q
-                    + V(0, -lift - 28)
-                    + V((j % 2 * 2 - 1) * (35 + j * 5), -v * 56).rotate(face * 45 - 90)
-                )
-                p.draw.line(
-                    s, "#bce3ee", a, a - V(15 * sin(pi * v), 0).rotate(face * 45), 1
-                )
-        canvas.blit(img, at)
+    saddle = at + seat
+    shadow = p.Surface((184, 46), p.SRCALPHA)
+    radius = min(87, actor.rig.shadow[0])
+    p.draw.ellipse(
+        shadow, (18, 14, 32, 80 if air else 125), (92 - radius, 14, 2 * radius, 18)
+    )
+    s.blit(shadow, q - V(92, 23))
+    if air and actor.walking:
+        for j in range(5):
+            v = (g.t * 1.7 + j / 5) % 1
+            a = (
+                q
+                + V(0, -lift - 28)
+                + V((j % 2 * 2 - 1) * (35 + j * 5), -v * 56).rotate(face * 45 - 90)
+            )
+            p.draw.line(
+                s, "#bce3ee", a, a - V(15 * sin(pi * v), 0).rotate(face * 45), 1
+            )
+    canvas.blit(img, at)
     # Both layers share the same directional row and phase. Keep hands,
     # boots, scarf and body together through the jump and landing.
     u = fade(k, 0.24, 0.84)
@@ -161,11 +136,11 @@ def mount(g, s, h, human):
         rider, anchor = looks.rider(getattr(g, "look", None), key, row, col)
         point = (base + h - q).lerp(saddle, u) - V(0, 42 * sin(pi * u))
         canvas.blit(rider, point - V(rider.get_width() / 2, anchor))
-        if row == 0 and u > 0.76 and (not sea or sid in fs.NECKS):
+        if row == 0 and u > 0.76:
             # Tails and raised wings pass behind the rider. Only the
             # foreground below the seat can overlap the rider's legs.
             clip = canvas.get_clip()
-            top = 0 if sea else round(saddle.y - 6)
+            top = 0 if sid == "stantler" else round(saddle.y - 6)
             if key == "Ride" and sid == "rapidash":
                 # Forelock in front of the torso, legs straddling the neck.
                 radius = round(img.get_width() * 5 / 64)
@@ -193,15 +168,74 @@ def mount(g, s, h, human):
     return (q, canvas, actor, 382)
 
 
+def surf(g, s, h, human):
+    """The trainer alone on the board. The board is made of the partner's power."""
+    f = g.field
+    actor = g.companion
+    row, col = fs.ROWS[actor.facing], fs.cycle(actor, "Surf", g.t)
+    canvas = p.Surface((520, 434), p.SRCALPHA)
+    base = V(260, 382)
+    bob = V(0, 2 * sin(g.t * 2 * pi / 0.9))
+    k = fade(f.phase, 0, 1)
+    if f.exiting:
+        k = 1 - k
+    if k < 1:
+        water, shore = (f.origin, f.dest) if f.exiting else (f.dest, f.origin)
+        at = base + water - g.cam - h
+        partner = base + f.start_pet - g.cam - h - V(0, actor.rig.tag * 0.45)
+        grow = fade(k, 0.1, 0.42)
+        if grow > 0.05:
+            size = round(74 * grow)
+            im = fs.board(row, max(4, size - size % 4))
+            canvas.blit(im, im.get_rect(center=at - V(0, 4) + bob))
+        for i in range(26):     # water leaves the partner and becomes the board
+            u = (k * 1.9 - i * 0.03) % 1
+            if k > 0.75 or k * 1.9 < i * 0.03:
+                continue
+            q = partner.lerp(at, u) + V(9 * sin(i * 2.4), 6 * cos(i * 3.1) - 46 * sin(pi * u))
+            p.draw.circle(canvas, ("#e9fbff", "#7fdcf5", "#35a9e0")[i % 3], q, 2 + i % 3)
+        u = fade(k, 0.42, 0.95)
+        spot = (base + shore - g.cam - h).lerp(at + bob, u) - V(0, 46 * sin(pi * u))
+        canvas.blit(human, spot - V(human.get_width() / 2, g.hero.rig.anchor))
+        if k > 0.86:
+            for i in range(14):
+                v = (k - 0.86) / 0.14
+                q = at + V((i - 6.5) * 7 * v, -26 * sin(pi * v) * (0.5 + i % 3 * 0.3))
+                p.draw.circle(canvas, "#eafaff", q, 3 - 2 * v)
+        ripple(s, at - base + h, 20 + 30 * k, "85dbef", 0.3 * grow)
+        return (h, canvas, actor, 382)
+    im, line = looks.surfer(getattr(g, "look", None), row, col)
+    canvas.blit(im, base + bob - V(im.get_width() / 2, line))
+    for i in range(3):
+        age = (g.t * 1.1 + i / 3) % 1
+        ripple(s, h, 24 + age * 35, "85dbef", 0.23)
+    return (h, canvas, actor, 382)
+
+
+def drained(g, pet):
+    """Partner turning into water while the board appears, or coming back on landing."""
+    f = g.field
+    k = 1 - f.phase if f.exiting else f.phase
+    v = fade(k, 0.3, 0.78)
+    if v >= 1:
+        return []
+    im = pet.copy()
+    tint = [round(c * v) for c in (40, 110, 170)]
+    im.fill((*tint, 0), special_flags=p.BLEND_RGBA_ADD)
+    im.set_alpha(round(255 * (1 - v)))
+    return [(f.start_pet - g.cam, im, g.companion)]
+
+
 def actors(g, s, h, b, human, pet):
     f = g.field
     key = f.mode or f.casting
     if key in SPEED:
-        return [mount(g, s, h, human)]
+        first = drained(g, pet) if key == "Surf" and f.casting else []
+        return first + [mount(g, s, h, human)]
     if key == "Teleport":
-        hu, im = fs.teleport(g.progress.form, f.phase, getattr(g, 'look', None))
+        hu, im = fs.teleport(g.progress.form, f.phase, getattr(g, 'look', None), g.hero.facing, human, g.hero.rig.anchor)
         return [
-            (h, hu, g.hero, 83),
+            (h, hu, g.hero, 112),
             (b, im, g.companion, round(im.get_height() * 0.87)),
         ]
     if key == "Blink":
@@ -294,27 +328,11 @@ def overlay(g, s, h, b, foe):
             alpha = 255 if u < 0.78 else max(0, round(255 * (1 - (u - 0.78) / 0.22)))
             hm_fx.draw(s, "flash_light", center, idx, 160, alpha=alpha)
             return
-        if key == "Teleport":
-            center = h - V(0, 45)
-            ring = strip("teleport", False)[int(u * 8) % 4]
-            radius = round(80 * sin(pi * u) ** 4)
-            if radius > 3 and abs(u - 0.5) < 0.11:
-                s.blit(
-                    p.transform.scale(ring, (2 * radius, 2 * radius)),
-                    center - V(radius, radius),
-                )
-        for q in (h, b):
-            k = sin(pi * u)
-            # The trainer dissolves in light of its own: a strong glow would hide it.
-            light(s, q - V(0, 36), 130, (70, 60, 190), k * (0.22 if q is h else 0.5))
-            if q is h:
-                continue
-            for j in range(3):
-                ripple(s, q - V(0, (j * 36 + u * 190) % 110), 54 * k, color)
-            for i in range(20):
-                star(
-                    s,
-                    q + V(56 * cos(i * 2.4 + u * 8), -120 * ((i / 20 + u) % 1)),
-                    7 * k,
-                    color,
-                )
+        # The trainer carries the effect of the action pack. Only the partner glows here.
+        k = sin(pi * u)
+        light(s, h - V(0, 36), 110, (20, 80, 120), k * 0.4)
+        light(s, b - V(0, 36), 130, (70, 60, 190), k * 0.5)
+        for j in range(3):
+            ripple(s, b - V(0, (j * 36 + u * 190) % 110), 54 * k, color)
+        for i in range(20):
+            star(s, b + V(56 * cos(i * 2.4 + u * 8), -120 * ((i / 20 + u) % 1)), 7 * k, color)

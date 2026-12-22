@@ -90,10 +90,10 @@ class Field:
     @property
     def duration(self):
         return {
-            "Teleport": 1.7,
+            "Teleport": 1.16,
             "Blink": 0.46,
             "Fly": 1.05,
-            "Surf": 0.93,
+            "Surf": 1.2,
             "Ride": 0.68,
             "Blind": 0.56,
         }.get(self.casting, 0.94)
@@ -233,6 +233,8 @@ class Field:
         g.goal = None
         g.hero.walking = g.companion.walking = False
         if key in SPEED:
+            if key == "Surf":       # both face the water, or the bank on the way back
+                g.hero.facing = round(V(1, 0).angle_to(dest - g.pos) / 45) % 8
             g.companion.facing = g.hero.facing
         g.audio("land" if self.exiting else ACTIONS[key]["sound"])
 

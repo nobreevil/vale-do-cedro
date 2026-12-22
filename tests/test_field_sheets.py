@@ -33,7 +33,7 @@ def check():
         if mode == "Teleport":
             for i in range(4):
                 t = (i + 0.5) / 8
-                assert fs.teleport(sid, t)[0] is fs.teleport(sid, 1 - t)[0]
+                assert fs.teleport(sid, t)[0].get_size() == (130, 130)
             assert fs.teleport(sid, 0.5)[1].get_alpha() == 0
     # Every phase must contact a solid part of the mount. Check the
     # front saddle against the shoulders, not Rapidash's opaque flame.

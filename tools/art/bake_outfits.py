@@ -1,10 +1,11 @@
-"""Importa o pacote de skins (quadros de 128 px) para assets/outfits.
+"""Importa os pacotes de skins (quadros de 128 px) para assets/outfits.
 
-    python tools/art/bake_outfits.py PASTA_DO_PACOTE [--conferir SAIDA.png]
+    python tools/art/bake_outfits.py PASTA_DAS_SKINS PASTA_DAS_ACOES [--conferir SAIDA.png]
 
-Limpa restos de fundo, corrige quadros incoerentes, monta as poses que o pacote
-não traz (meia passada, piscada e, em `outfit_poses.py`, as de ação) e separa cada parte
-que pode mudar de cor. `sheet.png` guarda o desenho e `parts.png` o número da parte.
+Limpa restos de fundo, corrige quadros incoerentes, monta os que o pacote não traz (meia
+passada e piscada) e separa cada parte que pode mudar de cor. Montar, voar, surfar e
+teleporte vêm prontos do segundo pacote (`outfit_actions.py`). `sheet.png` guarda o
+desenho e `parts.png` o número da parte.
 """
 import argparse
 from pathlib import Path
@@ -14,7 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-from outfit_poses import poses
+from outfit_actions import actions, modules
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets/outfits'
@@ -376,30 +377,31 @@ def shut(name, key, pair):
     return a, part
 
 
-COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'ride_b', 'fly', 'fly_b', 'surf', 'surf_b', 'warp', 'blink')
+COLUMNS = ('idle', 'a', 'a_mid', 'b', 'b_mid', 'throw', 'ride', 'surf', 'warp', 'blink')
 LEFT = {'nezuko', 'maki', 'itadori'}      # quem joga a Pokébola para a esquerda no pacote
 
 
-def build(pack, name):
+def build(pack, moves, name):
     f = frames(pack, name)
     g = {k: (a, segment(name, k, a)) for k, a in f.items()}
     flip = lambda q: (q[0][:, ::-1].copy(), q[1][:, ::-1].copy())
     east = flip(g['throw']) if name in LEFT else g['throw']
-    acts = poses(name, {d: g[d] for d in 'sne'})
+    acts = actions(moves, FOLDERS[name], name, {d: [g[d], g[d + 'a'], g[d + 'b']] for d in 'snwe'})
     rows = {}
     for d in 'snwe':
         idle, a, b = g[d], g[d + 'a'], g[d + 'b']
         side = d in 'we'
         knee = name == 'tanjiro' and side
-        act = [flip(acts[k]['e']) if d == 'w' and 'e' in acts[k] else acts[k].get(d, acts[k]['s']) for k in COLUMNS[6:13]]
+        act = [acts[k, d] for k in ('ride', 'surf', 'warp')]
         rows[d] = [idle, a, half_step(a) if side else idle, b, (b if knee else half_step(b)) if side else idle,
                    {'e': east, 'w': flip(east), 's': g['throw'], 'n': a}[d], *act, shut(name, d, idle) if d != 'n' else idle]
     return [rows[d] for d in 'snwe']
 
 
-def bake(pack):
+def bake(pack, moves):
+    modules(moves, ROOT / 'assets/field_moves')
     for name in FOLDERS:
-        grid = build(pack, name)
+        grid = build(pack, moves, name)
         sheet = np.vstack([np.hstack([q[0] for q in row]) for row in grid])
         parts = np.vstack([np.hstack([q[1] for q in row]) for row in grid])
         sheet[sheet[..., 3] < 12] = 0
@@ -448,9 +450,10 @@ def check(pack, path):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('pack', type=Path)
+    ap.add_argument('moves', type=Path)
     ap.add_argument('--conferir')
     args = ap.parse_args()
     if args.conferir:
         check(args.pack, args.conferir)
         sys.exit()
-    bake(args.pack)
+    bake(args.pack, args.moves)

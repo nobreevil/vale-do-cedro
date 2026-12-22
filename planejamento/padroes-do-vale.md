@@ -114,8 +114,9 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 ### Poses de ação e altura, aguardando avaliação
 
-- Em 22/12/2026 o usuário rejeitou as animações de montar, voar, surfar e teleporte, com todos sentados na mesma posição, "a de surf principalmente", e o tamanho Muito alto, que parecia gigante no mapa. Substitui as poses da entrega anterior.
-- Alcance. Cada ação tem postura própria, encaixada na sela, no dorso ou na prancha, nas quatro vistas e para toda skin. A altura muda pouco e a largura menos ainda.
+- Em 22/12/2026 o usuário rejeitou duas versões de montar, voar, surfar e teleporte: a sentada única e a desenhada por script. Enviou um pacote próprio com todas as poses e um guia de encaixe. Também rejeitou o tamanho Muito alto, que parecia gigante no mapa.
+- Orientação explícita do usuário: "o surf é pra ser apenas na prancha, nao é pra ter surf montando em pokemon, a prancha é como se vinhesse do poder do pokemon". Substitui o Surf nas costas de Lapras e outros e o nado ao lado da prancha.
+- Alcance. As poses são as do pacote, uma por direção, para toda skin dele. O Pokémon cria a prancha na margem e só volta ao desembarcar. O teleporte usa a pose e o efeito do pacote, nos tempos do guia. A altura muda pouco e a largura menos ainda.
 - Como verificar. Executar `tests/test_outfits.py` e comparar com `previews/acoes.mp4`.
 
 ## Verificação a cada revisão do mapa

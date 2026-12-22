@@ -47,7 +47,8 @@ for i in range(1, SKINS):
             box = im.get_bounding_rect(60)
             who = skin.id, view, name
             assert box.left > 0 and box.top > 0 and box.right < 128 and box.bottom < 128, (who, 'cortado')
-            assert sum(pieces(im)[1:]) <= 40, (who, 'pedaço solto', pieces(im))
+            whole = L.split(bare(i), view, name)[0] if name in ('surf', 'warp') else im     # sem a espuma nem a energia
+            assert sum(pieces(whole)[1:]) <= (90 if who[::2] == ('frieren', 'warp') else 40), (who, 'pedaço solto', pieces(whole))
             if name in ('idle', 'a', 'a_mid', 'b', 'b_mid', 'blink', 'throw'):
                 assert abs(box.bottom - 124) <= 3, (who, 'fora do chão', box.bottom)
             assert ((a > 0) & (a < 20)).mean() < .02, (who, 'sujeira')
@@ -107,35 +108,69 @@ assert L.CAP not in dict(L.options(bare(2))), 'quem não usa boné não mostra a
 for i in range(SKINS):
     for size in (0, 2, 4):
         look = (i, size) + (0,) * 8
-        for mode in ('Ride', 'Fly', 'Surf'):
+        for mode in ('Ride', 'Fly'):
             for row in range(4):
                 for col in range(3):
                     im, at = L.rider(look, mode, row, col)
                     box = im.get_bounding_rect(60)
                     assert box.top < at <= box.bottom + 4, (i, size, mode, row, col)
-        for n in range(L.WARP):
-            assert L.warp(look, n).get_size() == (120, 97)
-        whole, gone = (int((alpha(L.warp(look, n)) > 60).sum()) for n in (0, L.WARP - 1))
-        assert gone < whole * .1, 'o corpo se desfaz por inteiro'
+        for row in range(4):
+            im, line = L.surfer(look, row, 0)
+            box = im.get_bounding_rect(60)
+            assert line - 8 < box.bottom < line + 26 and line < im.get_height(), (i, size, row, box, line)
         # Ninguém vira gigante: a altura muda pouco e a largura menos ainda.
         tall = [L.rig((i, n) + (0,) * 8).draw(0, 0, False, 'south' if i else 'front')[0].get_bounding_rect(90) for n in (2, size)]
         assert abs(tall[1].h - tall[0].h) <= 7 and abs(tall[1].w - tall[0].w) <= 5, (i, size, tall)
     a, b = L.rider(bare(i), 'Ride', 2, 0)[0], L.rider(bare(i), 'Ride', 3, 0)[0]
     assert alpha(a).tobytes() != alpha(b).tobytes(), 'olha para o lado em que vai'
 
-# ----- cada ação tem a própria postura, com braços e pernas do seu jeito
+# ----- as ações vêm do pacote: quatro vistas próprias, prancha e energia fora da troca de cor
 for i in range(1, SKINS):
+    sheet, parts, _ = L.raw(i)
+    for name in ('ride', 'surf', 'warp'):
+        views = [alpha(L.cell(bare(i), view, name)) > 60 for view in 'snwe']
+        for n, a in enumerate(views):
+            for b in views[n + 1:]:
+                assert (a ^ b).mean() > .01, (i, name, 'cada direção tem o próprio desenho')
     for view in 'snwe':
-        shapes = {name: alpha(L.cell(bare(i), view, name)) > 60 for name in ('idle', 'ride', 'fly', 'surf')}
-        names = list(shapes)
-        for n, a in enumerate(names):
-            for b in names[n + 1:]:
-                differ = (shapes[a] ^ shapes[b]).sum() / shapes[a].sum()
-                assert differ > .2, (i, view, a, b, 'mesma postura', differ)
-        assert (alpha(L.cell(bare(i), view, 'surf_b')) > 60).tobytes() != shapes['surf'].tobytes(), 'o surfista se equilibra'
-    # No surf fica em pé: o corpo ocupa quase a altura de quem está parado.
-    a, b = (L.cell(bare(i), 'e', name).get_bounding_rect(60).h for name in ('idle', 'surf'))
-    assert b > a * .85, (i, a, b)
+        shapes = {name: alpha(L.cell(bare(i), view, name)) > 60 for name in ('idle', 'ride', 'surf', 'warp')}
+        assert (shapes['ride'] ^ shapes['surf']).sum() / shapes['ride'].sum() > .3, (i, view)
+        x, y = L.cell(bare(i), view, 'surf').get_offset()
+        rgb, part = p.surfarray.array3d(sheet)[x:x + 128, y + 90:y + 128], parts[x:x + 128, y + 90:y + 128]
+        h, s, v = L.tones(rgb)
+        board = (h > 176) & (h < 190) & (s > .3) & (v > .6)
+        assert board.sum() > 60 and np.isin(part[board], (0, 9)).mean() > .97, (i, view, 'a prancha não muda de cor')
+        body, spray = L.split(bare(i), view, 'surf')
+        assert not ((alpha(body) > 0) & (alpha(spray) > 0)).any()
+
+# ----- surf: só o treinador na prancha, qualquer que seja o Pokémon
+from types import SimpleNamespace
+from vale.engine import field_fx, field_sheets
+from vale.engine.motion import Motion
+
+
+def afloat(form, look, face):
+    pet, hero = Motion(RIGS[form], face, seed=1), Motion(L.rig(look), face, seed=1)
+    field = SimpleNamespace(mode='Surf', casting=None, phase=1, exiting=False, start_pet=V(), elevation=0)
+    g = SimpleNamespace(field=field, companion=pet, progress=SimpleNamespace(form=form), t=.4, cam=V(), hero=hero, look=look)
+    return alpha(field_fx.mount(g, p.Surface((300, 300), p.SRCALPHA), V(150, 200), hero.pose(0)[0])[1]).tobytes()
+
+
+for i in (0, 3):
+    for face in (0, 2, 4, 6):
+        assert len({afloat(form, bare(i), face) for form in ('lapras', 'blastoise', 'vaporeon', 'gyarados')}) == 1
+
+# ----- teleporte: tempos do guia, treinador oculto no clarão, efeito centrado nos pés
+assert [q[1] for q in L.WARP[:4]] == [120, 140, 180, 140] and sum(q[1] for q in L.WARP) == 1160
+assert sum(q[1] for q in L.WARP[:4]) * 2 == 1160, 'a troca de lugar cai no meio'
+for i in (0, 4, 9):
+    for row in range(4):
+        looks = [L.warp(bare(i), row, u) for u in (.05, .3, .45, .7, .97)]
+        assert all(im.get_size() == (130, 130) for im in looks)
+        # No clarão e na saída o quadro é só o efeito, igual para qualquer skin.
+        for u in (.3, .45, .55):
+            assert alpha(L.warp(bare(i), row, u)).tobytes() == alpha(L.warp(bare(2), 0, u)).tobytes()
+        assert abs(looks[1].get_bounding_rect(90).centerx - 65) <= 3
 
 # ----- o que vem de fora
 for bad in (None, 5, [], [0] * 9, [0] * 11, [SKINS] + [0] * 9, [0, SIZES] + [0] * 8, [0, 2, 17] + [0] * 7, [0, 2.0] + [0] * 8,

@@ -225,12 +225,12 @@ class Wardrobe:
             im, foot = looks.big(self.actor, self.look, self.t, 4)
             s.blit(im, (round(FLOOR.x - im.get_width() / 2), round(FLOOR.y - foot)))
         elif move == 'Teleport':
-            u = self.t * .42 % 1.25
+            u = self.t % 2 / 1.16
             if u < 1:
-                im = field_sheets.teleport('abra' if field_sheets.exists('Teleport', 'abra') else 'blastoise', u, self.look)[0]
+                im = field_sheets.teleport('abra' if field_sheets.exists('Teleport', 'abra') else 'blastoise', u, self.look, self.face, self.actor.pose(self.t)[0], self.actor.rig.anchor)[0]
             else:
                 im = looks.big(self.actor, self.look, self.t, 1)[0]
-            foot = 83 if u < 1 else self.actor.rig.anchor
+            foot = 112 if u < 1 else self.actor.rig.anchor
             im = p.transform.scale_by(im, 3.4)
             s.blit(im, (round(FLOOR.x - im.get_width() / 2), round(FLOOR.y - foot * 3.4)))
         else:
@@ -250,6 +250,10 @@ class Wardrobe:
         small = p.Surface((250, 260), p.SRCALPHA)
         q, im, _, foot = field_fx.mount(scene, small, V(125, 210), self.actor.pose(self.t)[0])
         small.blit(im, (125 - im.get_width() / 2, 210 - foot))
-        k = 1.6
+        k = 3 if move == 'Surf' else 1.6       # na prancha não há Pokémon para caber
+        if move == 'Surf':
+            small = small.subsurface((55, 90, 140, 150)).copy()
+            s.blit(p.transform.scale_by(small, k), (round(FLOOR.x - 70 * k), round(FLOOR.y - 126 * k)))
+            return
         big = p.transform.scale_by(small, k)
         s.blit(big, (round(FLOOR.x - 125 * k), round(FLOOR.y - 214 * k)))
