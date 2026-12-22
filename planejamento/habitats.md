@@ -4,32 +4,32 @@
 
 | Área | Pokémon | Nível | Retorno |
 |---|---|---|---|
-| Campina a oeste | Pidgey | 3–5 | 14 s |
-| Capim a leste | Rattata | 5–6 | 15 s |
-| Pomar ao sul | Caterpie | 3–4 | 14 s |
-| Margem leste da cachoeira | Oddish | 6–9 | 19 s |
+| Campina a oeste | Pidgey | 3–5 | 9 s |
+| Capim a leste | Rattata | 5–6 | 9 s |
+| Pomar ao sul | Caterpie | 3–4 | 9 s |
+| Margem leste da cachoeira | Oddish | 6–9 | 11 s |
 | Bosque | Stantler | 5–7 | 18 s |
-| Pedreira | Geodude | 12–17 | 24.0 s |
-| Galeria oeste da gruta | Zubat | 8–11 | 21 s |
-| Rota 1 • Campo | Pidgey | 3–5 | 16 s |
-| Rota 1 • Capim | Rattata | 4–6 | 18 s |
-| Rota 2 • Folhas | Caterpie | 5–7 | 19 s |
-| Rota 2 • Orla | Weedle | 6–9 | 22 s |
-| Floresta • Margem | Metapod | 7–10 | 30 s |
-| Floresta • Flores | Butterfree | 11–14 | 52 s |
-| Floresta • Tronco | Kakuna | 8–10 | 32 s |
-| Floresta • Colmeia | Beedrill | 12–16 | 58 s |
-| Rota 2 • Escarpa | Geodude | 14–17 | 33 s |
-| Rota 2 • Cascalho | Sandshrew | 12–16 | 29 s |
-| Rota 3 | Spearow | 11–14 | 30 s |
-| Rota 3 | Ekans | 12–14 | 34 s |
-| Rota 3 | Jigglypuff | 12–14 | 75 s |
-| Monte Lua | Zubat | 13–16 | 26 s |
-| Monte Lua | Geodude | 14–16 | 30 s |
-| Monte Lua | Paras | 14–17 | 28 s |
-| Monte Lua | Zubat | 14–17 | 28 s |
-| Monte Lua | Golbat | 16–18 | 90 s |
-| Monte Lua | Clefairy | 15–18 | 75 s |
+| Pedreira | Geodude | 12–17 | 14.0 s |
+| Galeria oeste da gruta | Zubat | 8–11 | 13 s |
+| Rota 1 • Campo | Pidgey | 3–5 | 10 s |
+| Rota 1 • Capim | Rattata | 4–6 | 11 s |
+| Rota 2 • Folhas | Caterpie | 5–7 | 11 s |
+| Rota 2 • Orla | Weedle | 6–9 | 13 s |
+| Floresta • Margem | Metapod | 7–10 | 18 s |
+| Floresta • Flores | Butterfree | 11–14 | 40 s |
+| Floresta • Tronco | Kakuna | 8–10 | 19 s |
+| Floresta • Colmeia | Beedrill | 12–16 | 22 s |
+| Rota 2 • Escarpa | Geodude | 14–17 | 20 s |
+| Rota 2 • Cascalho | Sandshrew | 12–16 | 17 s |
+| Rota 3 | Spearow | 11–14 | 18 s |
+| Rota 3 | Ekans | 12–14 | 20 s |
+| Rota 3 | Jigglypuff | 12–14 | 40 s |
+| Monte Lua | Zubat | 13–16 | 16 s |
+| Monte Lua | Geodude | 14–16 | 18 s |
+| Monte Lua | Paras | 14–17 | 17 s |
+| Monte Lua | Zubat | 14–17 | 17 s |
+| Monte Lua | Golbat | 16–18 | 40 s |
+| Monte Lua | Clefairy | 15–18 | 40 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 

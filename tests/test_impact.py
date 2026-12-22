@@ -72,8 +72,8 @@ assert len(g.fallen) == 1, g.fallen
 assert g.fallen[0].pos.distance_to(spot) < 40 and 'faint' in g.sounds
 assert not g.fallen[0].recall and g.progress.journal.xp > 0
 born = g.fallen[0]
-until(g, lambda: not g.fallen, 9)
-assert faint.frame(born, born.born + faint.END) is None
+until(g, lambda: not g.fallen, 40)
+assert faint.frame(born, born.born + faint.END + born.stay) is None
 
 # Queda de todas as espécies nas oito direções: inteira, deitada e apoiada no chão.
 from vale.actors.actors import RIGS

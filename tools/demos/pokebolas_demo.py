@@ -109,7 +109,7 @@ def main():
         g2._cam_pos = g2._cam_target()
         for i in range(s_ultra):
             if i == 10:
-                g2.action(p.K_e)
+                g2.throw('ultraball')
                 if g2.attempt:
                     g2.attempt.success = True
                     g2.attempt.rocks = [1.8, 2.78, 3.76]
@@ -137,7 +137,7 @@ def main():
         g3._cam_pos = g3._cam_target()
         for i in range(s_master):
             if i == 10:
-                g3.action(p.K_e)
+                g3.throw('masterball')
             g3.step(1 / FPS, V())
             g3.draw()
             frame.fill(C('11213c'))

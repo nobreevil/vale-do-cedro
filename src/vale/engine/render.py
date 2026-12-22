@@ -56,7 +56,7 @@ def render(s,g,h,b,f):
   shock=max([shock]+[pulse(t-q.hit-q.cast_move.impact,.43) for q in g.flow if q.cast_move and q.cast_move.power>0 and q.mark is g.spawns.selected])
  facing=-1 if b.x>f.x else 1
  axis=(f-b).normalize() if f!=b else V(1,0)
- human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else pulse(age,.83))
+ human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else max(pulse(age,.83),pulse(t-g.tossed,.5)))
  lean=body.Stance()
  if firing and not g.pet_down and not g.swapping:
   aimed=g.impact_position if g.impact_position is not None else g.foe
@@ -137,10 +137,12 @@ def render(s,g,h,b,f):
   if home:
    images=[q for q in images if q[2] is not g.companion]
    if home<1:dot(s,'ff9aa4',b.x,b.y-20,round(26*(1-home)));dot(s,white,b.x,b.y-20,round(13*(1-home)))
+ lying=[]        # corpos também aparecem atrás das árvores
  for q in g.fallen:
   now=faint.frame(q,t)
   if now:
    images.append((q.pos-g.cam,now[0],q.actor,now[1]))
+   if q.stay:lying.append(now[0])
    if t-q.born<.9:ground(s,q.pos-g.cam,*q.actor.rig.shadow)
  extra=[]
  for actor,q,member in g.herd.visible():
@@ -166,7 +168,7 @@ def render(s,g,h,b,f):
   if s.get_rect().inflate(100,160).collidepoint(pt):
    images.append((pt,g.route_guide.pose(t)[0],g.route_guide))
  shiny_auras=[]
- mobs=[];splash=[]
+ mobs=[];splash=[];comers=[]
  boss_auras=[]
  if pet_shiny:
   shiny_auras.append((b,g.companion.rig.tag))
@@ -187,6 +189,9 @@ def render(s,g,h,b,f):
      shiny_auras.append((pt,sp.actor.rig.tag))
     if getattr(sp,'is_boss',False) or getattr(sp,'titan',False):
      boss_auras.append((pt,sp.actor.rig.tag))
+    back=t-getattr(sp,'back_at',-9)
+    if back<.8:
+     sp_im=tinted(sp_im);sp_im.set_alpha(round(255*unit(back/.6)));comers.append((pt,actor.rig.tag,back))
     images.append(body.entry(pt,sp_im,actor,held))
  if visible:
   target,orbs=body.pose(g.wild,t,poise,shock=shock,ram=ram)
@@ -227,7 +232,7 @@ def render(s,g,h,b,f):
    if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
  lamps=[q[3] for q in getattr(g,'vale_lights',()) if q[0]==nightlife.LAMP]
  surface.reflect(s,g,images,props,lamps,scene.night)
- drawn=draw_group(s,images,scene,props,(human,turtle,*((target,) if visible and g.active else ())))
+ drawn=draw_group(s,images,scene,props,(human,turtle,*lying,*((target,) if visible and g.active else ())))
  s=lift(s)
  scene.apply(s)
  nightlife.windows(s,scene,g,drawn)
@@ -236,6 +241,7 @@ def render(s,g,h,b,f):
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
  if g.mega and g.effects and not g.field.busy and not g.swapping:mega_fx.sparks(s,b,g.mega.form,t,t-g.mega.start,g.companion.rig.shadow[0],g.companion.rig.tag)
+ for pt,tag,when in comers:strikes.arrive(s,t,pt,tag,when)
  for q in g.fallen:faint.effects(s,q,t,g.cam,g.effects)
  if boss_auras:
   from vale.gameplay.boss import draw_boss_aura
@@ -293,6 +299,12 @@ def strike_fx(s,g,b,aim,muzzles):
  ports=[b+pt for pt in muzzles]
  if move==WAVE:strikes.surge(s,g.t,ports,g.wave_center-g.cam,age,WAVE_X,WAVE_Y);return
  strikes.draw(s,g.t,move,ports,b-V(0,g.companion.rig.tag*.5),aim-V(0,max(20,g.wild.rig.tag*.5)),aim,age,g.effects)
+ if g.tactical and not g.legacy:wide(s,g.t,move,aim,age,g.effects)
+
+def wide(s,t,move,foot,age,fx):
+ from vale.gameplay import mob
+ area=mob.reach_of(move)
+ if area and area[0]=='burst':strikes.spread(s,t,move,foot,age,area[1],fx)
 
 def behind(images,later,shown):
  """Contorno translúcido de quem está encoberto, só onde o cenário cobre.

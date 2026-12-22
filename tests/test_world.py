@@ -1,4 +1,5 @@
 from test_clinic import *
+from vale.gameplay import bodies
 from vale.world import east
 
 
@@ -83,15 +84,19 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         assert east.inside(g.pet)
         # Alvo de nível próximo: com 20 níveis de vantagem um golpe só derruba.
         rock.level = g.progress.level - 3
+        ivs = rock.traits["ivs"]
         for _ in range(80):
-            if g.hp <= rock.max_hp * 0.30:
+            if not rock.alive:
                 break
             g.life = g.progress.max_hp      # aqui se testa o percurso, não a luta
             g.keydown(p.K_1)
             pause(54)
-        assert 0 < g.hp <= rock.max_hp * 0.30, (g.hp, rock.max_hp, g.note,g.pet.distance_to(g.foe))
-        g.roll.seed(1)
-        g.keydown(p.K_e)
+        assert not rock.alive, (g.hp, rock.max_hp, g.note,g.pet.distance_to(g.foe))
+        body = next(b for b in g.bodies if b.traits["ivs"] == ivs)
+        g.pos.update(body.pos + V(-60, 0))
+        dice, g.roll.random = g.roll.random, lambda: 0.
+        assert bodies.toss(g, body)
+        g.roll.random = dice
         pause(221)
         saved = Growth(g.progress.path)
         caught = saved.instance(saved.party_uids[-1])
@@ -99,7 +104,7 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
             caught,
             g.note,
         )
-        assert caught.ivs == rock.traits["ivs"] and not rock.alive
+        assert caught.ivs == ivs
     cave(551, 236)
     cave(551, 160)
     pause(20)

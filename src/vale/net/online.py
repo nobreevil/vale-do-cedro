@@ -416,7 +416,7 @@ class Online:
 
     def fights(self, g, s):
         """Golpes dos parceiros vizinhos, por cima da cena."""
-        from vale.engine import foe_fx, status_vfx, strikes
+        from vale.engine import foe_fx, render, status_vfx, strikes
         area = s.get_rect().inflate(500, 500)
         for q in self.visible():
             q.shots = [shot for shot in q.shots if g.t - shot[2] < .24]
@@ -432,12 +432,14 @@ class Online:
                         status_vfx.draw(s, 'heal_buff', at, q.pet.rig.tag, age)
                 else:
                     foe_fx.draw(s, stage(g, q, q.move, q.aim, q.at), at, q.ports)
+                    if q.aim is not None:
+                        render.wide(s, g.t, q.move, q.aim - g.cam, age, g.effects)
 
     def images(self, g, s):
         """Peças dos vizinhos para render.draw_group, na mesma ordem de profundidade."""
         from vale.engine import body, field_fx, shiny
         from vale.gameplay.field import Field
-        out, area = self.hunt.images(g, s), s.get_rect().inflate(340, 340)
+        out, area = [], s.get_rect().inflate(340, 340)
         for q in self.visible():
             at, by, st = q.pos - g.cam, q.pet_pos - g.cam, q.state
             if not area.collidepoint(at):

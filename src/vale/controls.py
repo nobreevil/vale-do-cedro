@@ -19,7 +19,7 @@ ACTIONS = {
     'jobs': ('Contratos', p.K_l), 'goal': ('Objetivos', p.K_j),
     'explore': ('Exploração', p.K_x), 'list': ('Lista de batalha', p.K_b),
     'fish': ('Pescar', p.K_k), 'bait': ('Trocar isca', p.K_u),
-    'follow': ('Chamar parceiro', p.K_f), 'hide': ('Ocultar interface', p.K_h),
+    'follow': ('Chamar ou parar parceiro', p.K_f), 'hide': ('Ocultar interface', p.K_h),
     'alpha': ('Rastrear Alfa', p.K_n), 'center': ('Achar um Centro', p.K_c),
     'summary': ('Ficha do Pokémon', p.K_y), 'potion': ('Usar Poção', p.K_z),
     'mega': ('Mega Evolução', p.K_LCTRL),

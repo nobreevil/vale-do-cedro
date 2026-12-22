@@ -221,7 +221,7 @@ def collect_loot(g, drop: LootDrop) -> str:
 
 def draw_loot(surface, drop: LootDrop, cam: V, t: float):
     """Draw a bobbing golden loot pouch with warm glint on the ground."""
-    pt = drop.pos - cam
+    pt = drop.pos - cam + V(30, 12)         # ao lado do corpo, sem cobrir
     if not surface.get_rect().inflate(48, 48).collidepoint(pt):
         return
     bob = round(2.5 * sin((t - drop.born) * 4.5))

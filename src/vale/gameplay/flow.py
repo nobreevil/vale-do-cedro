@@ -86,6 +86,9 @@ CLOSE, ROOM, TETHER = 190, 150, 250     # quando vai atrás, onde para e quanto 
 
 def chase(g):
     """(deslocamento, quanto andar) do parceiro em luta, ou None para apenas seguir Kaio."""
+    if g.charge is not None and not g.active and g.life and not g.attempt and g.goal is None:
+        way = g.foe - g.pet         # ordem de ataque a um alvo distante
+        return way, max(0, way.length() - 150)
     if not on(g) or not g.active or not g.hp or g.goal is not None or not g.life or g.caught or g.attempt:
         return None
     apart = g.pet.distance_to(g.pos)
@@ -97,6 +100,19 @@ def chase(g):
     if apart < TETHER + 10:
         return V(), 0           # em posição: não volta para trás de Kaio no meio da luta
     return None
+
+
+def assault(g):
+    """Cumpre a ordem de ataque assim que o alvo fica ao alcance."""
+    if g.charge is None:
+        return
+    if g.active or g.charge is not g.spawns.selected or not g.charge.alive or not g.life or g.foe.distance_to(g.pos) > 520:
+        g.charge = None
+    elif g.pet.distance_to(g.foe) <= 200 and g.pos.distance_to(g.foe) <= 400 and ready(g):
+        dist = g.pet.distance_to(g.foe)
+        able = [k for k, s in enumerate(g.book) if s.level <= g.progress.level and s.move.power > 0 and g.ready_in(s) <= 0 and dist <= s.reach]
+        if able:
+            g.cast(max(able, key=lambda k: g.book[k].reach))
 
 
 def step(g):

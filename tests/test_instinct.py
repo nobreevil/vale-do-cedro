@@ -91,7 +91,7 @@ assert g.counter
 g = start()
 sp = near(g, 'galeria')
 run(g, .1)
-assert g.spawns.selected is sp and g.ai.state == 'Alerta' and not g.active and 'alerta' in g.note
+assert g.spawns.selected.id.startswith('galeria') and g.ai.state == 'Alerta' and not g.active and 'alerta' in g.note
 run(g, 2)
 assert g.active
 for key in ('campina', 'r1_capim', 'vf_flores'):
@@ -113,6 +113,8 @@ assert not g.active
 # Parar na borda do alcance não prende o selvagem no alerta.
 g = start()
 sp = near(g, 'galeria')
+for other in g.spawns.spawns:
+    other.alive = other is sp
 run(g, .2)
 g.pos, g.pet = sp.pos + V(-165, 0), sp.pos + V(-165, 20)
 g.ai.step(g, 1 / 30, lambda q: False)

@@ -17,6 +17,7 @@ FIGHT = dict(next=0., counter=False, pulse=-10, foe_move=PSY, foe_delay=0., foe_
 LISTS = ('telegraphs', 'foe_blows')
 OUTER = ('active', 'pending', 'hit', 'impact_position', 'caught')
 WARNINGS = 2        # avisos no chão ao mesmo tempo, somando todos
+PACK = 3            # quantos entram na luta por conta própria. Quem for atacado entra sempre
 GAP = .55           # intervalo entre dois golpes do grupo
 SPACE = 62          # distância entre os corpos
 RATIO = .62         # achatamento da área no chão
@@ -75,6 +76,12 @@ def lens(g, sp):
 def fighting(g):
     """Selvagens na luta além do alvo principal."""
     return [sp for sp in g.spawns.spawns if sp.alive and sp.engaged and sp is not g.spawns.selected]
+
+
+def share(g):
+    """Peso de cada golpe quando há vários na luta: o grupo é perigoso sem derrubar o parceiro em segundos."""
+    extra = len(fighting(g)) + g.lensed        # quem luta além deste
+    return max(.5, 1 - .17 * extra) if g.tactical and not g.duel else 1.
 
 
 def warnings(g):
@@ -137,7 +144,7 @@ def drive(g, sp, dt, allowed):
         near = min(sp.pos.distance_to(pt) for pt in g.bait)
         from vale.world.east import inside
         if not (g.active and g.standing and sp.ai.profile.notice and near < sp.ai.profile.notice
-                and g.t >= g.calm_until and inside(sp.pos) == inside(g.pos)):
+                and len(fighting(g)) + 1 < PACK and g.t >= g.calm_until and inside(sp.pos) == inside(g.pos)):
             return False
     if g.attempt:
         # A Pokébola pausa a luta: os prazos andam junto com o relógio.
@@ -168,7 +175,7 @@ def drive(g, sp, dt, allowed):
             g.ai.step(g, dt, allowed)
             g.ai.profile = profile
             if g.pulse != before:
-                g.next += (.3 + .25 * len(fighting(g))) * g.ai.profile.cadence     # em grupo cada um ataca menos
+                g.next += (.35 + .5 * len(fighting(g))) * g.ai.profile.cadence     # em grupo cada um ataca menos
         if g.foe_sound and g.t - g.pulse >= g.foe_delay:
             g.foe_sound = False
             if g.counter:
@@ -214,14 +221,14 @@ def reach_of(move):
     if move.power < 0 or move.name in ('Harden', 'Barrier', 'Soft-Boiled', 'Splash', 'Teleport', 'Transform'):
         return None
     if move == SPIN:
-        return 'burst', 125
+        return 'burst', 160
     if move in CONTACT:
         return None
     if not move.power:
-        return ('burst', 110) if move.name in INFLICTS and move.name != 'Thunder Wave' else None
+        return ('burst', 150) if move.name in INFLICTS and move.name != 'Thunder Wave' else None
     if SHAPES.get(move) == 'line':
-        return 'line', 46
-    return 'burst', min(170, 92 + 1.6 * move.power + (24 if move.large else 0))
+        return 'line', 58
+    return 'burst', min(235, 128 + 2.1 * move.power + (30 if move.large else 0))
 
 
 def _shapes():

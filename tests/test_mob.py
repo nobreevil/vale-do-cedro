@@ -25,8 +25,11 @@ def group(starter='squirtle', level=20, count=4, foes=6, seed=5, spawn='campina'
     g.auto_attack = False
     first = next(s for s in g.spawns.spawns if s.id == spawn)
     base = first.pos.copy()
+    # Longe dali, os outros não entram na conta.
     pack = [first] + [s for s in g.spawns.spawns if s is not first and s.species in ('pidgey', 'rattata', 'caterpie', 'oddish')][:count - 1]
     assert len(pack) == count
+    for sp in g.spawns.spawns:
+        sp.alive = sp in pack
     for i, sp in enumerate(pack):
         sp.pos = base + V(0, [0, 52, -52, 0, 52, -52][i]) + V(64 * (i > 2), 0)
         sp.home = sp.ai.home = sp.pos.copy()
@@ -126,25 +129,28 @@ if __name__ == '__main__':
     assert run(g, 2, lambda: not a.alive)
     assert g.active and g.spawns.selected in pack[1:] and g.target_locked and g.hp > 0
 
-    # Captura do alvo no meio do grupo: a luta congela e continua depois.
-    g.hp = max(1, round(g.target_max_hp * .1))
-    prey = g.spawns.selected
+    # Captura no meio do grupo: a Pokébola vai no corpo e a luta continua.
+    g.life = g.progress.max_hp
+    run(g, .6)
     rest = [sp.pos.copy() for sp in mob.fighting(g)]
+    owned = len(g.progress.instances)
     assert rest
-    g.roll.random = lambda: 0.
+    dice, g.roll.random = g.roll.random, lambda: 0.
     g.keydown(p.K_e)
-    assert g.attempt, g.note
-    life = g.life
+    g.roll.random = dice
+    assert g.bodies[0].throw and not g.attempt, g.note
     run(g, 1)
-    assert g.life == life and [sp.pos for sp in mob.fighting(g)] == rest
-    assert run(g, 8, lambda: not g.attempt) and not prey.alive
-    assert g.active and g.spawns.selected is not prey
+    assert g.active and [sp.pos for sp in mob.fighting(g)] != rest
+    assert run(g, 8, lambda: not g.bodies) and len(g.progress.instances) == owned + 1
+    assert g.active or not mob.fighting(g)
 
+    g.life = g.progress.max_hp
     # Fugir encerra tudo e cada um volta para casa recuperado.
     g.pos = g.pet = vale.point(16, 12.8)
     run(g, .5)
     assert run(g, 40, lambda: not g.active and not mob.fighting(g))
-    assert run(g, 40, lambda: all(sp.hp == sp.max_hp for sp in pack if sp.alive and sp is not g.spawns.selected))
+    g.pos = g.pet = pack[0].home + V(-600, 0)       # a mais de 1100 de distância ninguém é simulado
+    assert run(g, 40, lambda: all(sp.hp == sp.max_hp for sp in pack if sp.alive and sp is not g.spawns.selected)), [(sp.id, sp.hp, sp.max_hp, sp.ai.state, sp.engaged, sp.pos, sp.home) for sp in pack]
 
     # Territoriais por perto entram sozinhos na luta. Ariscos só reagem.
     g, pack = group('squirtle', 30, foes=30)

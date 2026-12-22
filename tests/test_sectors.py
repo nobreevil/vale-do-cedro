@@ -79,7 +79,7 @@ with TemporaryDirectory() as folder, patch(
     clock.return_value += 7
     g = Game(Growth(path))
     assert g.primary_respawn_at == 11 and g.hp == 0
-    assert not g.spawns.spawns[0].alive and g.spawns.spawns[0].respawn_at == 17
+    assert not g.spawns.spawns[0].alive and g.spawns.spawns[0].respawn_at == 7
     assert "pedra" in g.progress.cleared
     clock.return_value += 20
     g = Game(Growth(path))

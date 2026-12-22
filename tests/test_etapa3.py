@@ -117,14 +117,20 @@ assert g.spawns.selected is not None and g.spawns.selected.id == 'cristais'
 sq_sp = g.spawns.selected
 assert g.target_info()[0] == 'geodude'
 
-# Move next to wild Geodude, weaken <= 30%, capture into open party slot, verify respawn timer
+# Move next to wild Geodude, defeat it, capture into open party slot, verify respawn timer
 g.pos = sq_sp.pos + V(-70, 20)
 g.pet = sq_sp.pos + V(-35, 35)
-g.hp = max(1, int(sq_sp.max_hp * 0.2))
-g.roll.seed(1)
+g.hp = 0
+g.tactical = True
+g.down()
+g.tactical = False
 before_count = len(g.progress.instances)
-g.action(p.K_e)
-assert g.attempt is not None
+for _ in range(20):
+    g.step(1 / 30, V())
+from vale.gameplay import bodies
+g.roll.random = lambda: 0.
+assert bodies.toss(g)
+del g.roll.random
 for _ in range(210):
     g.step(1 / 30, V())
 assert len(g.progress.instances) == before_count + 1

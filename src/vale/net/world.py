@@ -128,7 +128,7 @@ class World:
         elif kind == 'mega':
             if self.arena.of(me):
                 self.arena.surge(me, msg.get('u'))
-            elif any(w.alive and (w.held == me.id or me.id in w.threat) for w in self.wilds.all) or self.fighting(me):
+            elif any(w.alive and me.id in w.threat for w in self.wilds.all) or self.fighting(me):
                 me.hands.surge(msg.get('u'), self.t)
             self.crown(me)
         elif kind == 'say':

@@ -1183,6 +1183,37 @@ def draw(s, t, move, ports, body, end, foot, age, fx=True):
     form_of(move)(Cast(s, move, [V(q) for q in ports] or [V(body)], V(body), V(end), V(foot), age, fx))
 
 
+def spread(s, t, move, foot, age, size, fx=True):
+    """Golpe em área: a matéria do tipo rebenta em volta do alvo e enche o chão atingido."""
+    if not move.power or not move.impact <= age < move.impact + LAST + .5:
+        return
+    frame(t)
+    el = move.element
+    for n, (reach, lag) in ((5, (.5, .05)), (8, (.86, .13))):
+        for i in range(n):
+            turn = 2 * pi * (i + .5 * (n == 8)) / n + rnd(i, n) * .5
+            at = foot + V(cos(turn) * size * reach, sin(turn) * size * reach * .62)
+            c = Cast(s, move, [at], at, at - V(0, 8), at, age - lag - .05 * rnd(i, n + 3), fx)
+            c.big, c.count = c.big * .55, 5
+            if c.dt >= 0:
+                burst(c)
+    k = unit((age - move.impact) / .34)
+    if k < 1:
+        ring(s, foot, size * (.25 + .75 * k), ink(el)[0], 5 * (1 - k) + 1, .62)
+
+
+def arrive(s, t, q, tag, age):
+    """Folhas que se levantam quando um selvagem volta ao mapa."""
+    k = unit(age / .8)
+    if k >= 1:
+        return
+    frame(t)
+    for i in range(7):
+        a = i * 2 * pi / 7 + rnd(i) + k * 1.6
+        r = 12 + 26 * k
+        leaf(s, q + V(cos(a) * r, sin(a) * r * .5 - tag * .5 * sin(pi * k) - 4 * i % 9), 7 * (1 - k) + 1.5, t * 240 + i * 50, *ink('grass')[:3])
+
+
 def bolt(s, t, shot, cam, k):
     """Ataque básico: um disparo pequeno e rápido, na cor do tipo."""
     frame(t)

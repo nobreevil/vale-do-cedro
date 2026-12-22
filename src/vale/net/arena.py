@@ -97,7 +97,7 @@ class Arena:
             return f'{me.name} já está em um duelo.'
         if self.world.social.dealing(me) or st['r'] or st['m']:
             return f'{me.name} não pode duelar agora.'
-        if any(w.held == me.id or me.id in w.threat and w.alive and self.world.t - w.struck < 6 for w in self.world.wilds.all):
+        if any(me.id in w.threat and w.alive and self.world.t - w.struck < 6 for w in self.world.wilds.all):
             return f'{me.name} está no meio de uma luta.'
         return ''
 

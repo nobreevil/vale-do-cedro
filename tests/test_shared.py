@@ -8,7 +8,8 @@ import time
 from vale.gameplay.pokemon import default_ivs, xp_for_level
 from vale.net import protocol as net
 from vale.net.accounts import Accounts, Seat
-from vale.net.wilds import ALERT, CALM, FIGHT, HOLD, table
+from vale.net.wilds import ALERT, CALM, FIGHT, table
+from vale.gameplay import rules
 from vale.net.world import World
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,44 +164,47 @@ w.receive(a, dict(t='lead', w=[[wild.i, wild.gen, x, y, 1, 0]]))
 wait(CALM + 1)
 assert wild.hp == top and not wild.threat, 'sem luta, a vida volta'
 
-# Pokébola: uma por vez, e ninguém bate em quem está dentro.
+# Pokébola: só no corpo, com preferência de quem derrotou, e uma por vez.
 stand(b, x + 60, y)
 send(a, 'ball', m='pokeball')
-assert not got('Ana', 'held')[-1]['ok'], 'vida alta'
-hit(a, round(top * .75))
-luck = w.rng.random
-w.rng.random = lambda: 0.
-send(a, 'ball', m='pokeball')
-send(b, 'ball', m='pokeball')
-assert got('Ana', 'held')[-1]['ok'] and got('Ana', 'held')[-1]['s'] and not got('Beto', 'held')[-1]['ok']
-hp = wild.hp
-send(b, 'hit', m='tackle')
-send(b, 'free', ok=True)
-assert wild.hp == hp and wild.alive, 'só quem lançou encerra'
-send(a, 'free', ok=False)
-assert not wild.held and wild.alive
+assert 'primeiro' in got('Ana', 'held')[-1]['why'], 'de pé não se captura'
+luck, old = w.rng.random, wild.gen
+throw = lambda who: w.receive(who, dict(t='ball', i=wild.i, gen=old, m='pokeball'))
+hit(a, wild.top)
+assert not wild.alive and got('Beto', 'fell')[-1] == dict(t='fell', i=wild.i, gen=old, by=[a.id], group=[], body=1, k='')
 w.rng.random = lambda: .999
-send(b, 'ball', m='pokeball')
-assert wild.held == b.id and not got('Beto', 'held')[-1]['s']
-send(b, 'free', ok=True)
-assert wild.alive and not wild.held, 'o jogo não decide se capturou'
-send(b, 'ball', m='pokeball')
-wait(HOLD + 1)
-assert not wild.held, 'Pokébola esquecida se solta'
-hit(b, max(0, wild.hp - round(top * .25)))
+throw(b)
+assert not got('Beto', 'held')[-1]['ok'] and 'derrotou' in got('Beto', 'held')[-1]['why']
+throw(a)
+assert got('Ana', 'held')[-1]['ok'] and not got('Ana', 'held')[-1]['s'] and got('Beto', 'toss')[-1]['by'] == a.id
+throw(a)
+assert got('Ana', 'held')[-1]['gone'], 'uma Pokébola por corpo'
+wait(wild.spec['respawn'] + 1)
+assert wild.alive and wild.gen == old + 1 and got('Ana', 'born')[-1]['w'] == got('Beto', 'born')[-1]['w']
+
+# Passada a preferência, qualquer um pode. Sem Pokébola guardada, ninguém.
+stand(a, x + 50, y)
+stand(b, x + 60, y)
+old = wild.gen
+hit(a, wild.top)
+wait(rules.BODY_OWNER + .5)
 w.rng.random = lambda: 0.
 b.seat.thrown = {}
 b.seat.data['pack'] = [0] * 9
-send(b, 'ball', m='pokeball')
-assert not wild.held and 'mochila' in got('Beto', 'held')[-1]['why'], 'sem Pokébola guardada'
+throw(b)
+assert 'mochila' in got('Beto', 'held')[-1]['why'], 'sem Pokébola guardada'
 b.seat.data['pack'] = [1] * 9
-send(b, 'ball', m='pokeball')
-old = wild.gen
-send(b, 'free', ok=True)
-assert not wild.alive and got('Ana', 'fell')[-1] == dict(t='fell', i=wild.i, gen=old, by=[b.id], ball=b.id, group=[])
-w.rng.random = luck
+throw(b)
+assert got('Beto', 'held')[-1]['ok'] and got('Beto', 'held')[-1]['s'] and b.hands.fresh[wild.spec['species']]
+old, w.rng.random = wild.gen, luck
 wait(wild.spec['respawn'] + 1)
-assert wild.alive and wild.gen == old + 1 and got('Ana', 'born')[-1]['w'] == got('Beto', 'born')[-1]['w']
+old = wild.gen
+hit(a, wild.top)
+wait(rules.BODY_TIME + 2)
+throw(a)
+assert got('Ana', 'held')[-1]['gone'], 'o corpo some com o tempo'
+stand(a, x + 50, y)
+stand(b, x + 60, y)
 
 # Queda: ganha quem ajudou de verdade.
 c = enter('Cris', x, y + 80)
@@ -363,41 +367,45 @@ with tempfile.TemporaryDirectory() as d:
     world.wilds.all[sp.net].back = 0
     assert until(lambda: sp.alive and twin.alive, *both) and sp.gen == twin.gen == old + 1 and sp.traits == twin.traits
 
-    # Captura: só um leva. Para o outro, a Pokébola fica no lugar do selvagem.
+    # Captura: o corpo é o mesmo para os dois, e só um leva.
     for g in both:
         g.progress.pack[g.progress.ball_indices()['pokeball']] = 9
         g.progress.save()
         beside(g, sp, 100)
         g.spawns.focus(g, mate(g, sp))
         g.active = True
-    deal('Ana', sp.max_hp - 12)
-    assert until(lambda: beto.hp == 12, *both)
     until(lambda: False, *both, seconds=2.3)     # a mochila chega ao servidor
     chance, world.rng.random = world.rng.random, lambda: 0.
     owned = [len(g.progress.instances) for g in both]
+    for g in both:
+        g.bodies.clear()
     ana.keydown(p.K_e)
-    assert not ana.attempt, 'espera a vez'
-    assert until(lambda: ana.attempt and twin.held, *both), (ana.note, twin.held, sp.held, ana.attempt)
-    assert beto.spawns.selected is not twin and not twin.alive
-    balls = beto.progress.ball_count()
-    beto.draw()
-    assert beto.progress.ball_count() == balls
-    assert until(lambda: not ana.attempt, *both, seconds=20)
-    assert until(lambda: not sp.held and not twin.held and not world.wilds.all[sp.net].alive, *both)
-    assert [len(g.progress.instances) for g in both] == [owned[0] + 1, owned[1]] and not sp.alive and not twin.alive
-    assert 'Ana capturou' in beto.note
+    assert not ana.bodies, 'de pé não se captura'
+    deal('Ana', sp.max_hp)
+    assert until(lambda: ana.bodies and beto.bodies, *both)
+    until(lambda: False, *both, seconds=.6)
+    assert ana.bodies[0].mine and not beto.bodies[0].mine
+    ana.keydown(p.K_e)
+    assert not ana.bodies[0].throw, 'espera a resposta'
+    assert until(lambda: ana.bodies[0].throw and beto.bodies[0].throw, *both), (ana.note, beto.bodies)
+    assert beto.bodies[0].throw.won and not beto.bodies[0].throw.mine
+    ana.draw(), beto.draw()
+    assert until(lambda: not ana.bodies and not beto.bodies, *both, seconds=20)
+    assert [len(g.progress.instances) for g in both] == [owned[0] + 1, owned[1]]
 
-    # Falha na captura devolve o selvagem aos dois.
+    # Falha: o corpo some para os dois e ninguém ganha o Pokémon.
     world.wilds.all[sp.net].back = 0
     assert until(lambda: sp.alive and twin.alive and not ana.growing, *both)
     beto.spawns.focus(beto, twin)
     beto.active = True
-    deal('Beto', twin.max_hp - 10)
+    deal('Beto', twin.max_hp)
     world.rng.random = lambda: .999
-    until(lambda: False, *both, seconds=.3)
+    assert until(lambda: ana.bodies and beto.bodies, *both)
+    until(lambda: False, *both, seconds=.6)
     beto.keydown(p.K_e)
-    assert until(lambda: beto.attempt and sp.held, *both), beto.note
-    assert until(lambda: not beto.attempt and sp.alive and twin.alive, *both, seconds=20)
+    assert until(lambda: beto.bodies and beto.bodies[0].throw and ana.bodies[0].throw, *both), beto.note
+    assert until(lambda: not beto.bodies and not ana.bodies, *both, seconds=20)
+    assert [len(g.progress.instances) for g in both] == [owned[0] + 1, owned[1]]
     world.rng.random = chance
 
     # Moradores: quem chega depois encontra todos no mesmo ponto da ronda.

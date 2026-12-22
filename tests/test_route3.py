@@ -107,7 +107,7 @@ for key in route3.HUNTS:
         assert 11 <= s.level_range[0] <= s.level_range[1] <= 14 and vale.region(s.home) == 'Rota 3'
         for a, b in zip(s.route_pts, s.route_pts[1:]):
             assert all(W.free(V(a).lerp(V(b), k / 12)) for k in range(13)), s.id
-assert next(s for s in east.MAPS['rota3']['extra_spawns'] if s['species'] == 'jigglypuff')['respawn'] >= 60
+assert next(s for s in east.MAPS['rota3']['extra_spawns'] if s['species'] == 'jigglypuff')['respawn'] >= 40
 
 # Uma luta de verdade com cada espécie, com um e com vários golpes no ar.
 for key in route3.HUNTS:

@@ -191,19 +191,24 @@ card['jobs'] = [dict(k='beat', a='', n=2, have=0, pay=200, ok=0), dict(k='foe', 
 bird, rat = (next(q for q in w.wilds.all if q.spec['species'] == s) for s in ('pidgey', 'rattata'))
 
 
-def beat(me, wild, ball=0):
-    wild.x, wild.y = me.state['p']
+def beat(me, wild, ball=False):
     if not wild.alive:
         w.wilds.born(wild)
+    wild.x, wild.y = me.state['p']
     wild.threat = {me.id: wild.top}
-    w.wilds.fall(wild, ball)
+    w.wilds.fall(wild)
+    if ball:
+        dice, w.rng.random = w.rng.random, lambda: 0.
+        me.seat.thrown = {}
+        w.receive(me, dict(t='ball', i=wild.i, gen=wild.gen, m='pokeball'))
+        w.rng.random = dice
 
 
 assert w.receive(ana, dict(t='feat', k='job', i=0)) and not card['jobs'][0]['ok'], 'sem cumprir não há prêmio'
 beat(ana, rat)
 beat(ana, bird)
-beat(ana, bird, ana.id)
-assert [q['have'] for q in card['jobs']] == [2, 1, 1] and card['n'] == dict(card['n'], beat=2, catch=1)
+beat(ana, bird, True)
+assert [q['have'] for q in card['jobs']] == [2, 1, 1] and card['n'] == dict(card['n'], beat=3, catch=1)
 had = money(ana)
 w.receive(ana, dict(t='feat', k='all'))
 assert money(ana) == had, 'o prêmio do dia espera as três'

@@ -108,7 +108,7 @@ GOALS = (
          lambda g: (int(g.progress.crystal_loot or g.progress.delivered), 1), lambda g: 'Gruta dos Cristais', 'backpack', 'estojo', 0, ((1, 2),)),
     Goal('Entrega no Centro', 'Leve o estojo à Enfermeira Lia, no Centro Pokémon de Pallet.',
          lambda g: (int(g.progress.delivered), 1), lambda g: 'Pallet', 'heart-pulse', 'entrega', 150, ((3, 3),)),
-    Goal('Uma equipe de verdade', 'Reúna três Pokémon. Enfraqueça o alvo até 30% e use a Pokébola.',
+    Goal('Uma equipe de verdade', 'Reúna três Pokémon. Derrote o selvagem e lance a Pokébola no corpo.',
          lambda g: (min(TEAM, len(g.progress.instances)), TEAM), lambda g: 'Rota 1', 'users', 'equipe', 0, ((gear.slots()['silk_scarf'], 1),)),
     Goal('Insígnia Pedra', 'Vença Brock no ginásio de Pewter. Chegue com a equipe perto do nível 13.',
          lambda g: (int('pewter' in g.progress.badges), 1), lambda g: 'Pewter', 'shield', 'pedra', 300, ((gear.slots()['hard_stone'], 1),)),

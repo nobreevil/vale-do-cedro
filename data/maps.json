@@ -3,9 +3,9 @@
     "name": "Pallet • Trilha",
     "image": "cedro.png",
     "extra_spawns": [
-      {"id": "campina", "habitat": "campina", "species": "pidgey", "level_range": [3, 5], "route": [[395, 485], [363, 558], [432, 594], [442, 505]], "aggro": false, "respawn": 14, "contract": "Campina a oeste", "reward": 55},
-      {"id": "capim", "habitat": "capim", "species": "rattata", "level_range": [5, 6], "route": [[1075, 525], [1110, 463], [1143, 493], [1124, 549]], "aggro": false, "respawn": 15, "contract": "Capim a leste", "reward": 60},
-      {"id": "pomar", "habitat": "pomar", "species": "caterpie", "level_range": [3, 4], "route": [[627, 806], [590, 748], [655, 728], [666, 796]], "aggro": false, "respawn": 14, "contract": "Pomar ao sul", "reward": 55}
+      {"id": "campina", "habitat": "campina", "species": "pidgey", "level_range": [3, 5], "route": [[395, 485], [363, 558], [432, 594], [442, 505]], "aggro": false, "respawn": 9, "contract": "Campina a oeste", "reward": 55},
+      {"id": "capim", "habitat": "capim", "species": "rattata", "level_range": [5, 6], "route": [[1075, 525], [1110, 463], [1143, 493], [1124, 549]], "aggro": false, "respawn": 9, "contract": "Capim a leste", "reward": 60},
+      {"id": "pomar", "habitat": "pomar", "species": "caterpie", "level_range": [3, 4], "route": [[627, 806], [590, 748], [655, 728], [666, 796]], "aggro": false, "respawn": 9, "contract": "Pomar ao sul", "reward": 55}
     ],
     "walkable_polygon": [
       [620, 59], [750, 59], [774, 244], [805, 275], [828, 335],
@@ -86,7 +86,7 @@
     },
     "lamps": [[1230, 175], [1392, 191]],
     "extra_spawns": [
-      {"id": "margem", "habitat": "margem", "species": "oddish", "level_range": [6, 9], "route": [[1053, 645], [1085, 572], [1143, 592], [1125, 675]], "aggro": false, "respawn": 19, "contract": "Margem leste da cachoeira", "reward": 85}
+      {"id": "margem", "habitat": "margem", "species": "oddish", "level_range": [6, 9], "route": [[1053, 645], [1085, 572], [1143, 592], [1125, 675]], "aggro": false, "respawn": 11, "contract": "Margem leste da cachoeira", "reward": 85}
     ],
     "walkable_polygon": [
       [30,413],[167,421],[231,342],[313,225],[486,215],[540,366],[557,440],
@@ -103,8 +103,8 @@
     "offset": [2210, -441],
     "habitats": {"galeria": {"kind": "cave", "bounds": [289, 222, 402, 339]}, "pedreira": {"kind": "cave", "bounds": [620, 235, 844, 410]}},
     "extra_spawns": [
-      {"id": "cristais", "habitat": "pedreira", "species": "geodude", "level_range": [12, 17], "route": [[720, 389], [823, 347], [810, 252], [693, 265], [674, 340]], "temper": "territorial", "aggro": true, "respawn": 24.0},
-      {"id": "galeria", "habitat": "galeria", "species": "zubat", "level_range": [8, 11], "route": [[301, 245], [350, 230], [394, 278], [385, 331], [379, 255], [297, 249]], "temper": "agressivo", "aggro": true, "respawn": 21, "contract": "Galeria oeste da gruta", "reward": 95}
+      {"id": "cristais", "habitat": "pedreira", "species": "geodude", "level_range": [12, 17], "route": [[720, 389], [823, 347], [810, 252], [693, 265], [674, 340]], "temper": "territorial", "aggro": true, "respawn": 14.0},
+      {"id": "galeria", "habitat": "galeria", "species": "zubat", "level_range": [8, 11], "route": [[301, 245], [350, 230], [394, 278], [385, 331], [379, 255], [297, 249]], "temper": "agressivo", "aggro": true, "respawn": 13, "contract": "Galeria oeste da gruta", "reward": 95}
     ],
     "chest": [555, 92],
     "walkable_polygon": [
@@ -229,7 +229,7 @@
             -1160
           ]
         ],
-        "respawn": 16,
+        "respawn": 10,
         "aggro": false
       },
       {
@@ -251,7 +251,7 @@
             -1556
           ]
         ],
-        "respawn": 18,
+        "respawn": 11,
         "aggro": false
       },
       {
@@ -273,7 +273,7 @@
             -4100
           ]
         ],
-        "respawn": 19,
+        "respawn": 11,
         "aggro": false
       },
       {
@@ -295,7 +295,7 @@
             -4390
           ]
         ],
-        "respawn": 22,
+        "respawn": 13,
         "aggro": false
       },
       {
@@ -313,7 +313,7 @@
             -4770
           ]
         ],
-        "respawn": 30,
+        "respawn": 18,
         "aggro": false
       },
       {
@@ -335,7 +335,7 @@
             -5470
           ]
         ],
-        "respawn": 52,
+        "respawn": 40,
         "aggro": false
       },
       {
@@ -353,7 +353,7 @@
             -5090
           ]
         ],
-        "respawn": 32,
+        "respawn": 19,
         "aggro": false
       },
       {
@@ -375,7 +375,7 @@
             -5550
           ]
         ],
-        "respawn": 58,
+        "respawn": 22,
         "temper": "agressivo", "aggro": true
       },
       {
@@ -397,7 +397,7 @@
             -7110
           ]
         ],
-        "respawn": 33,
+        "respawn": 20,
         "temper": "territorial", "aggro": true
       },
       {
@@ -419,7 +419,7 @@
             -7480
           ]
         ],
-        "respawn": 29,
+        "respawn": 17,
         "temper": "territorial", "aggro": true
       }
     ]
@@ -455,7 +455,7 @@
           [-14042, 896],
           [-14042, 832]
         ],
-        "respawn": 30,
+        "respawn": 18,
         "temper": "territorial",
         "aggro": true
       },
@@ -472,7 +472,7 @@
           [-12672, 1626],
           [-12672, 1562]
         ],
-        "respawn": 34,
+        "respawn": 20,
         "temper": "territorial",
         "aggro": true
       },
@@ -489,7 +489,7 @@
           [-12634, 1280],
           [-12634, 1216]
         ],
-        "respawn": 75,
+        "respawn": 40,
         "temper": "arisco",
         "aggro": false
       }
@@ -538,7 +538,7 @@
           [-10586, 2662],
           [-10586, 2598]
         ],
-        "respawn": 26,
+        "respawn": 16,
         "temper": "territorial",
         "aggro": true
       },
@@ -555,7 +555,7 @@
           [-10624, 2394],
           [-10624, 2330]
         ],
-        "respawn": 30,
+        "respawn": 18,
         "temper": "territorial",
         "aggro": true
       },
@@ -572,7 +572,7 @@
           [-11034, 1862],
           [-11034, 1798]
         ],
-        "respawn": 28,
+        "respawn": 17,
         "temper": "arisco",
         "aggro": false
       },
@@ -589,7 +589,7 @@
           [-10976, 1498],
           [-10976, 1434]
         ],
-        "respawn": 28,
+        "respawn": 17,
         "temper": "territorial",
         "aggro": true
       },
@@ -606,7 +606,7 @@
           [-10650, 602],
           [-10650, 538]
         ],
-        "respawn": 90,
+        "respawn": 40,
         "temper": "territorial",
         "aggro": true
       },
@@ -623,7 +623,7 @@
           [-10918, 614],
           [-10918, 550]
         ],
-        "respawn": 75,
+        "respawn": 40,
         "temper": "arisco",
         "aggro": false,
         "when": "night"

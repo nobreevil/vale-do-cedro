@@ -45,6 +45,7 @@ class WildSpawn:
         self.level = self.traits['level']
         self.shiny = self.traits['shiny']
         self.heralded = False
+        self.back_at = now if odds else -9.     # aparição suave de quem volta ao mapa
         self.max_hp = rules.wild_top(self.level, self.traits['ivs']['hp'], self.shiny)
         self.hp = self.max_hp
         self.pos = self.home.copy()
@@ -207,6 +208,23 @@ class SpawnManager:
         self.focus(g, sp)
         g.default_attack()
         return True
+
+    def command(self, g, pt) -> bool:
+        """Botão direito em um selvagem: o parceiro larga o posto e ataca esse alvo."""
+        sp = min((q for q in self.targets(g, 480, 99) if self._under(g, q, pt)), key=lambda q: q['pos'].distance_to(pt), default=None)
+        if sp is None:
+            return False
+        g.goal = None
+        if not sp['selected']:
+            self.lock(g, sp, announce=False)
+        g.target_locked = True
+        g.charge = self.selected if not g.active else None       # ele corre até o alvo e ataca, ver flow.assault
+        return True
+
+    @staticmethod
+    def _under(g, entry, pt):
+        actor = entry['obj'].actor if entry['obj'] else (g.wild if entry['selected'] else g.spawns.saved[0])
+        return actor.rig.contains(entry['pos'], pt)
 
     def primary_state(self, g):
         """(alive, pos, hp, level, max_hp, shiny) of the primary trail encounter."""

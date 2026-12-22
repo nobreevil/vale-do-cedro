@@ -20,6 +20,9 @@ class Fallen:
     side: int       # 1 tomba para a direita, -1 para a esquerda
     born: float
     recall: bool    # Pokémon de treinador volta para a Pokébola
+    stay: float = 0.        # quanto o corpo ainda fica no chão, ver gameplay/bodies.py
+    drawn: float = 0.       # parte já puxada para dentro da Pokébola, de 0 a 1
+    tone: tuple = (238, 62, 68)
 
 
 def topple(image, anchor, age, side):
@@ -47,11 +50,22 @@ def _turn(image, anchor, angle, k):
 def frame(fallen, now):
     """(imagem, base) no instante atual, ou None quando já saiu de cena."""
     age = now - fallen.born
-    if not 0 <= age < END:
+    if not 0 <= age < END + fallen.stay or fallen.drawn >= 1:
         return None
     im, base = topple(fallen.image, fallen.anchor, age, fallen.side)
     flash = round(110 * (1 - unit(age / .16)))
-    out = fade(age, .78, END)
+    out = fade(age, .78 + fallen.stay, END + fallen.stay)
+    if fallen.drawn:
+        k = fallen.drawn
+
+        def pull(src, n):
+            now = p.transform.smoothscale_by(src, max(.04, 1 - k))
+            now.fill(tuple(round(c * k) for c in fallen.tone), special_flags=p.BLEND_RGB_ADD)
+            return now
+        im = along(pull(im, 1), im, pull)
+        return im, round(base * (1 - k) + 9 * k)
+    if not flash and not out:
+        return im, base         # corpo parado: a imagem guardada serve
 
     def change(src, n):
         now = src.copy()

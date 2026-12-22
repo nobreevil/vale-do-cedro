@@ -52,9 +52,12 @@ def test_catch_chain_bonuses_and_reset():
     with TemporaryDirectory() as d:
         g = arena(Growth(Path(d) / 'save.json'), tactical=True)
         g.progress.select_ball('masterball')
-        g.hp = g.target_max_hp
+        g.hp = 0
+        g.down()
+        for _ in range(20):
+            g.step(1 / 30, V())
         g.action(p.K_e)
-        while g.attempt:
+        while g.bodies:
             g.step(1 / 30, V())
         assert g.catch_chain == 1
         g.draw()  # render Chain x1 chip cleanly

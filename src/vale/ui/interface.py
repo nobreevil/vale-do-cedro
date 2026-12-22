@@ -7,7 +7,7 @@ from vale.gameplay.combat import *
 from vale.engine.stage import shrink
 from vale.gameplay.skills import BOOKS
 from vale.actors.nurse import portrait as portrait_lia
-from vale.gameplay import party, clinic
+from vale.gameplay import bodies, party, clinic
 from vale.world import east
 from vale.gameplay import flow
 from vale.gameplay.capture import shell
@@ -461,10 +461,10 @@ def hotbar(g, s, icon):
     rate = BALL_CATCH_RATE.get(ball, 1.0)
     about = {
         "catch": (BALL_NAMES.get(ball, "Pokébola"), f"Usos {g.balls}     {controls.of('ball')} troca a Pokébola",
-                  "Captura garantida." if ball == "masterball" else "Shiny: a chance cai para menos de um décimo, e ele se recupera se escapar." if g.target_info()[4]
-                  else f"Chance ×{rate:g}. Enfraqueça o alvo até 30%.".replace(".", ",", rate % 1 > 0)),
+                  "Captura garantida." if ball == "masterball" else "Shiny: a chance cai para menos de um décimo, em até cinco Pokébolas." if g.target_info()[4]
+                  else f"Chance ×{rate:g}. Derrote o selvagem e lance no corpo.".replace(".", ",", rate % 1 > 0)),
         "potion": ("Poção", f"Usos {g.progress.pack[economy.POTION_IDX]}", "Recupera a vida do parceiro em campo."),
-        "follow": ("Chamar parceiro", "Ordem", "O parceiro larga a luta e volta para perto de Kaio."),
+        "follow": ("Chamar ou parar", "Ordem", "O parceiro fica onde está, ou volta a seguir Kaio. Botão direito manda ele ir até um ponto."),
         "bag": ("Mochila", "Itens e pedras", "Use itens e escolha a Pokébola."),
         "menu": ("Menu", "Pausa o jogo", "Ficha, mapa, objetivos e configurações."),
     }
@@ -582,6 +582,16 @@ def lock_reticle(s, pt, t, rx=46, ry=15, c="ff4d5e"):
     for turn in (0, m.pi):
         pts = [V(pt.x + rx * n * cos(a), pt.y + ry * n * sin(a)) for a in (turn - .8 + i * .1 for i in range(17))]
         strikes.ribbon(s, pts, [.3 + 1.5 * sin(m.pi * i / 16) for i in range(17)], C(c))
+
+
+def post(s, pt, t, there):
+    """Ponto para onde o parceiro foi mandado. Parado nele, vira a marca do posto."""
+    from vale.engine import strikes
+    n = 1 + .06 * sin(t * 4)
+    strikes.ring(s, pt, (22 if there else 16) * n, (255, 222, 122), 1.8 if there else 2.6)
+    if not there:
+        k = (t * 1.6) % 1
+        strikes.ring(s, pt, 10 + 24 * k, (255, 240, 190), 2.4 * (1 - k))
 
 
 # ----- mochila --------------------------------------------------------------
@@ -901,7 +911,7 @@ def message(g, engaged, locked):
     if line and line.phase == "waiting":
         from vale.gameplay.fishing import BAITS
         return f"Pescando com isca {BAITS.get(line.active_bait, BAITS['simple'])['short'].lower()}. Aguarde o !"
-    if hp * 100 <= top * 30 and not g.duel and not getattr(g.spawns.selected, "titan", False):
+    if not bodies.on(g) and hp * 100 <= top * 30 and not g.duel:
         return f"E    Capturar {name.capitalize()}"
     if line and not g.legacy and not g.active:
         from vale.gameplay.fishing import nearest_water

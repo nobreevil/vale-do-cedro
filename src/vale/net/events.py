@@ -109,11 +109,11 @@ class Events:
                 self.prize(q, name, i)
 
     def clear(self):
-        """Fora do evento ninguém dele fica no mapa. Quem está numa Pokébola espera ela terminar."""
+        """Fora do evento ninguém dele fica no mapa."""
         gone = []
         for den in self.dens.values():
             for w in den:
-                if w.alive and not w.held and not (self.now and self.now['k'] == 'on' and w in self.now['den']):
+                if w.alive and not (self.now and self.now['k'] == 'on' and w in self.now['den']):
                     w.alive, w.own, w.flags = False, 0, 0
                     gone.append([w.i, w.gen])
         if gone:

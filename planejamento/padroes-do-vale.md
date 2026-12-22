@@ -148,6 +148,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Todo selvagem, inclusive em grupo, chefes e mundo online. Duelos e ginásios ficam de fora.
 - Como verificar. Executar `tests/test_peril.py` e `tests/test_realm.py` e comparar com `previews/perigo.mp4`.
 
+### Caça de verdade, aguardando avaliação
+
+- Pedido em 22/12/2026: "o jogo ainda ta muito distoante de algo estilo pokexgames [...] quero que analise isso e me liste os motivos". O usuário autorizou começar pela caça.
+- Alcance. Hunts cheias com retorno rápido, corpo no chão e Pokébola sem parar a luta, ordens ao parceiro e golpes de área maiores, no jogo sozinho e no mundo online. Substitui a captura do alvo vivo com 30% de vida e a chance de Shiny de 1 em 1500, que passa a 1 em 3000 porque há mais retornos.
+- Como verificar. Executar `tests/test_bodies.py`, `tests/test_mob.py` e `tests/test_shared.py` e comparar com `previews/caca.mp4`.
+
 ### Combate contínuo, aguardando avaliação
 
 - Pedido em 22/12/2026: "o combate parece muito como se fosse de turno [...] eu queria que fosse mais ou menos igual no pxg ou melhor, onde os pokemons podem soltar varias skills ao mesmo tempo, e dar ataque basico tambem quando nao usar nenhuma skill, claro tudo de uma forma muito equilibrada e balanceada".

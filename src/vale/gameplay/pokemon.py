@@ -47,7 +47,7 @@ def default_ivs(val: int = 15) -> dict[str, int]:
 
 
 # Shiny: raro, forte e difícil de capturar. O jogo e o servidor usam estes números.
-SHINY_WILD = 1 / 1500       # a cada selvagem que volta ao mapa, nunca ao abrir o jogo
+SHINY_WILD = 1 / 3000       # a cada selvagem que volta ao mapa, nunca ao abrir o jogo
 SHINY_EGG = 1 / 1000
 SHINY_POWER = 1.2           # vida e atributos de um indivíduo Shiny
 SHINY_IV = 20               # menor IV

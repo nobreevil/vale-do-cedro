@@ -24,7 +24,7 @@ O servidor não conhece o terreno. Os passos e golpes de cada selvagem são calc
 
 - O selvagem se vira contra quem mais o machuca. O golpe tem um alvo, mas a área acerta todos os que lutam dentro dela.
 - A queda vale quando o servidor confirma. Quem causou pelo menos 5% da vida e está por perto recebe XP e itens, sem disputa.
-- Só um jogador por vez lança a Pokébola em cada selvagem, e ele fica com quem capturou.
+- O derrotado fica no chão para todos. Nos primeiros 8 s só quem ajudou lança a Pokébola, depois qualquer um por perto. Uma por vez, com o resultado sorteado no servidor.
 - Sem luta por 8 segundos, a vida volta.
 - As Clefairy aparecem para todos à noite e somem para todos se alguém correr.
 - Sem conexão, cada jogo volta a cuidar dos próprios selvagens até reconectar.

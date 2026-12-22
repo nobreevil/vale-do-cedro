@@ -1,13 +1,15 @@
 """Repeatable contracts work with no campaign progress or special partner."""
 
 from test_clinic import Game, Growth, TemporaryDirectory, Path, p, V, walk
-from vale.gameplay.contracts import Journal, victory, hunt_xp
+from vale.gameplay.contracts import Journal, victory, hunt_xp, worth
 from vale.gameplay.pokemon import xp_for_level
 from vale.ui.jobs import row
 import json
 
 
 def choose(g, i):
+    while g.growing is not None:        # a subida de nível termina antes de abrir o mural
+        g.step(1 / 30, V())
     g.keydown(p.K_l)
     assert g.board
     g.draw()
@@ -28,16 +30,16 @@ with TemporaryDirectory() as tmp:
     victory(g, ("stantler", 7))
     g = Game(Growth(path), tactical=True)
     j = g.progress.journal
-    assert j.counts["forest"] == 1 and not j.counts["quarry"] and j.xp == 120
+    assert j.counts["forest"] == 1 and not j.counts["quarry"] and j.xp == 72
     choose(g, 0)
     victory(g, ("stantler", 5), 2)
     assert j.counts["forest"] == 3
     g = Game(Growth(path), tactical=True)
     choose(g, 0)
     j = g.progress.journal
-    assert j.finished == 1 and j.xp == 315 and not j.active
+    assert j.finished == 1 and j.xp == 219 and not j.active
     choose(g, 0)
-    assert j.xp == 315 and j.counts["forest"] == 0
+    assert j.xp == 219 and j.counts["forest"] == 0
     g.active = True
     g.keydown(p.K_l)
     assert not g.board
@@ -85,4 +87,4 @@ for _ in range(48):
         break
 assert not rock.alive and g.progress.journal.counts["quarry"] == 1
 assert g.loot and g.loot[-1].pos.distance_to(rock.pos) < 5
-assert g.progress.journal.xp == hunt_xp(rock.level)
+assert g.progress.journal.xp == round(hunt_xp(rock.level) * worth(40, rock.level)) < hunt_xp(rock.level)

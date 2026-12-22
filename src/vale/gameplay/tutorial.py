@@ -7,7 +7,7 @@ from heapq import heappop, heappush
 from math import ceil
 from pygame import Vector2 as V
 from vale import controls
-from vale.gameplay import economy
+from vale.gameplay import bodies, economy
 
 LESSONS = ('walk', 'meet', 'attack', 'dodge', 'catch', 'heal', 'done')
 EASY = ('pidgey', 'rattata', 'caterpie')
@@ -64,6 +64,8 @@ def goal(g):
         return vale.door(vale.nearest(g.pos)[1])
     if name == 'catch' and not g.progress.ball_count() and not g.progress.available_balls():
         return vale.door(vale.nearest(g.pos)[2])
+    if name == 'catch' and (body := bodies.nearest(g, 700)):
+        return body.pos
     sp = pupil(g)
     if sp is None:
         return None
@@ -122,14 +124,12 @@ def waypoint(g):
 
 
 def spare(g, amount, shot=False):
-    """O Pokémon da aula aguenta até a captura. Vale para um único indivíduo."""
+    """O Pokémon da aula aguenta até a hora da captura. Vale para um único indivíduo."""
     if not amount or not active(g) or g.spawns.selected is None or g.spawns.selected is not g.lesson_foe:
         return amount
     name = step_name(g)
     if name in ('attack', 'dodge'):
         floor = ceil(g.target_max_hp * .45)
-    elif name == 'catch' and g.progress.available_balls():
-        floor = max(1, round(g.target_max_hp * .06))
     else:
         return amount
     return max(0, min(amount, g.hp - floor - (g.pending if shot else 0)))
@@ -222,11 +222,13 @@ def lines(g):
     if name == 'catch':
         if not g.progress.available_balls():
             return 'Acabaram as Pokébolas', 'Compre no balcão do Poké Mart. A seta', 'mostra o caminho.'
+        if g.bodies:
+            if any(b.throw for b in g.bodies):
+                return 'Torça!', 'Se ele escapar, derrote outro', 'e tente de novo.'
+            return 'Lance a Pokébola!', 'Chegue perto do Pokémon caído', f'e aperte {controls.of("catch")}. É uma por corpo.'
         if not g.active:
             return 'Vamos capturar', 'Siga a seta, mire com T e ataque', 'outro selvagem fácil.'
-        if g.hp * 100 > g.target_max_hp * 30:
-            return 'Enfraqueça antes', 'Ataque até a vida dele ficar em 30%', 'ou menos.'
-        return 'Lance a Pokébola!', 'Aperte E. Se ele escapar, tente', 'de novo.'
+        return 'Derrote o selvagem', 'Ataque até ele cair. A Pokébola', 'é lançada no corpo.'
     if name == 'heal':
         if g.room:
             return 'Quase lá', 'Suba até o balcão e aperte Enter', 'para curar a equipe.'

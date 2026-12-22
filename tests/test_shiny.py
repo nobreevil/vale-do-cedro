@@ -8,7 +8,7 @@ from vale.game import Growth, V, ensure_display
 from arena import arena
 from vale.catalog import get_catalog
 from vale.engine.shiny import COLORS
-from vale.gameplay import capture, fishing, rules
+from vale.gameplay import bodies, capture, fishing, rules
 from vale.gameplay.pokemon import SHINY_EGG, SHINY_WILD, default_ivs, roll_wild_traits
 from vale.gameplay.party import portrait
 from vale.gameplay.spawns import WildSpawn
@@ -21,7 +21,7 @@ ensure_display()
 # ----- raridade
 dice = Random(7)
 found = sum(roll_wild_traits(dice)['shiny'] for _ in range(60000))
-assert SHINY_WILD <= 1 / 1000 and SHINY_EGG <= 1 / 1000 and 15 <= found <= 70, found
+assert SHINY_WILD <= 1 / 1000 and SHINY_EGG <= 1 / 1000 and 6 <= found <= 45, found
 best = SHINY_WILD * capture.chain_bonuses(99)['shiny_mult'] * max(q['shiny_mult'] for q in fishing.BAITS.values())
 assert best <= 1 / 450, 'nem a melhor pescaria torna um Shiny comum'
 
@@ -47,9 +47,11 @@ for k, v in rules.wild_stats('pidgey', traits).items():
 
 # ----- captura
 for ball in ('pokeball', 'greatball', 'ultraball', 'safariball'):
+    plain, rare = (rules.body_chance(ball, 'pidgey', True, 'sleep', q) for q in (False, True))
+    assert 0 < rare < .1 and rare < plain / 10, (ball, plain, rare)
     plain, rare = (capture.catch_chance(ball, 5, True, 'sleep', shiny=q) for q in (False, True))
     assert 0 < rare < .1 and rare < plain / 10, (ball, plain, rare)
-assert capture.catch_chance('masterball', 100, shiny=True) == 1
+assert capture.catch_chance('masterball', 100, shiny=True) == rules.body_chance('masterball', 'pidgey', shiny=True) == 1
 
 with TemporaryDirectory() as d:
     g = arena(Growth(Path(d) / 'save.json'), tactical=True)
@@ -63,13 +65,23 @@ with TemporaryDirectory() as d:
     g.spawns.herald(g)
     assert not g.note, 'o aviso sai uma vez só'
     g.spawns.focus(g, sp)
-    g.hp = sp.hp = round(sp.max_hp * .2)
-    g.throw(g.progress.available_balls()[0], False)
-    before = g.hp
-    while g.attempt:
-        g.step(1 / 30, V())
-    assert g.hp >= before + round(sp.max_hp * .1) - 1 and sp.alive and 'recuperou' in g.note
-    g.draw()
+    g.hp = 0
+    g.down()
+    sp.respawn_at = 1e9
+    body = g.bodies[0]
+    assert body.shiny and body.balls == rules.SHINY_BALLS == 5 and body.until - g.t > 40
+    g.roll.random = lambda: .99
+    for left in (4, 3, 2, 1, 0):        # o corpo aguenta cinco Pokébolas
+        for _ in range(20):
+            g.step(1 / 30, V())
+        g.progress.pack[0] = 9
+        assert bodies.toss(g, body), left
+        while body.throw:
+            g.step(1 / 30, V())
+            if not int(g.t * 30) % 20:
+                g.draw()
+        assert body.balls == left and (body in g.bodies) == (left > 0)
+    assert not bodies.nearest(g)
 
 # ----- cores: toda espécie tem a sua, e o retrato não troca de fundo
 for key in get_catalog().species:
@@ -99,17 +111,21 @@ x, y = wild.spec['home']
 assert w.receive(me, dict(t='state', s=dict(p=[x + 40, y], q=[x + 40, y], f=2, g=1, w=0, u=0, r='', k='squirtle', l=5, s=0, a=1, h=100, m='')))
 w.rng = Random(4)
 send = lambda kind, **more: w.receive(me, dict(t=kind, i=wild.i, gen=wild.gen, **more))
-wild.hp = wild.top // 5
+wild.threat, wild.back = {me.id: wild.top}, 0
+w.wilds.fall(wild)
+body = w.wilds.bodies[wild.i, wild.gen]
+w.rng.random = lambda: .99
 send('ball', m='pokeball')
-assert wild.held == me.id
-wild.won = False
-send('free', ok=False)
-assert wild.hp == wild.top // 5 + round(wild.top * .1) and wild.alive
-wild.hp = wild.top // 5
+assert body.balls == 4 and not seat.lucky and box[-1]['ok'] and not box[-1]['s']
 send('ball', m='pokeball')
-wild.won = True
-send('free', ok=True)
-assert not wild.alive and seat.lucky == 1 and any('Shiny' in q.get('text', '') for q in heard), 'todos ficam sabendo'
+assert body.balls == 4 and not box[-1]['ok'], 'uma Pokébola por vez'
+body.busy = 0
+w.rng.random = lambda: 0.
+send('ball', m='pokeball')
+assert seat.lucky == 1 and not w.wilds.bodies and not any('Shiny' in q.get('text', '') for q in heard)
+for _ in range(40):
+    w.tick(.1)
+assert any('capturou' in q.get('text', '') for q in heard), 'todos ficam sabendo quando a Pokébola fecha'
 
 # Um progresso com Shiny demais é recusado.
 one = next(q for q in raw['instances'] if q['uid'] == gem)

@@ -271,7 +271,8 @@ def land(g):
     res = compute_damage(power, move.element, move_category(move), af, al, ast, df, dst,
                          weather_rain=rain, attacker_burned=g.statuses.has('foe', 'burn', g.t), rng=g.roll,
                          defender_level=dl, wild=True, foe_held=g.progress.instance().held)
-    damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
+    from vale.gameplay import mob
+    damage = max(1, round(res.amount * mob.share(g) * (.5 if g.t < g.guard_until else 1))) if res.amount else 0
     g.life = max(0, g.life - damage)
     if damage:
         g.pet_struck = g.t

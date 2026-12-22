@@ -37,7 +37,7 @@ PLACES = {
         -2610,
         -414,
         "Escola de treinadores",
-        "Use T para mirar. Abaixo de 30% de vida, tente capturar com E.",
+        "Use T para mirar. Derrote o selvagem e lance a Pokébola no corpo com E.",
     ),
     "archive": (
         -2050,

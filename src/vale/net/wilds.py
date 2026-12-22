@@ -22,11 +22,10 @@ LEAD = 1100             # distância até onde alguém pode conduzir
 REACH = 900             # distância em que um jogador ainda participa da luta
 STRIDE = 340            # passo mais largo aceito de um selvagem por segundo
 SHARE = .05             # parte da vida que dá direito ao prêmio
-HOLD = 12.              # tempo máximo de uma Pokébola
 CALM = 8.               # sem luta por este tempo, a vida volta
 SHY = 45.               # as Clefairy assustadas ficam escondidas
 WALK, FIGHT, ALERT = 1, 2, 4
-KINDS = ('lead', 'hit', 'mend', 'cast', 'use', 'fx', 'claim', 'ball', 'free', 'shy')
+KINDS = ('lead', 'hit', 'mend', 'cast', 'use', 'fx', 'claim', 'ball', 'shy')
 EFFECTS = ('sleep', 'confusion', 'burn', 'paralysis', 'poison', 'freeze', 'stun')
 
 
@@ -54,8 +53,6 @@ class Wild:
     face: int = 2
     flags: int = 0
     own: int = 0                # quem conduz, 0 se ninguém
-    held: int = 0               # quem está com a Pokébola em cima dele
-    until: float = 0.
     claimed: float = -9.
     struck: float = -99.
     threat: dict = field(default_factory=dict)
@@ -66,7 +63,6 @@ class Wild:
     cure: float = -9.           # começou um golpe que recupera vida
     cast: float = -9.
     moved: float = 0.
-    won: bool = False           # a Pokébola em cima dele já deu certo
     core: int = 0               # mudou algo que também interessa ao condutor
 
     @property
@@ -78,7 +74,7 @@ class Wild:
         self.core += core
 
     def row(self):
-        return [self.i, self.gen, self.hp, self.x, self.y, self.face, self.flags, self.own, self.held]
+        return [self.i, self.gen, self.hp, self.x, self.y, self.face, self.flags, self.own]
 
     def birth(self):
         q = self.traits
@@ -86,9 +82,26 @@ class Wild:
                 q['nature'], self.hp, self.x, self.y, self.top]
 
 
+@dataclass
+class Body:
+    """Corpo de um derrotado, à espera de uma Pokébola."""
+    spec: dict
+    traits: dict
+    x: float
+    y: float
+    owners: set                 # quem ajudou, com preferência no começo
+    kind: str | None            # efeito de status na hora da queda
+    free: float                 # quando qualquer um pode lançar
+    until: float
+    balls: int
+    busy: float = -9.           # há uma Pokébola nele até este instante
+
+
 class Wilds:
     def __init__(self, world):
         self.world = world
+        self.bodies = {}        # (número, geração) -> Body
+        self.news = []          # (instante, texto) para contar a todos depois da animação
         self.all = [Wild(i, spec) for i, spec in enumerate(table())]
         self.centers = {w.spec['id']: w.spec['home'] for w in self.all}
         self.shy = 0.
@@ -105,25 +118,32 @@ class Wilds:
         w.top = w.hp = rules.wild_top(w.traits['level'], w.traits['ivs']['hp'], w.traits['shiny'])
         w.x, w.y = w.spec['home']
         w.alive, w.back = alive, 0.
-        w.own = w.held = w.flags = 0
+        w.own = w.flags = 0
         w.stats = rules.wild_stats(w.spec['species'], w.traits)
         w.struck = -99.
         w.threat, w.status = {}, None
         w.guard = w.cure = -9.
-        w.moved, w.won = self.world.t, False
+        w.moved = self.world.t
         w.touch()
         return w
 
-    def fall(self, w, ball=0):
-        """Derrotado ou capturado. Quem ajudou de verdade e está por perto leva o prêmio."""
-        by = [ball] if ball else [k for k, d in w.threat.items() if d >= (SHARE if w.spec.get('event') != 'boss' else events.SHARE) * w.top and self.near(self.world.players.get(k), w)]
-        shares = [] if ball else self.shares(w, by)
-        w.alive, w.back = False, self.world.t + w.spec['respawn']
-        w.own = w.held = w.flags = w.hp = 0
-        self.world.tell(dict(t='fell', i=w.i, gen=w.gen, by=by, ball=ball, group=shares))
+    def fall(self, w):
+        """Derrotado. Quem ajudou de verdade e está por perto leva o prêmio e a preferência no corpo."""
+        t = self.world.t
+        by = [k for k, d in w.threat.items() if d >= (SHARE if w.spec.get('event') != 'boss' else events.SHARE) * w.top and self.near(self.world.players.get(k), w)]
+        shares = self.shares(w, by)
+        kind = w.status[0] if w.status and w.status[1] > t else None
+        body = int(w.spec.get('event') != 'boss')
+        if body:
+            rare = w.traits['shiny']
+            self.bodies[w.i, w.gen] = Body(w.spec, w.traits, w.x, w.y, {*by, *(q[0] for q in shares)}, kind, t + rules.BODY_OWNER,
+                                           t + (rules.BODY_SHINY if rare else rules.BODY_TIME), rules.SHINY_BALLS if rare else 1)
+        w.alive, w.back = False, t + w.spec['respawn']
+        w.own = w.flags = w.hp = 0
+        self.world.tell(dict(t='fell', i=w.i, gen=w.gen, by=by, group=shares, body=body, k=kind or ''))
         if w.spec.get('event'):
-            self.world.events.fell(w, by, ball)
-        self.world.feats.fell(w, by, ball)
+            self.world.events.fell(w, by, 0)
+        self.world.feats.fell(w, by, 0)
 
     def shares(self, w, by):
         """% da experiência de cada um: a parte do grupo e o nível do clã."""
@@ -214,7 +234,7 @@ class Wilds:
         return getattr(self, 'on_' + kind)(me, w, fresh, msg)
 
     def steps(self, me, rows):
-        if not isinstance(rows, list) or len(rows) > 60:
+        if not isinstance(rows, list) or len(rows) > 120:
             return False
         for q in rows:
             if not (isinstance(q, list) and len(q) == 6 and all(type(v) is int for v in (q[0], q[1], q[4], q[5]))
@@ -222,7 +242,7 @@ class Wilds:
                     and 0 <= q[4] < 8 and 0 <= q[5] < 8):
                 return False
             w = self.all[q[0]]
-            if w.own != me.id or w.gen != q[1] or not w.alive or w.held:
+            if w.own != me.id or w.gen != q[1] or not w.alive:
                 continue
             hx, hy = w.spec['home']
             if abs(q[2] - hx) > 1200 or abs(q[3] - hy) > 1200:
@@ -253,7 +273,7 @@ class Wilds:
         key, most, t = msg.get('m'), msg.get('most'), self.world.t
         if not isinstance(key, str) or not WORD.fullmatch(key) or most is not None and not (type(most) is int and most >= 0):
             return False
-        if not fresh or w.held or not self.near(me, w, REACH):
+        if not fresh or not self.near(me, w, REACH):
             me.send(dict(t='hurt', i=w.i, gen=msg['gen'], n=0, by=me.id, hp=w.hp, m=key, e=1., c=0))
             return True
         if key == 'confusion_hit':          # confuso, ele se machuca sozinho
@@ -301,7 +321,7 @@ class Wilds:
             w.status = None
             return
         me = self.world.players.get(uid)
-        if t < due or w.held or me is None:
+        if t < due or me is None:
             return
         w.status[2] += rules.STATUS_META[kind][3]
         w.status[3] = n + 1
@@ -323,7 +343,7 @@ class Wilds:
             return False
         key, t = msg['m'], self.world.t
         known = rules.book(w.spec['species']).get(key)
-        if fresh and w.own == me.id and not w.held and known and known[0] <= w.traits['level'] and t - w.cast > .7:
+        if fresh and w.own == me.id and known and known[0] <= w.traits['level'] and t - w.cast > .7:
             w.cast = t
             if key in ('soft_boiled', 'absorb'):
                 w.cure = t
@@ -338,7 +358,7 @@ class Wilds:
         key = msg.get('m')
         if not isinstance(key, str) or not WORD.fullmatch(key):
             return False
-        if fresh and not w.held and self.near(me, w, REACH):
+        if fresh and self.near(me, w, REACH):
             cast = me.hands.land(key, w.i, (w.x, w.y), self.world.t)
             kind = 'sleep' if key == 'support' else rules.INFLICTS.get(cast.move['name']) if cast else None
             if cast and kind:
@@ -352,52 +372,48 @@ class Wilds:
     def on_claim(self, me, w, fresh, msg):
         """Um jogador chegou perto de um selvagem calmo conduzido por outro."""
         t = self.world.t
-        if fresh and not w.held and not w.flags & (FIGHT | ALERT) and t - w.claimed > 2 and self.near(me, w, 500):
+        if fresh and not w.flags & (FIGHT | ALERT) and t - w.claimed > 2 and self.near(me, w, 500):
             w.claimed = t
             self.lead(w, me.id)
         return True
 
     def on_ball(self, me, w, fresh, msg):
-        """Só um jogador por vez lança a Pokébola em cada selvagem. O resultado é sorteado aqui."""
-        ball, seat, why = msg.get('m'), me.seat, ''
+        """Pokébola no corpo. Um lance por vez, e o resultado é sorteado aqui."""
+        ball, seat, t, why = msg.get('m'), me.seat, self.world.t, ''
         if ball not in rules.BALL_CATCH_RATE:
             return False
-        if not fresh:
-            why = 'Ele não está mais aqui.'
-        elif w.spec.get('event') == 'boss':
-            why = 'Chefes do mundo não podem ser capturados.'
-        elif w.held:
-            why = 'Outro treinador lançou a Pokébola antes.' if w.held != me.id else 'Aguarde a Pokébola.'
-        elif not self.near(me, w, REACH):
-            why = 'Chegue mais perto'
-        elif ball != 'masterball' and w.hp * 100 > 30 * w.top:
-            why = 'Ele recuperou o fôlego. Reduza a vida de novo.'
+        body = self.bodies.get((w.i, msg['gen']))
+        gone = not fresh and (body is None or t > body.until + 1)
+        if fresh:
+            why = 'Chefes do mundo não podem ser capturados.' if w.spec.get('event') == 'boss' else 'Derrote o selvagem primeiro.'
+        elif gone:
+            why = 'O corpo não está mais aqui.'
+        elif t < body.busy:
+            why = 'Outro treinador lançou a Pokébola antes.'
+        elif t < body.free and me.id not in body.owners:
+            why = 'Este ainda é de quem o derrotou.'
+        elif self.gap(me, body.x, body.y) > REACH:
+            why = 'Chegue mais perto do corpo'
         elif not seat or not seat.throw(ball):
             why = 'O servidor ainda está conferindo a sua mochila. Tente de novo.'
+        won = False
         if not why:
-            kind = w.status[0] if w.status and w.status[1] > self.world.t else None
-            chance = rules.catch_chance(ball, w.hp * 100 / w.top, msg.get('b') is True, kind, w.traits['shiny'])
-            w.won = self.world.rng.random() < chance
-            w.held, w.until = me.id, self.world.t + HOLD
-            w.touch()
-        me.send(dict(t='held', i=w.i, gen=msg['gen'], ok=int(not why), why=why, s=int(not why and w.won)))
-        return True
-
-    def on_free(self, me, w, fresh, msg):
-        """Fim da Pokébola. O jogo não conta o resultado, só que a sequência terminou."""
-        if fresh and w.held == me.id:
-            if w.won and msg.get('ok') is True:
-                me.hands.fresh[w.spec['species']] = w.traits['level']
-                if w.traits['shiny']:
-                    me.seat.lucky += 1
-                    self.world.tell(dict(t='note', text=f"{me.name} capturou um {w.spec['species'].capitalize()} Shiny!"))
-                self.fall(w, me.id)
-            else:
-                w.held, w.won = 0, False
-                if w.traits['shiny']:
-                    w.hp = min(w.top, w.hp + round(w.top * rules.SHINY_REST))
-                    w.touch()
-                self.lead(w, me.id, True)
+            species, rare = body.spec['species'], body.traits['shiny']
+            won = self.world.rng.random() < rules.body_chance(ball, species, msg.get('b') is True, body.kind, rare)
+            body.balls -= 1
+            body.busy = t + rules.BALL_TIME
+            if won:
+                me.hands.fresh[species] = body.traits['level']
+                self.world.feats.fell(w, [me.id], me.id)
+                if rare:
+                    seat.lucky += 1
+                    self.news.append((body.busy, f'{me.name} capturou um {species.capitalize()} Shiny!'))
+            if won or not body.balls:
+                del self.bodies[w.i, msg['gen']]
+            for p in self.world.players.values():
+                if p is not me and self.gap(p, body.x, body.y) < SIGHT:
+                    p.send(dict(t='toss', i=w.i, gen=msg['gen'], by=me.id, m=ball, s=int(won)))
+        me.send(dict(t='held', i=w.i, gen=msg['gen'], ok=int(not why), why=why, s=int(won), gone=int(gone)))
         return True
 
     @staticmethod
@@ -428,19 +444,17 @@ class Wilds:
         self.wait -= dt
         if self.wait <= 0:
             self.wait = .5
+            self.bodies = {k: b for k, b in self.bodies.items() if t < max(b.until, b.busy)}
             awake, fresh, gone = dark(world.hour) and t >= self.shy, [], []
             for w in self.all:
                 night = w.spec.get('night')
-                if w.held and (t > w.until or w.held not in world.players):
-                    w.held, w.won = 0, False
-                    w.touch()
                 if not w.alive:
                     if t >= w.back and (awake or not night):
                         fresh.append(self.born(w))
-                elif night and not awake and not w.held and not w.flags & FIGHT:
+                elif night and not awake and not w.flags & FIGHT:
                     w.alive, w.own = False, 0
                     gone.append([w.i, w.gen])
-                if w.alive and not w.held:
+                if w.alive:
                     self.assign(w)
                     if w.hp < w.top and not w.flags & FIGHT and t - w.struck > (CALM if w.spec.get('event') != 'boss' else 40):
                         w.hp, w.threat, w.status = w.top, {}, None
@@ -451,6 +465,9 @@ class Wilds:
                 world.tell(dict(t='born', w=[w.birth() for w in fresh]))
             if gone:
                 world.tell(dict(t='hid', w=gone))
+        for q in [q for q in self.news if t >= q[0]]:
+            self.news.remove(q)
+            world.tell(dict(t='note', text=q[1]))
         for w in self.all:
             if w.status and w.alive:
                 self.ache(w)

@@ -4,7 +4,7 @@ from random import Random
 from tempfile import TemporaryDirectory
 import _bootstrap  # noqa: F401
 from vale.game import Game, V, p
-from vale.gameplay import economy, tutorial
+from vale.gameplay import bodies, economy, tutorial
 from vale.gameplay.progress import Growth, STARTERS
 from vale.ui import tutorial as card
 from vale.ui.design import face
@@ -68,13 +68,14 @@ def follow(g, frame=None):
                 assert walk(g, lambda: tutorial.goal(g), 180), name
             elif name != 'meet' and not g.active and not g.target_locked:
                 g.keydown(p.K_t)
-            elif name == 'attack' or name == 'catch' and g.hp * 100 > g.target_max_hp * 30:
+            elif name == 'catch' and g.bodies:
+                if bodies.nearest(g) and not i % 6:
+                    g.keydown(p.K_e)
+            elif name in ('attack', 'catch'):
                 if i % 12 == 0:
                     g.keydown(p.K_1 + i // 12 % 3)
             elif name == 'dodge' and g.counter and g.t - g.pulse > .4:
                 g.keydown(p.K_SPACE)
-            elif name == 'catch' and not g.attempt:
-                g.keydown(p.K_e)
         g.step(1 / 30, d)
         frame()
     raise AssertionError(('tempo esgotado', seen))
@@ -114,18 +115,19 @@ if __name__ == '__main__':
         path.write_text(json.dumps(data))
         assert Growth(path).lesson is None and Growth().lesson is None
 
-        # Só o Pokémon da aula é poupado; sem Pokébolas a seta leva ao Mart.
+        # Só o Pokémon da aula é poupado, até a hora da captura; sem Pokébolas a seta leva ao Mart.
         g = play(Growth.begin(path, 'squirtle'))
         sp = next(s for s in g.spawns.spawns if s.id == 'campina')
         g.spawns.focus(g, sp)
         g.lesson_foe = sp
-        tutorial.advance(g, 4)
+        tutorial.advance(g, 2)
         assert tutorial.spare(g, 999) < g.hp
         g.lesson_foe = None
         assert tutorial.spare(g, 999) == 999
         g.lesson_foe = sp
+        tutorial.advance(g, 4)
+        assert tutorial.spare(g, 999) == 999, 'na aula da captura ele precisa cair'
         g.progress.pack[0] = 0
-        assert tutorial.spare(g, 999) == 999
         assert tutorial.goal(g) == vale.door('shop') and 'Mart' in tutorial.lines(g)[1]
 
         # Dicas posteriores aparecem uma única vez.

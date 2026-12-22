@@ -67,7 +67,12 @@ GEAR_CHANCE = .35      # Alfas e chefes podem deixar um item equipável
 
 
 def hunt_xp(level):
-    return 60 + 5 * max(0, level - 7)
+    return 36 + 3 * max(0, level - 7)
+
+
+def worth(mine, level):
+    """Caçar muito abaixo do próprio nível rende menos, para valer a pena procurar a próxima hunt."""
+    return max(.3, 1 - .08 * max(0, mine - level - 4))
 
 
 @dataclass
@@ -192,7 +197,7 @@ def victory(g, target, count=1, share=1., helped=True):
 
     chain = int(getattr(g, "catch_chain", 0))
     cb = capture.chain_bonuses(chain)
-    xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0) * share)
+    xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0) * share * worth(g.progress.level, level))
     g.earn(xp_gain)
     if helped and hasattr(g, "loot"):
         for _ in range(max(1, int(count))):

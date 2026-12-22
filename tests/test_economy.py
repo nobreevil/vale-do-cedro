@@ -102,9 +102,12 @@ def test_usable_items_in_bag():
         g.draw()
 
         # Throwing a Pokéball consumes berry_buff
-        g.hp = max(1, round(g.target_max_hp * 0.2))
+        g.hp = 0
+        g.down()
+        for _ in range(20):
+            g.step(1 / 30, V())
         g.action(p.K_e)
-        assert g.attempt is not None
+        assert g.bodies[0].throw
         assert g.berry_buff is False
 
 

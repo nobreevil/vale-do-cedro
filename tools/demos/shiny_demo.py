@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools/demos')]
 from gravador import Recorder
 from vale.game import V, p
+from vale.gameplay import bodies
 from vale.gameplay.spawns import WildSpawn
 from vale.paths import PREVIEWS_DIR
 from vale.ui import summary
@@ -53,7 +54,7 @@ def main():
         for sp in list(g.spawns.spawns):
             if sp.pos.distance_to(g.pos) < 900:
                 g.spawns.spawns.remove(sp)
-        rec.run(g, 'Um Shiny agora é 1 em 1500, e só entre os selvagens que voltam ao mapa', 2.4)
+        rec.run(g, 'Um Shiny agora é 1 em 3000, e só entre os selvagens que voltam ao mapa', 2.4)
         foe = put(g, 'pidgey', g.pos + V(330, 20), True, 15)
         text = 'Quando um entra na sua vista, o jogo avisa'
         rec.run(g, text, 3)
@@ -63,22 +64,22 @@ def main():
         g.target_locked = g.active = True
         text = 'Vida 2,5 vezes maior e golpes 20% mais fortes'
         for i in range(70 * FPS):
-            if g.hp <= .27 * foe.max_hp:
+            if g.bodies:
                 break
             if g.life < .3 * g.progress.max_hp:
                 g.keydown(p.K_z)
             moves(g, i)
             rec.run(g, text, 1 / FPS)
         g.auto_attack = False
-        for k, text in ((False, 'A captura vale só 8% da chance normal, e ele se recupera ao escapar'), (True, 'Desta vez deu certo')):
-            for _ in range(FPS * 4):
-                if g.attempt is None and not g.flow and g.t - g.hit > 1.2:
-                    break
+        for k, text in ((False, 'A captura vale só 8% da chance normal, em até cinco Pokébolas'), (True, 'Desta vez deu certo')):
+            rec.run(g, text, 1)
+            body = g.bodies[0]
+            g.pos = body.pos + V(-120, 10)
+            bodies.toss(g, body)
+            body.throw.won = k
+            while body.throw:
                 rec.run(g, text, 1 / FPS)
-            g.throw('greatball', k)
-            while g.attempt:
-                rec.run(g, text, 1 / FPS)
-            rec.run(g, text, 2.4 if k else 2)
+            rec.run(g, text, 1.6)
         g.active = g.target_locked = False
         g.progress.key = next(u for u, q in g.progress.instances.items() if q.shiny)
         g.progress.refresh()

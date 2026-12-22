@@ -197,8 +197,8 @@ JAB, JAB_POWER = 1.5, 3     # ataque básico dos selvagens
 
 
 def wild_top(level, iv=15, shiny=False):
-    """Vida de um selvagem. Alta o bastante para a luta ter troca de golpes, mesmo com tudo lançado de uma vez."""
-    return round((80 + 4 * level) * (1 + .005 * (iv - 15)) * (SHINY_BULK if shiny else 1))
+    """Vida de um selvagem. Dá troca de golpes, mas cai rápido o bastante para caçar vários de uma vez."""
+    return round((62 + 3.4 * level) * (1 + .005 * (iv - 15)) * (SHINY_BULK if shiny else 1))
 
 
 def chain(release, impact, contact):
@@ -306,7 +306,24 @@ BALL_CATCH_RATE = {
 
 SHINY_BULK = 2.5            # vida de um Shiny selvagem
 SHINY_CATCH = .08           # a chance normal vale só esta parte
-SHINY_REST = .1             # vida que ele recupera ao escapar da Pokébola
+SHINY_REST = .1             # vida que ele recupera ao escapar da Pokébola, só nos roteiros antigos
+SHINY_BALLS = 5             # Pokébolas que o corpo de um Shiny aceita. Os outros aceitam uma
+BODY_TIME, BODY_SHINY = 22., 45.    # quanto o corpo fica no chão
+BALL_TIME = 2.6             # voo, balanços e resultado
+BODY_OWNER = 8.             # online: só quem ajudou lança durante este tempo
+
+
+def body_chance(ball, species, berry=False, status=None, shiny=False):
+    """Chance da Pokébola no corpo. Depende da espécie, pela taxa de captura do catálogo."""
+    if ball == 'masterball':
+        return 1.0
+    rate = get_catalog().species[species].get('catch_rate', 120) / 255
+    chance = (.08 + .47 * rate ** .7) * BALL_CATCH_RATE[ball]
+    if berry:
+        chance += .15
+    if status:
+        chance += status_capture_bonus(status) / 2
+    return min(.95, chance) * (SHINY_CATCH if shiny else 1)
 
 
 def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None, shiny: bool = False) -> float:

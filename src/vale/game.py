@@ -3,12 +3,12 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import breeding, flow, gear, mega, mob, peril, records, rules
+from vale.gameplay import bodies, breeding, flow, gear, mega, mob, peril, records, rules
 from vale.ui import focus, goals, nursery, osk, summary
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
 from vale import controls
-from vale.engine import faint
+from vale.engine import corpse, faint
 from vale.engine.stage import FRAME, WORLD, Stage, give, raw, stretch
 from vale.engine.faint import Fallen
 from vale.ui import atlas
@@ -293,7 +293,7 @@ class Game:
   self.atlas=None;self.goals=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
-  self.fallen=[];self.pet_down=None;self.rebound=None
+  self.fallen=[];self.bodies=[];self.tossed=-9.;self.pet_down=None;self.rebound=None
   self.lensed=False;self.tally=None;self.preview=None;self.next=0.
   self.auto_attack=bool(self.settings.auto_attack)
   self.auto_ready=0.0
@@ -325,7 +325,7 @@ class Game:
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
   self.crib=self.birth=self.aimed=None
-  self.goal=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.catch_chain=0;self.north=False;self.running=False;self.cursor=V()
+  self.goal=None;self.posted=False;self.charge=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.catch_chain=0;self.north=False;self.running=False;self.cursor=V()
   from vale.gameplay.fishing import Fishing
   self.fishing=Fishing()
   self._cam_pos=self._cam_target()
@@ -633,6 +633,10 @@ class Game:
    self.fallen.append(Fallen(im,self.wild.rig.anchor,self.wild,self.foe.copy(),1 if self.foe.x>=self.pet.x else -1,self.t,bool(self.duel)))
    if not self.lensed:self.rebound=(lunge(self,self.t-self.hit),self.t)
    self.audio('faint')
+   if bodies.on(self) and not self.duel and not self.herd.selected and not getattr(self.spawns.selected,'titan',False):
+    state=self.statuses.get('foe',self.t);kind=state.kind if state else None
+    if not self.judged:bodies.lay(self,self.fallen[-1],kind=kind)
+    elif self.net.hunt.body:key,mine,kind=self.net.hunt.body;bodies.lay(self,self.fallen[-1],key,mine,kind=kind)
   self.statuses.clear('foe');self.telegraphs.clear()
   if self.lensed:
    self.spawns.bury(self,self.spawns.selected);return
@@ -1001,11 +1005,25 @@ class Game:
      collect_loot(self,drop);return
   if button==1 and east.spot(self) and pt.distance_to(east.CAVE+east.CHEST)<48:east.interact(self);return
   if button==3:
-   if walkable(pt) and pt.distance_to(self.pos)<335:self.goal=pt
+   if bodies.on(self) and self.spawns.command(self,pt):return
+   if walkable(pt) and pt.distance_to(self.pos)<335:self.send(pt)
    else:self.msg('Escolha um local livre mais próximo.')
   elif button==1 and self.herd.challenge(self,pt):return
   elif button==1 and self.spawns.challenge(self,pt):return
+  elif button==1 and bodies.on(self) and not self.duel and (found:=bodies.pick(self,pt)):bodies.toss(self,found)
   elif button==1 and self.wild.rig.contains(self.foe,pt):self.default_attack()
+ def send(self,pt):
+  """Ordem ao parceiro: vá até este ponto e fique nele, atacando de lá."""
+  if not self.life:self.msg('Seu parceiro não pode lutar agora.');return
+  self.goal=V(pt);self.posted=False;self.charge=None
+  self.audio('tick')
+ def order(self):
+  """Uma tecla para as duas ordens: fique aqui, ou volte a me seguir."""
+  if not bodies.on(self) or not self.life:self.goal=None;return
+  self.charge=None
+  if self.goal is None:self.goal=self.pet.copy();self.posted=True;self.msg(f'{self.progress.name()}, fique aí!')
+  else:self.goal=None;self.msg(f'{self.progress.name()}, volte!')
+  self.audio('tick')
  def support(self):
   if self.versus:self.versus.blocks(self,p.K_g);return
   if self.caught or not self.life or not self.hp or self.t<self.support_ready or not flow.ready(self):return
@@ -1148,7 +1166,12 @@ class Game:
    from vale.gameplay.capture import BALL_NAMES
    bid=self.progress.cycle_ball();self.audio('tick')
    self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');return
-  if k==p.K_f:self.goal=None;return
+  if k==p.K_f:self.order();return
+  if k==p.K_e and self.tactical and self.duel:self.msg('Não se captura o Pokémon de outro treinador.');return
+  if k==p.K_e and bodies.on(self):
+   if getattr(self.spawns.selected,'titan',False) and self.active:self.msg('Chefes do mundo não podem ser capturados')
+   else:bodies.toss(self)
+   return
   if self.caught or not self.hp or not self.life:return
   if k not in hot[:6] and not (self.book_mode and k in KEYS):return
   if k in KEYS and self.book_mode:self.cast(KEYS.index(k));return
@@ -1174,7 +1197,6 @@ class Game:
     ball=avail[0];self.progress.select_ball(ball)
    if ball!='masterball' and hp_pct>30:
     self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
-   if self.net and self.net.hunt.ask(self,ball):return
    self.throw(ball)
    return
   if not flow.ready(self):return
@@ -1288,7 +1310,8 @@ class Game:
   if not live or not self.net.on:self.hour=(self.hour+24*dt/self.day_seconds)%24
   self.wet=[item for item in self.wet if self.t-item[1]<4.5]
   self.popups=[pp for pp in self.popups if self.t-pp.born<pp.duration]
-  self.fallen=[q for q in self.fallen if self.t-q.born<faint.END]
+  self.fallen=[q for q in self.fallen if self.t-q.born<faint.END+q.stay]
+  bodies.step(self)
   if self.life>0 or not self.tactical:self.pet_down=None
   elif self.pet_down is None and not self.swapping:
    self.pet_down=(self.t,-1 if self.foe.x>=self.pet.x else 1);self.audio('faint')
@@ -1315,7 +1338,6 @@ class Game:
    if self.attempt.advance(dt,self.audio):
     success=self.attempt.success
     self.attempt=None
-    if self.net:self.net.hunt.free(self,success)
     if success:
      sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
      uid,dest=self.progress.add_captured(
@@ -1376,9 +1398,11 @@ class Game:
     if self.spawns.selected:self.spawns.release(self)
     mob.scatter(self)
     self.target_locked=False;self.goal=None
-  if self.pos.distance_to(self.pet)>350:self.goal=None
+  if self.pos.distance_to(self.pet)>(350 if not bodies.on(self) else 420):self.goal=None
+  if self.goal is not None and self.pet.distance_to(self.goal)<4:self.posted=True
   delta=(self.goal if self.goal is not None else self.pos)-self.pet
   remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
+  flow.assault(self)
   hunt=flow.chase(self)
   if hunt:delta,remaining=hunt
   if remaining<.1 or (self.t-self.hit<(self.move.impact if flow.on(self) else self.move.duration-.18) and not self.caught):remaining=0
@@ -1394,8 +1418,10 @@ class Game:
   if instinct.helpless(self):remaining=0
   numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
   if self.active or self.goal is not None or not remaining:self.chasing=False
-  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7 if self.chasing else 1),walkable,remaining)
-  if remaining and not self.running:self.goal=None
+  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7 if self.chasing else 1.45 if self.goal is not None and self.active and bodies.on(self) else 1),walkable,remaining)
+  if remaining and not self.running:
+   # Sem passagem, ele fica no ponto a que chegou. Nos roteiros antigos, volta a seguir Kaio.
+   self.goal=self.pet.copy() if self.goal is not None and bodies.on(self) and self.active else None
   foe_frozen=self.tactical and self.statuses.has('foe','freeze',self.t)
   foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
   if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)) or foe_frozen or foe_stunned:
@@ -1547,9 +1573,10 @@ class Game:
   _HUD_RECTS[:]=self.panels_below(ux.hud_rects(self)) if show_hud and self.book_mode and not self.hidden and self.dex is None else []
   h,b,f=self.pos-cam,self.pet-cam,self.foe-cam
   t=self.t;age=t-self.hit
-  if self.goal and self.running:
+  if self.goal and (self.running or bodies.on(self)):
    x,y=self.goal-cam
-   p.draw.ellipse(ui,C('f5d844'),(x-20,y-7,40,14),2)
+   if bodies.on(self):ux.post(ui,V(x,y),t,self.posted)
+   else:p.draw.ellipse(ui,C('f5d844'),(x-20,y-7,40,14),2)
   if not (vale.here(self.pos) and east.inside(self.pos)):self.weather.ground(ui,cam)
   if not vale.here(self.pos):
    woodland(ui,cam,t)
@@ -1564,6 +1591,7 @@ class Game:
    vale.life.street(self,ui)
   if vale.here(self.pos):duel_ui.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
+  corpse.draw(ui,self,cam)
   if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
   if not self.hidden:peril.bar(self,ui,h-V(0,self.hero.rig.tag+4))
   b+=lunge(self,age)

@@ -99,7 +99,13 @@ HUNTS = dict(
     **route3.HUNTS,
     **moon.HUNTS,
 )
-GROUP = [(3, 0), (-3, 0), (0, 3), (0, -3), (3, 2), (-3, 2), (3, -2), (-3, -2), (2, 3), (-2, 3), (2, -3), (-2, -3), (4, 0), (-4, 0), (0, 4), (0, -4), (4, 3), (-4, 3), (4, -3), (-4, -3)]
+# Lugares em volta do ponto da hunt, do mais perto ao mais longe, sem alinhar uns com os outros.
+GROUP = sorted(((x + (y % 2) * .5, y) for x in range(-7, 8) for y in range(-6, 7) if 2 < x * x + 1.3 * y * y < 52),
+               key=lambda q: (round((q[0] ** 2 + 1.3 * q[1] ** 2) / 7), (q[0] * 7 + q[1] * 13) % 5, q))
+APART = 1.75            # distância mínima entre os pontos de dois selvagens, em células
+CROWD = dict(arisco=8, territorial=6, agressivo=5)      # indivíduos por hunt, conforme o temperamento
+FIRST = ('campina', 'pomar', 'capim')     # as primeiras hunts, em volta de Pallet, são menores
+SPARSE = 3              # espécies raras, que demoram a voltar
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
     leader=(81.5, -26.35, "Falar com Brock"),
@@ -209,10 +215,25 @@ def patrol_route(x, y):
     ]
 
 
+def pocket(start, reach=9):
+    """Células ligadas a pé a `start`, sem ir mais longe que `reach`."""
+    free, seen, queue = world().free, {start}, [start]
+    while queue:
+        x, y = queue.pop()
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = x + i, y + j
+            if q not in seen and max(abs(q[0] - start[0]), abs(q[1] - start[1])) <= reach and all(
+                free(point(x + i * f, y + j * f)) for f in (.25, .5, .75, 1)
+            ):
+                seen.add(q)
+                queue.append(q)
+    return seen
+
+
 def companions(g, specs):
     """Mais indivíduos por ponto de encontro, para lutas contra grupos.
 
-    Os extras ficam em volta do ponto original, em chão livre, longe da trilha.
+    Cada ponto é uma hunt cheia. Os extras ficam em volta do ponto original, em chão livre, longe da trilha.
     Um gerador à parte preserva os sorteios do jogo.
     """
     from random import Random
@@ -227,18 +248,19 @@ def companions(g, specs):
         if "when" in s:      # quem só aparece à noite tem grupo próprio
             continue
         x, y = HUNTS[s["id"]]
-        calm = s.get("temper", "arisco") == "arisco"
-        made = 0
+        want = SPARSE if s["respawn"] >= 40 else CROWD[s.get("temper", "arisco")] - 3 * (s["id"] in FIRST)
+        made, linked = 0, pocket((round(x), round(y)))
         for dx, dy in GROUP:
-            if made == (2 if calm else 1):
+            if made == want - 1:
                 break
             at = x + dx, y + dy
             route = [V(q) for q in patrol_route(*at)]
             if (
                 all(free(a.lerp(b, k / 4)) for a, b in zip(route, route[1:]) for k in range(5))
                 and all(material(q) not in (1, 2) for q in route)
+                and all(cell(q) in linked for q in route)
                 and region(route[0]) == region(point(x, y))
-                and min(V(at).distance_to(h) for h in homes) >= 2.4
+                and min(V(at).distance_to(h) for h in homes) >= APART
             ):
                 made += 1
                 homes.append(at)

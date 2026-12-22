@@ -69,18 +69,23 @@ def test_bag_click_q_cycle_and_masterball():
         reloaded = Growth(path)
         assert reloaded.selected_ball == 'masterball'
 
-        # Master Ball works even at 100% HP and guarantees capture!
-        g.hp = g.target_max_hp
+        # Com o alvo de pé a Pokébola não sai. No corpo, a Master Ball sempre captura.
         g.action(p.K_e)
-        assert g.attempt is not None
-        assert g.attempt.ball == 'masterball'
-        assert g.attempt.success is True
+        assert not g.bodies and g.progress.ball_count('masterball') == 1 and 'errot' in g.note
+        g.hp = 0
+        g.down()
+        for _ in range(20):
+            g.step(1 / 30, V())
+        g.action(p.K_e)
+        cast = g.bodies[0].throw
+        assert cast.ball == 'masterball' and cast.won
         assert g.progress.ball_count('masterball') == 0
 
         # Next throw auto-falls back to first available ball (pokeball)
-        while g.attempt:
+        owned = len(g.progress.instances)
+        while g.bodies:
             g.step(1 / 30, V())
-        assert g.caught
+        assert len(g.progress.instances) == owned + 1
         assert g.progress.available_balls()[0] == 'pokeball'
 
 

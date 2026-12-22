@@ -92,7 +92,7 @@ def main():
         roll, nina.roll = nina.roll, Random()
         nina.roll.random = lambda: 0.
         nina.keydown(p.K_e)
-        rec_on(lambda: not sp.alive and not nina.attempt, 9, text)
+        rec_on(lambda: not sp.alive and not nina.bodies, 9, text)
         nina.roll = roll
         rec.both('O Pokémon fica só com quem capturou', games, 3)
 

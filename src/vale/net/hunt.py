@@ -45,7 +45,7 @@ class Hunt:
         self.ready = False      # a lista do servidor já chegou
         self.wait = 0.
         self.sent = {}
-        self.asked = None       # Pokébola esperando a resposta
+        self.body = None        # (chave, é meu, efeito) do corpo de quem está caindo agora
         self.casts = []         # golpes de selvagens conduzidos por outros, até o impacto
 
     def start(self, g):
@@ -148,21 +148,14 @@ class Hunt:
             sp.asked = self.net.t
             self.tell('claim', sp)
 
-    def ask(self, g, ball):
-        """Pede a vez para lançar a Pokébola. False quando o selvagem é só deste jogo."""
-        sp = self.target(g)
-        if sp is None:
-            return False
-        if self.asked is None or self.net.t - self.asked[2] > 2:
-            self.asked = sp, ball, self.net.t
-            self.tell('ball', sp, m=ball, b=bool(g.berry_buff))
-        return True
+    def ask(self, g, body, ball):
+        """Pede a vez para lançar a Pokébola no corpo."""
+        body.wants = ball
+        self.net.link.send(dict(t='ball', i=body.key[0], gen=body.key[1], m=ball, b=bool(g.berry_buff)))
 
-    def free(self, g, success):
-        """A Pokébola terminou."""
-        sp = self.target(g)
-        if sp:
-            self.tell('free', sp, ok=bool(success))
+    def corpse(self, msg):
+        i, gen = msg.get('i'), msg.get('gen')
+        return next((b for b in self.g.bodies if b.key == (i, gen)), None) if whole(i, gen) else None
 
     def scare(self):
         if self.ready:
@@ -194,7 +187,7 @@ class Hunt:
         sp.hp = sp.truth = max(1, min(sp.max_hp, hp))
         sp.pos.update(x, y)
         sp.gen, sp.alive, sp.remote, sp.away = gen, bool(alive), True, False
-        sp.flags, sp.held, sp.samples, sp.debt = 0, 0, [], []
+        sp.flags, sp.samples, sp.debt = 0, [], []
         sp.mine, sp.born = -99., g.t
         self.sent.pop(i, None)
 
@@ -215,11 +208,8 @@ class Hunt:
         rows = msg.get('w')
         if not isinstance(rows, list):
             return
-        if g.attempt and g.spawns.selected in self.all:     # a conexão voltou no meio de uma captura
-            g.progress.pack[g.progress.ball_indices()[g.attempt.ball]] += 1
-            g.attempt = None
-            g.msg('A conexão voltou. A Pokébola foi devolvida.')
-        self.ready, self.asked = True, None
+        g.bodies = [b for b in g.bodies if b.throw or not b.key]    # a lista nova não traz os corpos
+        self.ready = True
         self.casts, self.sent = [], {}
         for row in rows:
             self.adopt(row)
@@ -240,20 +230,14 @@ class Hunt:
     def on_wild(self, msg):
         g = self.g
         for q in msg.get('w') if isinstance(msg.get('w'), list) else ():
-            if not (isinstance(q, list) and len(q) == 9 and whole(q[0], q[1], q[2], *q[5:]) and 0 <= q[5] < 8
+            if not (isinstance(q, list) and len(q) == 8 and whole(q[0], q[1], q[2], *q[5:]) and 0 <= q[5] < 8
                     and number(q[3], -1e6, 1e6) and number(q[4], -1e6, 1e6)):
                 continue
             sp = self.find(dict(i=q[0], gen=q[1]))
             if sp is None:
                 continue
-            _, _, hp, x, y, face, flags, own, held = q
+            _, _, hp, x, y, face, flags, own = q
             mine = own == self.net.id
-            if held and held != self.net.id and not sp.held:
-                self.drop(sp)
-                sp.alive = False
-            elif sp.held and not held:
-                sp.alive = True
-            sp.held = held if held != self.net.id else 0
             if mine:
                 if sp.remote:
                     self.take(sp)
@@ -339,25 +323,24 @@ class Hunt:
 
     def on_fell(self, msg):
         """O servidor confirmou a queda. O prêmio vai para quem ajudou."""
-        g, sp, by, ball = self.g, self.find(msg), msg.get('by'), msg.get('ball')
-        if sp is None or not isinstance(by, list) or type(ball) is not int:
+        g, sp, by, kind = self.g, self.find(msg), msg.get('by'), msg.get('k')
+        if sp is None or not isinstance(by, list):
             return
         me = self.net.id
         rows = msg.get('group')
         part = next((q[1] / 100 for q in rows if isinstance(q, list) and len(q) == 2 and q[0] == me and number(q[1], 0, 200)), 0) if isinstance(rows, list) else 0
         prize = part or float(me in by)
-        if not sp.alive and not sp.held:
+        if not sp.alive:
             return
-        if ball or not self.seen(sp):
-            if ball and ball != me and self.seen(sp) and ball in self.net.people:
-                g.msg(f'{self.net.people[ball][0]} capturou {sp.species.capitalize()}!')
+        self.body = ((sp.net, sp.gen), bool(prize) or me in by, kind if kind in EFFECTS else None) if msg.get('body') else None
+        if not self.seen(sp):
             self.drop(sp)
         elif g.spawns.selected is sp:
             self.finish(g, prize, me in by)
         else:
             with mob.lens(g, sp):
                 self.finish(g, prize, me in by)
-        sp.alive, sp.held, sp.remote = False, 0, True
+        sp.alive, sp.remote, self.body = False, True, None
         self.alone()
 
     @staticmethod
@@ -411,18 +394,26 @@ class Hunt:
             g.popup(sp.pos - V(0, sp.actor.rig.tag), effect.label, effect.color, 15, 1.1)
 
     def on_held(self, msg):
-        g, sp = self.g, self.find(msg)
-        asked, self.asked = self.asked, None
+        """Resposta ao meu pedido: a Pokébola sai agora, com o resultado já sorteado."""
+        from vale.gameplay import bodies
+        g, body = self.g, self.corpse(msg)
         if not msg.get('ok'):
             why = msg.get('why')
-            g.msg(why[:80] if isinstance(why, str) and why else 'Ele não está mais aqui.')
-            return
-        if sp is None:
-            return
-        if asked and asked[0] is sp and g.spawns.selected is sp and sp.alive and g.life and not (g.attempt or g.swapping or g.room or g.whiteout_age is not None):
-            g.throw(asked[1], bool(msg.get('s')))
-        else:
-            self.tell('free', sp, ok=False)
+            g.msg(why[:80] if isinstance(why, str) and why else 'O corpo não está mais aqui.')
+            if body and msg.get('gone') and not body.throw:
+                body.until = g.t
+            elif body:
+                body.asked = -9.
+        elif body and body.throw is None:
+            bodies.launch(g, body, getattr(body, 'wants', 'pokeball'), bool(msg.get('s')))
+
+    def on_toss(self, msg):
+        """Outro treinador lançou uma Pokébola em um corpo que eu vejo."""
+        from vale.gameplay import bodies
+        from vale.gameplay.capture import BALL_IDS
+        body, peer = self.corpse(msg), self.net.peers.get(msg.get('by')) if whole(msg.get('by')) else None
+        if body and body.throw is None and msg.get('m') in BALL_IDS:
+            bodies.foreign(self.g, body, (peer.pos if peer else body.pos) - V(0, 49), msg['m'], bool(msg.get('s')))
 
     def on_use(self, msg):
         peer = self.net.peers.get(msg.get('id')) if whole(msg.get('id')) else None
@@ -451,20 +442,19 @@ class Hunt:
 
     def lost(self):
         """Sem conexão cada jogo volta a cuidar dos próprios selvagens."""
-        self.ready, self.asked, self.casts = False, None, []
+        self.ready, self.casts = False, []
+        self.g.bodies = [b for b in self.g.bodies if b.throw or not b.key]
         for sp in self.all:
             if sp.remote and sp.alive:
                 self.take(sp)
-            elif sp.held:
-                sp.alive = True
             elif not sp.alive:
                 sp.respawn_at = self.g.t + sp.respawn_delay
-            sp.remote, sp.held, sp.debt = False, 0, []
+            sp.remote, sp.debt = False, []
 
     def send(self, g):
         rows = []
         for sp in self.all:
-            if sp.remote or not sp.alive or g.attempt and sp is g.spawns.selected:
+            if sp.remote or not sp.alive:
                 continue
             own = sp is g.spawns.selected
             pos = g.foe if own else sp.pos
@@ -480,7 +470,7 @@ class Hunt:
     def land(self, g, sp, move, mark):
         """O golpe foi mirado em outro parceiro, mas a área alcança quem estiver lutando nela."""
         mark.resolved = True
-        if (g.duel or not sp.alive or not g.active or not g.standing or g.room or g.attempt or g.swapping or g.t < g.dodge_invuln
+        if (g.duel or not sp.alive or not g.active or not g.standing or g.room or g.swapping or g.t < g.dodge_invuln
                 or mark.outside(g.prey)):
             return
         sp.landed = True
@@ -534,19 +524,6 @@ class Hunt:
         elif (dist < sp.ai.profile.notice and g.standing and g.t >= g.calm_until and not g.duel and not g.field.busy
               and not instinct.on_trail(g)):
             self.claim(sp)
-
-    # ----- desenho --------------------------------------------------------------------------
-    def images(self, g, s):
-        """Pokébolas de outros treinadores, no lugar do selvagem que está dentro."""
-        from vale.gameplay.capture import world_frame
-        out = []
-        area = s.get_rect().inflate(100, 100)
-        for sp in self.all:
-            at = sp.pos - g.cam
-            if sp.held and area.collidepoint(at):
-                sway = int(g.t * 2.2) % 4
-                out.append((at, world_frame('pokeball', (0, 3, 0, 4)[sway]), sp.actor, 27))
-        return out
 
 
 def stage(g, peer, move, aim, at):
