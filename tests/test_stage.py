@@ -59,3 +59,17 @@ g.draw()
 stage.sharpen(True)
 assert not any(stage.watch(34, .05) for _ in range(400)) and stage.frame.get_size() == st.FRAME
 print('Palco OK')
+
+# No Centro do mapa antigo, a janela aberta aparece por cima da sala.
+from vale.world import village
+village.change(g, 'hall', 550, 380, 6)
+g.paused, g.veil = False, 0
+g.draw()
+g.veil = 0
+g.draw()
+bare = p.image.tobytes(stage.still(), 'RGB')
+g.menu, g.tab, g.row, g.page = 'depot', 0, 0, 0
+g.draw()
+full = p.image.tobytes(stage.still(), 'RGB')
+assert sum(a != b for a, b in zip(bare[::97], full[::97])) > .3 * len(bare[::97])
+print('Janelas do Centro OK')

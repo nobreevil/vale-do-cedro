@@ -1,7 +1,8 @@
 """PC de Kaio: equipe à esquerda, grade ao centro e o escolhido à direita."""
 import pygame as p
 from vale.catalog import get_catalog
-from vale.gameplay import party
+from vale.gameplay import gear, party
+from vale.ui import focus
 from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, box, button, caption, card, clip, fit, heading, hot,
                             kind, label, meter, portrait, rule, shade, sheet, tab, tint)
 
@@ -59,6 +60,7 @@ def depot(s, g, icon):
     pages = max(1, -(-len(items) // PER))
     if g.tab == 0:
         for i, r in enumerate(BOXES):
+            focus.mark(r)
             on = i == g.box_index
             card(s, *r, GOLD if on else 'ffffff', 0, 255 if on else 40 if r.collidepoint(g.cursor) else 20)
             label(s, *r.center, f'Box {i + 1}', 14, INK if on else PAPER, title=on)
@@ -75,6 +77,7 @@ def depot(s, g, icon):
         caption(s, 502, 326, 'F    Mostrar outros', 15, SOFT)
     for i, key in enumerate(items[g.page * PER:(g.page + 1) * PER]):
         r, on = cell(i), g.page * PER + i == g.row
+        focus.mark(r)
         card(s, *r, '000000', 0, 120, (255, 255, 255, 30))
         if g.tab:
             n = g.page * PER + i
@@ -121,8 +124,9 @@ def depot(s, g, icon):
                 meter(s, 734, y + 10, 246, 8, k, c)
             label(s, 734, 404, inst.nature, 15, SOFT, 'midleft')
             label(s, 980, 404, f'Potencial {inst.iv_pct}%', 15, SOFT, 'midright')
-            if inst.shiny:
-                label(s, cx, 430, 'Shiny', 15, 'ffe680', title=True)
+            tail = ', '.join(t for t in ('Shiny' if inst.shiny else '', gear.name(inst.held) if inst.held else '') if t)
+            if tail:
+                label(s, cx, 430, tail, fit(tail, 246, 15), 'ffe680' if inst.shiny else GOLD, title=True)
             button(s, g, *OPEN, 'Enter    Ficha')
             button(s, g, *FREE, 'S    Soltar')
         inside = g.tab or chosen in pr.stored

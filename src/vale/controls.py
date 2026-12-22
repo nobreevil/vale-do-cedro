@@ -117,15 +117,18 @@ def sprint(pressed, pad=None, always=False):
 
 
 CLICK = 'click'
+ERASE, DONE = 'erase', 'done'     # X e Menu dentro dos menus
 PAD_HELP = [
     ('Alavanca esquerda', 'Andar e navegar'), ('LT', 'Correr (segurar)'),
     ('A', 'Interagir e confirmar'), ('B', 'Esquivar e voltar'),
+    ('Nos menus', 'Direcional escolhe, LB e RB mudam a página, Y muda a aba'),
     ('X, Y, RB e RT', 'Golpes 1 a 4'), ('LB + X, Y, RB e RT', 'Golpes 5 a 8'),
     ('Direcional cima', 'Alternar alvo'), ('Direcional direita', 'Capturar'),
     ('Direcional baixo', 'Mochila'), ('Direcional esquerda', 'Trocar parceiro'),
     ('LB + direcional', 'Exploração, contratos, suporte, objetivo'),
     ('View e Menu', 'Mapa e pausa (LB + View abre a Pokédex)'),
     ('Alavanca direita', 'Mover o cursor (apertar clica)'),
+    ('Ao escrever', 'Um teclado aparece na tela. X apaga e Menu termina'),
 ]
 
 
@@ -217,6 +220,10 @@ class Pad:
             return [p.K_TAB]
         if menu and b == p.CONTROLLER_BUTTON_Y:
             return [p.K_TAB]
+        if menu and b == p.CONTROLLER_BUTTON_X:
+            return [ERASE]
+        if menu and b == p.CONTROLLER_BUTTON_START:
+            return [DONE]
         if b in moves and not menu:
             return [p.K_1 + moves.index(b) + 4 * self.shift]
         return {p.CONTROLLER_BUTTON_A: [p.K_RETURN],

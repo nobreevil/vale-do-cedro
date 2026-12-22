@@ -7,11 +7,17 @@ from vale.gameplay.pokemon import xp_for_level
 from vale.ui.design import (BLUE, GOLD, JADE, MUTED, PAPER, SOFT, button, caption, card, heading, hot, label, meter, portrait,
                             rule, shade, sheet, symbol, tab as tab_line)
 
-TABS = ("Pallet", "Trilha", "Gruta e águas")
+TABS = ("Pallet", "Trilha", "Águas", "Rota 2", "Floresta", "Pewter", "Rota 3", "Monte Lua", "Minas")
 PAGES = (
     ("forest", "quarry", "patrol"),
     ("campina", "capim", "pomar"),
     ("margem", "galeria", "fishing"),
+    ("r2_moita", "vf_casulo", "vf_ninho"),
+    ("vf_flores", "vf_colmeia", "ronda_floresta"),
+    ("pw_areia", "pw_pedra", "ronda_rota3"),
+    ("r3_ninho", "r3_fenda", "r3_mirante"),
+    ("lua_cogumelos", "lua_golbat", "lua_roda"),
+    ("lua_galeria", "lua_pedreira", "ronda_lua"),
 )
 
 
@@ -19,7 +25,7 @@ CLOSE = pg.Rect(904, 50, 34, 32)
 
 
 def tab(i):
-    return pg.Rect(150 + 268 * i, 94, 264, 40)
+    return pg.Rect(151 + 89 * i, 94, 86, 40)
 
 
 def row(i):
@@ -81,7 +87,9 @@ def draw(g, s):
     label(s, 890, 66, f"{j.finished} concluídos     Insígnias {len(g.progress.badges)}/8", 15, SOFT, "midright")
     button(s, g, *CLOSE, "×")
     for i, title in enumerate(TABS):
-        tab_line(s, tab(i), title + ("  •" if j.active in PAGES[i] else ""), i == g.board_page, tab(i).collidepoint(g.cursor))
+        tab_line(s, tab(i), title, i == g.board_page, tab(i).collidepoint(g.cursor))
+        if j.active in PAGES[i] or any(j.counts.get(k) == JOBS[k].goal for k in PAGES[i]):
+            pg.draw.circle(s, pg.Color("#" + GOLD), (tab(i).right - 6, tab(i).y + 8), 3)
     level = j.level
     xp, need = j.xp - xp_for_level(level), xp_for_level(level + 1) - xp_for_level(level)
     for x, name, lv, value, goal, c in (

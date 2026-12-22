@@ -41,7 +41,7 @@ class WildSpawn:
         self.traits = roll_wild_traits(rng, self.level_range, shiny_chance=0.05)
         self.level = self.traits['level']
         self.shiny = self.traits['shiny']
-        self.max_hp = rules.wild_top(self.level)
+        self.max_hp = rules.wild_top(self.level, self.traits['ivs']['hp'])
         self.hp = self.max_hp
         self.pos = self.home.copy()
         self.route = [pt.copy() for pt in self.route_pts]

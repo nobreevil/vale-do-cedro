@@ -5,7 +5,7 @@ from random import Random
 import pygame as p
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
-from vale.gameplay import evolution
+from vale.gameplay import evolution, gear
 
 POKEBALL_IDX = 0
 POTION_IDX = 1
@@ -39,6 +39,10 @@ SELL_ITEMS = (
 )
 STONE_SELL_PRICE = 1500
 
+# Itens que o Pokémon carrega. Compra pelo preço da tabela, vende pela metade.
+SHOP_GEAR = tuple((i, get_catalog().items[i]['price'], get_catalog().items[i]['description']) for i in gear.slots().values())
+SELL_ITEMS += tuple((i, price // 2) for i, price, _ in SHOP_GEAR)
+
 USABLE_HINTS = {
     POTION_IDX: 'Usar: +HP',
     ETHER_IDX: 'Usar: zera CD',
@@ -66,7 +70,7 @@ def add_coins(progress, amount: int):
 
 
 def buy_item(progress, item_idx: int, qty: int = 1) -> tuple[bool, str]:
-    entry = next((row for row in SHOP_BUY if row[0] == item_idx), None)
+    entry = next((row for row in SHOP_BUY + SHOP_GEAR if row[0] == item_idx), None)
     if entry is None or qty <= 0:
         return False, 'Item indisponível.'
     _, price, _ = entry
@@ -196,8 +200,9 @@ def collect_loot(g, drop: LootDrop) -> str:
     drop.collected = True
     parts = []
     if drop.coins:
-        g.progress.pack[COIN_IDX] += drop.coins
-        parts.append(f'+{drop.coins} moedas')
+        found = round(drop.coins * gear.of(g.progress.instance().held, 'coins'))
+        g.progress.pack[COIN_IDX] += found
+        parts.append(f'+{found} moedas')
     names = get_catalog().item_names
     for idx, qty in drop.items:
         g.progress.pack[idx] += qty

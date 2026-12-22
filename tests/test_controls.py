@@ -128,7 +128,8 @@ def tilt(axis, value, menu=False):
     return pad.event(p.event.Event(p.CONTROLLERAXISMOTION, axis=axis, value=value, instance_id=0), menu)
 
 
-assert down(p.CONTROLLER_BUTTON_X) == [p.K_1] and down(p.CONTROLLER_BUTTON_X, True) == []
+assert down(p.CONTROLLER_BUTTON_X) == [p.K_1] and down(p.CONTROLLER_BUTTON_X, True) == [controls.ERASE]
+assert down(p.CONTROLLER_BUTTON_START) == [p.K_ESCAPE] and down(p.CONTROLLER_BUTTON_START, True) == [controls.DONE]
 assert down(p.CONTROLLER_BUTTON_B) == [p.K_SPACE] and down(p.CONTROLLER_BUTTON_B, True) == [p.K_ESCAPE]
 assert down(p.CONTROLLER_BUTTON_DPAD_UP) == [p.K_t] and down(p.CONTROLLER_BUTTON_DPAD_UP, True) == [p.K_UP]
 tilt(p.CONTROLLER_AXIS_LEFTX, 5000)

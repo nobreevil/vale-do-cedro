@@ -55,6 +55,11 @@ def allowed(x, y):
     return False
 
 
+def errand(flags):
+    """A patrulha pediu mudas e elas ainda não saíram daqui."""
+    return "vr_task" in flags and not {"vr_seed", "vr_planted"} & flags
+
+
 def prompt(g):
     if g.room == "vr_bees" and "vr_seed" in g.progress.cleared:
         return "Entregar as mudas"
@@ -68,7 +73,7 @@ def prompt(g):
         "vr_dojo": "Conversar com o mestre",
         "vr_inn": "Pedir informações",
         "vr_guard": "Conversar com a guarda",
-        "vr_garden": "Consultar a horticultora",
+        "vr_garden": "Pegar as mudas" if errand(g.progress.cleared) else "Deixar um par na creche",
     }[pewter.ROOMS.get(g.room, g.room)]
 
 
@@ -102,12 +107,11 @@ def serve(g, k):
                 else "Faltam flores no apiário. Busque mudas no viveiro, a sudeste."
             )
     elif r == "vr_garden":
-        if "vr_task" not in flags:
-            return (
-                "Os Oddish se enterram de dia. À noite, deixam pegadas entre os vasos."
-            )
-        if "vr_planted" in flags:
-            return "O jardim do apiário já está florido."
+        if not errand(flags):
+            from vale.ui import nursery
+
+            nursery.show(g)
+            return ""
         flags.add("vr_seed")
         note = "Mudas de hortênsia guardadas. Leve ao apiário pela rua a leste."
     elif r == "vr_bees":

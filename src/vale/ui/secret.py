@@ -2,6 +2,7 @@
 import pygame as p
 
 from vale.net.accounts import PASS_MAX, PASS_MIN
+from vale.ui import focus
 from vale.ui.design import GOLD, JADE, MUTED, PAPER, SOFT, button, card, heading, label, shade, sheet
 
 SHEET = p.Rect(360, 150, 380, 350)
@@ -90,6 +91,9 @@ class Secret:
         for i, (r, title, text) in enumerate(zip(FIELDS, TITLES, self.texts)):
             label(s, r.x, r.y - 12, title, 14, SOFT, 'midleft')
             card(s, *r, '101114', 0, 235, GOLD if i == self.at else '4a4f58')
+            focus.mark(r)
+            if i == self.at and not self.waiting:
+                focus.typing(r)
             dots = '•' * min(26, len(text)) + ('|' if i == self.at and self.net.t % 1 < .55 else '')
             label(s, r.x + 12, r.centery, dots, 18, PAPER, 'midleft')
         if self.error or self.waiting:

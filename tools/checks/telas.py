@@ -102,6 +102,40 @@ def mochila_pedras():
 
 
 @screen
+def equipar():
+    from vale.gameplay import gear
+    g = journey()
+    for k in ('charcoal', 'leftovers', 'quick_claw', 'everstone'):
+        g.progress.pack[gear.slots()[k]] = 1
+    g.bag, g.bag_tab = True, 2
+    return shot(g)
+
+
+@screen
+def creche():
+    from vale.ui import nursery
+    g = journey()
+    g.progress.add_captured('pidgey', 8)
+    g.pos = vale.door('vr_garden') + V(0, 20)
+    g.keydown(p.K_RETURN)
+    nursery.show(g)
+    nursery.pick(g, next(u for u in nursery.listed(g) if g.progress.instances[u].line == 'pidgey'))
+    return shot(g)
+
+
+@screen
+def teclado_da_tela():
+    from vale.ui import focus
+    g = journey()
+    summary.show(g)
+    g.keydown(p.K_n)
+    focus.pad = True
+    im = shot(g)
+    focus.pad = False
+    return im
+
+
+@screen
 def pausa():
     g = journey()
     g.paused = True

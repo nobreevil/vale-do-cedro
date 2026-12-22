@@ -5,10 +5,11 @@ arquivo antigo já abre com o que o jogador fez marcado.
 """
 from dataclasses import dataclass
 from typing import Callable
+from vale.gameplay import gear
 from vale.gameplay.duel import TRAINERS, beaten
 
 SIGHT = 380     # distância em que um selvagem entra nos vistos
-CONTRACTS, TEAM, VETERAN = 5, 3, 20
+CONTRACTS, TEAM, VETERAN, ROUNDS = 5, 3, 20, 15
 
 
 def hidden(g, species):
@@ -32,6 +33,9 @@ def tick(g, dt):
     """Meio segundo entre buscas por selvagens novos em volta de Kaio."""
     if not g.progress.starter or g.room or g.area or g.paused:
         return
+    if not (g.active or g.window()) and g.t >= getattr(g, 'goals_at', 0):
+        g.goals_at = g.t + 2.5
+        remind(g)
     g.sight_wait -= dt
     if g.sight_wait > 0:
         return
@@ -90,6 +94,9 @@ class Goal:
     count: Callable             # (feito, total)
     place: Callable = lambda g: None
     icon: str = 'map-pin'
+    key: str = ''
+    coins: int = 0
+    items: tuple = ()           # (posição na mochila, quantidade)
 
     def done(self, g):
         have, need = self.count(g)
@@ -98,27 +105,33 @@ class Goal:
 
 GOALS = (
     Goal('O estojo da Lia', 'Encontre o estojo perdido no extremo norte da gruta, ao fim da Rota 1.',
-         lambda g: (int(g.progress.crystal_loot or g.progress.delivered), 1), lambda g: 'Gruta dos Cristais', 'backpack'),
+         lambda g: (int(g.progress.crystal_loot or g.progress.delivered), 1), lambda g: 'Gruta dos Cristais', 'backpack', 'estojo', 0, ((1, 2),)),
     Goal('Entrega no Centro', 'Leve o estojo à Enfermeira Lia, no Centro Pokémon de Pallet.',
-         lambda g: (int(g.progress.delivered), 1), lambda g: 'Pallet', 'heart-pulse'),
+         lambda g: (int(g.progress.delivered), 1), lambda g: 'Pallet', 'heart-pulse', 'entrega', 150, ((3, 3),)),
     Goal('Uma equipe de verdade', 'Reúna três Pokémon. Enfraqueça o alvo até 30% e use a Pokébola.',
-         lambda g: (min(TEAM, len(g.progress.instances)), TEAM), lambda g: 'Rota 1', 'users'),
+         lambda g: (min(TEAM, len(g.progress.instances)), TEAM), lambda g: 'Rota 1', 'users', 'equipe', 0, ((gear.slots()['silk_scarf'], 1),)),
     Goal('Insígnia Pedra', 'Vença Brock no ginásio de Pewter. Chegue com a equipe perto do nível 13.',
-         lambda g: (int('pewter' in g.progress.badges), 1), lambda g: 'Pewter', 'shield'),
+         lambda g: (int('pewter' in g.progress.badges), 1), lambda g: 'Pewter', 'shield', 'pedra', 300, ((gear.slots()['hard_stone'], 1),)),
     Goal('Ao pé do Monte Lua', 'Siga a Rota 3 a leste de Pewter e cure a equipe no Centro do acampamento.',
-         lambda g: (int('r3_camp' in g.progress.cleared), 1), lambda g: 'Acampamento do Sopé', 'triangle'),
+         lambda g: (int('r3_camp' in g.progress.cleared), 1), lambda g: 'Acampamento do Sopé', 'triangle', 'sope', 0, ((5, 3),)),
     Goal('Luar no Monte Lua', 'Siga os braseiros pelas três galerias e encontre a Pedra da Lua.',
-         lambda g: (int('lua_pedra' in g.progress.cleared), 1), lambda g: 'Monte Lua', 'moon'),
+         lambda g: (int('lua_pedra' in g.progress.cleared), 1), lambda g: 'Monte Lua', 'moon', 'luar', 0, ((gear.slots()['everstone'], 1),)),
     Goal('Treinadores da estrada', 'Vença os três treinadores da Rota 3 e os dois do Monte Lua.',
          lambda g: (sum(beaten(g.progress, k) for k in TRAINERS), len(TRAINERS)),
-         lambda g: 'Rota 3' if not all(beaten(g.progress, k) for k in ('nico', 'lara', 'tadeu')) else 'Monte Lua', 'swords'),
+         lambda g: 'Rota 3' if not all(beaten(g.progress, k) for k in ('nico', 'lara', 'tadeu')) else 'Monte Lua', 'swords',
+         'estrada', 500, ((gear.slots()['muscle_band'], 1),)),
     Goal('Trabalho de campo', 'Conclua cinco contratos do mural. Eles pagam experiência e moedas.',
-         lambda g: (min(CONTRACTS, g.progress.journal.finished), CONTRACTS), lambda g: None, 'footprints'),
+         lambda g: (min(CONTRACTS, g.progress.journal.finished), CONTRACTS), lambda g: None, 'footprints', 'campo', 0, ((gear.slots()['amulet_coin'], 1),)),
+    Goal('Um ovo na estrada', 'Deixe um par na creche do Viveiro de Viridian e ande com o ovo até nascer.',
+         lambda g: (int('egg' in g.progress.cleared), 1), lambda g: 'Viridian', 'egg', 'ovo', 0, ((gear.slots()['destiny_knot'], 1),)),
     Goal('Parceiro veterano', 'Leve um Pokémon ao nível 20.',
          lambda g: (min(VETERAN, max(i.compute(lines())[0] for i in g.progress.instances.values())), VETERAN),
-         lambda g: None, 'biceps-flexed'),
+         lambda g: None, 'biceps-flexed', 'veterano', 0, ((gear.slots()['lucky_egg'], 1),)),
+    Goal('Mural em dia', 'Conclua quinze contratos em qualquer lugar do Vale.',
+         lambda g: (min(ROUNDS, g.progress.journal.finished), ROUNDS), lambda g: None, 'star', 'mural', 400, ((gear.slots()['scope_lens'], 1),)),
     Goal('Pokédex do Vale', 'Capture todas as espécies que vivem nos lugares do mapa.',
-         lambda g: (len(local(g) & g.progress.caught), len(local(g))), missing_place, 'book-open'),
+         lambda g: (len(local(g) & g.progress.caught), len(local(g))), missing_place, 'book-open',
+         'pokedex', 1500, ((gear.slots()['leftovers'], 1), (6, 5))),
 )
 
 
@@ -130,3 +143,39 @@ def lines():
 def current(g):
     """Primeiro objetivo em aberto, ou None quando todos terminaram."""
     return next((q for q in GOALS if not q.done(g)), None)
+
+
+# ----- prêmios ---------------------------------------------------------------
+def owed(g, q):
+    """Objetivo concluído com prêmio ainda por receber."""
+    return bool(g.progress.starter) and q.key not in g.progress.claimed and q.done(g)
+
+
+def prize(q):
+    from vale.catalog import get_catalog
+    names = get_catalog().item_names
+    return ', '.join(([f'{q.coins} moedas'] if q.coins else []) + [names[i] if n == 1 else f'{n}× {names[i]}' for i, n in q.items])
+
+
+def claim(g, q):
+    """Entrega o prêmio uma única vez."""
+    if not owed(g, q):
+        return False
+    pr = g.progress
+    pr.claimed.add(q.key)
+    pr.pack[4] += q.coins
+    for i, n in q.items:
+        pr.pack[i] += n
+    pr.save()
+    return True
+
+
+def remind(g):
+    """Avisa no campo quando um objetivo acaba de ser concluído."""
+    now = {q.key for q in GOALS if owed(g, q)}
+    known, g.goals_owed = getattr(g, 'goals_owed', None), now
+    if known is None:
+        return
+    if new := next((q for q in GOALS if q.key in now - known), None):
+        g.msg(f'Objetivo concluído   •   {new.title}   •   J    Receber prêmio')
+        g.audio('won')

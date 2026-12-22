@@ -1,8 +1,9 @@
 """Menu de pausa: lista de telas à esquerda e cartão do treinador à direita."""
 import pygame as p
 from vale import controls
-from vale.gameplay import economy, party
-from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, SOFT, badge, caption, card, footer, label, meter,
+from vale.gameplay import economy, party, records
+from vale.ui import focus
+from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, caption, card, footer, label, meter,
                             paragraph, poly, portrait, rule, shade, symbol, tint)
 
 ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
@@ -76,6 +77,7 @@ def pause(g, s):
     rows = items(g)
     for i, (_, icon, text, k) in enumerate(rows):
         r = row(i)
+        focus.mark(r)
         if r.collidepoint(g.cursor):
             g.pause_row = i
         on = i == min(getattr(g, 'pause_row', 0), len(rows) - 1)
@@ -85,6 +87,8 @@ def pause(g, s):
             symbol(s, 'play', r.x + 32, r.centery, 24, INK if on else PAPER)
         else:
             symbol(s, icon, r.x + 32, r.centery, 28)
+        if text == 'Objetivos' and any(records.owed(g, q) for q in records.GOALS):
+            p.draw.circle(s, C(RED), (r.x + 46, r.y + 8), 5)
         label(s, r.x + 60, r.centery - 1, text, 24, INK if on else PAPER, 'midleft', True, True)
         if k:
             name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab', p.K_F7: 'F7'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()

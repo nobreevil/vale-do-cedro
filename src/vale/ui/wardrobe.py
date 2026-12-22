@@ -10,6 +10,7 @@ from vale.actors import looks
 from vale.engine import field_fx, field_sheets
 from vale.engine.motion import Motion
 from vale.net.protocol import PLAIN, SIZES
+from vale.ui import focus
 from vale.ui.design import GOLD, INK, MUTED, PAPER, SOFT, button, card, fit, footer, hot, label, stage, symbol, tab
 
 MOVES = ('Parado', 'Andar', 'Ride', 'Fly', 'Surf', 'Teleport')
@@ -196,6 +197,7 @@ class Wardrobe:
             for j in range(len(colors) + 1):
                 r = swatch(i + 1, j)
                 over = r.collidepoint(cursor)
+                focus.mark(r)
                 if j:
                     s.fill(p.Color('#' + colors[j - 1][1]), r.inflate(-2, -2))
                 else:       # original: quadro com a diagonal

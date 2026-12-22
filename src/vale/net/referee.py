@@ -137,7 +137,7 @@ class Hands:
             return None
         far = gap(aim, me.state['q'])
         if key == 'shot':
-            if far > AUTO_REACH + NEAR or not self.spend('shot', AUTO, t):
+            if far > AUTO_REACH + NEAR or not self.spend('shot', AUTO * who.tempo, t):
                 return None
         elif key == 'support':
             wait = 14 if who.form == 'stantler' else 45 if who.form in ('squirtle', 'wartortle', 'blastoise') else 0
@@ -153,7 +153,7 @@ class Hands:
             if q is None or moves()[key]['power'] > 0 and far > q[1] + NEAR:
                 return None
             m = moves()[key]
-            if t < self.busy - SLACK or not self.spend((uid, key), q[2], t):
+            if t < self.busy - SLACK or not self.spend((uid, key), q[2] * who.tempo, t):
                 return None
             self.busy = max(t, self.busy) + rules.chain(m['release'], m['impact'], m.get('contact'))
             if key == 'transform':
@@ -180,8 +180,8 @@ class Hands:
         if cast.key == 'shot':
             kind = get_catalog().species[who.form]['types'][0]
             return rules.compute_damage(AUTO_POWER, kind, 'special' if kind == 'water' else 'physical', who.form, who.level, who.stats,
-                                        form, stats, weather_rain=wet, rng=rng)
+                                        form, stats, weather_rain=wet, rng=rng, held=who.held)
         m = cast.move
         return rules.compute_damage(m['power'], m['element'], m.get('category', 'special'), who.form, who.level, who.stats, form, stats,
                                     weather_rain=wet, torrent=m['element'] == 'water' and st['h'] <= 33,
-                                    intimidate=form == 'stantler' and m.get('category') == 'physical', rng=rng, defender_level=level)
+                                    intimidate=form == 'stantler' and m.get('category') == 'physical', rng=rng, defender_level=level, held=who.held)

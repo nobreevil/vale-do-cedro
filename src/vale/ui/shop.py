@@ -9,8 +9,12 @@ from vale.ui import interface as ux
 
 PX, PY, PW, PH = 210, 56, 680, 548
 CLOSE = p.Rect(850, 62, 34, 32)
-TAB_BUY = p.Rect(400, 60, 120, 42)
-TAB_SELL = p.Rect(524, 60, 120, 42)
+TAB_BUY = p.Rect(386, 60, 100, 42)
+TAB_GEAR = p.Rect(490, 60, 100, 42)
+TAB_SELL = p.Rect(594, 60, 100, 42)
+TABS = (TAB_BUY, TAB_GEAR, TAB_SELL)     # na ordem da tela
+NAMES = ('Comprar', 'Equipar', 'Vender')
+ORDER = (0, 2, 1)                       # aba de cada posição: 0 comprar, 1 vender, 2 equipar
 PAGE_PREV = p.Rect(778, 562, 34, 30)
 PAGE_NEXT = p.Rect(846, 562, 34, 30)
 ROWS_PER_PAGE = 6
@@ -19,7 +23,8 @@ ROWS_PER_PAGE = 6
 class PokeMart:
     def __init__(self, game):
         self.g = game
-        self.tab = 0   # 0 = Comprar, 1 = Vender (itens + pedras)
+        self.tab = 0   # 0 = Comprar, 1 = Vender (itens + pedras), 2 = Equipar
+        self.row = 0   # linha escolhida pelo teclado
         self.page = 0
         self.msg = ''
         self.msg_until = 0.0
@@ -36,7 +41,10 @@ class PokeMart:
     def _sell_entries(self):
         pr = self.g.progress
         out = []
+        held = {idx for idx, _, _ in economy.SHOP_GEAR}
         for idx, price in economy.SELL_ITEMS:
+            if idx in held and not pr.pack[idx]:
+                continue
             out.append(('item', idx, price))
         for sid in evolution.STONE_IDS:
             if pr.stone_count(sid) > 0:
@@ -51,6 +59,8 @@ class PokeMart:
                 cfg = fishing.BAITS[bid]
                 out.append(('bait', bid, cfg['price'], cfg['desc']))
             return out
+        if self.tab == 2:
+            return [('buy', idx, price, desc) for idx, price, desc in economy.SHOP_GEAR]
         return self._sell_entries()
 
     @staticmethod
@@ -69,14 +79,19 @@ class PokeMart:
             self.closed = True
             self.g.audio('dismiss')
         elif k == p.K_TAB:
-            self.tab = 1 - self.tab
-            self.page = 0
-            self.g.audio('page')
+            self.go(ORDER[(ORDER.index(self.tab) + 1) % 3])
+        elif k in (p.K_UP, p.K_w, p.K_DOWN, p.K_s):
+            self.row = max(0, min(self._shown() - 1, self.row + (1 if k in (p.K_DOWN, p.K_s) else -1)))
+            self.g.audio('tick')
+        elif k in (p.K_RETURN, p.K_KP_ENTER) and self._shown():
+            self.trade(self.row)
         elif k in (p.K_LEFT, p.K_a) and self.page > 0:
             self.page -= 1
+            self.row = 0
             self.g.audio('page')
         elif k in (p.K_RIGHT, p.K_d) and self.page < self._max_page():
             self.page += 1
+            self.row = 0
             self.g.audio('page')
         return True
 
@@ -92,18 +107,9 @@ class PokeMart:
             self.closed = True
             self.g.audio('dismiss')
             return
-        if TAB_BUY.collidepoint(q):
-            self.tab = 0
-            self.page = 0
-            self.msg = ''
-            self.g.audio('page')
-            return
-        if TAB_SELL.collidepoint(q):
-            self.tab = 1
-            self.page = 0
-            self.msg = ''
-            self.g.audio('page')
-            return
+        for r, i in zip(TABS, ORDER):
+            if r.collidepoint(q):
+                return self.go(i)
         mp = self._max_page()
         if PAGE_PREV.collidepoint(q) and self.page > 0:
             self.page -= 1
@@ -116,17 +122,32 @@ class PokeMart:
         entries = self._entries()[self.page * ROWS_PER_PAGE : (self.page + 1) * ROWS_PER_PAGE]
         for vis, entry in enumerate(entries):
             if self.action_rect(vis).collidepoint(q) or self.row_rect(vis).collidepoint(q):
-                if entry[0] == 'buy':
-                    ok, msg = economy.buy_item(self.g.progress, entry[1], 1)
-                elif entry[0] == 'bait':
-                    from vale.gameplay import fishing
-                    ok, msg = fishing.buy_bait(self.g.progress, entry[1], 1)
-                elif entry[0] == 'item':
-                    ok, msg = economy.sell_item(self.g.progress, entry[1], 1)
-                else:
-                    ok, msg = economy.sell_stone(self.g.progress, entry[1], 1)
-                self._tell(msg, ok)
+                self.row = vis
+                self.trade(vis)
                 return
+
+    def _shown(self):
+        return len(self._entries()[self.page * ROWS_PER_PAGE:(self.page + 1) * ROWS_PER_PAGE])
+
+    def go(self, tab):
+        self.tab, self.page, self.row, self.msg = tab, 0, 0, ''
+        self.g.audio('page')
+
+    def trade(self, vis):
+        """Compra ou vende uma unidade do item da linha."""
+        entry = self._entries()[self.page * ROWS_PER_PAGE + vis]
+        if entry[0] == 'buy':
+            ok, msg = economy.buy_item(self.g.progress, entry[1], 1)
+        elif entry[0] == 'bait':
+            from vale.gameplay import fishing
+            ok, msg = fishing.buy_bait(self.g.progress, entry[1], 1)
+        elif entry[0] == 'item':
+            ok, msg = economy.sell_item(self.g.progress, entry[1], 1)
+        else:
+            ok, msg = economy.sell_stone(self.g.progress, entry[1], 1)
+        self._tell(msg, ok)
+        self.page = min(self.page, self._max_page())
+        self.row = min(self.row, max(0, self._shown() - 1))
 
     def _describe(self, entry):
         """Arte, nome, descrição, quantidade, preço e se a troca é possível."""
@@ -149,7 +170,7 @@ class PokeMart:
         ux.shade(s)
         ux.sheet(s, PX, PY, PW, PH)
         ux.heading(s, PX + 16, PY + 4, 'Poké Mart', 'bag')
-        for i, rect, txt in ((0, TAB_BUY, 'Comprar'), (1, TAB_SELL, 'Vender')):
+        for i, rect, txt in zip(ORDER, TABS, NAMES):
             ux.tab(s, rect, txt, i == self.tab, rect.collidepoint(cursor))
         ux.label(s, CLOSE.x - 14, 79, f'{economy.coins(self.g.progress)} moedas', 16, ux.GOLD, 'midright', True)
         ux.button(s, self.g, *CLOSE, '×')
@@ -159,17 +180,16 @@ class PokeMart:
             r, act = self.row_rect(vis), self.action_rect(vis)
             im, name, desc, qty, price, ok = self._describe(entry)
             over = r.collidepoint(cursor)
-            if over:
-                ux.card(s, *r, 'ffffff', 0, 16)
+            ux.hot(s, r, vis == self.row, over)
             ux.card(s, r.x + 16, r.y + 11, 52, 52, '000000', 0, 120, ux.HAIR)
             s.blit(im, im.get_rect(center=(r.x + 42, r.y + 37)))
             ux.label(s, r.x + 86, r.y + 26, name, 18, ux.PAPER, 'midleft', True)
             desc = desc.replace(' • ', ', ')
             ux.label(s, r.x + 86, r.y + 49, desc, ux.fit(desc, 350, 14, False), ux.SOFT, 'midleft')
             ux.label(s, act.x - 20, r.centery, f'Você tem {qty}', 14, ux.MUTED, 'midright')
-            text = f'{price} moedas' if self.tab == 0 else f'+{price} moedas'
+            text = f'{price} moedas' if self.tab != 1 else f'+{price} moedas'
             if ok:
-                ux.button(s, self.g, *act, text, over)
+                ux.button(s, self.g, *act, text, over or vis == self.row)
             else:
                 ux.label(s, *act.center, text, 15, ux.MUTED)
             ux.rule(s, r.x + 16, r.bottom, r.w - 32)
@@ -181,4 +201,4 @@ class PokeMart:
         if self.msg and self._now() < self.msg_until:
             ux.label(s, 228, 577, self.msg, 16, ux.GOLD, 'midleft', True)
         else:
-            ux.caption(s, 228, 577, 'Clique    ' + ('Comprar' if self.tab == 0 else 'Vender') + '   •   Tab    Trocar aba   •   Esc    Fechar', 14, ux.MUTED, 'midleft')
+            ux.caption(s, 228, 577, 'Enter    ' + ('Vender' if self.tab == 1 else 'Comprar') + '   •   Tab    Trocar aba   •   Esc    Fechar', 14, ux.MUTED, 'midleft')

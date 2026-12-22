@@ -2,9 +2,10 @@
 import pygame as pg
 
 from vale.catalog import get_catalog
-from vale.gameplay import evolution
+from vale.gameplay import breeding, evolution, gear
 from vale.gameplay.pokemon import PokemonInstance
 from vale.net import social
+from vale.ui import focus
 from vale.ui.design import (C, GOLD, JADE, MUTED, PAPER, SOFT, button, card, fit, heading, label, portrait, rule, shade,
                             sheet, symbol, tab)
 
@@ -22,9 +23,9 @@ def cell(i):
 
 
 def mons(g):
-    """Pokémon que podem ser oferecidos: nem o inicial, nem o que está em campo."""
+    """Pokémon que podem ser oferecidos: nem o inicial, nem quem está em campo ou na creche."""
     pr = g.progress
-    return [u for u in pr.owned_uids() if u not in (pr.starter, pr.key)]
+    return [u for u in pr.owned_uids() if u not in (pr.starter, pr.key, *breeding.pair(pr))]
 
 
 def goods(g):
@@ -188,7 +189,10 @@ def draw(g, s):
         button(s, g, *STOP, 'Esc    Cancelar')
     # A conversa continua aqui dentro.
     sub = s.subsurface(TALK)
+    focus.mark(TALK)
     net.chat.draw(g, sub, TALK.h - 4, 4)
+    if focus.field:
+        focus.typing(focus.field.move(TALK.topleft))
 
 
 def mine(g, s):
@@ -210,6 +214,7 @@ def mine(g, s):
             label(s, 104, 398 + 20 * i, text, 14, SOFT, 'midleft')
     for i, q in enumerate(items[top:top + PER]):
         r, on = cell(i), top + i == d.row
+        focus.mark(r)
         card(s, *r, '000000', 0, 120, (255, 255, 255, 30))
         if d.tab:
             part, k, _, n = q
@@ -257,7 +262,8 @@ def side(s, r, title, team, offer, ok, fresh=False):
         label(s, q.right - 8, q.y + 15, f'Nv. {level}', 14, GOLD, 'midright')
         kind = form.capitalize() if inst.nickname else ''
         label(s, q.x + 72, q.y + 35, ', '.join(t for t in (kind, 'Shiny' if inst.shiny else '', inst.nature) if t), 14, SOFT, 'midleft')
-        label(s, q.x + 72, q.y + 54, f'Potencial {inst.iv_pct}%', 14, SOFT, 'midleft')
+        text = f'Potencial {inst.iv_pct}%' + (f', {gear.name(inst.held)}' if inst.held else '')
+        label(s, q.x + 72, q.y + 54, text, fit(text, 176, 14, False), SOFT, 'midleft')
     for i, (part, k, n) in enumerate(items):
         x = r.x + 34 + 52 * i
         im = picture(part, k, 28)

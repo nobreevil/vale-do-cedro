@@ -17,7 +17,7 @@ def test_rates_and_defaults():
 
     g = arena()
     assert g.progress.selected_ball == 'pokeball'
-    assert len(g.progress.pack) == 9
+    assert len(g.progress.pack) == 35
     assert [g.progress.ball_count(b) for b in BALL_IDS] == [9, 4, 2, 2, 1]
 
 
@@ -38,8 +38,8 @@ def test_legacy_save_migration():
         loaded = Growth(path)
         assert not loaded.error
         assert loaded.pack[:5] == [7, 2, 1, 5, 42]
-        assert loaded.pack[5:] == [4, 2, 2, 1]
-        assert loaded.vault == [1, 0, 0, 0, 0, 0, 0, 0, 0]
+        assert loaded.pack[5:9] == [4, 2, 2, 1] and not any(loaded.pack[9:])
+        assert loaded.vault == [1] + [0] * 34
         assert loaded.selected_ball == 'pokeball'
 
 

@@ -7,6 +7,7 @@ from pygame import Vector2 as V
 from vale import controls
 from vale.net.clans import COLORS
 from vale.net.protocol import TEXT_MAX
+from vale.ui import focus
 from vale.ui.design import (GOLD, HAIR, INK, JADE, MUTED, PAPER, SOFT, blank, box, caption, card, clip, fit, label, width, wrap)
 
 X, W = 14, 326
@@ -137,6 +138,7 @@ class Chat:
             field = pg.Rect(X, base - 30, W, 30)
             ink = {'': GOLD, 'grupo': INKS['group'], 'clã': INKS['clan']}.get(self.channel, INKS['whisper'])
             card(s, *field, INK, 0, 240, ink)
+            focus.typing(field)
             side = 'Tab    ' + ({'': 'Todos', 'grupo': 'Grupo', 'clã': 'Clã'}.get(self.channel) or f'Só {self.to}') if len(self.channels()) > 1 else ''
             used = width(side, 13) + 34 if side else 24
             text = self.text + ('|' if self.t % 1 < .55 else '')

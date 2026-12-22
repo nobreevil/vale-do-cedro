@@ -1,0 +1,122 @@
+{
+ "groups": {
+  "monstro": [
+   "bulbasaur",
+   "charmander",
+   "squirtle",
+   "nidoran-f",
+   "nidoran-m",
+   "slowpoke",
+   "cubone",
+   "rhyhorn",
+   "lickitung",
+   "kangaskhan",
+   "lapras"
+  ],
+  "planta": [
+   "bulbasaur",
+   "oddish",
+   "bellsprout",
+   "exeggcute",
+   "tangela",
+   "paras"
+  ],
+  "dragao": [
+   "charmander",
+   "ekans",
+   "magikarp",
+   "horsea",
+   "dratini"
+  ],
+  "agua": [
+   "squirtle",
+   "psyduck",
+   "poliwag",
+   "slowpoke",
+   "seel",
+   "horsea",
+   "dratini",
+   "lapras",
+   "omanyte",
+   "kabuto",
+   "goldeen",
+   "magikarp"
+  ],
+  "costa": [
+   "tentacool",
+   "shellder",
+   "krabby",
+   "staryu",
+   "omanyte",
+   "kabuto"
+  ],
+  "inseto": [
+   "caterpie",
+   "weedle",
+   "paras",
+   "venonat",
+   "scyther",
+   "pinsir"
+  ],
+  "voador": [
+   "pidgey",
+   "spearow",
+   "zubat",
+   "farfetchd",
+   "doduo",
+   "aerodactyl"
+  ],
+  "campo": [
+   "rattata",
+   "ekans",
+   "pikachu",
+   "sandshrew",
+   "nidoran-f",
+   "nidoran-m",
+   "vulpix",
+   "diglett",
+   "meowth",
+   "psyduck",
+   "mankey",
+   "growlithe",
+   "ponyta",
+   "farfetchd",
+   "seel",
+   "rhyhorn",
+   "tauros",
+   "eevee",
+   "stantler",
+   "snorlax"
+  ],
+  "fada": [
+   "pikachu",
+   "clefairy",
+   "jigglypuff",
+   "chansey"
+  ],
+  "humano": [
+   "abra",
+   "machop",
+   "drowzee",
+   "hitmonlee",
+   "hitmonchan",
+   "mr-mime",
+   "jynx",
+   "electabuzz",
+   "magmar"
+  ],
+  "mineral": [
+   "geodude",
+   "magnemite",
+   "onix",
+   "voltorb",
+   "porygon"
+  ],
+  "amorfo": [
+   "grimer",
+   "gastly",
+   "haunter",
+   "koffing"
+  ]
+ }
+}

@@ -160,6 +160,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Ataques corpo a corpo, a distância e básicos, e a reação de quem apanha, para todas as espécies, dos dois lados e no mundo online.
 - Como verificar. Executar `tests/test_body.py` e comparar com `previews/investida.mp4`.
 
+### Itens, criação, prêmios e controle, aguardando avaliação
+
+- Em 22/12/2026 o usuário autorizou a Etapa 3: atributos valendo de verdade, itens equipados, ovos e criação, mais contratos e prêmios, e controle em todos os menus.
+- Alcance. Jogo sozinho e mundo online, com as mesmas contas no servidor. Os valores mantêm o tempo de luta do combate contínuo.
+- Como verificar. Executar `tests/test_gear.py`, `tests/test_nursery.py`, `tests/test_prizes.py` e `tests/test_focus.py` e comparar com `previews/criacao-e-itens.mp4`.
+
 ### Visual em alta definição, aguardando avaliação
 
 - Pedido em 22/12/2026: "o jogo ainda ta com um aspecto meio ragnarok online, mmorpg 2d antigo sabe? Nao é isso que eu quero" e "o pidgey que estava sendo atacado fica meio travado, isso nao pode acontecer". Escolhas do usuário: PokéXGames em alta definição, câmera um pouco mais perto, e bonecos, golpes e textos como o que mais incomodava.

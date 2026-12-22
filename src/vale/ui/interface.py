@@ -552,11 +552,11 @@ def lock_reticle(s, pt, t, rx=46, ry=15, c="ff4d5e"):
 # ----- mochila --------------------------------------------------------------
 BAG = p.Rect(496, 186, 590, 424)
 BAG_CLOSE = p.Rect(1046, 192, 34, 32)
-BAG_TABS = ("Itens", "Pedras")
+BAG_TABS = ("Itens", "Pedras", "Equipar", "Ovos")
 
 
 def bag_tab_rects():
-    return [(i, p.Rect(BAG.x + 1, BAG.y + 50 + 38 * i, 122, 36)) for i in range(2)]
+    return [(i, p.Rect(BAG.x + 1, BAG.y + 50 + 38 * i, 122, 36)) for i in range(len(BAG_TABS))]
 
 
 def bag_cell(i):
@@ -583,12 +583,22 @@ def bag_stone_rects():
     return [(sid, bag_cell(i)) for i, sid in enumerate(STONE_IDS)]
 
 
+def bag_gear(g):
+    """Itens equipáveis: o do parceiro primeiro, depois os da mochila. (item, quantidade, casa)"""
+    from vale.gameplay import gear
+    held = g.progress.instance().held
+    have = dict(gear.owned(g.progress))
+    names = ([held] if held else []) + [k for k in have if k != held]
+    return [(k, have.get(k, 0) + (k == held), bag_cell(i)) for i, k in enumerate(names)]
+
+
 def bag_shop_rect():
     return p.Rect(BAG.x + 12, BAG.bottom - 44, 100, 30)
 
 
 def cell(s, r, im, qty, on=False, over=False, strong=PAPER):
     """Casa quadrada de item com a quantidade no canto."""
+    focus.mark(r)
     card(s, *r, "000000", 0, 120, HAIR)
     if im is not None:
         if qty == 0:
@@ -604,6 +614,9 @@ def cell(s, r, im, qty, on=False, over=False, strong=PAPER):
 @lru_cache(40)
 def item_art(index, size=34):
     """Ícone pintado do item numa superfície própria."""
+    if index >= 100:
+        from vale.ui.gear_icons import by_index
+        return by_index(index, size)
     from vale import game
     im = blank(44, 44)
     old, game.get_ui = game.get_ui, lambda: im
@@ -619,6 +632,7 @@ def bag(g, s):
     from vale.gameplay.capture import BALL_CATCH_RATE, BALL_NAMES
 
     pr = g.progress
+    focus.begin()
     sheet(s, *BAG)
     x, y = BAG.topleft
     heading(s, x + 14, y + 4, "Mochila", "bag")
@@ -632,7 +646,7 @@ def bag(g, s):
         on, over = i == tab_now, r.collidepoint(g.cursor)
         hot(s, r, on, over)
         label(s, r.x + 18, r.centery, BAG_TABS[i], 16, PAPER if on or over else MUTED, "midleft", on)
-        if i and (n := sum(pr.stones.values())):
+        if n := (0, sum(pr.stones.values()), len(bag_gear(g)), len(pr.eggs))[i]:
             label(s, r.right - 12, r.centery, n, 14, GOLD, "midright")
     r = bag_shop_rect()
     button(s, g, *r, "Achar loja")
@@ -663,6 +677,31 @@ def bag(g, s):
             cell(s, r, fishing.bait_icon(bid, 34), n, bid == getattr(pr, "selected_bait", "simple"), over)
             if over:
                 info = fishing.bait_icon(bid, 54), fishing.BAITS[bid]["name"], fishing.BAITS[bid]["desc"] + ".", "Troque com " + controls.of("bait")
+    elif tab_now == 2:
+        from vale.gameplay import gear
+        label(s, bag_cell(0).x, bag_cell(0).y - 14, f"Itens para {pr.name()} carregar", 14, MUTED, "midleft")
+        held = pr.instance().held
+        rows = bag_gear(g)
+        for k, n, r in rows:
+            over = r.collidepoint(g.cursor)
+            cell(s, r, item_art(ICONS[gear.slots()[k]]), n, k == held, over)
+            if over or (info is None and k == held):
+                info = item_art(ICONS[gear.slots()[k]], 54), gear.name(k), gear.about(k), "Clique para tirar" if k == held else "Clique para equipar"
+        if info is None:
+            info = None, "", "Cada Pokémon carrega um item. O Poké Mart vende todos." if not rows else "Passe o mouse sobre um item para ver o efeito.", ""
+        if not rows:
+            label(s, x + 274, y + 200, "Nenhum item equipável ainda", 15, MUTED)
+    elif tab_now == 3:
+        from vale.gameplay import breeding
+        from vale.ui.nursery import nest
+        label(s, bag_cell(0).x, bag_cell(0).y - 14, "Ovos nascem com a caminhada", 14, MUTED, "midleft")
+        for i in range(breeding.CARRY):
+            q = pr.eggs[i] if i < len(pr.eggs) else None
+            nest(s, g, p.Rect(x + 140 + 92 * i, y + 78, 84, 110), q)
+        couple = breeding.pair(pr)
+        text = "O par na creche já tem um ovo." if breeding.ready(pr) else "Há um par na creche de Viridian." if couple else "Deixe um par no Viveiro de Viridian para receber ovos."
+        paragraph(s, x + 274, y + 222, text, 270, 15, GOLD if breeding.ready(pr) else SOFT, anchor="center")
+        info = None, "", "Nem trocar de parceiro nem lutar atrapalha o ovo. Viagens rápidas não contam.", ""
     else:
         label(s, bag_cell(0).x, bag_cell(0).y - 14, "Pedras Elementais", 14, MUTED, "midleft")
         shiny = bool(pr.instance().shiny)
@@ -701,6 +740,14 @@ def bag_click(g, q):
             return
     if bag_shop_rect().collidepoint(q):
         g.find_shop()
+        return
+    if g.bag_tab == 2:
+        for k, _, r in bag_gear(g):
+            if r.collidepoint(q):
+                from vale.ui import summary
+                summary.equip(g, g.progress.key, None if k == g.progress.instance().held else k)
+                return
+    if g.bag_tab > 1:
         return
     if g.bag_tab:
         for sid, r in bag_stone_rects():

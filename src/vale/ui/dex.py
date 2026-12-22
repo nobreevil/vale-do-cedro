@@ -6,6 +6,7 @@ from vale.engine import field_sheets as fs, kanto
 from vale.engine.spritesheet import gallery
 from vale.gameplay import party
 from vale.gameplay.skills import BOOKS
+from vale.ui import focus
 from vale.ui.design import (C, GOLD, JADE, MUTED, PAPER, SOFT, badge, button, caption, cast, card, kind, label, number,
                             paragraph, portrait, stage, symbol)
 
@@ -127,6 +128,7 @@ def pokedex(g, s):
         move, stamp = g.dex_preview
         kanto.effect(s, move, (222, 330), (g.dex_time - stamp) / .8, 300)
     hint = 'Clique    Girar'
+    focus.mark(STAGE)
     if fs.animation(form) and not unknown:
         hint += '   •   X    ' + ('Voltar' if g.dex_field else 'Ver em ação')
     caption(s, 30, 532, hint, 15, PAPER, 'midleft')
@@ -164,6 +166,8 @@ def pokedex(g, s):
         for i, skill in enumerate(BOOKS[form]):
             q = dex_skill(i)
             over = q.collidepoint(g.cursor)
+            if skill.move.vfx:
+                focus.mark(q)
             if over:
                 card(s, *q, 'ffffff', 0, 30)
                 detail = f'{TYPES[skill.move.element][0]}.  {skill.summary}.  Alcance {skill.reach}.  Recarga {skill.cooldown:g} s.'.replace('..', '.').replace(f'{skill.cooldown:g}', f'{skill.cooldown:g}'.replace('.', ','))
@@ -178,6 +182,7 @@ def pokedex(g, s):
     for i, k in enumerate(keys[start:start + DEX_PAGE]):
         q = dex_cell(i)
         far, on = records.hidden(g, k), start + i == g.dex
+        focus.mark(q)
         card(s, *q, 'ffffff', 0, 46 if on or q.collidepoint(g.cursor) else 16)
         im = silhouette(gallery(k, 0, 54, 50), (58, 60, 68)) if far else portrait(k, 72)
         if not far and k not in owned:

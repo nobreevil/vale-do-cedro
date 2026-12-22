@@ -9,6 +9,7 @@ from vale.actors import looks
 from vale.net.accounts import PASS_MAX, PASS_MIN
 from vale.net.link import Link
 from vale.net.protocol import NAME_MAX, PLAIN, PORT, address, clean_name
+from vale.ui import focus
 from vale.ui.design import (GOLD, INK, MUTED, PAPER, RED, SOFT, button, card, dot, fit, heading, label, rule, shade, sheet, tab, width)
 from vale.ui.wardrobe import Wardrobe
 
@@ -199,6 +200,9 @@ class Gate:
             r, on = FIELDS[key], self.at == key and not self.busy
             label(s, r.x, r.y - 14, title, 15, SOFT, 'midleft')
             card(s, *r, INK, 0, 235, GOLD if on else (255, 255, 255, 60))
+            focus.mark(r)
+            if on:
+                focus.typing(r)
             text = getattr(self, key)
             if key == 'password' and not self.show:
                 text = '•' * len(text)

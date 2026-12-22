@@ -28,7 +28,7 @@ if __name__ == '__main__':
         path = Path(d) / 'save.json'
         for starter in STARTERS:
             pr = Growth.begin(path, starter)
-            assert pr.pack == [5, 2, 0, 2, 300, 0, 0, 0, 0] and pr.baits['special'] == 0
+            assert pr.pack == [5, 2, 0, 2, 300] + [0] * 30 and pr.baits['special'] == 0
         assert Growth(path).pack == pr.pack
         # Quem já tinha um progresso mantém a própria bolsa.
         pr.pack[8] = 1

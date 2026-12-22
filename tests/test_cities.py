@@ -39,5 +39,9 @@ with TemporaryDirectory() as d:
         before = (g.progress.pack[:], g.progress.cleared.copy())
         for _ in range(2):
             g.keydown(p.K_RETURN)
-        assert g.room_note and before == (g.progress.pack, g.progress.cleared), key
+        # O Viveiro abre a creche; as outras casas respondem com uma fala.
+        assert (g.crib if key == "vr_garden" else g.room_note) and before == (g.progress.pack, g.progress.cleared), key
+        if g.crib:
+            g.keydown(p.K_ESCAPE)
+            assert not g.crib and g.room == key
         g.keydown(p.K_ESCAPE)

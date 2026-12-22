@@ -2,14 +2,20 @@
 import pygame as pg
 from vale.catalog import get_catalog
 from vale.engine.spritesheet import gallery
-from vale.gameplay import evolution, party
+from vale.gameplay import evolution, gear, party
 from vale.gameplay.pokemon import NATURES, STAT_KEYS
 from vale.gameplay.skills import BOOKS
-from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, button, card, cast, fit, footer, kind,
-                            label, number, paragraph, slant, stage, tint)
+from vale.ui import focus
+from vale.ui.design import (BLUE, GOLD, INK, JADE, MUTED, PAPER, SOFT, button, caption, card, cast, fit, footer, heading, hot,
+                            kind, label, number, rule, shade, sheet, slant, stage, tint)
 
 STATS = dict(hp='Vida', atk='Ataque', **{'def': 'Defesa'}, sp_atk='Ataque esp.', sp_def='Defesa esp.', speed='Velocidade')
-NAME = pg.Rect(36, 562, 250, 42)
+NAME = pg.Rect(36, 562, 184, 42)
+ITEM = pg.Rect(226, 562, 184, 42)
+PICK = pg.Rect(250, 60, 600, 530)
+PICK_CLOSE = pg.Rect(806, 68, 34, 32)
+PICK_PREV, PICK_NEXT = pg.Rect(262, 546, 34, 32), pg.Rect(346, 546, 34, 32)
+PER = 7
 PREV, NEXT = pg.Rect(24, 280, 38, 60), pg.Rect(398, 280, 38, 60)
 CLOSE = pg.Rect(1036, 24, 40, 36)
 LIMIT = 12
@@ -22,6 +28,7 @@ class Summary:
         self.text = None        # apelido em edição
         self.fresh = False      # ignora a letra da tecla que abriu a edição
         self.warn = ''
+        self.pick = None        # linha na escolha do item, ou None
 
     @property
     def uid(self):
@@ -35,8 +42,72 @@ def show(g, uid=None, uids=None):
     g.audio('open')
 
 
+def busy(g):
+    """Motivo para não mexer no item agora, ou ''."""
+    return 'Termine o combate antes de trocar o item.' if g.active or g.duel or g.attempt else ''
+
+
+def equip(g, uid, item):
+    """Equipa ou tira, ajustando a vida se o máximo mudar."""
+    why = busy(g)
+    ok, text = (False, why) if why else gear.equip(g.progress, uid, item)
+    if ok:
+        prof, hp, ready = party.stats(g, uid)
+        if uid == g.progress.key:
+            g.life = min(g.life, g.progress.max_hp)
+        elif hp > prof.max_hp:
+            g.reserve[uid] = (prof.max_hp, ready)
+    g.audio('accept' if ok else 'dismiss')
+    if text:
+        g.msg(text)
+    if g.summary:
+        g.summary.warn = '' if ok else text
+    return ok
+
+
+def options(g):
+    """Linhas da escolha: tirar o atual e os itens da mochila."""
+    held = g.progress.instance(g.summary.uid).held
+    return ([None] if held else []) + [k for k, _ in gear.owned(g.progress) if k != held]
+
+
+def pick_row(i):
+    return pg.Rect(251, 112 + 61 * i, 598, 60)
+
+
+def pick_key(g, k):
+    q, items = g.summary, options(g)
+    if k in (pg.K_ESCAPE, pg.K_i):
+        q.pick = None
+        g.audio('dismiss')
+    elif k in (pg.K_UP, pg.K_DOWN, pg.K_LEFT, pg.K_RIGHT, pg.K_q, pg.K_e) and items:
+        step = {pg.K_UP: -1, pg.K_DOWN: 1}.get(k, PER if k in (pg.K_RIGHT, pg.K_e) else -PER)
+        q.pick = max(0, min(len(items) - 1, q.pick + step))
+        g.audio('tick')
+    elif k in (pg.K_RETURN, pg.K_KP_ENTER) and items:
+        equip(g, q.uid, items[q.pick])
+        q.pick = None
+
+
+def pick_click(g, at):
+    q, items = g.summary, options(g)
+    if PICK_CLOSE.collidepoint(at) or not PICK.collidepoint(at):
+        return pick_key(g, pg.K_ESCAPE)
+    if len(items) > PER:
+        for r, k in ((PICK_PREV, pg.K_q), (PICK_NEXT, pg.K_e)):
+            if r.collidepoint(at):
+                return pick_key(g, k)
+    page = q.pick // PER
+    for i in range(len(items[page * PER:(page + 1) * PER])):
+        if pick_row(i).collidepoint(at):
+            q.pick = page * PER + i
+            return pick_key(g, pg.K_RETURN)
+
+
 def key(g, k):
     q = g.summary
+    if q.pick is not None:
+        return pick_key(g, k)
     if q.text is not None:
         if k == pg.K_ESCAPE:
             q.text = None
@@ -57,6 +128,10 @@ def key(g, k):
         q.text = g.progress.instance(q.uid).nickname or ''
         q.fresh, q.warn = True, ''
         g.audio('tick')
+    elif k == pg.K_i:
+        q.warn = busy(g)
+        q.pick = None if q.warn else 0
+        g.audio('dismiss' if q.warn else 'open')
 
 
 def type_text(g, text):
@@ -77,13 +152,15 @@ def confirm(g):
 
 def click(g, at):
     q = g.summary
+    if q.pick is not None:
+        return pick_click(g, at)
     if q.text is not None:
         if NAME.collidepoint(at):
             return confirm(g)
         q.text = None
     if CLOSE.collidepoint(at):
         return key(g, pg.K_ESCAPE)
-    for r, k in ((NAME, pg.K_n), (PREV, pg.K_LEFT), (NEXT, pg.K_RIGHT)):
+    for r, k in ((NAME, pg.K_n), (ITEM, pg.K_i), (PREV, pg.K_LEFT), (NEXT, pg.K_RIGHT)):
         if r.collidepoint(at):
             return key(g, k)
 
@@ -146,7 +223,11 @@ def draw(g, s):
         iv = inst.ivs.get(name, 15)
         label(s, 1052, y, f'IV {iv}', 15, GOLD if iv >= 28 else MUTED, 'midright', False, True)
     label(s, 528, 314, nature_text(inst.nature), 16, SOFT, 'midleft', False, True)
-    label(s, 1052, 314, 'IV de Vida e Velocidade ainda sem efeito', 14, MUTED, 'midright', False, True)
+    if inst.held:
+        from vale.ui.gear_icons import icon as gear_icon
+        r = label(s, 1052, 314, gear.name(inst.held), 17, GOLD, 'midright', True, True)
+        im = gear_icon(inst.held, 24)
+        s.blit(im, im.get_rect(center=(r.x - 18, 313)))
     hint = 'Pokémon Shiny não evoluem.' if inst.shiny else evolution.evolution_hint(pr.form).split(' • ')[0].rstrip('.') + '.'
     label(s, 524, 336, hint, 16, SOFT, 'midleft', False, True)
     # Golpes
@@ -163,7 +244,8 @@ def draw(g, s):
         s.blit(icon, (x, y))
         label(s, x + 46, y + 11, skill.name, 19, PAPER if ready else MUTED, 'midleft', True, True)
         sort = TYPES.get(skill.move.element, ('',))[0]
-        note = f'Aprende no nível {skill.level}' if not ready else f'{sort}, dano {skill.move.power}' if skill.move.power > 0 else sort
+        wait = f'{skill.cooldown * inst.tempo():.1f} s'.replace('.', ',')
+        note = f'Aprende no nível {skill.level}' if not ready else f'{sort}, dano {skill.move.power}, {wait}' if skill.move.power > 0 else f'{sort}, {wait}'
         label(s, x + 46, y + 28, note, 15, SOFT if ready else MUTED, 'midleft', False, True)
     # Rodapé
     pairs = [('Esc', 'Voltar')]
@@ -172,15 +254,50 @@ def draw(g, s):
     if q.text is None:
         footer(s, pairs)
         button(s, g, *NAME, 'N    Trocar apelido' if inst.nickname else 'N    Dar apelido', True)
+        button(s, g, *ITEM, 'I    Trocar item' if inst.held else 'I    Equipar item')
     else:
         footer(s, [('Enter', 'Confirmar'), ('Esc', 'Cancelar')])
         card(s, *NAME, INK, 0, 245, GOLD)
+        focus.typing(NAME)
         caret = '|' if pg.time.get_ticks() // 450 % 2 else ' '
         label(s, NAME.x + 14, NAME.centery, (q.text or 'Apelido') + caret, 18, PAPER if q.text else MUTED, 'midleft', True)
         label(s, NAME.right - 12, NAME.centery, f'{len(q.text)}/{LIMIT}', 13, MUTED, 'midright')
     tip = q.warn or ('Vazio volta ao nome da espécie.' if q.text is not None else '')
     if tip:
         label(s, 36, 622, tip, 15, 'ff9a86' if q.warn else PAPER, 'midleft')
+    if q.pick is not None:
+        picker(g, s)
+
+
+def picker(g, s):
+    from vale.ui.gear_icons import icon
+    q, items = g.summary, options(g)
+    shade(s, 160)
+    sheet(s, *PICK)
+    heading(s, 264, 66, 'Item para ' + g.progress.name(q.uid), 'bag')
+    button(s, g, *PICK_CLOSE, '×')
+    rule(s, 251, 111, 598)
+    page, pages = q.pick // PER, max(1, -(-len(items) // PER))
+    for i, k in enumerate(items[page * PER:(page + 1) * PER]):
+        r = pick_row(i)
+        hot(s, r, page * PER + i == q.pick, r.collidepoint(g.cursor))
+        if k:
+            im = icon(k, 44)
+            s.blit(im, im.get_rect(center=(r.x + 40, r.centery)))
+            label(s, r.right - 16, r.centery, f'×{g.progress.pack[gear.slots()[k]]}', 15, SOFT, 'midright')
+        title = gear.name(k) if k else 'Tirar ' + gear.name(g.progress.instance(q.uid).held)
+        text = gear.about(k) if k else 'O item volta para a mochila.'
+        label(s, r.x + 76, r.y + 20, title, 17, PAPER, 'midleft', True)
+        label(s, r.x + 76, r.y + 42, text, fit(text, 450, 14, False), SOFT, 'midleft')
+        rule(s, r.x + 16, r.bottom, r.w - 32)
+    if not items:
+        label(s, 550, 280, 'Nenhum item equipável na mochila.', 18, SOFT)
+        label(s, 550, 308, 'O Poké Mart vende todos, na aba Equipar.', 15, MUTED)
+    if pages > 1:
+        button(s, g, *PICK_PREV, '<')
+        label(s, 321, 562, f'{page + 1}/{pages}', 14, SOFT)
+        button(s, g, *PICK_NEXT, '>')
+    caption(s, 834, 562, 'Enter    Equipar   •   Esc    Voltar', 14, MUTED, 'midright')
 
 
 def mix_bar(element):

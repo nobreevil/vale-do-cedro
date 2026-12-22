@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from random import Random
 from vale.catalog import get_catalog
+from vale.gameplay import gear
 
 MAX_PARTY = 6
 NUM_BOXES = 4
@@ -75,6 +76,7 @@ class PokemonInstance:
     captured_at: str = 'Pallet • Trilha'
     start_level: int | None = None
     evolved_form: str | None = None
+    held: str | None = None         # item equipado, ver gear.py
 
     @property
     def iv_avg(self) -> int:
@@ -101,11 +103,24 @@ class PokemonInstance:
         else:
             form = _stage_for(level, line_cfg.forms)
         skills = {0, 1, 2, 3} | {slot for min_lv, slot in line_cfg.lessons if min_lv <= level}
-        return level, xp, need, form, skills, self.top_hp(level)
+        return level, xp, need, form, skills, self.vitality(level)
 
     @staticmethod
     def top_hp(level: int) -> int:
         return 66 + min(36, level) + 6 * (level >= 16) + 12 * (level >= 36) + min(180, 6 * max(0, level - 36))
+
+    def vitality(self, level: int) -> int:
+        """Vida máxima deste indivíduo. O IV 15 é neutro: cada ponto vale 0,5%."""
+        return round(self.top_hp(level) * (1 + .005 * (int(self.ivs.get('hp', 15)) - 15)) * gear.of(self.held, 'hp'))
+
+    def tempo(self) -> float:
+        """Multiplica as recargas. O IV 15 é neutro: cada ponto de Velocidade vale 0,5% e a natureza, 5%.
+
+        A velocidade da espécie fica de fora, porque o ritmo dela já está nas recargas dos golpes.
+        """
+        mod = NATURES.get(self.nature) or ('', '')
+        return ((1 - .005 * (int(self.ivs.get('speed', 15)) - 15)) * (.95 if mod[0] == 'speed' else 1.05 if mod[1] == 'speed' else 1)
+                * gear.of(self.held, 'haste'))
 
     def stat_block(self, level: int, form: str) -> dict[str, int]:
         base = get_catalog().species[form]['base_stats']
@@ -141,6 +156,8 @@ class PokemonInstance:
         }
         if self.evolved_form:
             data['evolved_form'] = self.evolved_form
+        if self.held:
+            data['held'] = self.held
         return data
 
     @classmethod
@@ -170,4 +187,5 @@ class PokemonInstance:
             nickname=clean_name(data.get('nickname')),
             captured_at=str(data.get('captured_at', 'Pallet • Trilha')),
             evolved_form=evolved,
+            held=data.get('held') if data.get('held') in gear.slots() else None,
         )

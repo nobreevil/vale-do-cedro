@@ -7,14 +7,14 @@ mexe no progresso guardado, então perder não custa vida, moedas nem experiênc
 from dataclasses import dataclass, field
 
 from vale.catalog import get_catalog
-from vale.gameplay import rules
+from vale.gameplay import gear, rules
 from vale.net.referee import AUTO, AUTO_POWER, AUTO_REACH, NEAR, SLACK, gap, moves
 
 KINDS = ('dodge', 'swap', 'yield')
 COUNT = 3.2             # contagem antes do primeiro golpe
 POWER = .55             # os golpes doem menos do que contra selvagens, para a luta durar
 GRACE = .12             # folga ao defensor, por causa do atraso da rede
-SLIP, SLIP_WAIT = .34, 2.8      # duração e recarga da esquiva
+SLIP, SLIP_WAIT = .34, rules.SLIP      # duração e recarga da esquiva
 SWAP, SWAP_WAIT = 1.2, 3.6      # troca de parceiro
 PICK = 6.               # tempo para escolher o próximo depois de um nocaute
 LIMIT = 600.            # duração máxima
@@ -38,6 +38,7 @@ class Side:
     pick: float = 0.            # prazo para escolher o próximo
     guard: float = -9.
     status: list | None = None
+    fed: float = 0.             # próxima vida devolvida pelo item
     immune: float = -9.
 
     @property
@@ -158,7 +159,7 @@ class Arena:
             self.end(m, m.other(side), f'{me.name} desistiu.')
         elif kind == 'dodge':
             if t >= m.begin and side.cur.hp and t >= side.slipped - SLACK / 3 and not self.helpless(side):
-                side.slip, side.slipped = t, max(t, side.slipped) + SLIP_WAIT
+                side.slip, side.slipped = t, max(t, side.slipped) + SLIP_WAIT * side.cur.tempo
         elif kind == 'swap':
             new = next((q for q in side.team if q.uid == msg['u'] and q.hp and q is not side.cur), None)
             if new and t >= m.begin and (not side.cur.hp or t >= max(side.swapped - SLACK, side.busy - SLACK)):
@@ -192,7 +193,7 @@ class Arena:
         if key == 'shot':
             if gap(here, there) > AUTO_REACH + NEAR or t < side.ready.get((uid, key), 0) - SLACK:
                 return True
-            side.ready[uid, key] = max(t, side.ready.get((uid, key), 0)) + AUTO
+            side.ready[uid, key] = max(t, side.ready.get((uid, key), 0)) + AUTO * who.tempo
             m.blows.append((t + SHOT, side, key, tuple(aim), who, t))
             self.watch(m, me, key, aim, 0)
             return True
@@ -205,7 +206,7 @@ class Arena:
             return no()
         if not own and gap(here, there) > q[1] + NEAR:
             return no('Chegue mais perto')
-        side.ready[uid, key] = max(t, side.ready.get((uid, key), 0)) + max(q[2], 14 if not d['power'] or own else 0)
+        side.ready[uid, key] = max(t, side.ready.get((uid, key), 0)) + max(q[2] * who.tempo, 14 if not d['power'] or own else 0)
         wait = 0. if own else max(0., rules.WINDUP - d['impact'])
         side.busy = max(t, side.busy) + rules.chain(d['release'], d['impact'], d.get('contact'))
         m.blows.append((t + wait + d['impact'] + (0 if own else GRACE), side, key, tuple(aim), who, t))
@@ -262,7 +263,8 @@ class Arena:
         res = rules.compute_damage(d['power'], element, kind, a.form, a.level, a.stats, b.form, b.stats, weather_rain=wet,
                                    torrent=element == 'water' and key != 'shot' and a.hp * 3 <= a.top,
                                    intimidate=b.form == 'stantler' and kind == 'physical' and key != 'shot',
-                                   attacker_burned=bool(side.status and side.status[0] == 'burn'), rng=rng, defender_level=b.level)
+                                   attacker_burned=bool(side.status and side.status[0] == 'burn'), rng=rng, defender_level=b.level,
+                                   held=a.held, foe_held=b.held)
         n = res.amount * (POWER if key != 'shot' else .7) * (.6 if t < foe.guard else 1)
         n = max(1, round(n)) if res.amount else 0
         self.hurt(m, foe, n, key, res.effectiveness, int(res.crit))
@@ -310,6 +312,10 @@ class Arena:
             for s in m.sides():
                 if m not in self.matches:
                     break
+                part = gear.of(s.cur.held, 'regen', 0)
+                if part and 0 < s.cur.hp < s.cur.top and t >= max(s.fed, m.begin):
+                    s.fed = t + gear.PULSE
+                    self.heal(m, s, max(1, round(part * s.cur.top)))
                 if s.status and s.cur.hp:
                     if t >= s.status[1]:
                         s.status = None

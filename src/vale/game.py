@@ -3,8 +3,8 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import flow, mob, peril, records, rules
-from vale.ui import goals, summary
+from vale.gameplay import breeding, flow, gear, mob, peril, records, rules
+from vale.ui import focus, goals, nursery, osk, summary
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
 from vale import controls
@@ -323,6 +323,7 @@ class Game:
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
+  self.crib=self.birth=self.aimed=None
   self.goal=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.catch_chain=0;self.north=False;self.running=False;self.cursor=V()
   from vale.gameplay.fishing import Fishing
   self.fishing=Fishing()
@@ -396,6 +397,14 @@ class Game:
  @property
  def target_max_hp(self):
   return self.target_info()[3]
+ @property
+ def tempo(self):
+  """Quanto a Velocidade do parceiro muda as recargas (menor é mais rápido)."""
+  return self.progress.instance().tempo() if flow.on(self) else 1
+ @property
+ def foe_tempo(self):
+  info=self.target_info()
+  return rules.wild_body(info[5]).tempo() if flow.on(self) and info[5].get('ivs') else 1
  def ready_in(self,skill):
   return max(0,self.cooldowns.get((self.progress.key,skill.move),0)-self.t)
  @property
@@ -436,10 +445,38 @@ class Game:
   return (self.pos,) if self.exposed else (self.pet,self.pos)
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.crib or self.birth or self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
+ def front(self):
+  """Qual janela está na frente. Quando muda, o controle recomeça no botão principal."""
+  n=self.net
+  flags=(self.crib,self.birth,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
+  return (self.room,self.area,self.menu,self.trial,*(q is not None and q is not False for q in flags),*((n.ties.deal is not None,n.secret is not None,n.realm.panel,n.realm.form is not None,n.ties.panel,n.ties.more) if n else ()))
+ def write(self,text):
+  """Letra do teclado da tela, pelo mesmo caminho do teclado de verdade."""
+  self.type(text)
+ def note_key(self,k):
+  """Tecla de edição para o campo de texto aberto."""
+  if self.net and self.net.chat.typing:self.net.chat.key(self,k)
+  else:self.keydown(k)
+ def steer(self,k):
+  """Entrada do controle. Devolve onde o cursor deve parar, ou None."""
+  if self.front()!=self.aimed:self.aimed=self.front();focus.forget()
+  if osk.on():osk.route(k,self.write,self.note_key);return
+  if k==controls.DONE:k=p.K_ESCAPE
+  if not self.menus():
+   if k!=controls.ERASE:self.keydown(k)
+   return
+  if k==controls.ERASE:
+   if focus.aimed():self.click(focus.center(focus.at),3) if self.net and self.net.ties.deal else None
+   return
+  if k in focus.WAY and (r:=focus.step(k)):
+   self.audio('tick');self.cursor=focus.center(r);return self.cursor
+  if k==p.K_RETURN and (r:=focus.aimed()) and not (self.options is not None and self.options.waiting):
+   self.click(focus.center(r),1);return
+  self.keydown(k)
  def press(self,k):
   """Entrada do teclado físico, com as teclas escolhidas nas configurações."""
   if self.net and self.net.chat.typing:self.net.chat.key(self,k);return
@@ -460,7 +497,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.crib or self.birth or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -473,6 +510,8 @@ class Game:
   elif self.net and self.net.chat.typing:self.net.chat.type(text)
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
+  if self.birth:nursery.birth_key(self,k);return
+  if self.crib and not (self.net and (self.net.ties.deal or self.net.secret)):nursery.key(self,k);return
   if self.net and self.net.ties.deal:trade.key(self,k);return
   if self.net and self.net.secret:self.net.secret.key(self,k);return
   if self.net and self.net.realm.panel is not None:realm.key(self,k);return
@@ -529,7 +568,7 @@ class Game:
   self.book_mode=True
   flow.push(self)
   self.cast_move=move
-  self.cooldowns[self.progress.key,move]=self.t+skill.cooldown
+  self.cooldowns[self.progress.key,move]=self.t+skill.cooldown*self.tempo
   if self.tactical and self.statuses.has('pet','confusion',self.t) and self.roll.random()<.25:
    self.life=max(1,self.life-6);self.cast_move=None
    self.popup(self.pet-V(0,self.companion.rig.tag+10),'CONFUSO! -6','ffe070',17,1.);return
@@ -564,7 +603,7 @@ class Game:
    else:break
   self.dodge_trail=[(start.lerp(self.pet,k/4),self.t+0.38) for k in range(4)]
   self.dodge_invuln=self.t+0.34
-  self.dodge_ready=self.t+2.8
+  self.dodge_ready=self.t+rules.SLIP*self.tempo
   if self.versus:self.net.link.send(dict(t='dodge'))
   self.goal=None
   self.companion.look(best_dir)
@@ -637,7 +676,7 @@ class Game:
   return compute_damage(
    move.power,move.element,move_category(move),af,al,ast,df,dst,
    weather_rain=0 if east.inside(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
-   attacker_burned=burned,rng=self.roll,defender_level=dl,
+   attacker_burned=burned,rng=self.roll,defender_level=dl,held=self.progress.instance().held,
   )
  def show_hit(self,res,move,sure=False):
   """Número, rótulos e efeito de status de um golpe que acertou o alvo do momento. `sure` é a resposta do servidor."""
@@ -775,6 +814,7 @@ class Game:
   if self.versus:self.versus.owed+=amount;return
   if not self.legacy:self.progress.journal.xp+=amount
   known={s.name for s in self.book if self.progress.level>=s.level}
+  amount=round(amount*gear.of(self.progress.instance().held,'xp'))
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
   self.learned=[MOVES[i].name for i in sorted(self.progress.skills-skills)]
   if self.book_mode:self.learned=[s.name for s in self.book if self.progress.level>=s.level and s.name not in known]
@@ -870,6 +910,12 @@ class Game:
    return
   if self.summary is not None:
    if button==1:summary.click(self,q)
+   return
+  if self.birth:
+   if button==1:nursery.birth_click(self,q)
+   return
+  if self.crib:
+   if button==1:nursery.click(self,q)
    return
   if self.room and self.menu=="depot":village.click(self,q,button);return
   if self.room and self.shop is None:return
@@ -1152,10 +1198,15 @@ class Game:
   self.steps.tick(self)
   tutorial.tick(self,dt)
   records.tick(self,dt)
+  gear.feed(self,dt)
+  breeding.tick(self,dt)
   atlas.step(self)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
   live=self.net is not None
+  if self.birth:
+   nursery.birth_step(self,dt)
+   if not live:return
   if self.wardrobe is not None:
    self.wardrobe.step(dt)
    if not live:return
@@ -1383,13 +1434,13 @@ class Game:
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
     elem=get_catalog().species[af]['types'][0]
-    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll)
+    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll,held=self.progress.instance().held)
     col=COLORS.get(elem,'ffe6a0')
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
     self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res,mark=self.spawns.selected))
     self.auto_at=self.t
-    self.auto_ready=self.t+rules.AUTO
+    self.auto_ready=self.t+rules.AUTO*self.tempo
     if self.net:self.net.hunt.use(self,'shot',self.foe)
   if self.foe_shots:instinct.shots(self)
   if self.sparks:self.sparks=[q for q in self.sparks if self.t-q[2]<.3]
@@ -1446,7 +1497,7 @@ class Game:
   return [p.Rect(round(r.x/z),round(r.y/z),round(r.w/z),round(r.h/z)) for r in rects]
  def draw(self,show_hud=True):
   # A câmera não muda durante o desenho de um quadro.
-  self._shot=None;self._shot=self.cam
+  self._shot=None;self._shot=self.cam;focus.begin()
   try:return self._draw(show_hud)
   finally:self._shot=None
  def _draw(self,show_hud):
@@ -1460,8 +1511,10 @@ class Game:
    if self.menu=="depot":ux.depot(ui,self,icon)
    if self.summary is not None:summary.draw(self,ui)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
-   tutor_ui.draw(self,ui)
+   if self.crib:nursery.draw(self,ui)
+   if not self.crib:tutor_ui.draw(self,ui)
    self.meeting(ui)
+   if osk.on():osk.draw(ui)
    return self.present()
   cam=self.cam
   ui=stage.floor(self.near)
@@ -1581,6 +1634,7 @@ class Game:
   if reveal:
    base.set_alpha(int(175*(1-self.menu_age/.18)**3))
    ui.blit(base,(0,0))
+  if osk.on():osk.draw(ui)
   return self.present()
  def meeting(self,ui):
   """Janelas entre jogadores. Devolve True quando uma delas ocupa a tela."""
@@ -1592,6 +1646,8 @@ class Game:
   if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return
   if not show_hud:return
   if self.meeting(ui):return
+  if self.birth:nursery.birth_draw(self,ui);return
+  if self.crib:nursery.draw(self,ui);return
   versus_ui.draw(self,ui)
   people.prompt(self,ui)
   site=pallet.near(self)
@@ -1633,9 +1689,13 @@ def show(screen,frame):
 def logical_pointer(pos,dst):
  return V((pos[0]-dst.left)*W/max(1,dst.width),(pos[1]-dst.top)*H/max(1,dst.height))
 
+def warp(at,dst):
+ """Leva o cursor do mouse ao alvo escolhido no controle."""
+ if at:p.mouse.set_pos((dst.left+at.x*dst.width/W,dst.top+at.y*dst.height/H))
+
 def nudge(v):
  """Move o cursor do mouse pela alavanca direita."""
- if v:p.mouse.set_pos(V(p.mouse.get_pos())+v)
+ if v:focus.forget();p.mouse.set_pos(V(p.mouse.get_pos())+v)
 
 def run_title(save_path,settings,clock,pad):
  """Start screen loop. Returns 'continue', 'new' or raises SystemExit on quit."""
@@ -1651,9 +1711,12 @@ def run_title(save_path,settings,clock,pad):
   cursor=logical_pointer(p.mouse.get_pos(),dst)
   for e in p.event.get():
    if e.type==p.QUIT:raise SystemExit
-   if e.type==p.KEYDOWN:title.key(e.key)
+   if e.type==p.KEYDOWN:focus.pad=False;title.key(e.key)
    if e.type==p.TEXTINPUT:title.type(e.text)
-   for k in pad.event(e,True):title.click(cursor) if k==controls.CLICK else title.key(k)
+   for k in pad.event(e,True):
+    focus.pad=True
+    if k==controls.CLICK:title.click(cursor)
+    else:warp(title.steer(k),dst)
    if e.type==p.MOUSEMOTION:title.pointer(logical_pointer(e.pos,dst))
    if e.type==p.MOUSEBUTTONDOWN and e.button==1:title.click(logical_pointer(e.pos,dst))
    if title.options:
@@ -1662,6 +1725,7 @@ def run_title(save_path,settings,clock,pad):
   mix_forest(16.5,0,dt=dt)
   nudge(pad.cursor(dt))
   title.step(dt);title.draw(ui,cursor)
+  if osk.on():osk.draw(ui)
   if settings.show_fps:ux.chip(ui,1040,21,f'{clock.get_fps():.0f} FPS',ux.JADE)
   dst=show(get_screen(),get_stage().frame)
  if title.result=='quit':raise SystemExit
@@ -1703,12 +1767,14 @@ def main(save_path=None,profile=''):
      if title.gate.host:title.gate.host.stop()
     raise SystemExit
    if e.type==p.KEYDOWN:
+    focus.pad=False
     paused=g.paused
     g.press(e.key)
     if g.paused and not paused:session.store(g)
-   for k in pad.event(e,g.menus()):
-    paused=g.paused
-    g.click(logical_pointer(p.mouse.get_pos(),dst),1) if k==controls.CLICK else g.keydown(k)
+   for k in pad.event(e,g.menus() or osk.on()):
+    paused=g.paused;focus.pad=True
+    if k==controls.CLICK:g.click(logical_pointer(p.mouse.get_pos(),dst),1)
+    else:warp(g.steer(k),dst)
     if g.paused and not paused:session.store(g)
    if e.type==p.TEXTINPUT:g.type(e.text)
    if e.type==p.MOUSEBUTTONDOWN:g.click(logical_pointer(e.pos,dst),e.button)

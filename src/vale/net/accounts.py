@@ -13,7 +13,7 @@ from secrets import token_hex
 import time
 
 from vale.catalog import get_catalog
-from vale.net.ledger import excess, sound, swap
+from vale.net.ledger import excess, renew, sound, swap
 
 HEX = re.compile(r'[0-9a-f]{32}')
 KEY = re.compile(r'[0-9a-f]{64}')
@@ -126,7 +126,7 @@ class Seat:
     def __init__(self, accounts, name):
         self.accounts, self.key = accounts, accounts.key(name)
         raw = accounts.read(self.key, 'jogo') or {}
-        self.data, self.mark, self.at = raw.get('data'), raw.get('mark'), raw.get('at', time.time())
+        self.data, self.mark, self.at = renew(raw.get('data')), raw.get('mark'), raw.get('at', time.time())
         self.first, self.since = self.data, self.at     # ponto de partida para conferir os ganhos
         self.epoch = raw.get('epoch', 0)        # quantas trocas este personagem já fez
         self.log = raw.get('log', [])           # trocas que o jogo ainda não confirmou: [número, deu, recebeu, aviso]

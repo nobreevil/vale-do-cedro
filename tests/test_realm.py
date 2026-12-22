@@ -13,7 +13,7 @@ from vale.net.world import World
 from vale.game import Game, Growth, V, ensure_display, p
 from vale.net.online import Online
 from vale.net.realm import Form
-from vale.ui import atlas, chat, hub, people, realm as ui
+from vale.ui import focus, atlas, chat, hub, people, realm as ui
 from vale.world import vale
 
 ensure_display()
@@ -372,9 +372,21 @@ def text(g, value):
 # Fundar o clã pela janela e chamar pelo menu de jogadores.
 tap(nina, p.K_F7)
 assert nr.panel == 0 and nina.window() and nina.modal()
+
+def pad(g, name):
+    """Toda peça clicável da janela é alcançada pelo controle."""
+    g.draw()
+    assert len(focus.marks) > 3 and not focus.lost(), (name, focus.lost())
+
+
+for i, name in enumerate(ui.NAMES):
+    nr.panel = i
+    pad(nina, name)
 nr.panel = ui.NAMES.index('Clã')
 tap(nina, p.K_RETURN)
 assert isinstance(nr.form, Form)
+pad(nina, 'fundar')
+assert focus.field
 text(nina, 'Folha Verde')
 tap(nina, p.K_TAB)
 text(nina, 'fv')
@@ -402,6 +414,7 @@ tap(nina, p.K_F7)
 ui.turn(nina, ui.NAMES.index('Mercado') - nr.panel)
 nina.click(ui.SUBS[3].center, 1)
 assert ui.selling(nina)
+pad(nina, 'vender')
 items = ui.rows(nina)
 nr.row = next(i for i, q in enumerate(items) if q[2] == 'Great Ball')
 have = items[nr.row][3]

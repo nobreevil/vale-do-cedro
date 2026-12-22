@@ -242,6 +242,18 @@ O usuário rejeitou o Pokémon avançando como imagem parada. `engine/body.py` d
 ## Selvagem ferido
 A fuga é em arrancadas. Encurralado, longe demais ou no limite do território, o selvagem encara, anda em volta e ataca. Fora de golpe, sono ou paralisia, ninguém em luta fica mais de 1 s parado. Valide com tests/test_flow.py.
 
+## Itens equipados e atributos
+`gameplay/gear.py` lê o campo `effect` de cada item `category: held` em `data/items.json`, sem pygame, e vale igual no servidor. Item novo entra no fim da tabela, porque a posição na mochila é o índice, e ganha desenho em `ui/gear_icons.py`. Equipe sempre por `summary.equip`, que recusa durante a luta e acerta a vida. O IV 15 é neutro: a vida sai de `PokemonInstance.vitality` e o ritmo das recargas de `tempo()`. A velocidade da espécie fica de fora do ritmo, porque deixava os lentos fracos demais. Meça a luta antes e depois de mudar qualquer valor. A Pedra Eterna guarda a forma em `evolved_form`. A mochila de um arquivo antigo é completada por `ledger.renew`. Valide com tests/test_gear.py.
+
+## Creche e ovos
+`data/breeding.json` diz o grupo de cada espécie e `gameplay/breeding.py` cuida do par, do ovo e do nascimento. Espécie nova precisa de grupo, a não ser lendário. O par fica no PC e não pode ser retirado, solto, trocado nem vendido. O tempo da creche é o da simulação, e o ovo só conta passos: salto de viagem não vale. O nascimento espera a luta e as janelas terminarem. As telas estão em `ui/nursery.py`. Campo novo do ovo precisa passar por `breeding.good_egg`, usado também pelo servidor. Valide com tests/test_nursery.py e grave tools/demos/criacao_demo.py.
+
+## Prêmios e contratos por região
+Todo objetivo de GOALS tem `key`, que nunca muda, e um prêmio em moedas ou itens. Ele é recebido uma vez, na janela de objetivos, e fica em `Growth.claimed`. Contrato de selvagem é cadastrado no próprio encontro, em data/maps.json, e ronda em `contracts.JOBS` com as paradas em chão livre. Cada página do mural leva até três contratos. Valide com tests/test_prizes.py.
+
+## Controle nos menus
+`ui/focus.py` guarda os alvos clicáveis que o desenho registra a cada quadro. `design.button`, `tab` e `hot` já registram, e uma casa desenhada à mão chama `focus.mark`. Uma tela nova que cobre as outras começa com `shade` ou `stage`, que limpam os alvos de baixo. Campo de texto chama `focus.typing`, e o teclado da tela (`ui/osk.py`) aparece para quem usa controle. A entrada do controle passa por `Game.steer` e `TitleScreen.steer`, e o teclado continua com as setas de cada janela. Toda janela nova entra em WINDOWS de tests/test_focus.py, que recusa alvo fora do alcance do direcional. Dentro de salas (`Game.room`), a janela precisa ser desenhada também no ramo da sala em `_draw`.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

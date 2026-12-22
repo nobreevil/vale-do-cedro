@@ -14,7 +14,7 @@ from vale.net.world import World
 from vale.game import Game, Growth, V, ensure_display, p
 from vale.gameplay import session
 from vale.net.online import Online
-from vale.ui import chat, interface as ux, people, trade
+from vale.ui import chat, focus, interface as ux, people, trade
 from vale.world import vale
 
 ensure_display()
@@ -188,6 +188,8 @@ with tempfile.TemporaryDirectory() as folder:
     assert until(lambda: ties.deal and beto.net.ties.deal)
     assert ana.window() and ana.modal() and beto.window()
     A, B = ties.deal, beto.net.ties.deal
+    ana.draw()
+    assert len(focus.marks) > 3 and not focus.lost(), (focus.marks, focus.lost(), ana.front(), ana.growing)
     assert ana.progress.starter not in trade.mons(ana) and trade.mons(ana) == [ana.mon]
     tap(ana, p.K_RETURN)                                    # oferece o Pidgey
     assert until(lambda: B.theirs['mon']) and B.theirs['mon'][0]['nickname'] == 'Vento'

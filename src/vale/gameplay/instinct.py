@@ -128,7 +128,7 @@ def jab(g, dist):
     if not g.foe_jab:               # acabou de entrar na luta
         g.foe_jab = g.t + .5 + .6 * g.roll.random()
         return
-    g.foe_jab = g.t + rules.JAB * (.9 + .25 * g.roll.random()) * (1 + .9 * max(0, crowd - 1))
+    g.foe_jab = g.t + rules.JAB * g.foe_tempo * (.9 + .25 * g.roll.random()) * (1 + .9 * max(0, crowd - 1))
     from vale.catalog import get_catalog
     from vale.gameplay.tactics import AutoShot
     kind = get_catalog().species[g.target_info()[0]]['types'][0]
@@ -150,7 +150,7 @@ def prick(g, shot):
     af, al, ast = g._tactical_stats(False)
     df, dl, dst = g._tactical_stats(True)
     res = compute_damage(rules.JAB_POWER, shot.element, 'special' if shot.element == 'water' else 'physical', af, al, ast, df, dst,
-                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False)
+                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False, foe_held=g.progress.instance().held)
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
     if damage:
@@ -191,7 +191,7 @@ def launch(g, dist):
     skill = g.roll.choices(found, [3 if s.move.power else 1.4 for s in found])[0]
     move = skill.move
     g.foe_blows += [last] if last else []
-    g.ai.ready[move.name] = g.t + (skill.cooldown if move.power else max(14, skill.cooldown * 1.3))
+    g.ai.ready[move.name] = g.t + (skill.cooldown if move.power else max(14, skill.cooldown * 1.3)) * g.foe_tempo
     g.foe_move = move
     g.foe_delay = max(0., WINDUP - move.impact)
     g.foe_aim = g.prey.copy()
@@ -270,7 +270,7 @@ def land(g):
     rain = 0 if g.sheltered else g.weather.rain
     res = compute_damage(power, move.element, move_category(move), af, al, ast, df, dst,
                          weather_rain=rain, attacker_burned=g.statuses.has('foe', 'burn', g.t), rng=g.roll,
-                         defender_level=dl, wild=True)
+                         defender_level=dl, wild=True, foe_held=g.progress.instance().held)
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
     if damage:

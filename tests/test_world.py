@@ -148,6 +148,7 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
             assert not g.area
             pause(40)
             return
+        g.life = min(g.life, g.progress.max_hp - 20)    # aqui se testa o atendimento
         g.keydown(p.K_RETURN)
         pause(42)
         g.keydown(p.K_RETURN)

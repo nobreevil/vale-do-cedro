@@ -6,6 +6,8 @@ from pathlib import Path
 import pygame as p
 from pygame import Vector2 as V
 from vale.net.accounts import FOLDER
+from vale import controls
+from vale.ui import focus, osk
 from vale.ui import interface as ux
 from vale.ui.options import OptionsMenu
 from vale.ui.gate import Gate
@@ -149,6 +151,27 @@ class TitleScreen:
         elif k == p.K_ESCAPE:
             self.sel = len(self.items) - 1
 
+    front = None        # janela em que o controle navegava
+
+    def steer(self, k):
+        """Entrada do controle. Devolve onde o cursor deve parar, ou None."""
+        front = self.picking, self.confirm, self.gate and (self.gate.wardrobe is not None), self.options and self.options.page
+        if front != self.front:
+            self.front = front
+            focus.forget()
+        if osk.on():
+            return osk.route(k, self.type, self.key)
+        if k in (controls.ERASE, controls.DONE):
+            k = p.K_RETURN if k == controls.DONE else None
+        elif k in focus.WAY and (r := focus.step(k)):
+            self.audio("tick")
+            return focus.center(r)
+        elif k == p.K_RETURN and (r := focus.aimed()) and not (self.options and self.options.waiting):
+            self.click(focus.center(r))
+            return
+        if k is not None:
+            self.key(k)
+
     def click(self, q):
         q = V(q)
         if self.picking:
@@ -239,11 +262,13 @@ class TitleScreen:
 
         self.cursor = cursor
         s.fill((16, 15, 19))
+        focus.begin()
         for i, species in enumerate(self.starters):
             on = species == self.starter
             s.blit(self.column(species, on), (-32 + 278 * i, 0))
         for i, species in enumerate(self.starters):
             r, on = self.pick_rect(i), species == self.starter
+            focus.mark(r)
             art = gallery(species, 2 if not on else 1, 250 if on else 190, 250 if on else 190)
             ux.cast(s, art, midbottom=(r.centerx + 8, 372 + round(3 * sin(self.t * 3) if on else 0)))
             size = 34 if on else 26
@@ -311,12 +336,14 @@ class TitleScreen:
         if self.picking:
             self.draw_starters(s, cursor)
             return
+        focus.begin()
         s.blit(self.logo, (52, 66))
         name, *facts = self.summary.split("   •   ") if self.summary else ["Sua jornada começa aqui."]
         ux.label(s, 62, 272, name, 26, ux.PAPER, "midleft", True, True)
         ux.label(s, 60, 300, ", ".join(facts), 17, ux.SOFT, "midleft")
         for i, item in enumerate(self.items):
             r = self.button_rect(i)
+            focus.mark(r, i == self.sel)
             on = i == self.sel
             if on:
                 ux.poly(s, [(r.x + 6, r.y), (r.right + 5, r.y), (r.right - 1, r.bottom), (r.x, r.bottom)], ux.GOLD)

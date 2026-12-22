@@ -93,5 +93,361 @@
     "catch_rate": 999.0,
     "price": 0,
     "description": "Captura garantida (100%) com qualquer vida."
+  },
+  {
+    "id": "charcoal",
+    "name": "Carvão",
+    "icon_id": 100,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Fogo causam 12% mais dano.",
+    "effect": {
+      "element": "fire",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "mystic_water",
+    "name": "Água Mística",
+    "icon_id": 101,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Água causam 12% mais dano.",
+    "effect": {
+      "element": "water",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "miracle_seed",
+    "name": "Semente Milagrosa",
+    "icon_id": 102,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Planta causam 12% mais dano.",
+    "effect": {
+      "element": "grass",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "magnet",
+    "name": "Ímã",
+    "icon_id": 103,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Elétrico causam 12% mais dano.",
+    "effect": {
+      "element": "electric",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "never_melt_ice",
+    "name": "Gelo Eterno",
+    "icon_id": 104,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Gelo causam 12% mais dano.",
+    "effect": {
+      "element": "ice",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "poison_barb",
+    "name": "Farpa Venenosa",
+    "icon_id": 105,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Venenoso causam 12% mais dano.",
+    "effect": {
+      "element": "poison",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "soft_sand",
+    "name": "Areia Macia",
+    "icon_id": 106,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Terra causam 12% mais dano.",
+    "effect": {
+      "element": "ground",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "sharp_beak",
+    "name": "Bico Afiado",
+    "icon_id": 107,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Voador causam 12% mais dano.",
+    "effect": {
+      "element": "flying",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "twisted_spoon",
+    "name": "Colher Torta",
+    "icon_id": 108,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Psíquico causam 12% mais dano.",
+    "effect": {
+      "element": "psychic",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "silver_powder",
+    "name": "Pó Prateado",
+    "icon_id": 109,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Inseto causam 12% mais dano.",
+    "effect": {
+      "element": "bug",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "hard_stone",
+    "name": "Pedra Dura",
+    "icon_id": 110,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Pedra causam 12% mais dano.",
+    "effect": {
+      "element": "rock",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "spell_tag",
+    "name": "Talismã Sombrio",
+    "icon_id": 111,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Fantasma causam 12% mais dano.",
+    "effect": {
+      "element": "ghost",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "dragon_fang",
+    "name": "Presa de Dragão",
+    "icon_id": 112,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Dragão causam 12% mais dano.",
+    "effect": {
+      "element": "dragon",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "silk_scarf",
+    "name": "Lenço de Seda",
+    "icon_id": 113,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Normal causam 12% mais dano.",
+    "effect": {
+      "element": "normal",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "black_glasses",
+    "name": "Óculos Escuros",
+    "icon_id": 114,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1200,
+    "description": "Golpes do tipo Sombrio causam 12% mais dano.",
+    "effect": {
+      "element": "dark",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "muscle_band",
+    "name": "Faixa Muscular",
+    "icon_id": 115,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1600,
+    "description": "Golpes físicos causam 8% mais dano.",
+    "effect": {
+      "category": "physical",
+      "power": 1.08
+    }
+  },
+  {
+    "id": "wise_glasses",
+    "name": "Óculos Sábios",
+    "icon_id": 116,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1600,
+    "description": "Golpes especiais causam 8% mais dano.",
+    "effect": {
+      "category": "special",
+      "power": 1.08
+    }
+  },
+  {
+    "id": "scope_lens",
+    "name": "Lente de Mira",
+    "icon_id": 117,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1800,
+    "description": "A chance de crítico sobe de 6% para 14%.",
+    "effect": {
+      "crit": 0.14
+    }
+  },
+  {
+    "id": "quick_claw",
+    "name": "Garra Rápida",
+    "icon_id": 118,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1800,
+    "description": "Golpes, ataque básico e esquiva recarregam 8% mais rápido.",
+    "effect": {
+      "haste": 0.92
+    }
+  },
+  {
+    "id": "vital_belt",
+    "name": "Cinto Vital",
+    "icon_id": 119,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1800,
+    "description": "Aumenta a vida máxima em 8%.",
+    "effect": {
+      "hp": 1.08
+    }
+  },
+  {
+    "id": "guard_vest",
+    "name": "Colete Protetor",
+    "icon_id": 120,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 1800,
+    "description": "O dano recebido cai 8%.",
+    "effect": {
+      "guard": 0.92
+    }
+  },
+  {
+    "id": "leftovers",
+    "name": "Restos",
+    "icon_id": 121,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 2400,
+    "description": "Recupera 1% da vida a cada 2 segundos.",
+    "effect": {
+      "regen": 0.01
+    }
+  },
+  {
+    "id": "lucky_egg",
+    "name": "Ovo da Sorte",
+    "icon_id": 122,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 3000,
+    "description": "Quem luta com ele ganha 20% mais experiência.",
+    "effect": {
+      "xp": 1.2
+    }
+  },
+  {
+    "id": "amulet_coin",
+    "name": "Moeda Amuleto",
+    "icon_id": 123,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 3000,
+    "description": "As moedas do saque aumentam 25%.",
+    "effect": {
+      "coins": 1.25
+    }
+  },
+  {
+    "id": "destiny_knot",
+    "name": "Laço do Destino",
+    "icon_id": 124,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 3000,
+    "description": "Na creche, o filhote herda cinco IVs em vez de três.",
+    "effect": {
+      "breed": "ivs"
+    }
+  },
+  {
+    "id": "everstone",
+    "name": "Pedra Eterna",
+    "icon_id": 125,
+    "starting_qty": 0,
+    "journey_qty": 0,
+    "category": "held",
+    "price": 900,
+    "description": "Impede a evolução por nível. Na creche, passa a natureza ao filhote.",
+    "effect": {
+      "breed": "nature",
+      "still": true
+    }
   }
 ]

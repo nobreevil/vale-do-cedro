@@ -198,6 +198,12 @@ if __name__ == '__main__':
     g.keydown(p.K_j)
     t = g.t
     ticks(g, .3)
+    # Abre no primeiro prêmio que espera; depois de receber os três, abre no objetivo atual.
+    assert g.goals == 0 and g.t == t
+    for _ in range(3):
+        g.keydown(p.K_RETURN)
+        g.keydown(p.K_ESCAPE)
+        g.keydown(p.K_j)
     assert g.goals == 3 and g.t == t
     g.draw()
     g.keydown(p.K_DOWN)
@@ -216,9 +222,13 @@ if __name__ == '__main__':
     pr.cleared.update(('duel_ivo', 'duel_dalia'))
     assert now() == 'Trabalho de campo'
     pr.journal.finished = 5
+    assert now() == 'Um ovo na estrada'
+    pr.cleared.add('egg')
     assert now() == 'Parceiro veterano'
     pr.total['squirtle'] = xp_for_level(20)
     pr.refresh()
+    assert now() == 'Mural em dia'
+    pr.journal.finished = 15
     assert now() == 'Pokédex do Vale' and records.missing_place(g) in [q[0] for q in atlas.PLACES]
     g.keydown(p.K_j)
     g.click(V(goals.row(0).center), 1)

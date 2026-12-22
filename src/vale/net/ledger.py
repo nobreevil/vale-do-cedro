@@ -5,6 +5,7 @@ combate ainda é calculado pelos jogos, então os limites são folgados. Eles
 barram um arquivo editado, não um jogo modificado com paciência.
 """
 from vale.catalog import get_catalog
+from vale.gameplay import breeding, gear
 from vale.gameplay.pokemon import BOX_CAPACITY, MAX_PARTY, NATURES, NUM_BOXES, STAT_KEYS, default_ivs, xp_for_level
 
 STARTERS = ('pikachu', 'charmander', 'squirtle', 'bulbasaur')
@@ -41,7 +42,8 @@ def individual(q):
             and (q.get('start_level') is None or whole(q['start_level'], 100))
             and (q.get('nickname') is None or isinstance(q['nickname'], str) and len(q['nickname']) <= 12)
             and isinstance(q.get('captured_at'), str) and len(q['captured_at']) <= 80
-            and (q.get('evolved_form') is None or isinstance(q['evolved_form'], str) and q['evolved_form'] in cat.species))
+            and (q.get('evolved_form') is None or isinstance(q['evolved_form'], str) and q['evolved_form'] in cat.species)
+            and (q.get('held') is None or isinstance(q['held'], str) and q['held'] in gear.slots()))
 
 
 def sound(data):
@@ -60,8 +62,11 @@ def sound(data):
         if not (isinstance(data.get(field), list) and len(data[field]) == size and all(map(whole, data[field]))):
             return bad
     if not (counts(data.get('stones')) and counts(data.get('baits')) and counts(data.get('xp'), 400) and words(data.get('stored'), 200)
-            and all(words(data.get(k), 400) for k in ('cleared', 'badges', 'seen', 'caught'))
+            and all(words(data.get(k), 400) for k in ('cleared', 'badges', 'seen', 'caught', 'claimed'))
             and data.get('starter') in STARTERS and all(isinstance(data.get(k), dict) for k in ('journal', 'session', 'respawns'))):
+        return bad
+    if not (isinstance(data.get('eggs'), list) and len(data['eggs']) <= breeding.CARRY and all(map(breeding.good_egg, data['eggs']))
+            and breeding.good_nursery(data.get('nursery'), data['stored'])):
         return bad
     return ''
 
@@ -72,7 +77,8 @@ def fresh(data):
     return (len(data['instances']) == 1 and q['line'] == data['starter'] and q['xp_total'] == xp_for_level(START_LEVEL)
             and q['ivs'] == default_ivs(15) and not q['shiny'] and not q['start_level'] and not q.get('evolved_form')
             and data['pack'] == get_catalog().journey_pack and not any(data['vault']) and not data['stones']
-            and not any(data['baits'].values()) and not data['badges'] and not data['cleared'])
+            and not any(data['baits'].values()) and not data['badges'] and not data['cleared']
+            and not data['eggs'] and not data['nursery'] and not data['claimed'] and not q.get('held'))
 
 
 def excess(old, new, seconds):
@@ -90,14 +96,33 @@ def excess(old, new, seconds):
         else:
             extra += 1
             gain += max(0, q['xp_total'] - NEW_XP)
-    purse = lambda d: [a + b for a, b in zip(d['pack'], d['vault'])]
+    def purse(d):
+        out = [a + b for a, b in zip(d['pack'], d['vault'])]
+        for q in d['instances']:
+            if q.get('held'):
+                out[gear.slots()[q['held']]] += 1      # equipado também conta
+        return out
     grown = [b - a for a, b in zip(purse(old), purse(new))]
     items = sum(max(0, v) for i, v in enumerate(grown) if i != COINS) + sum(
         max(0, v - old['stones'].get(k, 0)) for k, v in new['stones'].items())
     if (gain > FREE_XP + XP * seconds or extra > FREE_NEW + NEW * seconds
             or grown[COINS] > FREE_CASH + CASH * seconds or items > FREE_ITEMS + ITEMS * seconds):
         return 'O servidor recusou um ganho rápido demais.'
+    if not set(old['claimed']) <= set(new['claimed']):
+        return 'Um prêmio já recebido não volta.'
     return ''
+
+
+def renew(data):
+    """Completa um progresso guardado antes de existirem os itens e campos mais novos."""
+    if not isinstance(data, dict):
+        return data
+    size = len(get_catalog().items)
+    new = dict(eggs=[], nursery={}, claimed=[]) | data
+    for field in ('pack', 'vault'):
+        if isinstance(new.get(field), list):
+            new[field] = new[field] + [0] * (size - len(new[field]))
+    return new
 
 
 # ----- trocas entre jogadores ----------------------------------------------
@@ -114,6 +139,8 @@ def lacking(data, give):
         return 'O primeiro parceiro não pode ser trocado.'
     if data['partner'] in give['mon']:
         return 'O parceiro em campo não pode ser trocado.'
+    if set(give['mon']) & set(data.get('nursery', {}).get('pair', ())):
+        return 'Quem está na creche não pode ser trocado.'
     if any(data['pack'][int(k)] < n for k, n in give['pack'].items()) or any(data['stones'].get(k, 0) < n for k, n in give['stones'].items()):
         return 'Faltam itens na mochila para esta oferta.'
     return ''

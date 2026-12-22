@@ -7,6 +7,7 @@ from pathlib import Path
 from random import Random
 import json
 from vale.catalog import get_catalog
+from vale.gameplay import breeding, gear
 from vale.gameplay.contracts import Journal
 from vale.gameplay.pokemon import (
     MAX_PARTY,
@@ -56,7 +57,7 @@ class Growth:
         self.sink = sink
         self.key = 'blastoise'
         self.instances: dict[str, PokemonInstance] = {
-            'blastoise': PokemonInstance('blastoise', 'blastoise', 0, default_ivs(18), 'Firme', False, None, None, 'Inicial'),
+            'blastoise': PokemonInstance('blastoise', 'blastoise', 0, dict(default_ivs(18), hp=15, speed=15), 'Firme', False, None, None, 'Inicial'),
             'squirtle': PokemonInstance('squirtle', 'squirtle', 0, default_ivs(15), 'Modesto', False, None, None, 'Inicial'),
         }
         self.party_uids: list[str] = ['blastoise', 'squirtle']
@@ -76,6 +77,9 @@ class Growth:
         self.seen: set[str] = set()
         self.caught: set[str] = set()
         self.session: dict = {}
+        self.nursery: dict = {}         # par na creche, ver breeding.py
+        self.eggs: list[dict] = []
+        self.claimed: set[str] = set()  # objetivos com prêmio recebido
         self.lesson: int | None = None
         self.crystal_loot = False
         self.starter = None
@@ -100,6 +104,11 @@ class Growth:
                         if isinstance(raw, list):
                             setattr(self, field, {q for q in raw if isinstance(q, str) and q in _cat.species})
                     self.session = clean(data.get("session"))
+                    eggs, rest = data.get('eggs'), data.get('nursery')
+                    self.eggs = [dict(q) for q in eggs if breeding.good_egg(q)][:breeding.CARRY] if isinstance(eggs, list) else []
+                    self.nursery = dict(rest) if breeding.good_nursery(rest, self.stored) else {}
+                    done = data.get('claimed')
+                    self.claimed = {q for q in done if isinstance(q, str)} if isinstance(done, list) else set()
                     lesson = data.get("lesson")
                     self.lesson = lesson if type(lesson) is int and 0 <= lesson < 7 else None
                     self.starter = data.get("starter")
@@ -161,7 +170,7 @@ class Growth:
         defaults = get_catalog().starting_pack
         for field in ('pack', 'vault'):
             items = data.get(field, getattr(self, field))
-            if not isinstance(items, list) or len(items) not in (5, len(defaults)) or not all(type(v) == int and v >= 0 for v in items):
+            if not isinstance(items, list) or not 5 <= len(items) <= len(defaults) or not all(type(v) == int and v >= 0 for v in items):
                 raise ValueError('Inventário inválido')
             padded = list(items)
             if len(padded) < len(defaults):
@@ -204,7 +213,7 @@ class Growth:
         defaults = get_catalog().starting_pack
         for field in ('pack', 'vault'):
             items = data.get(field, getattr(self, field))
-            if not isinstance(items, list) or len(items) not in (5, len(defaults)) or not all(type(v) == int and v >= 0 for v in items):
+            if not isinstance(items, list) or not 5 <= len(items) <= len(defaults) or not all(type(v) == int and v >= 0 for v in items):
                 raise ValueError('Inventário inválido')
             padded = list(items)
             if len(padded) < len(defaults):
@@ -373,6 +382,8 @@ class Growth:
             return False, 'Pokémon não encontrado.'
         if uid not in self.stored:
             return False, 'Já está na equipe.'
+        if uid in breeding.pair(self):
+            return False, 'Está na creche de Viridian.'
         if len(self.party_uids) >= MAX_PARTY:
             return False, 'Equipe cheia (6/6).'
         inst = self.instances[uid]
@@ -413,6 +424,7 @@ class Growth:
             'badges': list(self.badges),
             'seen': sorted(self.seen), 'caught': sorted(self.caught),
             'session': self.session,
+            'nursery': dict(self.nursery), 'eggs': [dict(q) for q in self.eggs], 'claimed': sorted(self.claimed),
             'lesson': self.lesson,
             'crystal_loot': self.crystal_loot,
             'partner': self.key,
@@ -498,6 +510,9 @@ class Growth:
         self.caught.update(species)
         self.seen.update(species)
 
+    def form_of(self, uid):
+        return self.instances[uid].compute(LINES)[3]
+
     def name(self, uid=None):
         """Apelido, ou o nome da espécie."""
         uid = uid or self.key
@@ -520,7 +535,10 @@ class Growth:
             return False, 'Seu primeiro parceiro fica com você.'
         if uid not in self.stored:
             return False, 'Guarde no PC antes de soltar.'
-        self.instances.pop(uid)
+        if uid in breeding.pair(self):
+            return False, 'Está na creche de Viridian.'
+        if held := self.instances.pop(uid).held:
+            self.pack[gear.slots()[held]] += 1
         self.stored.discard(uid)
         self.total.pop(uid, None)
         self.session.get('team', {}).pop(uid, None)
@@ -576,7 +594,7 @@ class Growth:
         inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
         self.total[self.key] = inst.xp_total
         self.refresh()
-        if (not inst.shiny) and self.level > before[1]:
+        if (not inst.shiny) and not gear.of(inst.held, 'still', False) and self.level > before[1]:
             from vale.gameplay.evolution import resolve_level_form
             evolved = resolve_level_form(self.form, self.level)
             if evolved != self.form:

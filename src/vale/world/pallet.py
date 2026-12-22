@@ -7,7 +7,7 @@ import pygame as pg
 from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.paths import map_path
-from vale.ui import design as ui
+from vale.ui import design as ui, nursery
 
 SITES = {
     "lab": ((-1155, -396), "Laboratório do Professor Carvalho"),
@@ -225,9 +225,15 @@ def room_key(g, k):
         g.audio("tick")
 
 
+def room_is(g, name):
+    return pewter.ROOMS.get(g.room, g.room) == name
+
+
 def room_step(g, dt, d):
     g.clock += dt
-    if g.menu == "depot":
+    if room_is(g, "vr_garden"):
+        nursery.room_step(g, dt)
+    if g.menu == "depot" or g.crib or g.birth:
         return
 
     def permit(q):
@@ -312,6 +318,8 @@ def room_draw(g, s):
         fire(g, s, room)
     if vale.here(g.pos) and room == "vr_shop":
         vale.life.merchant(g, s)
+    if room == "vr_garden":
+        nursery.room_draw(g, s)
     people = [(g.indoor, g.hero, None)]
     if g.net:
         from vale.net.online import place
@@ -347,6 +355,8 @@ def room_draw(g, s):
         )
     if g.room in shore.PLACES and g.indoor.y <= 530:
         label = "Conversar • " + shore.PLACES[g.room][2]
+    if g.crib:
+        return
     hint = "Enter    " + label + "   •   Esc    Voltar à rua"
     if label == "Aproxime-se do balcão":
         hint = label + "   •   Esc    Voltar à rua"

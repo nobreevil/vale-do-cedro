@@ -7,6 +7,7 @@ Coordinates use the 1100x660 design space. Every clickable rect is produced by
 import pygame as p
 from pygame import Vector2 as V
 from vale import controls
+from vale.ui import focus
 from vale.ui import interface as ux
 
 ROWS = (
@@ -246,7 +247,9 @@ class OptionsMenu:
             ux.label(s, 274, y, text, 17, ux.PAPER, "midleft", on)
             b = self.controls(i)
             if kind == "slider":
+                focus.drop(r)
                 for k, ch in (("minus", "–"), ("plus", "+")):
+                    focus.mark(b[k])
                     ux.label(s, *b[k].center, ch, 23, ux.GOLD if b[k].collidepoint(cursor) else ux.PAPER)
                 a = b["bar"]
                 ux.meter(s, *a, val, ux.GOLD)

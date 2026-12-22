@@ -10,6 +10,7 @@ from random import Random
 from types import SimpleNamespace
 
 from vale.catalog import get_catalog
+from vale.gameplay import gear
 from vale.gameplay.pokemon import PokemonInstance
 from vale.paths import data_path
 
@@ -129,6 +130,8 @@ def compute_damage(
     force_crit: bool | None = None,
     defender_level: int | None = None,
     wild: bool = False,
+    held: str | None = None,
+    foe_held: str | None = None,
 ) -> DamageResult:
     """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits."""
     species = get_catalog().species
@@ -149,7 +152,7 @@ def compute_damage(
     stat_ratio = max(0.55, min(1.85, a_stat / max(1, d_stat)))
     level_scale = 0.72 + 0.012 * max(1, int(attacker_level))
     stab = bool(element and element != 'neutral' and element in atk_types)
-    crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < 0.0625)
+    crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < gear.of(held, 'crit', gear.CRIT))
 
     dmg = float(max(1, abs(power))) * stat_ratio * level_scale * eff
     if defender_level is not None:
@@ -169,6 +172,7 @@ def compute_damage(
         dmg *= 0.75
     if crit:
         dmg *= 1.5
+    dmg *= gear.power(held, element, category) * gear.of(foe_held, 'guard')
 
     return DamageResult(max(1, int(round(dmg))), eff, stab, crit, element)
 
@@ -187,13 +191,14 @@ IMMUNE = 5.0
 
 
 # Ritmo da luta. O jogo e o servidor usam os mesmos números.
+SLIP = 2.8                  # recarga da esquiva
 AUTO, AUTO_POWER = 1.2, 5   # ataque básico do parceiro: intervalo e força
 JAB, JAB_POWER = 1.5, 3     # ataque básico dos selvagens
 
 
-def wild_top(level):
+def wild_top(level, iv=15):
     """Vida de um selvagem. Alta o bastante para a luta ter troca de golpes, mesmo com tudo lançado de uma vez."""
-    return 80 + 4 * level
+    return round((80 + 4 * level) * (1 + .005 * (iv - 15)))
 
 
 def chain(release, impact, contact):
@@ -238,10 +243,11 @@ class Fighter:
 
     def __init__(self, raw, cap=None):
         inst = PokemonInstance.from_dict(raw)
-        self.uid, self.shiny = inst.uid, inst.shiny
+        self.uid, self.shiny, self.held = inst.uid, inst.shiny, inst.held
         self.real, _, _, self.form, _, top = inst.compute(lines())
         self.level = min(self.real, cap or self.real)
-        self.top = top if self.level == self.real else PokemonInstance.top_hp(self.level)
+        self.top = top if self.level == self.real else inst.vitality(self.level)
+        self.tempo = inst.tempo()
         self.stats = inst.stat_block(self.level, self.form)
         self.hp = self.top
 
@@ -251,9 +257,12 @@ class Fighter:
         return q if q and q[0] <= self.real + slack else None
 
 
+def wild_body(traits):
+    return PokemonInstance('_wild', 'squirtle', 0, traits['ivs'], traits['nature'], traits['shiny'])
+
+
 def wild_stats(species, traits):
-    q = PokemonInstance('_wild', 'squirtle', 0, traits['ivs'], traits['nature'], traits['shiny'])
-    return q.stat_block(traits['level'], species)
+    return wild_body(traits).stat_block(traits['level'], species)
 
 
 # ----- captura ----------------------------------------------------------------

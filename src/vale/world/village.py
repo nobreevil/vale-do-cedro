@@ -261,5 +261,7 @@ def draw(g,screen,font,icon):
  draw_group(s,actors,props=props)
  east.reveal(screen,s,HALL-g.cam,alpha)
  if hall:
+  from vale.game import get_stage
+  screen=get_stage().lift(screen)     # daqui em diante, personagem e janelas em alta definição
   draw_group(screen,[(g.pet-g.cam,g.companion.pose(g.t+t)[0],g.companion)])
   ux.hall(g,screen,spot(g),icon)

@@ -277,7 +277,7 @@
         "aggro": false
       },
       {
-        "id": "r2_moita",
+        "id": "r2_moita", "contract": "Moita da Rota 2", "reward": 85,
         "species": "weedle",
         "habitat": "r2_moita",
         "area": "Rota 2 • Orla",
@@ -299,7 +299,7 @@
         "aggro": false
       },
       {
-        "id": "vf_casulo",
+        "id": "vf_casulo", "contract": "Floresta de Viridian", "reward": 95,
         "species": "metapod",
         "habitat": "vf_casulo",
         "area": "Floresta • Margem",
@@ -317,7 +317,7 @@
         "aggro": false
       },
       {
-        "id": "vf_flores",
+        "id": "vf_flores", "contract": "Clareira da Floresta", "reward": 120,
         "species": "butterfree",
         "habitat": "vf_flores",
         "area": "Floresta • Flores",
@@ -339,7 +339,7 @@
         "aggro": false
       },
       {
-        "id": "vf_ninho",
+        "id": "vf_ninho", "contract": "Floresta de Viridian", "reward": 95,
         "species": "kakuna",
         "habitat": "vf_ninho",
         "area": "Floresta • Tronco",
@@ -357,7 +357,7 @@
         "aggro": false
       },
       {
-        "id": "vf_colmeia",
+        "id": "vf_colmeia", "contract": "Colmeia da Floresta", "reward": 130,
         "species": "beedrill",
         "habitat": "vf_colmeia",
         "area": "Floresta • Colmeia",
@@ -379,7 +379,7 @@
         "temper": "agressivo", "aggro": true
       },
       {
-        "id": "pw_pedra",
+        "id": "pw_pedra", "contract": "Encostas da Rota 2", "reward": 190, "contract_count": 5,
         "species": "geodude",
         "habitat": "pw_pedra",
         "area": "Rota 2 • Escarpa",
@@ -401,7 +401,7 @@
         "temper": "territorial", "aggro": true
       },
       {
-        "id": "pw_areia",
+        "id": "pw_areia", "contract": "Encostas da Rota 2", "reward": 125,
         "species": "sandshrew",
         "habitat": "pw_areia",
         "area": "Rota 2 • Cascalho",
@@ -443,7 +443,7 @@
     },
     "extra_spawns": [
       {
-        "id": "r3_ninho",
+        "id": "r3_ninho", "contract": "Oeste da Rota 3", "reward": 120,
         "species": "spearow",
         "habitat": "r3_ninho",
         "area": "Rota 3",
@@ -460,7 +460,7 @@
         "aggro": true
       },
       {
-        "id": "r3_fenda",
+        "id": "r3_fenda", "contract": "Fenda da Rota 3", "reward": 125,
         "species": "ekans",
         "habitat": "r3_fenda",
         "area": "Rota 3",
@@ -477,7 +477,7 @@
         "aggro": true
       },
       {
-        "id": "r3_mirante",
+        "id": "r3_mirante", "contract": "Mirante da Rota 3", "reward": 130,
         "species": "jigglypuff",
         "habitat": "r3_mirante",
         "area": "Rota 3",
@@ -526,7 +526,7 @@
     },
     "extra_spawns": [
       {
-        "id": "lua_galeria",
+        "id": "lua_galeria", "contract": "Galeria da mina", "reward": 190, "contract_count": 5,
         "species": "zubat",
         "habitat": "lua_galeria",
         "area": "Monte Lua",
@@ -543,7 +543,7 @@
         "aggro": true
       },
       {
-        "id": "lua_pedreira",
+        "id": "lua_pedreira", "contract": "Trilhos da mina", "reward": 200, "contract_count": 5,
         "species": "geodude",
         "habitat": "lua_pedreira",
         "area": "Monte Lua",
@@ -560,7 +560,7 @@
         "aggro": true
       },
       {
-        "id": "lua_cogumelos",
+        "id": "lua_cogumelos", "contract": "Lago do Monte Lua", "reward": 135,
         "species": "paras",
         "habitat": "lua_cogumelos",
         "area": "Monte Lua",
@@ -594,7 +594,7 @@
         "aggro": true
       },
       {
-        "id": "lua_golbat",
+        "id": "lua_golbat", "contract": "Salão da Lua", "reward": 160,
         "species": "golbat",
         "habitat": "lua_golbat",
         "area": "Monte Lua",
@@ -611,7 +611,7 @@
         "aggro": true
       },
       {
-        "id": "lua_roda",
+        "id": "lua_roda", "contract": "Salão da Lua, à noite", "reward": 180,
         "species": "clefairy",
         "habitat": "lua_roda",
         "area": "Monte Lua",

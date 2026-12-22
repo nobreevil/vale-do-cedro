@@ -12,6 +12,7 @@ import pygame as p
 from vale.paths import ASSETS_DIR
 from vale.engine.forest import blank, C, dot, line
 from vale.engine.stage import give
+from vale.ui import focus
 from vale.ui.icons import ART, art
 
 DIR = ASSETS_DIR / "ui"
@@ -192,6 +193,7 @@ def box(s, x, y, w, h, alpha=205):
 
 def hot(s, r, on=False, over=False):
     """Linha de lista: a escolhida ganha fundo claro e um fio dourado."""
+    focus.mark(r)
     if on or over:
         card(s, *r, "ffffff", 0, 30 if on else 16)
     if on:
@@ -215,6 +217,7 @@ def _veil(size, amount):
 
 
 def shade(s, amount=120):
+    focus.begin()
     s.blit(_veil(s.get_size(), amount), (0, 0))
 
 
@@ -223,14 +226,15 @@ def sheet(s, x, y, w, h):
 
 
 def heading(s, x, y, title, icon=None, sub=""):
-    if icon in ART:
-        symbol(s, icon, x + 14, y + 20, 30)
-    label(s, x + (38 if icon in ART else 0), y + 20, title, 23, PAPER, "midleft", True)
+    if icon in ART or icon == "egg":
+        symbol(s, icon, x + 14, y + 20, 30 if icon in ART else 26, GOLD)
+    label(s, x + (38 if icon in ART or icon == "egg" else 0), y + 20, title, 23, PAPER, "midleft", True)
     if sub:
         label(s, x, y + 46, sub, 14, MUTED, "midleft")
 
 
 def button(s, g, x, y, w, h, txt, on=False):
+    focus.mark((x, y, w, h), on)
     over = p.Rect(x, y, w, h).collidepoint(g.cursor)
     if on:
         card(s, x, y, w, h, "ffd877" if over else GOLD)
@@ -252,6 +256,7 @@ def button(s, g, x, y, w, h, txt, on=False):
 
 def tab(s, rect, txt, on, over=False):
     r = p.Rect(rect)
+    focus.mark(r)
     if over and not on:
         card(s, *r, "ffffff", 0, 16)
     label(s, *r.center, txt, fit(txt, r.w - 10, 16), PAPER if on or over else MUTED, title=on)
@@ -364,6 +369,7 @@ def _stage(c, top, low):
 
 def stage(s, element, top=560, low=420):
     """Fundo na cor do tipo com o corte diagonal."""
+    focus.begin()
     s.blit(_stage(hue(element), top, low), (0, 0))
 
 

@@ -3,10 +3,11 @@ import pygame as pg
 
 from vale import controls
 from vale.catalog import get_catalog, type_ui_table
-from vale.gameplay import economy, evolution
+from vale.gameplay import economy, evolution, gear
 from vale.gameplay.pokemon import PokemonInstance
 from vale.net import clans, events, feats, market, social
 from vale.net.realm import Field, Form
+from vale.ui import focus
 from vale.ui.design import (C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, box, button, card, clip, fit, heading, hot, label, meter, paragraph,
                             portrait, rule, shade, sheet, symbol, tab, width)
 from vale.ui.trade import goods, lines, mons, picture
@@ -504,12 +505,16 @@ def draw_form(g, s):
     for i, (q, f) in enumerate(zip(form.fields, fields)):
         label(s, f.x, f.y - 12, q.title, 14, SOFT, 'midleft')
         card(s, *f, '101114', 0, 235, GOLD if i == form.at else '4a4f58')
+        focus.mark(f)
+        if i == form.at:
+            focus.typing(f)
         text = q.text + ('|' if i == form.at and g.net.t % 1 < .55 else '')
         while width(text, 17) > f.w - 24:
             text = text[1:]
         label(s, f.x + 12, f.centery, text, 17, PAPER, 'midleft')
     for i, d in enumerate(dots):
         card(s, *d, clans.COLORS[i])
+        focus.mark(d)
         if i == form.color:
             pg.draw.rect(s, C(PAPER), d.inflate(6, 6), 2)
     hint = form.hint(form.values)
@@ -767,7 +772,7 @@ def side(g, s, lot):
         im = portrait(form, 120, inst.shiny)
         s.blit(im, im.get_rect(midtop=(r.centerx, y - 6)))
         y += 130
-        for title, value in (('Espécie', form.capitalize()), ('Nível', level), ('Natureza', inst.nature), ('Potencial', f'{inst.iv_pct}%')):
+        for title, value in (('Espécie', form.capitalize()), ('Nível', level), ('Natureza', inst.nature), ('Potencial', f'{inst.iv_pct}%'), *carried(inst)):
             label(s, r.x + 16, y, title, 15, MUTED, 'midleft')
             label(s, r.right - 16, y, value, 16, PAPER, 'midright', True)
             y += 24
@@ -787,6 +792,10 @@ def side(g, s, lot):
     label(s, r.x + 16, foot + 28, f'Sai do Mercado em {lot.hours} h' if lot.hours else 'Sai do Mercado em menos de 1 h', 14, MUTED, 'midleft')
 
 
+def carried(inst):
+    return (('Item', gear.name(inst.held)),) if inst.held else ()
+
+
 def draw_sell(g, s, now):
     q, pr, items = g.net.realm, g.progress, rows(g)
     if not items:
@@ -795,6 +804,7 @@ def draw_sell(g, s, now):
     top = q.row // CELLS * CELLS
     for i, it in enumerate(items[top:top + CELLS]):
         r, on = rect(g, i), top + i == q.row
+        focus.mark(r)
         card(s, *r, '000000', 0, 120, (255, 255, 255, 30))
         if it[0] == 'mon':
             inst = pr.instances[it[1]]
@@ -814,7 +824,7 @@ def draw_sell(g, s, now):
         if now[0] == 'mon':
             inst = pr.instances[now[1]]
             level, _, _, form, *_ = inst.compute(lines())
-            title, facts = pr.name(now[1]), (('Espécie', form.capitalize()), ('Nível', level), ('Natureza', inst.nature), ('Potencial', f'{inst.iv_pct}%'))
+            title, facts = pr.name(now[1]), (('Espécie', form.capitalize()), ('Nível', level), ('Natureza', inst.nature), ('Potencial', f'{inst.iv_pct}%'), *carried(inst))
         else:
             title, facts = now[2], (('Na mochila', now[3]),)
         label(s, r.centerx, r.y + 28, title, fit(title, r.w - 30, 22), PAPER, title=True)

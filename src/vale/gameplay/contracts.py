@@ -12,6 +12,7 @@ class Job:
     target: str = ""
     count: int = 3
     stops: tuple = ()
+    cells: bool = False     # paradas em casas do Vale, e não na região antiga
 
     @property
     def goal(self):
@@ -47,11 +48,22 @@ def field_jobs():
                     f"{spec['contract']}  •  Nv. {lo}–{hi}",
                     spec["reward"],
                     name,
+                    spec.get("contract_count", 3),
                 )
 
 
 JOBS.update(field_jobs())
+# Rondas da região nova. Cada parada fica na trilha, longe dos selvagens agressivos.
+JOBS["ronda_floresta"] = Job("Ronda da Floresta", "Rota 2 e Floresta  •  Sem combate", 140, cells=True,
+                             stops=(("Rota 2", (43, -25)), ("Floresta de Viridian", (30, -36)), ("Encostas da Rota 2", (13, -47))))
+JOBS["ronda_rota3"] = Job("Ronda da Rota 3", "Pewter ao Sopé  •  Sem combate", 160, cells=True,
+                          stops=(("Entrada da Rota 3", (40, -55.5)), ("Portal do Monte Lua", (54, -65.8)), ("Volte à entrada da Rota 3", (40, -55.5))))
+JOBS["ronda_lua"] = Job("Ronda dos braseiros", "Trilha do Monte Lua  •  Sem combate", 200, cells=True,
+                        stops=(("Primeira galeria", (80, -41.4)), ("Lago subterrâneo", (86.7, -53)), ("Salão da Lua", (82.3, -64))))
 JOBS["fishing"] = Job("Poliwag", "Pesca no lago  •  Nv. 7–12", 100, "poliwag", 2)
+
+
+GEAR_CHANCE = .35      # Alfas e chefes podem deixar um item equipável
 
 
 def hunt_xp(level):
@@ -126,7 +138,11 @@ def patrol(g):
     journal = g.progress.journal
     stop = journal.next_stop()
     from vale.world import vale
-    if stop and vale.here(g.pos):
+    if stop and JOBS[journal.active].cells:
+        if not vale.here(g.pos):
+            return
+        stop = (stop[0], vale.point(*stop[1]))
+    elif stop and vale.here(g.pos):
         stop = (stop[0],vale.point(50 if journal.counts.get('patrol',0)==1 else 31,16))
     if not stop or g.pos.distance_to(stop[1]) > 85:
         return
@@ -171,7 +187,7 @@ def victory(g, target, count=1, share=1., helped=True):
     boss_stone = target[4] if len(target) > 4 else None
     journal = g.progress.journal
     changed = journal.record(species, count)
-    from vale.gameplay import boss, capture, economy, evolution
+    from vale.gameplay import boss, capture, economy, evolution, gear
     from pygame import Vector2 as V
 
     chain = int(getattr(g, "catch_chain", 0))
@@ -185,6 +201,8 @@ def victory(g, target, count=1, share=1., helped=True):
                 drop.coins *= 3
                 drop.items.append((economy.POTION_IDX, 1))
                 drop.items.append((economy.POKEBALL_IDX, 1))
+                if g.roll.random() < GEAR_CHANCE:
+                    drop.items.append((g.roll.choice(list(gear.slots().values())), 1))
             g.loot.append(drop)
     dropped = None
     for _ in range(max(1, int(count)) if helped else 0):

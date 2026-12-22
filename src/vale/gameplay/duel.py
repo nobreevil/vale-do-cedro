@@ -4,7 +4,7 @@ O adversário usa WildSpawn, IA e golpes dos selvagens. `field` diz quantos Pok�
 entram ao mesmo tempo. gym.py estende este duelo com as regras de cada líder.
 """
 from pygame import Vector2 as V
-from vale.gameplay import economy, mob
+from vale.gameplay import economy, mob, rules
 from vale.gameplay.wildlife import Territory
 
 LEAVE = 640         # Kaio se afastou tanto do duelo que desistiu
@@ -129,7 +129,7 @@ class Duel:
             sp.trainer = self.cfg['leader']
             sp.shiny = False
             sp.traits.update(shiny=False, ivs=default_ivs(18), nature='Dócil')
-            sp.max_hp = sp.hp = round(sp.max_hp * self.bulk(species))
+            sp.max_hp = sp.hp = round(rules.wild_top(level) * self.bulk(species))
             sp.ai.profile = Territory(notice=0, radius=900, reach=255, flee_health=0, cadence=3.3, leash=False)
             sp.actor.look(g.pet - sp.pos)
             self.foes.append(sp)
