@@ -3,6 +3,7 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
+from vale.gameplay import mob
 from vale.ui import jobs, gym as gym_ui
 from vale.gameplay import session, tutorial
 from vale import controls
@@ -257,6 +258,7 @@ class Game:
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.fallen=[];self.pet_down=None;self.rebound=None
+  self.lensed=False;self.tally=None;self.preview=None;self.next=0.
   self.auto_attack=bool(self.settings.auto_attack)
   self.auto_ready=0.0
   self.auto_shots=[]
@@ -422,8 +424,9 @@ class Game:
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None or instinct.helpless(self):return False
   if self.t<self.dodge_ready:
    self.msg(f'Esquiva em {self.dodge_ready-self.t:.1f} s');return False
-  if self.telegraphs:
-   tg=self.telegraphs[-1]
+  ahead=[tg for tg in mob.warnings(self) if tg.impact>=self.t]
+  if ahead:
+   tg=next((q for q in ahead if not q.outside(self.pet)),ahead[0])
    away=self.pet-tg.center if not hasattr(tg,'end') else (tg.end-tg.start_point).rotate(90)
    if away.length()<1:away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)
   else:
@@ -466,11 +469,73 @@ class Game:
     from vale.engine.shiny import recolor_shiny
     im=recolor_shiny(im,name)
    self.fallen.append(Fallen(im,self.wild.rig.anchor,self.wild,self.foe.copy(),1 if self.foe.x>=self.pet.x else -1,self.t,bool(self.duel)))
-   self.rebound=(lunge(self,self.t-self.hit),self.t)
+   if not self.lensed:self.rebound=(lunge(self,self.t-self.hit),self.t)
    self.audio('faint')
   self.statuses.clear('foe');self.telegraphs.clear()
+  if self.lensed:
+   self.spawns.bury(self,self.spawns.selected);return
+  spot,hit=self.foe.copy(),self.hit
   if self.spawns.selected is not None:self.spawns.release(self,mark_defeated=True)
   elif not self.legacy:self.spawns.defer_primary(self)
+  if self.tactical and mob.follow(self):
+   # O resto do grupo continua a luta e o golpe em área termina de aparecer.
+   self.hit=hit;self.impact_position=spot
+ def roll_damage(self,move):
+  """Dano do golpe do parceiro contra o alvo do momento."""
+  from vale.gameplay.tactics import compute_damage,move_category
+  af,al,ast=self._tactical_stats(True)
+  df,dl,dst=self._tactical_stats(False)
+  burned=self.statuses.has('pet','burn',self.t)
+  torrent=(move.element=='water' and self.life*3<=self.progress.max_hp)
+  intimidate=(df=='stantler' and move_category(move)=='physical')
+  return compute_damage(
+   move.power,move.element,move_category(move),af,al,ast,df,dst,
+   weather_rain=0 if east.inside(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
+   attacker_burned=burned,rng=self.roll,defender_level=dl,
+  )
+ def show_hit(self,res,move):
+  """Número, rótulos e efeito de status de um golpe que acertou o alvo do momento."""
+  from vale.gameplay.tactics import effectiveness_label,move_status_chance,STATUS_META
+  strong=res.effectiveness>=1.5
+  p_col='ffe259' if res.crit else '7aff92' if strong else '9fb6c8' if res.effectiveness<1 else '78eeff'
+  size=36 if res.crit else 30 if strong else 18 if res.effectiveness<1 else 22
+  self.popup(self.foe+V(84 if size>=30 else 66,-self.wild.rig.tag-6),str(res.amount),p_col,size,1.15 if size>=30 else .95)
+  if res.crit and not self.lensed:
+   self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CRÍTICO!','ffe259',22,1.15)
+  eff_lbl=effectiveness_label(res.effectiveness)
+  if eff_lbl and not self.lensed:
+   self.popup(self.foe+V(0,-self.wild.rig.tag-(76 if res.crit else 52)),eff_lbl[0],eff_lbl[1],19 if strong else 15,1.15)
+  if res.crit or res.effectiveness>=1.5 or res.amount>=30:
+   self.hitstop=0.055 if self.effects else 0.0
+  st_info=move_status_chance(move.name)
+  if st_info and self.hp>0 and self.roll.random()<st_info[1]:
+   eff=self.statuses.apply('foe',st_info[0],self.t)
+   self.popup(self.foe+V(-66,-self.wild.rig.tag-6),STATUS_META[eff.kind][0],eff.color,15,1.1)
+ def foe_strike(self):
+  """Resolve o golpe do selvagem no instante do impacto."""
+  self.counter=False
+  foe_frozen=self.statuses.has('foe','freeze',self.t);foe_stunned=self.statuses.has('foe','stun',self.t)
+  tg=self.telegraphs[-1] if self.telegraphs else None
+  if tg:tg.resolved=True
+  if foe_frozen or foe_stunned:
+   self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
+  elif self.field.consume_blind():pass
+  elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
+   target=contracts.encounter(self)
+   self.hp=max(0,self.hp-10)
+   self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONFUSO! -10','ffe070',17,1.0)
+   if self.hp==0:
+    self.down()
+    contracts.victory(self,target)
+  elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
+  elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.pet)):
+   self.popup(self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
+   self.audio('clinic2')
+  else:
+   if instinct.land(self) and self.effects:self.hitstop=0.04
+   if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
+    self.whiteout_age=0.0
+    self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
  def status_move(self):
   name=self.move.name
   status={'Poison Powder':'poison','Toxic Aura':'poison','Thunder Wave':'paralysis',
@@ -506,17 +571,7 @@ class Game:
    self.last_result=None
    if self.tactical:self.popup(self.pet+V(0,-72),f'+{-move.power} HP','78ffaa',18)
   elif self.tactical:
-   from vale.gameplay.tactics import compute_damage,move_category
-   af,al,ast=self._tactical_stats(True)
-   df,dl,dst=self._tactical_stats(False)
-   burned=self.statuses.has('pet','burn',self.t)
-   torrent=(move.element=='water' and self.life*3<=self.progress.max_hp)
-   intimidate=(df=='stantler' and move_category(move)=='physical')
-   res=compute_damage(
-    move.power,move.element,move_category(move),af,al,ast,df,dst,
-    weather_rain=0 if east.inside(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
-    attacker_burned=burned,rng=self.roll,defender_level=dl,
-   )
+   res=self.roll_damage(move)
    self.pending=res.amount
    self.damage=res.amount
    self.last_result=res
@@ -526,6 +581,7 @@ class Game:
    self.damage=self.pending
    self.last_result=None
  def earn(self,amount):
+  if self.tally is not None:self.tally.append(amount);return
   if not self.legacy:self.progress.journal.xp+=amount
   known={s.name for s in self.book if self.progress.level>=s.level}
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
@@ -899,6 +955,7 @@ class Game:
     if vale.here(self.pos):
      vale.arrive(self,vale.door(vale.nearest(self.pos)[1]))
     else:
+     mob.scatter(self)
      village.change(self,'hall',548,390,6)
      self.menu='done'
     for k in party.roster(self):
@@ -969,6 +1026,7 @@ class Game:
      if self.spawns.selected is not None:
       self.spawns.release(self,mark_defeated=True)
       self.caught=False
+      mob.follow(self)
      else:
       self.caught=True
       if not self.legacy:self.spawns.defer_primary(self)
@@ -1012,6 +1070,7 @@ class Game:
 
    if east.inside(self.foe)!=east.inside(self.pos):
     if self.spawns.selected:self.spawns.release(self)
+    mob.scatter(self)
     self.target_locked=False;self.goal=None
   if self.pos.distance_to(self.pet)>350:self.goal=None
   delta=(self.goal if self.goal is not None else self.pos)-self.pet
@@ -1050,11 +1109,15 @@ class Game:
    if self.t-self.hit<.65:self.hero.look(self.foe-self.pos)
   if self.active and self.hp and self.life and not self.caught:
    if self.status_due and self.t-self.hit>=self.move.impact:
-    self.status_due=False;self.status_move()
+    self.status_due=False
+    if self.move.name in instinct.INFLICTS:mob.afflict(self,self.move)
+    self.status_move()
    if self.pending and self.t-self.hit>=self.move.impact:
     if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
     target=contracts.encounter(self)
     defeated=0
+    self.tally=[];others=0
+    for sp in mob.victims(self,self.move):others+=mob.strike(self,sp,self.move)
     if self.move.name=='Absorb':
      self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
     if self.herd.selected:
@@ -1068,30 +1131,16 @@ class Game:
       if self.last_result:self.last_result=replace(self.last_result,amount=self.pending)
      self.hp=max(0,self.hp-self.pending);self.last_hits=1
      defeated=int(self.hp==0)
-     if self.tactical and self.last_result is not None:
-      from vale.gameplay.tactics import effectiveness_label,move_status_chance,STATUS_META
-      res=self.last_result
-      strong=res.effectiveness>=1.5
-      p_col='ffe259' if res.crit else '7aff92' if strong else '9fb6c8' if res.effectiveness<1 else '78eeff'
-      size=36 if res.crit else 30 if strong else 18 if res.effectiveness<1 else 22
-      self.popup(self.foe+V(84 if size>=30 else 66,-self.wild.rig.tag-6),str(res.amount),p_col,size,1.15 if size>=30 else .95)
-      if res.crit:
-       self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CRÍTICO!','ffe259',22,1.15)
-      eff_lbl=effectiveness_label(res.effectiveness)
-      if eff_lbl:
-       self.popup(self.foe+V(0,-self.wild.rig.tag-(76 if res.crit else 52)),eff_lbl[0],eff_lbl[1],19 if strong else 15,1.15)
-      if res.crit or res.effectiveness>=1.5 or res.amount>=30:
-       self.hitstop=0.055 if self.effects else 0.0
-      st_info=move_status_chance(self.move.name)
-      if st_info and self.hp>0 and self.roll.random()<st_info[1]:
-       eff=self.statuses.apply('foe',st_info[0],self.t)
-       self.popup(self.foe+V(-66,-self.wild.rig.tag-6),STATUS_META[eff.kind][0],eff.color,15,1.1)
+     if self.tactical and self.last_result is not None:self.show_hit(self.last_result,self.move)
      if self.spawns.selected is not None:
       self.spawns.selected.hp=self.hp
       if self.hp==0:
        self.down()
      elif self.hp==0 and not self.legacy:self.down()
     if defeated:contracts.victory(self,target,defeated)
+    gained,self.tally=sum(self.tally),None
+    if gained:self.earn(gained)
+    if others+defeated>1 and not self.herd.selected:self.popup(self.pet-V(0,self.companion.rig.tag+44),f'{others+defeated} DERROTADOS!','ffe259',26,1.5)
     self.pending=0
     if self.attack==3:
      self.wet.append((self.wave_center.copy(),self.t))
@@ -1099,27 +1148,7 @@ class Game:
    if self.counter and self.t-self.pulse>=self.foe_impact and self.hp:
     self.counter=False
     if self.tactical:
-     tg=self.telegraphs[-1] if self.telegraphs else None
-     if tg:tg.resolved=True
-     if foe_frozen or foe_stunned:
-      self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
-     elif self.field.consume_blind():pass
-     elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
-      target=contracts.encounter(self)
-      self.hp=max(0,self.hp-10)
-      self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONFUSO! -10','ffe070',17,1.0)
-      if self.hp==0:
-       self.down()
-       contracts.victory(self,target)
-     elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
-     elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.pet)):
-      self.popup(self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
-      self.audio('clinic2')
-     else:
-      if instinct.land(self) and self.effects:self.hitstop=0.04
-      if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
-       self.whiteout_age=0.0
-       self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
+     self.foe_strike()
     else:
      damage=0 if self.field.consume_blind() else 12 if self.progress.form=="stantler" else PSY.power
      self.life=max(0,self.life-round(damage*(.5 if self.t<self.guard_until else 1)))
@@ -1128,7 +1157,8 @@ class Game:
    for key,kind,dmg in self.statuses.step(self.t):
     target=contracts.encounter(self)
     col='ff7e4a' if kind=='burn' else 'c86eff'
-    if key=='foe':
+    if key not in ('foe','pet'):mob.tick(self,key,kind,dmg)
+    elif key=='foe':
      self.hp=max(0,self.hp-dmg)
      self.popup(self.foe+V(-66,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
      if self.hp==0:

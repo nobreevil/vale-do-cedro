@@ -14,6 +14,7 @@ from vale.paths import map_path
 from vale.engine import kanto
 from vale import controls
 from vale.gameplay.tactics import matchup
+from vale.gameplay.mob import reach_of
 from vale.ui.design import *
 
 ITEMS = get_catalog().item_names
@@ -350,6 +351,7 @@ def hotbar(g, s, icon):
     tip = None
     deer = g.progress.form == "stantler"
     foe = versus(g)
+    g.preview = None
     for i in range(-1, len(g.book)):
         x = 187 + i * 60
         if i < 0:
@@ -376,7 +378,8 @@ def hotbar(g, s, icon):
             locked = g.progress.level < skill.level
             wait = g.ready_in(skill)
             cd = skill.cooldown
-            info = f"Nv. {skill.level}      {skill.summary}      Alcance {skill.reach}      Recarga {cd:g} s"
+            wide = reach_of(skill.move)
+            info = f"Nv. {skill.level}      {skill.summary}      {'Área' if wide else 'Um alvo'}      Alcance {skill.reach}      Recarga {cd:g} s"
         hover = move_rect(i).collidepoint(g.cursor)
         current = i >= 0 and g.move == skill.move and g.t - g.hit < skill.move.duration
         y = 604 if hover else 608
@@ -406,6 +409,8 @@ def hotbar(g, s, icon):
         mult = matchup(skill.move, foe) if i >= 0 and foe and not locked else None
         if mult is not None and mult != 1:
             verdict(s, x + 17, y - 19, mult)
+        if hover and i >= 0 and not locked:
+            g.preview = skill.move
         if hover:
             tip = (name + "   /   " + TYPES.get(elem, TYPES["normal"])[0], info)
             if mult is not None and mult != 1:
@@ -561,6 +566,8 @@ def battle_list(g, s):
         )
         if locked:
             gem(s, r.right - 11, r.y + 29, 5, "ff4d5e")
+        elif e.get("engaged"):
+            symbol(s, "swords", r.right - 14, r.y + 29, 13, "ff7c88")
         elif e["aggro"]:
             gem(s, r.right - 11, r.y + 29, 4, "ffb347")
     if rows and not g.active:

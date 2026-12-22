@@ -110,7 +110,7 @@ def dwellers(g, i):
     """Espécies que vivem no lugar, com a faixa de nível."""
     found = {}
     pool = [(q['id'], q['species'], q['level_range']) for q in (g.primary_spec,)] + [
-            (q.id, q.species, q.level_range) for q in g.spawns.spawns]
+            (q.id.split('#')[0], q.species, q.level_range) for q in g.spawns.spawns]
     for name, species, (low, high) in pool:
         if name in PLACES[i][3]:
             a, b = found.get(species, (low, high))

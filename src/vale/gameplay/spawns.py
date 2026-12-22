@@ -7,6 +7,7 @@ from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.pokemon import roll_wild_traits
 from vale.gameplay.wildlife import Wildlife
+from vale.gameplay import mob
 from vale.gameplay.instinct import TEMPERS, provoke, territory
 
 
@@ -23,6 +24,9 @@ class WildSpawn:
         self.seed = seed
         self.alive = True
         self.respawn_at = None
+        self.engaged = False    # luta fora do alvo principal, ver mob.py
+        self.fight = None
+        self.struck = -10
         self.spawn(rng, now=0.0)
 
     def spawn(self, rng: Random, now: float = 0.0):
@@ -39,6 +43,8 @@ class WildSpawn:
         self.ai = Wildlife(self.home, territory(self.temper))
         self.alive = True
         self.respawn_at = None
+        self.engaged = False
+        self.fight = None
 
 
 class SpawnManager:
@@ -88,12 +94,24 @@ class SpawnManager:
             g.herd.selected = g.herd.saved = None
             g.hp = g.primary_max_hp
         if self.selected is not None and self.selected is not sp:
+            old = self.selected
             self._sync_selected_back(g)
+            if g.tactical and g.active and old.alive:
+                # Trocar de alvo não tira o anterior da luta.
+                mob.store(g, old)
+                old.engaged = True
+                mob.move_status(g, 'foe', old)
         elif self.selected is None:
             self._save_primary(g)
         if self.selected is not sp:
             g.counter = False
-            g.telegraphs.clear()
+            g.telegraphs = []
+            g.statuses.clear('foe')
+            if g.tactical and sp.engaged:
+                mob.load(g, sp)
+                mob.move_status(g, sp, 'foe')
+            sp.engaged = False
+            sp.fight = None
         self.selected = sp
         g.wild = sp.actor
         g.foe = sp.pos
@@ -113,19 +131,24 @@ class SpawnManager:
             sp.waypoint = g.waypoint
             sp.wait = g.wait
 
+    def bury(self, g, sp):
+        """Tira o derrotado ou capturado do mapa e agenda a volta."""
+        sp.alive = sp.engaged = False
+        sp.hp = 0
+        sp.fight = None
+        if getattr(sp, "fished", False) or getattr(sp, "is_boss", False) or getattr(sp, "trainer", None):
+            self.spawns.remove(sp)
+        else:
+            sp.respawn_at = g.t + sp.respawn_delay
+            if g.progress.starter:
+                g.progress.respawns[sp.id] = time() + sp.respawn_delay
+
     def release(self, g, mark_defeated: bool = False):
         sp = self.selected
         if sp is None:
             return
         if mark_defeated:
-            sp.alive = False
-            sp.hp = 0
-            if getattr(sp, "fished", False) or getattr(sp, "is_boss", False) or getattr(sp, "trainer", None):
-                self.spawns.remove(sp)
-            else:
-                sp.respawn_at = g.t + sp.respawn_delay
-                if g.progress.starter:
-                    g.progress.respawns[sp.id] = time() + sp.respawn_delay
+            self.bury(g, sp)
         else:
             self._sync_selected_back(g)
         self.selected = None
@@ -196,7 +219,7 @@ class SpawnManager:
             spos = g.foe if sp is self.selected else sp.pos
             out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
-                        'selected': sp is self.selected, 'aggro': sp.aggro,
+                        'selected': sp is self.selected, 'aggro': sp.aggro, 'engaged': sp.engaged,
                         'boss': bool(getattr(sp, 'is_boss', False))})
         from vale.world.east import inside
         out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or (e['selected'] and g.active))]
@@ -233,7 +256,7 @@ class SpawnManager:
         return True
 
     def patrol(self, g, dt, allowed, now):
-        for sp in self.spawns:
+        for sp in list(self.spawns):
             if not sp.alive:
                 if sp.respawn_at is not None and now >= sp.respawn_at:
                     g.progress.respawns.pop(sp.id, None)
@@ -244,6 +267,8 @@ class SpawnManager:
                 sp.hp = g.hp
                 continue
             if sp.pos.distance_squared_to(g.pos)>1100**2:
+                continue
+            if mob.drive(g, sp, dt, allowed):
                 continue
             if g.sleeping(sp.actor):
                 sp.actor.walking = False
@@ -260,6 +285,10 @@ class SpawnManager:
 
     def step(self, g, dt: float, allowed):
         self.patrol(g, dt, allowed, g.t)
+        if g.tactical:
+            mob.spread(g, allowed)
+            if not g.active:
+                mob.follow(g)
         provoke(g, self)
         # Open-world respawn for primary Stantler (only outside legacy test mode)
         if (not g.legacy) and getattr(g, 'primary_respawn_at', None) is not None and g.t >= g.primary_respawn_at:

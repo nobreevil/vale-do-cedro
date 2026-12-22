@@ -49,6 +49,14 @@ Comparar com `previews/Pallet-viva.mp4` da revisão 51ab499. Observar a cena com
 
 Comparar uma ronda completa com `previews/Viridian-e-Pewter.mp4` da revisão f20f807. Executar `python tests/test_city_life.py` e gravar com `python tools/demos/pallet_walk.py --cidades record`.
 
+### Impacto do combate · revisão 8760ddf aprovada ("ficou bom")
+
+Preservar o peso do nível no dano, os números maiores em críticos e golpes fortes, a queda dos derrotados e os selos de vantagem na barra. Comparar com `previews/combate-impacto.mp4` e executar `python tests/test_impact.py`.
+
+### Orientação do usuário · combate aberto a vários Pokémon
+
+O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGames. Toda mecânica nova de combate deve funcionar contra um alvo e contra um grupo. Executar `python tests/test_mob.py`. A primeira versão está em `previews/combate-em-grupo.mp4` e ainda aguarda a avaliação do usuário.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

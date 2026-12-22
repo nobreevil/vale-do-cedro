@@ -142,7 +142,7 @@ assert pad.move() == V() and not pad.run and not pad.shift
 # Mapa: todo selvagem fixo tem lugar, todo destino é alcançável e a simulação para.
 g = play()
 known = {i for q in atlas.PLACES for i in q[3]}
-wild = {g.primary_spec['id'], *(s.id for s in g.spawns.spawns if not getattr(s, 'boss', False))}
+wild = {g.primary_spec['id'], *(s.id.split('#')[0] for s in g.spawns.spawns if not getattr(s, 'boss', False))}
 assert known == wild, (known - wild, wild - known)
 for i, place in enumerate(atlas.PLACES):
     trip = atlas.Route(place[0], atlas.target(i))

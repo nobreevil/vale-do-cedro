@@ -86,6 +86,13 @@ def render(s,g,h,b,f):
   from vale.gameplay.tactics import draw_telegraph
   for tg in g.telegraphs:
    if not tg.resolved:draw_telegraph(s,tg,g.cam,t)
+ if g.tactical and not g.legacy:
+  from vale.gameplay import mob
+  from vale.gameplay.tactics import draw_telegraph
+  for tg in mob.warnings(g):
+   if tg not in g.telegraphs:draw_telegraph(s,tg,g.cam,t)
+  if g.active and not g.attempt and 0<=age<move.impact+.3 and move.power>=0:mob.floor(s,g,move,age/max(.05,move.impact),1-unit((age-move.impact)/.3))
+  elif visible and (g.active or g.target_locked) and g.preview:mob.floor(s,g,g.preview,0,.8)
  if getattr(g,'dodge_trail',None):
   for pt_w,exp in g.dodge_trail:
    k=unit((exp-t)/0.38)
@@ -137,6 +144,7 @@ def render(s,g,h,b,f):
   if s.get_rect().inflate(100,160).collidepoint(pt):
    images.append((pt,g.route_guide.pose(t)[0],g.route_guide))
  shiny_auras=[]
+ mobs=[];splash=[]
  boss_auras=[]
  if pet_shiny:
   shiny_auras.append((b,g.companion.rig.tag))
@@ -144,7 +152,12 @@ def render(s,g,h,b,f):
   for actor,q,sp in g.spawns.visible(g):
    pt=q-g.cam
    if -150<pt.x<s.get_width()+150 and -30<pt.y<s.get_height()+actor.rig.tag+16:
-    sp_im=actor.pose(t)[0]
+    struck=t-getattr(sp,'struck',-10)
+    sp_im,ports=actor.pose(t,shock=pulse(struck,.43)) if 0<struck<.43 else actor.pose(t)
+    if getattr(sp,'fight',None):
+     with mob.lens(g,sp):pt=pt+foe_fx.lunge(g)
+     mobs.append((sp,pt,ports))
+    if 0<struck<.5:splash.append((pt-V(0,actor.rig.tag*.5),struck))
     if sp.shiny:
      sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
      shiny_auras.append((pt,sp.actor.rig.tag))
@@ -224,6 +237,12 @@ def render(s,g,h,b,f):
  for ports,stamp in extra:psychic(s,ports,b-V(0,61),stamp)
  if move==WAVE and g.active and age<WAVE.duration:
   tide(s,[b+pt for pt in muzzles],g.wave_center-g.cam,age,g.effects)
+ for sp,pt,ports in mobs:
+  with mob.lens(g,sp):foe_fx.draw(s,g,pt,ports)
+ for pt,struck in splash:
+  from vale.engine.kanto import effect
+  effect(s,move,pt,(struck+.05)/.48,94)
+  light(s,pt,70,C('6a5a3a')[:3],1-struck/.5)
  if visible and g.active:
   if own:psychic(s,[f+pt for pt in orbs],b-V(0,61),counter)
   else:foe_fx.draw(s,g,f,orbs)

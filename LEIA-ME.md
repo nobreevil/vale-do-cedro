@@ -124,6 +124,10 @@ Em **Configurações → Teclas e controle** (também na pausa, tecla `O`) dá p
 
 O jogo aceita controles no padrão Xbox e os demais reconhecidos pelo SDL, inclusive ligados com o jogo aberto. A aba **Controle** lista os botões. A alavanca direita move o cursor para as telas que dependem do mouse.
 
+## Luta contra grupos
+
+Você pode enfrentar vários selvagens ao mesmo tempo. Golpes de energia acertam quem está em volta do alvo, jatos e feixes acertam quem está na linha, e golpes de contato acertam só um. Passe o mouse no golpe para ver a área no chão. Quem é atingido entra na luta, e territoriais e agressivos por perto também se juntam, se Kaio estiver fora da trilha. Quando o alvo cai, o mais próximo assume. A tecla T ou o clique trocam de alvo sem encerrar a luta. Para capturar um só, separe-o com golpes de contato.
+
 ## Vantagem e nível no combate
 
 Com um alvo travado, cada golpe da barra ganha um selo: seta verde se é forte contra ele, seta laranja se é fraco e X se não tem efeito. Seta dupla indica vantagem ou desvantagem de quatro vezes. Passe o mouse no golpe para ver o multiplicador.

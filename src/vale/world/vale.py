@@ -92,6 +92,7 @@ HUNTS = dict(
     pw_pedra=(8, -48),
     pw_areia=(18, -49),
 )
+GROUP = [(3, 0), (-3, 0), (0, 3), (0, -3), (3, 2), (-3, 2), (3, -2), (-3, -2), (2, 3), (-2, 3), (2, -3), (-2, -3), (4, 0), (-4, 0), (0, 4), (0, -4), (4, 3), (-4, 3), (4, -3), (-4, -3)]
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
     leader=(81.5, -26.35, "Falar com Brock"),
@@ -175,11 +176,49 @@ def patrol_route(x, y):
     ]
 
 
+def companions(g, specs):
+    """Mais indivíduos por ponto de encontro, para lutas contra grupos.
+
+    Os extras ficam em volta do ponto original, em chão livre, longe da trilha.
+    Um gerador à parte preserva os sorteios do jogo.
+    """
+    from random import Random
+    from vale.gameplay.spawns import WildSpawn
+
+    rng = Random()
+    rng.setstate(g.roll.getstate())
+    free, material = world().free, world().material
+    homes = [cell(V(s["route"][0])) for s in specs]
+    out = []
+    for s in specs:
+        x, y = HUNTS[s["id"]]
+        calm = s.get("temper", "arisco") == "arisco"
+        made = 0
+        for dx, dy in GROUP:
+            if made == (2 if calm else 1):
+                break
+            at = x + dx, y + dy
+            route = [V(q) for q in patrol_route(*at)]
+            if (
+                all(free(a.lerp(b, k / 4)) for a, b in zip(route, route[1:]) for k in range(5))
+                and all(material(q) not in (1, 2) for q in route)
+                and region(route[0]) == region(point(x, y))
+                and min(V(at).distance_to(h) for h in homes) >= 2.4
+            ):
+                made += 1
+                homes.append(at)
+                spec = dict(s, id=f"{s['id']}#{made + 1}", route=route)
+                out.append(WildSpawn(spec, 300 + len(out), rng))
+    return out
+
+
 def arrive(g, pos):
     g.footsteps = []
     g.target_locked = False
     if g.spawns.selected:
         g.spawns.release(g)
+    from vale.gameplay import mob
+    mob.scatter(g)
     g.pos = pos.copy()
     g.calm_until = g.t + 3
     g.pet = next(
@@ -332,6 +371,7 @@ def start(g):
         for s in east.MAPS[k]["extra_spawns"]
     ]
     g.spawns = SpawnManager(specs, g.roll)
+    g.spawns.spawns += companions(g, specs)
     g.route = [V(p) for p in patrol_route(53, 20)]
     g.initial_route = g.route.copy()
     g.foe = g.route[-1].copy()
