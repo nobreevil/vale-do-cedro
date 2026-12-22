@@ -50,7 +50,7 @@ def test_title_screen():
         save = Path(d) / 'progresso.json'
         # Without save file: no 'continue', 'new' starts immediately
         t = TitleScreen(save, Settings(None))
-        assert t.items == ['new', 'options', 'quit']
+        assert t.items == ['new', 'online', 'options', 'quit']
         t.key(p.K_RETURN)
         assert t.picking and t.result is None
         t.key(p.K_RETURN)

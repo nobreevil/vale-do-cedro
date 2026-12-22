@@ -3,9 +3,11 @@ __pycache__/
 *.pyc
 *.pyo
 progresso.json
+progresso-*.json
 *.tmp
 dex.png
 hall.png
 /dex.wav
 dex-raw.mp4
 configuracoes.json
+configuracoes-*.json

@@ -247,6 +247,8 @@ def compass(g, s):
     if hasattr(g, "spawns"):
         for _, pos, sp in g.spawns.visible(g):
             marks.append((pos, "ffe680" if sp.shiny else RED, False))
+    if g.net:
+        marks += [(q.pos, "d79bff", False) for q in g.net.visible()]
     for pos, c, keep in marks:
         d = (pos - g.pos) * (.1875 if here else .2)
         if keep:

@@ -5,7 +5,7 @@ from vale.catalog import get_catalog
 from vale.world import east
 from functools import lru_cache
 
-DAY_SECONDS=1440
+from vale.engine.sky import DAY_SECONDS
 # hour, surface response, air tint
 SKY=[
  (0,(78,101,150),(5,10,25)),(4.5,(78,100,150),(6,10,25)),

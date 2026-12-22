@@ -3,10 +3,8 @@ from functools import lru_cache
 from random import Random
 from vale.engine.forest import V,blank,p,cos,sin
 from vale.gameplay.combat import fade,light
+from vale.engine.sky import SKIES,NEXT
 
-SKIES={'Limpo':(0,0,0),'Chuva':(.58,0,.07),'Tempestade':(1,1,.14),'Neblina':(0,0,1)}
-NEXT={'Limpo':('Chuva','Chuva','Neblina'),'Chuva':('Tempestade','Tempestade','Neblina','Limpo'),
-      'Tempestade':('Chuva','Neblina'),'Neblina':('Limpo','Chuva')}
 PONDS=[(677,327,51),(664,531,69),(871,535,68),(759,379,38),(946,540,40),(537,449,26),(658,645,29),(1163,460,56),(1084,412,26)]
 rng=Random(72)
 DROPS=[(rng.random()*1200,rng.random()*760,rng.uniform(510,950),rng.random()) for i in range(1100)]
@@ -16,6 +14,7 @@ class Weather:
  def __init__(self,seed=None):
   self.rng=Random(seed)
   self.t=0
+  self.led=False  # no mundo online quem decide o clima é o servidor
   self.target='Limpo'
   self.start=0
   self.duration=1
@@ -54,7 +53,7 @@ class Weather:
 
  def step(self,dt,audio,cam):
   self.t+=dt
-  if self.t>=self.next:self.transition(self.rng.choice(NEXT[self.target]))
+  if self.t>=self.next and not self.led:self.transition(self.rng.choice(NEXT[self.target]))
   k=fade(self.t,self.start,self.start+self.duration)
   self.rain,self.storm,self.fog=(a+(b-a)*k for a,b in zip(self.origin,SKIES[self.target]))
   self.wet=max(0,min(1,self.wet+dt*(self.rain*.35-(1-self.rain)*.032)))

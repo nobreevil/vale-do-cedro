@@ -5,6 +5,7 @@ from math import sin, cos, pi
 from random import Random
 import pygame as p
 from pygame import Vector2 as V
+from vale.actors.looks import dress
 from vale.engine.kanto import strip
 from vale.engine import field_sheets as fs
 from vale.gameplay.combat import fade, light, star, ripple, C
@@ -147,6 +148,7 @@ def mount(g, s, h, human):
     u = fade(k, 0.24, 0.84)
     if u > 0:
         rider = fs.scaled(key, "player", row * 3 + col, 76 if not sea else 78)
+        rider = dress(rider, getattr(g, "look", 0))
         foot_y = rider.get_bounding_rect().bottom
         point = (base + h - q).lerp(saddle, u) - V(0, 42 * sin(pi * u))
         anchor = foot_y if sea else foot_y - 14

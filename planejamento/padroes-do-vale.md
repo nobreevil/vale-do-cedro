@@ -101,6 +101,11 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Pedido do usuário, válido para toda sala e área externa, atual ou futura. Nada flutua, nenhum móvel fica de frente para a parede, nenhum objeto entra em outro e fogo é pintado e se mexe.
 - Como verificar. Executar `tests/test_contact.py`, olhar cada tela ampliada e comparar com `previews/acabamento.mp4`.
 
+### Base online, aguardando avaliação
+
+- Autorizada em 22/12/2026, depois do acabamento das peças. O jogo é para ser um MMORPG: sistema novo já nasce pensando em vários jogadores e em janelas que não param o mundo.
+- Como verificar. Executar `tests/test_online.py` e comparar com `previews/mundo-online.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

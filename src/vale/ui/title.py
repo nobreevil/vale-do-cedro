@@ -7,6 +7,7 @@ import pygame as p
 from pygame import Vector2 as V
 from vale.ui import interface as ux
 from vale.ui.options import OptionsMenu
+from vale.ui.gate import Gate
 from vale.gameplay.progress import STARTERS, START_LEVEL
 
 W, H = 1100, 660
@@ -32,14 +33,16 @@ class TitleScreen:
         self.starter = self.starters[0]
         self.confirm = False
         self.options = None
+        self.gate = None        # entrada no mundo online
         self.summary = self._summary()
-        self.items = (["continue"] if self.summary else []) + ["new", "options", "quit"]
+        self.items = (["continue"] if self.summary else []) + ["new", "online", "options", "quit"]
         self._bg = None
         self._grade = None
 
     LABELS = {
         "continue": "Continuar",
         "new": "Novo jogo",
+        "online": "Jogar online",
         "options": "Configurações",
         "quit": "Sair",
     }
@@ -76,6 +79,8 @@ class TitleScreen:
             else:
                 self.picking = True
                 self.confirm = False
+        elif item == "online":
+            self.gate = Gate(self.settings, self.audio)
         elif item == "options":
             self.options = OptionsMenu(self.settings, self.on_change, self.audio)
         else:
@@ -90,15 +95,27 @@ class TitleScreen:
             self.audio("tick")
             self.starter = self.starters[i]
 
+    def type(self, text):
+        if self.gate and not self.picking:
+            self.gate.type(text)
+
     def key(self, k):
         if self.result is not None:
+            return
+        if self.gate and not self.picking:
+            self.gate.key(k)
+            if self.gate.closed:
+                self.gate = None
             return
         if self.picking:
             if k in (p.K_RETURN, p.K_SPACE):
                 self.audio("accept")
-                self.result = "new"
+                self.result = "online" if self.gate else "new"
             elif k == p.K_ESCAPE:
                 self.picking = False
+                if self.gate:
+                    self.gate.drop()
+                    self.gate = None
                 self.audio("dismiss")
             elif k in (p.K_a, p.K_d, p.K_LEFT, p.K_RIGHT):
                 delta = -1 if k in (p.K_LEFT, p.K_a) else 1
@@ -142,6 +159,11 @@ class TitleScreen:
                 if self.pick_rect(i).collidepoint(q):
                     self.select(i)
             return
+        if self.gate:
+            self.gate.click(q)
+            if self.gate.closed:
+                self.gate = None
+            return
         if self.options is not None:
             self.options.click(q)
             if self.options.closed:
@@ -160,7 +182,7 @@ class TitleScreen:
                 return
 
     def pointer(self, cursor):
-        if self.picking or self.options or self.confirm:
+        if self.picking or self.options or self.confirm or self.gate:
             return
         for i in range(len(self.items)):
             if self.button_rect(i).collidepoint(cursor):
@@ -172,6 +194,13 @@ class TitleScreen:
     def step(self, dt):
         self.t += dt
         self.focus += (self.sel - self.focus) * min(1, dt * 19)
+        if self.gate:
+            self.gate.step(dt)
+            if self.gate.ready and not self.picking and self.result is None:
+                if self.summary:
+                    self.result = "online"
+                else:
+                    self.picking = True     # quem ainda não tem jornada escolhe o inicial antes
 
     def backdrop(self):
         if self._bg is None:
@@ -302,6 +331,8 @@ class TitleScreen:
             ux.label(s, 330, 366, text, 16, ux.GOLD, "midleft", True)
             ux.button(s, self, *CONFIRM_OK, "Enter    Substituir")
             ux.button(s, self, *CONFIRM_NO, "Esc    Cancelar", True)
+        if self.gate:
+            self.gate.draw(s, cursor)
         if self.options is not None:
             self.options.draw(s, cursor)
 

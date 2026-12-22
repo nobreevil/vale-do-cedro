@@ -1,0 +1,88 @@
+"""Mensagens trocadas com o servidor: uma linha de JSON por mensagem.
+
+Tudo o que chega pela rede passa por aqui antes de ser usado, dos dois lados.
+"""
+import json
+from math import isfinite
+import re
+import unicodedata
+
+VERSION = 1
+PORT = 7531
+MAX_LINE = 4096         # maior linha aceita de um jogador
+MAX_REPLY = 1 << 18     # maior linha aceita do servidor
+NAME_MAX, TEXT_MAX = 14, 120
+LOOKS = 6
+MODES = ('', 'Ride', 'Fly', 'Surf')
+WORD = re.compile(r'[a-z0-9_-]{0,24}')
+TOKEN = re.compile(r'[0-9a-f]{32}')
+
+
+def encode(msg):
+    return json.dumps(msg, ensure_ascii=False, separators=(',', ':')).encode() + b'\n'
+
+
+def decode(line):
+    """Dicionário com o campo `t`, ou None para qualquer outra coisa."""
+    try:
+        msg = json.loads(line)
+    except (ValueError, RecursionError):
+        return None
+    return msg if isinstance(msg, dict) and isinstance(msg.get('t'), str) else None
+
+
+def number(v, low, high):
+    return type(v) in (int, float) and isfinite(v) and low <= v <= high
+
+
+def plain(text, limit):
+    """Texto numa linha só, sem caracteres de controle ou invisíveis."""
+    if not isinstance(text, str):
+        return ''
+    text = unicodedata.normalize('NFC', text[:limit * 4])
+    text = ''.join(c if c.isprintable() else ' ' for c in text)
+    return ' '.join(text.split())[:limit].strip()
+
+
+def clean_name(text):
+    """Nome de 2 a 14 letras, números, espaços, hífen ou sublinhado. '' se não servir."""
+    name = plain(text, 60)
+    good = 2 <= len(name) <= NAME_MAX and all(c.isalnum() or c in ' -_' for c in name)
+    return name if good and any(c.isalpha() for c in name) else ''
+
+
+def clean_text(text):
+    return plain(text, TEXT_MAX)
+
+
+def clean_state(raw):
+    """O que os outros veem de um jogador. None se algum campo não fizer sentido.
+
+    p posição, q parceiro, f e g direção de cada um, w e u andando, r sala,
+    k espécie, l nível, s shiny, a parceiro de pé, m montaria.
+    """
+    if not isinstance(raw, dict):
+        return None
+    for key in 'pq':
+        at = raw.get(key)
+        if not (isinstance(at, list) and len(at) == 2 and all(number(v, -1e6, 1e6) for v in at)):
+            return None
+    if not all(type(raw.get(k)) is int and 0 <= raw[k] < 8 for k in 'fg'):
+        return None
+    if not all(isinstance(raw.get(k), str) and WORD.fullmatch(raw[k]) for k in 'rk'):
+        return None
+    if type(raw.get('l')) is not int or not 1 <= raw['l'] <= 100 or raw.get('m') not in MODES:
+        return None
+    return dict(p=[round(v, 1) for v in raw['p']], q=[round(v, 1) for v in raw['q']], f=raw['f'], g=raw['g'],
+                r=raw['r'], k=raw['k'], l=raw['l'], m=raw['m'], **{k: int(bool(raw.get(k))) for k in 'wusa'})
+
+
+def address(text, port=PORT):
+    """'casa.exemplo:7531' em (host, porta), ou None."""
+    text = (text or '').strip()
+    host, _, tail = text.partition(':')
+    if tail:
+        if not tail.isascii() or not tail.isdigit() or not 0 < int(tail) < 65536:
+            return None
+        port = int(tail)
+    return (host, port) if re.fullmatch(r'[A-Za-z0-9.-]{1,253}', host) else None

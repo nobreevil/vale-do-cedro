@@ -311,10 +311,19 @@ def room_draw(g, s):
         fire(g, s, room)
     if vale.here(g.pos) and room == "vr_shop":
         vale.life.merchant(g, s)
-    im = pg.transform.scale_by(g.hero.pose(g.clock)[0], ROOM_SCALE)
-    x, y = round(g.indoor.x), round(g.indoor.y)
-    s.blit(_room_shadow(), (x - 42, y - 13))
-    s.blit(im, (x - im.width // 2, y - ROOM_SCALE * g.hero.rig.anchor))
+    people = [(g.indoor, g.hero, None)]
+    if g.net:
+        from vale.net.online import place
+        people += [(q.pos, q.hero, q) for q in g.net.visible(place(g))]
+        people.sort(key=lambda q: q[0].y)
+    for at, hero, _ in people:
+        im = pg.transform.scale_by(hero.pose(g.clock)[0], ROOM_SCALE)
+        x, y = round(at.x), round(at.y)
+        s.blit(_room_shadow(), (x - 42, y - 13))
+        s.blit(im, (x - im.width // 2, y - ROOM_SCALE * hero.rig.anchor))
+    if g.net:
+        from vale.ui.chat import indoors
+        indoors(g, s, [(at, q) for at, _, q in people])
     label = (
         "Sair"
         if g.indoor.y > 530

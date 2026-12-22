@@ -1,5 +1,6 @@
 """Continuar de onde parou: posição, vida, horário, arquivos antigos e casos difíceis."""
 import json
+from types import SimpleNamespace
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
@@ -117,7 +118,7 @@ if __name__ == '__main__':
 
         # O laço real grava ao pausar e ao fechar a janela.
         moments = []
-        game.run_title = lambda *a: ('continue', None)
+        game.run_title = lambda *a: SimpleNamespace(summary='sim', result='continue', gate=None)
         real = session.store
         session.store = lambda g: (moments.append(g.paused), real(g))
         events = [[], [p.event.Event(p.KEYDOWN, key=p.K_ESCAPE)], [p.event.Event(p.QUIT)]]

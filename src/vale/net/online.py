@@ -1,0 +1,268 @@
+"""O mundo online visto por um jogo: vizinhos, relógio, clima e conversa.
+
+`Game.net` guarda uma instância. Sem ela (None) o jogo é o de sempre.
+"""
+from math import tau
+from types import SimpleNamespace
+
+from pygame import Vector2 as V
+
+from vale.actors import looks
+from vale.engine.motion import Motion
+from vale.engine.sky import SKIES
+from vale.net.protocol import LOOKS, clean_name, clean_state, clean_text, number
+from vale.ui.chat import Chat
+
+DELAY = .16             # os vizinhos são vistos um instante atrás, para andar sem saltos
+RATE = 12               # posições enviadas por segundo
+JUMP = 190              # deslocamento que conta como viagem, não como passo
+OWN_SKY = 45            # Rain Dance vale só para quem usou, por este tempo
+
+
+def place(g):
+    """Sala em que o jogador está. Os Centros usam o mesmo cômodo, então a cidade entra no nome."""
+    if not g.room:
+        return ''
+    from vale.world import vale
+    city = vale.nearest(g.pos)[0]
+    return f"{g.room}-{sum(map(ord, city)) % 1000}"
+
+
+def outline(g):
+    """O que os outros precisam saber para desenhar este jogador."""
+    at = g.indoor if g.room else g.pos
+    inst = g.progress.instance()
+    return dict(p=[round(at.x, 1), round(at.y, 1)], q=[round(g.pet.x, 1), round(g.pet.y, 1)],
+                f=int(g.hero.facing) % 8, g=int(g.companion.facing) % 8,
+                w=int(bool(g.hero.walking)), u=int(bool(g.companion.walking)),
+                r=place(g), k=g.progress.form, l=int(g.progress.level), s=int(bool(inst.shiny)),
+                a=int(g.life > 0), m=g.field.mode or '')
+
+
+class Peer:
+    """Outro jogador, com os mesmos Motion do elenco local."""
+
+    def __init__(self, uid, name, look):
+        self.id, self.name = uid, name
+        self.look = look if type(look) is int and 0 <= look < LOOKS else 0
+        self.hero = Motion(looks.rig(self.look), seed=uid)
+        self.pet = None
+        self.form = None
+        self.samples = []
+        self.state = None
+        self.pos, self.pet_pos = V(), V()
+        self.text, self.said = '', -99.
+
+    def push(self, state, now):
+        old = self.samples[-1] if self.samples else None
+        item = (now, V(state['p']), V(state['q']), state)
+        if old:
+            far = old[1].distance_to(item[1]) > JUMP or old[3]['r'] != state['r']
+            if far:
+                self.samples, self.state = [], None
+            elif now - old[0] > 2 / RATE:
+                self.samples.append((now - 1 / RATE, *old[1:]))     # estava parado até agora há pouco
+        self.samples = (self.samples + [item])[-24:]
+
+    def step(self, now, dt):
+        from vale.actors.actors import RIGS
+        if not self.samples:
+            return
+        t = now - DELAY
+        while len(self.samples) > 2 and self.samples[1][0] <= t:
+            self.samples.pop(0)
+        a, b = self.samples[0], self.samples[min(1, len(self.samples) - 1)]
+        k = max(0., min(1., (t - a[0]) / (b[0] - a[0]))) if b[0] > a[0] else 1.
+        first, state = self.state is None, (b if k > 0 else a)[3]
+        pos, pet_pos = a[1].lerp(b[1], k), a[2].lerp(b[2], k)
+        if state['k'] != self.form:
+            self.form = state['k']
+            self.pet = Motion(RIGS[self.form], seed=self.id + 50) if self.form in RIGS else None
+            first = True
+        moves = [(self.hero, self.pos, pos, state['f'], state['w'])]
+        if self.pet:
+            moves.append((self.pet, self.pet_pos, pet_pos, state['g'], state['u'] or state['m'] and state['w']))
+        for actor, old, new, face, walking in moves:
+            step = 0 if first else old.distance_to(new)
+            actor.facing = face
+            actor.walking = bool(step > .01 and (walking or step > .5))
+            if actor.walking:
+                actor.phase = (actor.phase + tau * step / actor.rig.stride) % tau
+            actor.react(dt)
+        self.pos, self.pet_pos, self.state = pos, pet_pos, state
+
+    @property
+    def room(self):
+        return self.state['r'] if self.state else None
+
+
+class Online:
+    def __init__(self, link, name, look, note=''):
+        self.link, self.name, self.look = link, name, look
+        self.id = None
+        self.t, self.wait, self.last = 0., 0., None
+        self.hour, self.sky, self.pace = 11., 'Limpo', 1 / 60
+        self.people = {}        # id -> (nome, roupa) de todos no mundo
+        self.peers = {}         # id -> Peer de quem está por perto
+        self.chat = Chat(self)
+        self.text, self.said = '', -99.
+        self.synced = False
+        self.was = 'on'
+        if note:
+            self.chat.add('', note, 'note')
+
+    @property
+    def on(self):
+        return self.link.status == 'on' and self.id is not None
+
+    @property
+    def count(self):
+        return len(self.people) + 1
+
+    def start(self, g):
+        """Liga este mundo ao jogo de quem entrou."""
+        g.net = self
+        g.look = self.look
+        g.hero.rig = looks.rig(self.look)
+
+    def close(self):
+        self.link.close()
+
+    def say(self, text):
+        text = clean_text(text)
+        if text:
+            if self.on:
+                self.link.send(dict(t='say', text=text))
+            else:
+                self.chat.add('', 'Sem conexão. A mensagem não foi enviada.', 'note')
+
+    # ----- o que chega ------------------------------------------------------
+    def receive(self, msg):
+        kind = msg['t']
+        if kind == 'welcome':
+            self.id, self.peers, self.people = msg.get('id'), {}, {}
+            for row in self.rows(msg.get('who')):
+                self.meet(*row)
+            self.clock(msg)
+            self.synced, self.last = False, None
+        elif kind == 'join':
+            for row in self.rows([[msg.get('id'), msg.get('name'), msg.get('look')]]):
+                self.meet(*row)
+                self.chat.add('', f'{row[1]} entrou no Vale.', 'note')
+        elif kind == 'leave':
+            uid = msg.get('id')
+            if type(uid) is int and uid in self.people:
+                self.chat.add('', f'{self.people.pop(uid)[0]} saiu.', 'note')
+                self.peers.pop(uid, None)
+        elif kind == 'near':
+            for uid in msg.get('off') or ():
+                if type(uid) is int:
+                    self.peers.pop(uid, None)
+            for item in msg.get('on') or ():
+                if isinstance(item, list) and len(item) == 2 and type(item[0]) is int and item[0] in self.people:
+                    state = clean_state(item[1])
+                    if state:
+                        peer = self.peers.get(item[0]) or Peer(item[0], *self.people[item[0]])
+                        self.peers[item[0]] = peer
+                        peer.push(state, self.t)
+        elif kind == 'say':
+            name, text, uid = clean_name(msg.get('name')), clean_text(msg.get('text')), msg.get('id')
+            if name and text:
+                self.chat.add(name, text, 'mine' if uid == self.id else 'say')
+                who = self if uid == self.id else self.peers.get(uid) if type(uid) is int else None
+                if who:
+                    who.text, who.said = text, self.t
+        elif kind == 'sky':
+            self.clock(msg)
+        elif kind == 'note':
+            self.chat.add('', clean_text(msg.get('text')), 'note')
+
+    @staticmethod
+    def rows(raw):
+        for q in raw if isinstance(raw, list) else ():
+            if isinstance(q, list) and len(q) == 3 and type(q[0]) is int and clean_name(q[1]):
+                yield q[0], clean_name(q[1]), q[2]
+
+    def meet(self, uid, name, look):
+        self.people[uid] = (name, look)
+
+    def clock(self, msg):
+        if number(msg.get('hour'), 0, 24):
+            self.hour = float(msg['hour']) % 24
+        if isinstance(msg.get('sky'), str) and msg['sky'] in SKIES:
+            self.sky = msg['sky']
+
+    # ----- a cada passo do jogo ------------------------------------------------
+    def tick(self, g, dt):
+        self.t += dt
+        for msg in self.link.take():
+            self.receive(msg)
+        status = self.link.status
+        if status != self.was:
+            if status == 'lost':
+                self.chat.add('', 'A conexão caiu. Tentando voltar.', 'note')
+            elif status == 'closed':
+                self.chat.add('', self.link.why or 'Você saiu do mundo online.', 'note')
+            elif status == 'on':
+                self.chat.add('', 'Conexão refeita.', 'note')
+            self.was = status
+        if not self.on:
+            self.peers.clear()
+            self.people.clear()
+        self.weather(g, dt)
+        for peer in self.peers.values():
+            peer.step(self.t, dt)
+        self.chat.step(dt)
+        self.wait -= dt
+        if self.on and self.wait <= 0:
+            self.wait = 1 / RATE
+            now = outline(g)
+            if now != self.last:
+                self.last = now
+                self.link.send(dict(t='state', s=now))
+
+    def weather(self, g, dt):
+        """Todos veem a mesma hora e o mesmo céu, inclusive quem está numa sala ou num menu."""
+        sky = g.weather
+        sky.led = self.on
+        self.hour = (self.hour + 24 * dt / g.day_seconds) % 24
+        if not self.on:
+            self.hour = g.hour
+            return
+        g.hour = self.hour
+        if not self.synced:
+            self.synced = True
+            sky.transition(self.sky, .01)
+        elif sky.target != self.sky and not g.duel and sky.t - sky.start > (OWN_SKY if self.last_sky == self.sky else 0):
+            sky.transition(self.sky)
+        self.last_sky = self.sky
+        if g.room:
+            sky.step(dt, lambda key: None, g.cam)
+
+    last_sky = None
+
+    # ----- desenho ---------------------------------------------------------------
+    def visible(self, room=''):
+        return [q for q in self.peers.values() if q.state and q.room == room]
+
+    def images(self, g, s):
+        """Peças dos vizinhos para render.draw_group, na mesma ordem de profundidade."""
+        from vale.engine import field_fx, shiny
+        from vale.gameplay.field import Field
+        out, area = [], s.get_rect().inflate(340, 340)
+        for q in self.visible():
+            at, by, st = q.pos - g.cam, q.pet_pos - g.cam, q.state
+            if not area.collidepoint(at):
+                continue
+            human = q.hero.pose(g.t)[0]
+            if st['m'] and q.pet:
+                f = SimpleNamespace(mode=st['m'], casting=None, phase=1, exiting=False, start_pet=q.pos, g=g)
+                f.elevation = Field.elevation.fget(f)
+                out.append(field_fx.mount(SimpleNamespace(field=f, companion=q.pet, progress=SimpleNamespace(form=q.form), t=g.t,
+                                                          cam=g.cam, hero=q.hero, look=q.look), s, at, human))
+                continue
+            out.append((at, human, q.hero))
+            if q.pet and st['a']:
+                im = q.pet.pose(g.t)[0]
+                out.append((by, shiny.recolor_shiny(im, q.form) if st['s'] else im, q.pet))
+        return out

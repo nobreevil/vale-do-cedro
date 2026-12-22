@@ -5,6 +5,7 @@ ROOT/'configuracoes.json' so choices survive between sessions.
 """
 from pathlib import Path
 import json
+from secrets import token_hex
 from vale import controls
 
 DEFAULTS = {
@@ -19,6 +20,16 @@ DEFAULTS = {
 
 # Shared live volume table read by combat.play() and lighting.mix_forest().
 VOLUME = {'music': DEFAULTS['music'], 'sfx': DEFAULTS['sfx']}
+
+
+def _identity(raw):
+    """Nome, roupa, servidor e chave do jogador no mundo online."""
+    from vale.net.protocol import LOOKS, TOKEN, clean_name
+    raw = raw if isinstance(raw, dict) else {}
+    server, look, token = raw.get('server'), raw.get('look'), raw.get('token')
+    return dict(name=clean_name(raw.get('name')), server=server[:80] if isinstance(server, str) else '',
+                look=look if type(look) is int and 0 <= look < LOOKS else 0,
+                token=token if isinstance(token, str) and TOKEN.fullmatch(token) else token_hex(16))
 
 
 def _clamp01(v):
@@ -43,6 +54,7 @@ class Settings:
                         self.data[k] = _clamp01(v)
             except (OSError, ValueError, TypeError):
                 pass
+        self.net = _identity(raw.get('net') if isinstance(raw, dict) else None)
         controls.load(raw.get('keys') if isinstance(raw, dict) else None)
         self.apply_volume()
 
@@ -59,6 +71,10 @@ class Settings:
         self.apply_volume()
         self.save()
 
+    def identify(self, **values):
+        self.net = _identity(self.net | values)
+        self.save()
+
     def toggle(self, key):
         self.set(key, not self.data[key])
 
@@ -73,6 +89,6 @@ class Settings:
         if not self.path:
             return
         try:
-            self.path.write_text(json.dumps(self.data | {'keys': controls.changed()}, indent=1), encoding='utf-8')
+            self.path.write_text(json.dumps(self.data | {'keys': controls.changed(), 'net': self.net}, indent=1), encoding='utf-8')
         except OSError:
             pass

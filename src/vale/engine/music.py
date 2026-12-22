@@ -63,7 +63,7 @@ class Deck:
         elif fighting(g):
             self.theme, self.calm = 'batalha', HOLD
         else:
-            if not (g.paused or g.bag or g.dex is not None):
+            if g.net or not (g.paused or g.bag or g.dex is not None):
                 self.calm = max(0, self.calm - dt)
             if g.area or g.room or not g.life or not self.calm:
                 self.theme = self.scene

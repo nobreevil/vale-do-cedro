@@ -136,6 +136,7 @@ def render(s,g,h,b,f):
     if 0<=stamp<1.55:extra.append(([pt+v for v in ports],stamp))
     if hit:light(s,pt-V(0,55),92,AQUA,hit)
    else:images.append((pt,actor.pose(t)[0],actor))
+ if g.net:images.extend(g.net.images(g,s))
  for key,(actor,pos) in getattr(g,'residents',{}).items():
   pt=pos-g.cam
   if s.get_rect().inflate(120,190).collidepoint(pt):

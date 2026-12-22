@@ -25,17 +25,17 @@ def clip(name):
 
 
 class Recorder:
-    def __init__(self, out):
+    def __init__(self, out, size=(1100, 720)):
         ensure_display()
         self.out, self.count, self.cues, self.levels = Path(out), 0, [], []
-        self.frame = p.Surface((1100, 720))
+        self.frame = p.Surface(size)
         music.deck.reset()
 
     def __enter__(self):
         self.box = tempfile.TemporaryDirectory()
         self.tmp = Path(self.box.name)
         self.pipe = subprocess.Popen(
-            ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1100x720', '-r', str(FPS),
+            ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % self.frame.get_size(), '-r', str(FPS),
              '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p', str(self.tmp / 'raw.mp4')],
             stdin=subprocess.PIPE)
         return self

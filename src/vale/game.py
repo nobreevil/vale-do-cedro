@@ -12,6 +12,7 @@ from vale.engine import faint
 from vale.engine.faint import Fallen
 from vale.ui import atlas
 from vale.ui import tutorial as tutor_ui
+from vale.ui import chat
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
 from vale.gameplay.growth_fx import growth_fx
@@ -256,6 +257,7 @@ class Game:
   self.telegraphs=[]
   self.foe_move=PSY;self.foe_delay=0.;self.foe_aim=None;self.foe_sound=False
   self.pet_immune=0;self.calm_until=0
+  self.net=None;self.look=0  # mundo online (vale.net.online.Online), ou None
   self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
   self.atlas=None;self.goals=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
@@ -392,13 +394,24 @@ class Game:
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
  def press(self,k):
   """Entrada do teclado físico, com as teclas escolhidas nas configurações."""
+  if self.net and self.net.chat.typing:self.net.chat.key(self,k);return
   k=k if self.modal() else controls.translate(k)
   if k is not None:self.keydown(k)
+ def window(self):
+  """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
+  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options)))
+ def talk(self):
+  """Abre a conversa. Devolve False fora do mundo online."""
+  if not self.net or self.window():return False
+  self.net.chat.open(self)
+  return True
  def type(self,text):
   """Texto digitado, só quando a ficha está pedindo um apelido."""
-  if self.summary is not None:summary.type_text(self,text)
+  if self.net and self.net.chat.typing:self.net.chat.type(text)
+  elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
   if self.summary is not None:summary.key(self,k);return
+  if k==p.K_o and self.talk():return
   if self.room and self.shop is None:pallet.room_key(self,k);return
   if self.shop is not None:
    self.shop.key(k)
@@ -823,7 +836,7 @@ class Game:
    return
   if k==p.K_ESCAPE:
    self.paused=not self.paused
-   if p.mixer.get_init():
+   if p.mixer.get_init() and not self.net:
     for channel in (4,*range(music.RESERVED,p.mixer.get_num_channels())):
      ch=p.mixer.Channel(channel)
      (ch.pause if self.paused else ch.unpause)()
@@ -836,6 +849,8 @@ class Game:
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:return
   if k==p.K_RETURN and pallet.interact(self):return
   if k==p.K_RETURN and east.spot(self):east.interact(self);return
+  if k==p.K_RETURN and self.talk():return
+  if k==p.K_o:self.msg('A conversa funciona no mundo online.');return
   if k==p.K_l and not self.legacy:
    if (self.active and self.hp and not self.caught) or self.pending or self.counter or self.auto_shots or not self.life:
     self.msg('Saia do combate para consultar o mural.');return
@@ -944,6 +959,9 @@ class Game:
   self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
   self.veil=max(0.,self.veil-dt)
+  if self.net:
+   self.net.tick(self,dt)
+   if self.window() or self.net.chat.typing:d=V()
   self._advance(dt,d)
   self.steps.tick(self)
   tutorial.tick(self,dt)
@@ -951,20 +969,26 @@ class Game:
   atlas.step(self)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
-  if self.room and self.shop is None:pallet.room_step(self,dt,d);return
-  if self.shop is not None:
-   self.clock+=dt;self.t+=dt;return
-  if self.board:return
-  if self.atlas is not None or self.goals is not None or self.summary is not None:self.menu_age+=dt;return
-  if self.trial:self.clock+=dt;return
+  live=self.net is not None
+  if self.room and (live or self.shop is None):pallet.room_step(self,dt,d);return
+  if live:
+   if self.shop is not None or self.trial:self.clock+=dt
+   if self.trial:self.calm_until=max(self.calm_until,self.t+1)
+  else:
+   if self.shop is not None:
+    self.clock+=dt;self.t+=dt;return
+   if self.board:return
+   if self.atlas is not None or self.goals is not None or self.summary is not None:self.menu_age+=dt;return
+   if self.trial:self.clock+=dt;return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
   self.last_overlay=overlay
   self.hover_time=self.hover_time+dt if self.cursor.y>=ux.BAR_Y and ux.BAR_X<=self.cursor.x<=ux.action_rect(4).right and not p.Rect(350,596,400,64).collidepoint(self.cursor) and not self.bag and not self.paused else 0.
   self.bar_time=.45 if self.hover_time>.24 or (self.bar_time>0 and self.cursor.y>=ux.BAR_Y-4 and ux.BAR_X<=self.cursor.x<=ux.action_rect(4).right) else max(0,self.bar_time-dt)
   if self.dex is not None:
-   self.dex_time+=dt;self.specimen.react(dt);return
-  if self.paused:return
+   self.dex_time+=dt;self.specimen.react(dt)
+   if not live:return
+  if self.paused and not live:return
   if self.whiteout_age is not None:
    self.field.menu=self.field.aim=False
    self.field.casting=None
@@ -1012,7 +1036,7 @@ class Game:
   else:
    self._cam_pos=self._cam_target()
   self.weather.step(dt,self.audio,self.cam)
-  self.hour=(self.hour+24*dt/self.day_seconds)%24
+  if not live or not self.net.on:self.hour=(self.hour+24*dt/self.day_seconds)%24
   self.wet=[item for item in self.wet if self.t-item[1]<4.5]
   self.popups=[pp for pp in self.popups if self.t-pp.born<pp.duration]
   self.fallen=[q for q in self.fallen if self.t-q.born<faint.END]
@@ -1232,6 +1256,7 @@ class Game:
   self.crossing()
   if self.room:
    pallet.room_draw(self,ui)
+   if self.net and not self.window():self.net.chat.draw(self,ui,590,20)
    if self.menu=="depot":ux.depot(ui,self,icon)
    if self.summary is not None:summary.draw(self,ui)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
@@ -1277,7 +1302,8 @@ class Game:
   label=b.copy()
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
    label.x=f.x+(-106 if b.x<=f.x else 106)
-  if not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
+  if self.net:chat.field(self,ui)
+  elif not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
   if not self.field.busy and not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
@@ -1332,6 +1358,7 @@ class Game:
   if show_hud and self.tactical:
    tutor_ui.draw(self,ui)
    if not(self.hidden or self.bag or self.paused or self.board or self.dex is not None or self.field.menu):atlas.field(self,ui)
+  if show_hud and self.net and (self.net.chat.typing or not (self.hidden or self.window())):self.net.chat.draw(self,ui)
   if show_hud and self.book_mode and not (self.hidden or self.bag or self.paused or self.attempt or self.dex is not None or self.growing is not None):ux.field_panel(self,ui)
   if self.growing is not None and self.growing>=0:
    a=self.growing
@@ -1404,6 +1431,7 @@ def run_title(save_path,settings,clock,pad):
   for e in p.event.get():
    if e.type==p.QUIT:raise SystemExit
    if e.type==p.KEYDOWN:title.key(e.key)
+   if e.type==p.TEXTINPUT:title.type(e.text)
    for k in pad.event(e,True):title.click(cursor) if k==controls.CLICK else title.key(k)
    if e.type==p.MOUSEMOTION:title.pointer(logical_pointer(e.pos,dst))
    if e.type==p.MOUSEBUTTONDOWN and e.button==1:title.click(logical_pointer(e.pos,dst))
@@ -1419,22 +1447,27 @@ def run_title(save_path,settings,clock,pad):
   else:screen.fill('black');screen.blit(p.transform.smoothscale(ui,dst.size),dst)
   p.display.flip()
  if title.result=='quit':raise SystemExit
- return title.result,title.starter
+ return title
 
-def main(save_path=None):
+def main(save_path=None,profile=''):
+ """`profile` separa progresso e preferências, para abrir dois jogos no mesmo computador."""
  from vale.settings import Settings
- save_path=Path(save_path or (ROOT/'progresso.json'))
- settings=Settings(ROOT/'configuracoes.json')
+ tail='-'+profile if profile else ''
+ save_path=Path(save_path or (ROOT/f'progresso{tail}.json'))
+ settings=Settings(ROOT/f'configuracoes{tail}.json')
  ensure_display()
  if settings.fullscreen:set_fullscreen(True)
  Thread(target=music.preload,daemon=True).start()
  clock=p.time.Clock()
  pad=controls.Pad()
- choice,starter=run_title(save_path,settings,clock,pad)
- progress=Growth.begin(save_path,starter) if choice=='new' else Growth(save_path)
+ title=run_title(save_path,settings,clock,pad)
+ progress=Growth(save_path) if title.summary and title.result!='new' else Growth.begin(save_path,title.starter)
  g=Game(progress,tactical=True,settings=settings);g.book_mode=True
  vale.start(g)
  session.restore(g)
+ if title.gate:
+  from vale.net.online import Online
+  Online(title.gate.link,title.gate.name,title.gate.look,title.gate.note).start(g)
  session.store(g)
  dst=g.draw()
  if progress.error:g.msg('Falha ao salvar o progresso')
@@ -1443,6 +1476,9 @@ def main(save_path=None):
   for e in p.event.get():
    if e.type==p.QUIT:
     session.store(g)
+    if g.net:
+     g.net.close()
+     if title.gate.host:title.gate.host.stop()
     raise SystemExit
    if e.type==p.KEYDOWN:
     paused=g.paused

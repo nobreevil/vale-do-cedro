@@ -64,7 +64,7 @@ def pause(g, s):
     shade(s, 212)
     poly(s, [(-2, -2), (470, -2), (394, 662), (-2, 662)], (*C(INK)[:3], 238))
     poly(s, [(470, -2), (476, -2), (400, 662), (394, 662)], GOLD)
-    label(s, 60, 72, 'Pausa', 54, PAPER, 'midleft', True, True)
+    label(s, 60, 72, 'Menu' if g.net else 'Pausa', 54, PAPER, 'midleft', True, True)
     rows = items(g)
     for i, (_, icon, text, k) in enumerate(rows):
         r = row(i)
@@ -84,11 +84,13 @@ def pause(g, s):
     # Cartão do treinador
     x, w = 520, 540
     from vale.engine.spritesheet import gallery
-    im = gallery('trainer', 1, 150, 176)
+    from vale.actors.looks import dress
+    im = dress(gallery('trainer', 1, 150, 176), g.look)
     s.blit(im, im.get_rect(midbottom=(x + 70, 236)))
-    label(s, x + 160, 82, 'Kaio', 46, PAPER, 'midleft', True, True)
+    label(s, x + 160, 82, g.net.name if g.net else 'Kaio', 46, PAPER, 'midleft', True, True)
     minute = int(g.hour * 60)
-    label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}h{minute % 60:02}', 17, SOFT, 'midleft')
+    there = '' if not g.net else ', sem conexão' if not g.net.on else f', {g.net.count} no Vale agora' if g.net.count > 1 else ', só você no Vale'
+    label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}h{minute % 60:02}{there}', 17, SOFT, 'midleft')
     facts = [('Moedas', economy.coins(pr)), ('Insígnias', f'{len(pr.badges)} / 8'), ('Contratos', pr.journal.finished),
              ('Capturados', len(pr.caught) if pr.starter else len(pr.instances))]
     for i, (name, value) in enumerate(facts):

@@ -1,0 +1,121 @@
+"""O mundo de todos: relógio, clima, quem está nele e a conversa.
+
+Não conhece tela, rede nem o jogo de ninguém. O servidor entrega o que chega
+dos jogadores e chama `tick`. O que é de um jogador só (equipe, mochila,
+missões) continua no `Game` de cada um.
+"""
+from dataclasses import dataclass, field
+from random import Random
+
+from vale.engine.sky import DAY_SECONDS, NEXT
+from vale.net.protocol import clean_state, clean_text
+
+SIGHT = 1500            # distância em que um jogador enxerga outro
+TALK, WINDOW = 5, 8.    # mensagens por janela de segundos
+CLOCK = 5.              # intervalo entre os acertos de relógio
+TURN = 8                # segundos de transição do clima
+
+
+@dataclass
+class Player:
+    id: int
+    name: str
+    look: int
+    send: object
+    state: dict | None = None
+    rev: int = 0
+    seen: dict = field(default_factory=dict)    # id -> revisão já enviada
+    talk: list = field(default_factory=list)
+
+
+class World:
+    def __init__(self, seed=None, hour=11.):
+        self.rng = Random(seed)
+        self.t, self.hour = 0., hour
+        self.sky, self.turn = 'Limpo', self.rng.uniform(45, 85)
+        self.players, self.count = {}, 0
+        self.clock = 0.
+
+    # ----- entrada e saída ----------------------------------------------
+    def named(self, name):
+        return next((p for p in self.players.values() if p.name.casefold() == name.casefold()), None)
+
+    def join(self, name, look, send):
+        self.count += 1
+        me = Player(self.count, name, look, send)
+        send(dict(t='welcome', id=me.id, name=name, hour=self.hour, sky=self.sky,
+                  who=[[p.id, p.name, p.look] for p in self.players.values()]))
+        self.players[me.id] = me
+        self.tell(dict(t='join', id=me.id, name=name, look=look), me)
+        return me
+
+    def leave(self, me):
+        if self.players.pop(me.id, None):
+            self.tell(dict(t='leave', id=me.id))
+
+    def tell(self, msg, but=None):
+        for p in list(self.players.values()):
+            if p is not but:
+                p.send(msg)
+
+    # ----- mensagens dos jogadores ---------------------------------------
+    def receive(self, me, msg):
+        """Aplica uma mensagem. Devolve False quando ela não tem forma válida."""
+        kind = msg['t']
+        if kind == 'state':
+            state = clean_state(msg.get('s'))
+            if state is None:
+                return False
+            if state != me.state:
+                me.state, me.rev = state, me.rev + 1
+        elif kind == 'say':
+            text = clean_text(msg.get('text'))
+            me.talk = [at for at in me.talk if self.t - at < WINDOW]
+            if not text:
+                return True
+            if len(me.talk) >= TALK:
+                me.send(dict(t='note', text='Espere um pouco para falar de novo.'))
+                return True
+            me.talk.append(self.t)
+            self.tell(dict(t='say', id=me.id, name=me.name, text=text))
+        elif kind != 'ping':
+            return False
+        return True
+
+    # ----- passagem do tempo ----------------------------------------------
+    def tick(self, dt):
+        self.t += dt
+        self.clock += dt
+        self.hour = (self.hour + 24 * dt / DAY_SECONDS) % 24
+        if self.t >= self.turn:
+            self.sky = self.rng.choice(NEXT[self.sky])
+            self.turn = self.t + TURN + self.rng.uniform(40, 90)
+            self.clock = CLOCK
+        if self.clock >= CLOCK:
+            self.clock = 0.
+            self.tell(dict(t='sky', hour=round(self.hour, 4), sky=self.sky))
+        for me in list(self.players.values()):
+            self.show(me)
+
+    def near(self, me, other):
+        a, b = me.state, other.state
+        if a is None or b is None or a['r'] != b['r']:
+            return False
+        dx, dy = a['p'][0] - b['p'][0], a['p'][1] - b['p'][1]
+        return bool(a['r']) or dx * dx + dy * dy < SIGHT * SIGHT
+
+    def show(self, me):
+        """Só o que mudou, e só de quem está por perto."""
+        now, fresh = set(), []
+        for other in self.players.values():
+            if other is me or not self.near(me, other):
+                continue
+            now.add(other.id)
+            if me.seen.get(other.id) != other.rev:
+                me.seen[other.id] = other.rev
+                fresh.append([other.id, other.state])
+        gone = [i for i in me.seen if i not in now]
+        for i in gone:
+            del me.seen[i]
+        if fresh or gone:
+            me.send(dict(t='near', on=fresh, off=gone))
