@@ -27,10 +27,12 @@ STREETS = [
 ]
 HUNTS = [(-1700, -7050, 187, 149), (-1090, -7460, 168, 119)]
 ROOMS = {
+    "vr_care": "vr_care",
     "pw_care": "vr_care",
     "pw_shop": "vr_shop",
     "pw_museum": "pw_museum",
     "pw_mason": "pw_mason",
+    "r3_care": "vr_care",
 }
 
 LAMPS = [

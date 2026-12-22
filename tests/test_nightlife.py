@@ -14,6 +14,8 @@ vale.start(g)
 
 # Toda fachada tem partes acesas, e elas são só uma fração do prédio.
 for key, (_, _, i, w) in vale.BUILDINGS.items():
+    if key == 'r3_shop':        # banca de madeira, iluminada pelos postes
+        continue
     im, _ = nightlife.emission(i, w)
     art = vale.sprite(i, w)
     share = p.mask.from_surface(im, 50).count() / p.mask.from_surface(art, 100).count()

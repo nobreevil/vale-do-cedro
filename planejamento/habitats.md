@@ -21,6 +21,9 @@
 | Floresta • Colmeia | Beedrill | 12–16 | 58 s |
 | Rota 2 • Escarpa | Geodude | 14–17 | 33 s |
 | Rota 2 • Cascalho | Sandshrew | 12–16 | 29 s |
+| Rota 3 | Spearow | 11–14 | 30 s |
+| Rota 3 | Ekans | 12–14 | 34 s |
+| Rota 3 | Jigglypuff | 12–14 | 75 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 

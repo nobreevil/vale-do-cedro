@@ -25,10 +25,9 @@ def place(g):
         return 'cidade'
     if vale.here(g.pos):
         name = vale.region(g.pos)
-        if name.startswith('Ginásio'):
-            return 'ginasio'
-        if name.startswith('Gruta'):
-            return 'gruta'
+        inner = vale.area(g.pos)
+        if inner:
+            return inner.theme
         return 'cidade' if name in TOWNS else 'cedros'
     return 'gruta' if east.inside(g.pos) else 'cedros'
 
@@ -133,7 +132,7 @@ def surface(g):
         return 'stone' if g.room in PAVED else 'wood'
     if vale.here(g.pos):
         c = vale.cell(g.pos)
-        if c[0] > 67:
+        if vale.area(g.pos):
             return 'stone'
         if vale.world().tiles.get(c) == 'H':
             return 'stone'

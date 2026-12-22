@@ -10,7 +10,7 @@ CLOSE = pg.Rect(560, 556, 306, 44)
 
 
 def row(i):
-    return pg.Rect(232, 122 + 61 * i, 634, 55)
+    return pg.Rect(232, 120 + 54 * i, 634, 49)
 
 
 def show(g):
@@ -77,20 +77,20 @@ def draw(g, s):
         have, need = q.count(g)
         card(s, *r, SLATE if on or r.collidepoint(g.cursor) else BASE, 12, 255, GOLD if on else None)
         color = JADE if ok else GOLD if q is now else MUTED
-        card(s, r.x + 10, r.y + 9, 37, 37, INK, 11)
+        card(s, r.x + 10, r.y + 6, 37, 37, INK, 11)
         symbol(s, 'check' if ok else q.icon, r.x + 28, r.centery, 19, color)
-        label(s, r.x + 60, r.y + 18, q.title, 17, MUTED if ok else PAPER, 'midleft', True)
-        label(s, r.x + 60, r.y + 39, q.detail, 13, MUTED, 'midleft')
+        label(s, r.x + 60, r.y + 16, q.title, 17, MUTED if ok else PAPER, 'midleft', True)
+        label(s, r.x + 60, r.y + 35, q.detail, 13, MUTED, 'midleft')
         if ok:
-            label(s, r.right - 14, r.y + 18, 'Concluído', 13, JADE, 'midright')
+            label(s, r.right - 14, r.y + 16, 'Concluído', 13, JADE, 'midright')
         elif need > 1:
-            label(s, r.right - 14, r.y + 17, f'{have}/{need}', 14, color, 'midright', True)
-            meter(s, r.right - 142, r.y + 14, 78, 6, have / need, color)
+            label(s, r.right - 14, r.y + 15, f'{have}/{need}', 14, color, 'midright', True)
+            meter(s, r.right - 142, r.y + 12, 78, 6, have / need, color)
         elif q is now:
-            label(s, r.right - 14, r.y + 18, 'Agora', 14, GOLD, 'midright', True)
+            label(s, r.right - 14, r.y + 16, 'Agora', 14, GOLD, 'midright', True)
     name = place(g)
     if name:
-        button(s, g, *MARK, 'Enter    Marcar ' + name, True)
+        button(s, g, *MARK, 'Enter    Marcar ' + (name if len(name) < 19 else 'destino'), True)
     else:
         text = 'Tudo pronto por aqui!' if now is None else 'Objetivo concluído' if records.GOALS[g.goals].done(g) else 'Sem lugar fixo'
         card(s, *MARK, EDGE, 12)

@@ -36,7 +36,7 @@ with TemporaryDirectory() as root:
     gym = reachable(g, (81, -10))
     assert not (outside & cave or outside & gym or gym & cave)
     for key, (x, y, *_) in vale.SPECIAL.items():
-        area = (gym if y < 0 else cave) if x > 68 else outside
+        area = (gym if y < 0 else cave) if vale.area(vale.point(x, y)) else outside
         assert any(vale.point(*c).distance_to(vale.point(x, y)) < 95 for c in area), key
     for sp in g.spawns.spawns:
         assert all(vale.cell(q) in outside | cave for q in sp.route_pts), sp.id
@@ -58,6 +58,10 @@ with TemporaryDirectory() as root:
             g.keydown(p.K_RETURN)
             assert vale.cell(g.pos) in outside
             continue
+        if key == "r3_shop":
+            assert g.shop and not g.room
+            g.keydown(p.K_ESCAPE)
+            continue
         assert g.room, key
         g.step(0.02, V())
         g.draw()
@@ -76,15 +80,17 @@ with TemporaryDirectory() as root:
             vale.arrive(g, vale.door(key))
             g.life = 1
             g.keydown(p.K_RETURN)
-            for _ in range(32):
-                g.step(1 / 30, V(0, -1))
-            g.keydown(p.K_RETURN)
+            if g.room:
+                for _ in range(32):
+                    g.step(1 / 30, V(0, -1))
+                g.keydown(p.K_RETURN)
             if key == center:
                 assert g.life == g.progress.max_hp
             else:
                 assert g.shop
                 g.keydown(p.K_ESCAPE)
-            g.keydown(p.K_ESCAPE)
+            if g.room:
+                g.keydown(p.K_ESCAPE)
             assert not g.room
     assert Growth(path).delivered
     assert vale.here(g.pos) and vale.world().free(g.pos)
@@ -255,6 +261,9 @@ with TemporaryDirectory() as root:
             assert g.trial == "offer"
             g.keydown(p.K_ESCAPE)
             assert g.trial is None
+        elif key == "vendor":
+            assert g.shop
+            g.keydown(p.K_ESCAPE)
         else:
             assert g.note == vale.DIALOG[key]
         g.draw()

@@ -22,7 +22,7 @@ LIP = CAVE.y + 660
 
 
 def inside(q):
-    if vale.here(q):return vale.cell(q)[0]>68
+    if vale.here(q):return bool(vale.area(q))
     return q.x >= CAVE.x and q.y < LIP
 
 

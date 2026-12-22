@@ -4,7 +4,7 @@ Da clareira do arco, siga para nordeste e acompanhe a curva até o terreno rocho
 
 Na primeira rua de Pewter, o Centro fica à esquerda e o Poké Mart à direita. O Centro oferece cura e acesso ao depósito compartilhado com P. O mercado usa a mesma economia de Pallet e Viridian. Ambos reaproveitam os interiores dos serviços de Viridian.
 
-A rua central sobe até o Museu de Ciências. A oficina de cantaria fica a oeste do museu. Use Enter diante das portas e depois junto aos balcões. As conversas são opcionais. Esc retorna à rua. A saída para a Rota 3 e o Monte Lua ainda não fazem parte deste trecho.
+A rua central sobe até o Museu de Ciências. A oficina de cantaria fica a oeste do museu. Use Enter diante das portas e depois junto aos balcões. As conversas são opcionais. Esc retorna à rua. A saída leste, em frente ao ginásio, leva à [Rota 3](rota-3-monte-lua.md).
 
 ## Desafio de Brock
 

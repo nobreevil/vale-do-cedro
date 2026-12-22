@@ -46,18 +46,22 @@ if __name__ == '__main__':
         # Nos três mercados a compra acontece no balcão.
         for city, _, key in vale.CITIES:
             vale.arrive(g, vale.door(key))
-            assert pallet.interact(g) and g.room
-            g.keydown(p.K_m)
-            assert g.shop is None
-            run(g, 1.6, V(0, -1))
-            g.keydown(p.K_RETURN)
+            assert pallet.interact(g)
+            if key != 'r3_shop':        # a banca do acampamento atende ao ar livre
+                assert g.room
+                g.keydown(p.K_m)
+                assert g.shop is None
+                run(g, 1.6, V(0, -1))
+                g.keydown(p.K_RETURN)
             assert g.shop, city
+            economy.add_coins(g.progress, 100)
             before = economy.coins(g.progress)
             g.click(V(g.shop.action_rect(0).center), 1)
             assert economy.coins(g.progress) == before - 100
             g.draw()
             g.keydown(p.K_ESCAPE)
-            g.keydown(p.K_ESCAPE)
+            if g.room:
+                g.keydown(p.K_ESCAPE)
             assert not g.room and not g.shop
         # Bolsa e moedas vazias não deixam o jogador preso: contratos pagam.
         g.progress.pack = [0] * 9

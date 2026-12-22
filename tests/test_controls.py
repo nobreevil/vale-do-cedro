@@ -167,7 +167,7 @@ assert g.atlas is None and not g.paused
 
 # Seguir a seta leva de Pallet até Viridian.
 g.press(p.K_m)
-g.click(V(atlas.row(4).center), 1)
+g.click(V(atlas.row([q[0] for q in atlas.PLACES].index('Viridian')).center), 1)
 g.press(p.K_RETURN)
 assert g.trip.name == 'Viridian' and g.atlas is None
 g.sprint = True

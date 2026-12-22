@@ -18,6 +18,8 @@ CLOSE = pg.Rect(826, 562, 140, 46)
 # nome, posição do rótulo, destino, pontos de encontro
 PLACES = [
     ('Pewter', (12, -60), ('door', 'pw_care'), ()),
+    ('Rota 3', (32, -54), ('spot', (40, -55.5)), ('r3_ninho', 'r3_fenda', 'r3_mirante')),
+    ('Acampamento do Sopé', (47, -68), ('door', 'r3_care'), ()),
     ('Encostas da Rota 2', (13, -48), ('spot', (13, -47)), ('pw_pedra', 'pw_areia')),
     ('Floresta de Viridian', (26, -37), ('spot', (30, -36)), ('vf_casulo', 'vf_flores', 'vf_ninho', 'vf_colmeia')),
     ('Rota 2', (43, -26), ('spot', (43, -25)), ('r2_folhas', 'r2_moita')),
@@ -30,14 +32,14 @@ PLACES = [
 
 
 def row(i):
-    return pg.Rect(596, 142 + 31 * i, 370, 28)
+    return pg.Rect(596, 140 + 26 * i, 370, 24)
 
 
 def screen(pos):
     """Posição do mundo no mapa. Gruta e ginásio aparecem na entrada."""
-    x, y = vale.cell(pos)
-    if x > 67:
-        pos = vale.door('gym') if y < 0 else vale.point(57, 10)
+    inner = vale.area(pos)
+    if inner:
+        pos = vale.point(*inner.entry)
     u = (pos - vale.ORIGIN) / vale.SIZE
     return V(MAP.x + (u.x + .5 - BOUNDS[0]) * CELL, MAP.y + (u.y + .5 - BOUNDS[1]) * CELL)
 
@@ -213,7 +215,7 @@ class Route:
                 if to in self.steps:
                     continue
                 r = self.spot(to)
-                if vale.cell(r)[0] > 67 or not all(free(q.lerp(r, i / 4)) for i in (1, 2, 3, 4)):
+                if vale.area(r) or not all(free(q.lerp(r, i / 4)) for i in (1, 2, 3, 4)):
                     continue
                 self.steps[to] = self.steps[at] + 1
                 queue.append(to)
@@ -230,8 +232,9 @@ class Route:
         return next((c for c in near if straight(pos, self.spot(c))), near[0] if near else None)
 
     def trail(self, pos):
-        if vale.cell(pos)[0] > 67:
-            pos = vale.door('gym') if vale.cell(pos)[1] < 0 else vale.point(57, 10)
+        inner = vale.area(pos)
+        if inner:
+            pos = vale.point(*inner.entry)
         at = self.start(pos)
         path = []
         while at is not None:
@@ -243,9 +246,9 @@ class Route:
 
     def ahead(self, pos):
         """Ponto mais adiante do caminho que Kaio alcança andando reto."""
-        x, y = vale.cell(pos)
-        if x > 67:
-            return vale.point(*vale.SPECIAL['gym_out' if y < 0 else 'cave_out'][:2])
+        inner = vale.area(pos)
+        if inner:
+            return vale.point(*vale.SPECIAL[inner.leave][:2])
         if pos.distance_to(self.goal) < 330 and straight(pos, self.goal):
             return self.goal
         path = self.trail(pos)[:9]
@@ -273,7 +276,7 @@ def field(g, s):
     from vale.gameplay import tutorial
     from vale.ui.tutorial import pointer
     if g.trip and vale.here(g.pos) and not g.active and not tutorial.active(g):
-        inside = vale.cell(g.pos)[0] > 67
+        inside = bool(vale.area(g.pos))
         way = g.trip.ahead(g.pos) - g.pos
         start = None if inside else g.trip.start(g.pos)
         if way.length() > 1:

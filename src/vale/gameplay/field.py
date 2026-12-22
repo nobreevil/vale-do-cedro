@@ -129,7 +129,7 @@ class Field:
         if self.mode == "Surf":
             return water(q)
         if self.mode == "Fly":
-            if vale.here(q):return vale.cell(q) in vale.world().tiles and vale.cell(q)[0]<68
+            if vale.here(q):return vale.cell(q) in vale.world().tiles and not vale.area(q)
             return 95 < q.x < 2830 and 305 < q.y < 935
         return self.free(q) and not east.inside(q) and q.y > 100
 

@@ -170,7 +170,7 @@ def tick(g, dt):
         elif name == 'dodge' and g.counter and g.t < g.dodge_invuln:
             advance(g)
     elif name == 'heal':
-        if g.room in ('care', 'vr_care', 'pw_care') and g.room_note.startswith(('Sua equipe', 'Lia')):
+        if g.room in ('care', 'vr_care', 'pw_care', 'r3_care') and g.room_note.startswith(('Sua equipe', 'Lia')):
             balls, money = GIFT
             g.progress.pack[economy.POKEBALL_IDX] += balls
             economy.add_coins(g.progress, money)

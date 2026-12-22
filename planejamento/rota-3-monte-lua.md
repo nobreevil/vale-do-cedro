@@ -1,6 +1,6 @@
 # Rota 3, Monte Lua e mirante da Rota 4
 
-Situação: **proposta, ainda não aprovada nem implementada.** Continua a etapa 1.8 e prepara Cerulean. O traçado está em `previews/plano-rota-3.mp4`, gerado por `python tools/demos/plano_rota3.py`.
+Situação: **aprovada. Entrega 1 (Rota 3) implementada; entregas 2 a 4 pendentes.** Ficou decidido que treinadores só lutam por convite e que o jogador escolhe um único fóssil, guardado no museu até Cinnabar. Continua a etapa 1.8 e prepara Cerulean. O traçado está em `previews/plano-rota-3.mp4`, gerado por `python tools/demos/plano_rota3.py`.
 
 ## Por que este trecho
 
@@ -12,14 +12,14 @@ A área a leste de Pewter está livre dentro da máscara atual de 4096 × 4096, 
 
 | Lugar | Casas (x, y) | Função |
 | --- | --- | --- |
-| Rota 3 | 27 a 50, −73 a −54 | Estrada de montanha em degraus, com três clareiras de caça e mirantes |
-| Acampamento do sopé | 43 a 50, −73 a −65 | Centro Pokémon e vendedor antes da gruta. Primeiro ponto de descanso fora de cidade |
-| Monte Lua | 52 a 79, −79 a −40 | Galerias subterrâneas, em três salões |
-| Mirante da Rota 4 | 81 a 95, −62 a −46 | Saída, descida curta e a primeira vista de Cerulean |
+| Rota 3 | 27 a 58, −70 a −53 | Estrada de montanha em degraus, com três clareiras de caça e mirantes |
+| Acampamento do sopé | 39 a 56, −70 a −64 | Centro Pokémon e vendedor antes da gruta. Primeiro ponto de descanso fora de cidade |
+| Monte Lua | 68 a 95, −79 a −35 | Galerias subterrâneas, em três salões |
+| Mirante da Rota 4 | a definir na entrega 4, a leste de 68 e fora das galerias | Saída, descida curta e a primeira vista de Cerulean |
 
 O percurso segue sempre para leste, como em Kanto. A borda atual da máscara é a casa 95, então o mirante fecha o mapa e **Cerulean vai exigir ampliar o mundo para leste**. Isso fica para o capítulo dela.
 
-Hoje o código trata toda casa com x maior que 68 como interior (ginásio ou Gruta dos Cristais). O Monte Lua e a Rota 4 quebram essa regra. A primeira entrega troca a comparação por uma tabela de áreas, consultada por região, colisão, minimapa, luz, chuva, música e passos.
+O código tratava toda casa com x maior que 68 como interior. A primeira entrega trocou a comparação pela tabela de áreas em `src/vale/world/areas.py`, consultada por região, colisão, minimapa, luz, chuva, música e passos.
 
 ## Selvagens
 

@@ -124,6 +124,10 @@ Em **Configurações → Teclas e controle** (também na pausa, tecla `O`) dá p
 
 O jogo aceita controles no padrão Xbox e os demais reconhecidos pelo SDL, inclusive ligados com o jogo aberto. A aba **Controle** lista os botões. A alavanca direita move o cursor para as telas que dependem do mouse.
 
+## Rota 3 e acampamento do sopé
+
+A saída leste de Pewter, em frente ao ginásio, leva a uma estrada de montanha em três patamares. Os paredões só se abrem nas escadas. Spearow, Ekans e o raro Jigglypuff vivem nas clareiras, do nível 11 ao 14, e nenhum deles bloqueia a estrada. No alto há um Centro Pokémon e a banca de um mascate. A entrada do Monte Lua ainda está fechada por pedras. O objetivo **Ao pé do Monte Lua** (J) termina quando a equipe é curada ali.
+
 ## Música e passos
 
 Cidades, rotas, gruta, batalha e ginásio têm cada um a sua música. A de batalha entra no começo da luta e, depois do último inimigo, a do lugar continua de onde parou. Os passos mudam na grama, na terra, na pedra e na madeira. Os volumes ficam em Configurações: a música em **Música e ambiente** e os passos junto com os efeitos.

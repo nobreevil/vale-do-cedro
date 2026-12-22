@@ -14,7 +14,7 @@ LAYERS = INDEX["layers"]
 FLOORS = {"herbs":1,"home":1, "lab":1,"surface": 0, "cave": -1, "clinic": 1}
 from vale.world import shore, viridian, pewter, woodlands
 FLOORS.update(dict.fromkeys(viridian.DOORS,1))
-FLOORS.update(dict.fromkeys(pewter.DOORS,1))
+FLOORS.update(dict.fromkeys(pewter.ROOMS,1))
 FLOORS.update(dict.fromkeys(shore.PLACES,1))
 
 

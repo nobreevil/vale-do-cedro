@@ -4,6 +4,7 @@ from random import Random
 import numpy as np
 import pygame as pg
 from vale.world.vale import ROOT, BUILDINGS
+from vale.world import route3
 
 OUT = ROOT / "ground"
 # Radius and points in world cells. Junctions share endpoints with the door walks.
@@ -56,8 +57,10 @@ TRAILS = [
     (0.64, (54, -6), (54, -16)),
     (0.67, (10, -48), (13, -47), (17, -48)),
 ]
+TRAILS += route3.TRAILS
+PAVING += route3.YARD
 for name, (x, y, _, _) in BUILDINGS.items():
-    if name in ("home", "care", "shop"):
+    if name in ("home", "care", "shop") or name.startswith("r3_"):
         continue
     dest = 16 if y == 12 else 23 if y == 21 else y + 1.8
     if y < 0:
@@ -103,6 +106,54 @@ def palette(color, luma):
     return np.array(color, dtype="f") + luma[..., None]
 
 
+def cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light):
+    """Paredão voltado para o sul, com a subida em degraus onde a trilha cruza."""
+    ends = np.clip(np.minimum(x - line[0][0], line[-1][0] - x) / 1.3, 0, 1)
+    wobble = 0.15 * noise(X, Y * 0, 21) + 0.03 * hash2(np.floor(X / 4), 8)
+    high = route3.RISE * ends + 0.07 * noise(X, Y * 0 + 40, 9) * ends
+    d = y - route3.lip(line, x) - wobble
+    way = abs(x - climb) < route3.STEP
+    face = (d >= 0) & (d < high) & (ends > 0.05)
+    # Sombra no chão ao pé da rocha.
+    foot = (d >= high) & (d < high + 0.34) & (ends > 0.05) & ~way
+    field[foot] *= (0.62 + 0.38 * np.clip((d - high) / 0.34, 0, 1))[foot][:, None]
+    wall = face & ~way
+    # Lajes verticais tortas: fendas longas, poucas quebras e faces em tons distintos.
+    warp = X + 5 * noise(X, Y, 13) + 3 * noise(X, Y, 5)
+    slab = np.floor(warp / 19)
+    split = 6 + 6 * (hash2(slab, 4) + 1)
+    u = warp - slab * 19
+    part = slab * 2 + (u > split)
+    near = np.minimum(u, abs(u - split))
+    ledge = np.floor((Y + 9 * hash2(part, 7) + 3 * noise(X, Y, 9)) / 17)
+    v = (Y + 9 * hash2(part, 7) + 3 * noise(X, Y, 9)) % 17
+    broken = hash2(part, ledge) > 0.05
+    tone = 13 * hash2(part, 2) + 6 * hash2(part, ledge) + 11 * noise(X, Y, 7) + light * 0.8
+    tone = tone + np.where(near < 1, -37, np.where(near < 2.2, 13, 0))
+    tone = tone + np.where(broken & (v < 1.2), -27, np.where(broken & (v < 2.6), 14, 0))
+    tone = tone + 20 - 58 * np.clip(d / route3.RISE, 0, 1)
+    layer(wall, palette((139, 122, 98), tone))
+    layer(wall & (d > high - 0.07), palette((62, 52, 46), light * 0.3))
+    # Borda iluminada e tufos de capim caindo sobre a pedra.
+    layer(wall & (d < 0.07), palette((214, 199, 150), light * 0.5))
+    hang = 0.1 + 0.13 * np.clip(hash2(np.floor(X / 3), 12), 0, 1)
+    tuft = hash2(np.floor(X / 17), 15) > -0.1
+    layer(wall & tuft & (d < hang), palette((104, 137, 58), tint * 0.8))
+    layer(wall & tuft & (d < 0.035), palette((158, 180, 86), tint * 0.5))
+    # Degraus largos de terra batida presos por toras.
+    ramp = face & way
+    k = np.floor(d / route3.RISE * 7)
+    rise = d / route3.RISE * 7 - k
+    layer(ramp, palette((198, 157, 98), tint * 0.6 + 12 - 7 * k))
+    layer(ramp & (rise > 0.6), palette((133, 88, 51), light - 4 * k))
+    layer(ramp & (rise > 0.6) & (rise < 0.74), palette((196, 141, 84), light * 0.6))
+    layer(ramp & (rise > 0.9), (70, 46, 34))
+    side = face & (abs(abs(x - climb) - route3.STEP) < 0.075)
+    layer(side, palette((92, 77, 62), light))
+    mat[wall] = 5
+    mat[ramp] = 1
+
+
 def bake(cx, cy):
     yy, xx = np.indices((512, 512), dtype="f")
     X, Y = xx + cx * 512, yy + cy * 512
@@ -116,6 +167,11 @@ def bake(cx, cy):
     woods = np.clip((-y - 26) / 4, 0, 1)
     field -= woods[..., None] * [42, 42, 22]
     stone = np.clip((-y - 43 + m) / 3, 0, 1)
+    # A leste de Pewter o capim volta em manchas sobre a rocha.
+    if cx * 16 - 32 >= 16 and cy < 2:
+        turf = np.clip((x - 25.5) / 4, 0, 1) * np.clip((-y - 50) / 3, 0, 1)
+        turf *= np.clip(0.62 + 1.5 * noise(X, Y, 118) + 0.35 * m, 0, 0.9)
+        stone = stone * (1 - turf)
     field = (
         field * (1 - stone[..., None])
         + palette((142, 128, 99), tint) * stone[..., None]
@@ -208,6 +264,9 @@ def bake(cx, cy):
         )
         layer(rect & (u % 9 == 5) & (abs(v) == int(min(rx, ry) * 32) - 6), (59, 45, 35))
         mat[rect] = 4
+    if cx * 16 - 32 >= 16 and cy < 2:
+        for line, climb in route3.LEDGES:
+            cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light=9 * grain + 6 * m)
     # Mine and gym floor
     layer(x > 67, (19, 16, 25))
     gym = (x >= 72.5) & (x < 90.5) & (y >= -30.5) & (y < -7.5)

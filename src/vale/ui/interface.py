@@ -772,7 +772,7 @@ def world(g, s, icon):
             563,
             33,
             east.region(g),
-            17,
+            fit(east.region(g), 164, 17),
             PAPER,
             title=True,
         )

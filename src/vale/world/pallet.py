@@ -26,7 +26,7 @@ SITES.update(
     {key: ((x, y), title) for key, (x, y, title, *_) in viridian.DOORS.items()}
 )
 SITES.update({k: ((x, y), title) for k, (x, y, title, *_) in pewter.DOORS.items()})
-TOWN_ROOMS = set(viridian.DOORS) | set(pewter.DOORS)
+TOWN_ROOMS = set(viridian.DOORS) | set(pewter.DOORS) | {"r3_care"}
 SITES["harbor"] = ((-3020, 744), "Píer dos pescadores")
 
 
@@ -176,7 +176,7 @@ def room_key(g, k):
             if k == pg.K_RETURN:
                 g.room_note = "Aproxime-se do balcão."
             return
-        if g.room in ("vr_care", "pw_care") and k == pg.K_p:
+        if pewter.ROOMS.get(g.room) == "vr_care" and k == pg.K_p:
             g.menu = "depot"
             g.row = g.tab = g.page = g.until = 0
             g.room_note = ""
@@ -235,7 +235,7 @@ def room_step(g, dt, d):
             else 427 if g.room == "lab" else 368
         )
         if vale.here(g.pos):
-            if g.room in ("vr_care", "pw_care"):
+            if pewter.ROOMS.get(g.room) == "vr_care":
                 top = 403  # Keep a gap between Kaio and the staff behind the counter.
             elif g.room == "lab":
                 top = 405

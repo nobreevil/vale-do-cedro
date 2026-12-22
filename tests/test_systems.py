@@ -206,6 +206,8 @@ if __name__ == '__main__':
     g.keydown(p.K_RETURN)
     assert g.goals is None and g.atlas is None and g.trip.name == 'Pewter'
     pr.badges.append('pewter')
+    assert now() == 'Ao pé do Monte Lua'
+    pr.cleared.add('r3_camp')
     assert now() == 'Trabalho de campo'
     pr.journal.finished = 5
     assert now() == 'Parceiro veterano'

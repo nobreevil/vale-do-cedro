@@ -104,6 +104,8 @@ GOALS = (
          lambda g: (min(TEAM, len(g.progress.instances)), TEAM), lambda g: 'Rota 1', 'users'),
     Goal('Insígnia Pedra', 'Vença Brock no ginásio de Pewter. Chegue com a equipe perto do nível 13.',
          lambda g: (int('pewter' in g.progress.badges), 1), lambda g: 'Pewter', 'shield'),
+    Goal('Ao pé do Monte Lua', 'Siga a Rota 3 a leste de Pewter e cure a equipe no Centro do acampamento.',
+         lambda g: (int('r3_camp' in g.progress.cleared), 1), lambda g: 'Acampamento do Sopé', 'triangle'),
     Goal('Trabalho de campo', 'Conclua cinco contratos do mural. Eles pagam experiência e moedas.',
          lambda g: (min(CONTRACTS, g.progress.journal.finished), CONTRACTS), lambda g: None, 'footprints'),
     Goal('Parceiro veterano', 'Leve um Pokémon ao nível 20.',

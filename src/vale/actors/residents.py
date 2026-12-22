@@ -96,9 +96,9 @@ def watering_can(s, x, y):
 
 
 def resident(key, t, phase, walking, view, mood, attention=0, **action):
-    courier = key == "courier"
-    if courier:
-        key = "scout"
+    outfit = OUTFITS.get(key)
+    if outfit:
+        key = outfit[0]
     row = tuple(PEOPLE).index(key)
     col = VIEWS.index(view)
     _, _, _, cut, hands = PEOPLE[key]
@@ -157,7 +157,7 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
                 (0, n, 11, 1),
             )
         hx += swing
-    if row < 4 and not courier:
+    if row < 4 and not (outfit and outfit[2]):
         reach = 13 if side else 0
         if reach:
             sleeve = ("#675d36", "#dfac79", "#734230", "#24304a")[row]
@@ -196,14 +196,46 @@ def resident(key, t, phase, walking, view, mood, attention=0, **action):
                 (x + ex - 2, y + eyes[-1] + 1),
                 (x + ex + 2, y + eyes[-1] + 1),
             )
-    if courier:
-        # Colete azul do aprendiz, mantendo o tecido claro da camisa.
-        for iy in range(y + 53, y + 75):
-            for ix in range(40, 76):
-                r, g, b, a = s.get_at((ix, iy))
-                if a and g > b * 1.15 and r < g * 1.27:
-                    s.set_at((ix, iy), (b // 2, min(255, g + 14), min(255, r + 52), a))
+    if outfit:
+        outfit[1](s, y)
     return s, []
+
+
+def recolor(s, box, wanted, dye):
+    x0, y0, x1, y1 = box
+    for iy in range(y0, y1):
+        for ix in range(x0, x1):
+            r, g, b, a = s.get_at((ix, iy))
+            if a and wanted(r, g, b):
+                s.set_at((ix, iy), (*(max(0, min(255, round(c))) for c in dye(r, g, b)), a))
+
+
+def apprentice(s, y):
+    # Colete azul do aprendiz, mantendo o tecido claro da camisa.
+    recolor(s, (40, y + 53, 76, y + 75), lambda r, g, b: g > b * 1.15 and r < g * 1.27,
+            lambda r, g, b: (b // 2, g + 14, r + 52))
+
+
+def peddler(s, y):
+    # Capa azul-violeta do mascate, sem tocar na pele, na barba e na bolsa.
+    recolor(s, (28, y + 34, 90, y + 84), lambda r, g, b: g > b * 1.12 and g >= r * .86,
+            lambda r, g, b: (r * .74, b * 1.08, g * 1.05 + 10))
+
+
+def mountaineer(s, y):
+    # Colete vermelho e gorro verde para o alpinista.
+    recolor(s, (28, y + 40, 90, y + 84), lambda r, g, b: r > 120 and g > r * .55 and b < g * .55,
+            lambda r, g, b: (r * .86, g * .29, b * .5 + 28))
+    recolor(s, (28, y, 90, y + 36), lambda r, g, b: b > r * 1.15 and b > g * 1.1,
+            lambda r, g, b: (r * .8, b * .95, g * .95))
+
+
+# Variações de roupa: anatomia de base, tingimento e mãos livres.
+OUTFITS = {
+    "courier": ("scout", apprentice, True),
+    "vendor": ("guide", peddler, False),
+    "climber": ("angler", mountaineer, True),
+}
 
 
 def resident_rigs():
@@ -220,5 +252,5 @@ def resident_rigs():
             pre_finished=True,
             gait_frames=12,
         )
-        for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43)).items()
+        for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48)).items()
     }

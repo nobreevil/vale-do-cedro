@@ -139,6 +139,9 @@ def serve(g, k):
                 profile, _, ready = party.stats(g, key)
                 g.reserve[key] = (profile.max_hp, ready)
         g.audio("clinic_ok")
+        if g.room == "r3_care" and "r3_camp" not in flags:
+            flags.add("r3_camp")
+            pr.save()
         from vale.world import vale
         if vale.here(g.pos) and vale.nearest(g.pos)[0]=='Pallet' and pr.crystal_loot and not pr.delivered:
             pr.delivered=True

@@ -7,6 +7,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
+from vale.world import areas, route3
 from vale.engine import nightlife
 from vale.paths import MAPS_DIR, DATA_DIR
 
@@ -73,6 +74,8 @@ BUILDINGS = {
     "pw_care": (6, -56, 92, 318),
     "pw_shop": (18, -56, 94, 280),
     "gym": (20, -65, 142, 354),
+    "r3_care": (43, -67, 92, 318),
+    "r3_shop": (48, -67, 115, 168),
 }
 HUNTS = dict(
     campina=(14, 27),
@@ -91,6 +94,7 @@ HUNTS = dict(
     vf_colmeia=(19, -41),
     pw_pedra=(8, -48),
     pw_areia=(18, -49),
+    **route3.HUNTS,
 )
 GROUP = [(3, 0), (-3, 0), (0, 3), (0, -3), (3, 2), (-3, 2), (3, -2), (-3, -2), (2, 3), (-2, 3), (2, -3), (-2, -3), (4, 0), (-4, 0), (0, 4), (0, -4), (4, 3), (-4, 3), (4, -3), (-4, -3)]
 SPECIAL = dict(
@@ -104,6 +108,9 @@ SPECIAL = dict(
     miner=(14.65, -58, "Mineiro"),
     courier=(6.55, 14.9, "Aprendiz de Pallet"),
     angler=(9.53, 33, "Pescador"),
+    vendor=(48.9, -66.3, "Comprar com o mascate"),
+    climber=(52.7, -66.2, "Alpinista"),
+    moon=(*route3.MOUTH, "Entrada do Monte Lua"),
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
@@ -113,12 +120,14 @@ SPECIAL = dict(
     harbor=(9, 35, "Píer dos pescadores"),
 )
 TITLES = dict(
-    care="Centro Pokémon de Pallet", shop="Poké Mart de Pallet", gym="Ginásio de Pewter"
+    care="Centro Pokémon de Pallet", shop="Poké Mart de Pallet", gym="Ginásio de Pewter",
+    r3_care="Centro Pokémon do sopé", r3_shop="Banca do mascate"
 )
 CITIES = [
     ("Pallet", "care", "shop"),
     ("Viridian", "vr_care", "vr_shop"),
     ("Pewter", "pw_care", "pw_shop"),
+    (route3.CAMP, "r3_care", "r3_shop"),
 ]
 
 
@@ -126,32 +135,42 @@ def door(key):
     return point(*BUILDINGS[key][:2]) + V(0, 39)
 
 
+def area(pos):
+    """Interior em que a posição está, ou None na superfície."""
+    return areas.at(cell(pos))
+
+
 def nearest(pos):
-    if cell(pos)[0] > 68:
-        return CITIES[2] if cell(pos)[1] < 0 else CITIES[0]
+    inner = area(pos)
+    if inner:
+        return next(c for c in CITIES if c[0] == inner.city)
     return min(CITIES, key=lambda c: pos.distance_squared_to(door(c[1])))
 
 
 def directions(g, shop=False):
     """Caminho até o Centro ou o Mart mais próximo."""
     kind = "Poké Mart" if shop else "Centro"
-    if cell(g.pos)[0] > 68:
+    if area(g.pos):
         return f"{kind} de {nearest(g.pos)[0]}   •   Volte primeiro para a rua"
     city, key = min(
         ((c[0], c[2 if shop else 1]) for c in CITIES),
         key=lambda c: g.pos.distance_squared_to(door(c[1])),
     )
     d = (door(key) - g.pos) / SIZE
+    where = TITLES[key] if city == route3.CAMP else f"{kind} de {city}"
     return (
-        f"{kind} de {city}   •   {abs(round(d.x))} passos a {'leste' if d.x > 0 else 'oeste'}"
+        f"{where}   •   {abs(round(d.x))} passos a {'leste' if d.x > 0 else 'oeste'}"
         f" e {abs(round(d.y))} ao {'sul' if d.y > 0 else 'norte'}"
     )
 
 
 def region(pos):
     x, y = cell(pos)
-    if x > 68:
-        return "Ginásio de Pewter" if y < 0 else "Gruta dos Cristais"
+    inner = areas.at((x, y))
+    if inner:
+        return inner.name
+    if y < -51 and x >= 27:
+        return route3.region(x, y)
     if y < -51:
         return "Pewter"
     if y < -44:
@@ -244,6 +263,8 @@ ROUNDS = {
     "courier": ((9, 14.9), 1.5),
     "angler": ((9.53, 34.44), 2.2),
     "leader": ((83.08, -26.35), 1.1),
+    "vendor": ((50.2, -66.3), 1.4),
+    "climber": ((51.4, -66.2), 1.2),
 }
 
 
@@ -367,7 +388,7 @@ def start(g):
 
     specs = [
         dict(s, route=patrol_route(*HUNTS[s["id"]]))
-        for k in ("trilha_cedro", "queda", "gruta", "woodlands")
+        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3")
         for s in east.MAPS[k]["extra_spawns"]
     ]
     g.spawns = SpawnManager(specs, g.roll)
@@ -472,14 +493,14 @@ def rails(s, props, pos, pier):
 def camera(pos, w, h):
     """Keep the camera inside its own painted region, with room for combat shake."""
     result = pos - V(w / 2, h / 2 + 45)
-    if cell(pos)[0] < 68:
+    inner = area(pos)
+    if not inner:
         # Look up towards the ridge as the path climbs north.
         x, y = (pos - ORIGIN) / SIZE
         result.y -= 145 * max(0, min(1, (14 - y) / 4, (y + 1) / 6, (x - 50) / 5))
         result.x = max(point(-31, 0).x, min(result.x, point(63.9, 0).x - w))
     else:
-        gym = cell(pos)[1] < 0
-        left, top, right, bottom = (71, -32.5, 92, -6.4) if gym else (67, 1.5, 95, 23.7)
+        left, top, right, bottom = inner.view
         result.x = max(point(left, 0).x, min(result.x, point(right, 0).x - w))
         result.y = max(point(0, top).y, min(result.y, point(0, bottom).y - h))
     return result
@@ -690,8 +711,8 @@ class Valley:
         self.mask = pg.image.load(ROOT / "ground" / "materials.png")
         self.layout()
         for c, t in self.tiles.items():
-            if c[0] < 67 and t not in ("#", "H"):
-                self.tiles[c] = ".:+~="[self.material(point(*c))]
+            if not areas.at(c) and t not in ("#", "H"):
+                self.tiles[c] = ".:+~=^"[self.material(point(*c))]
         self.decorate()
 
     def box(self, x, y, w, h, t):
@@ -708,6 +729,8 @@ class Valley:
         self.box(14, -45, 24, 18, ".")
         self.box(6, -52, 16, 10, ".")
         self.box(-1, -71, 28, 20, ".")
+        for box in route3.OPEN:
+            self.box(*box, ".")
         for y, row in enumerate((DATA_DIR / "vale_pilot.txt").read_text().splitlines()):
             for x, t in enumerate(row):
                 if t in "#H":
@@ -748,12 +771,13 @@ class Valley:
 
     def free(self, pos):
         c = cell(pos)
-        if c[0] > 68 and c[1] > 0:
+        inner = areas.at(c)
+        if inner and inner.cave:
             return grotto_free(pos)
         if self.tiles.get(c) in (None, "#"):
             return False
         kind = self.material(pos)
-        if kind == 3:
+        if kind in (3, 5):
             return False
         # Impede caminhar sobre o guarda-corpo, inclusive perto dos acessos.
         if kind == 4:
@@ -951,6 +975,8 @@ class Valley:
         ]:
             add(x, y, 74 if x < 43 else 72, 153, 27, 39)
             add(x - 0.46, y + 0.16, 77, 58)
+        for item in route3.DECOR:
+            add(*item)
         self.wilds()
 
     def wilds(self):
@@ -958,7 +984,7 @@ class Valley:
         for x, y in sorted(self.tiles):
             # Uma mudança de mobiliário não deve deslocar árvores de outra região.
             r = Random(704 * 65536 + (x + 32) * 256 + y + 80)
-            if x > 68 or (52 <= x <= 62 and 0 <= y <= 10):
+            if areas.at((x, y)) or (52 <= x <= 62 and 0 <= y <= 10):
                 continue
             # Passagem entre a trilha e a clareira do ninho.
             if 29 <= x <= 31 and -39 <= y <= -37:
@@ -993,15 +1019,28 @@ class Valley:
                     self.add(
                         x + r.uniform(-0.44, 0.44),
                         y + r.uniform(-0.25, 0.43),
-                        79 if y > -44 else 80,
+                        79 if y > -44 or x >= 27 else 80,
                         r.randrange(20, 46),
                     )
                 continue
+            east = x >= 27 and y < -51
             forest = -45 < y < -26
             edge = any(
                 (x + i, y + j) not in self.tiles
                 for i, j in [(0, 1), (0, -1), (-1, 0), (1, 0)]
             )
+            if east:
+                # Os pés dos paredões e as subidas ficam limpos.
+                if any(self.material(point(x, y + v)) in (1, 2, 5) for v in (-1, 0.6, 1)):
+                    continue
+                if edge or r.random() < 0.24:
+                    tall = edge or r.random() < 0.3
+                    i, w = route3.wild(tall, r)
+                    if tall:
+                        self.add(x, y, i, w, 26, 43 if i != 81 else 70)
+                    else:
+                        self.add(x + r.uniform(-0.3, 0.3), y + r.uniform(-0.2, 0.3), i, w)
+                continue
             if (edge or r.random() < (0.63 if forest else 0.175)) and not self.tiles[
                 x, y
             ] == "#":
@@ -1031,7 +1070,8 @@ class Valley:
         x, y = cell(cam)
         g.vale_props = []
         g.vale_lights = []
-        if cell(g.pos)[0] > 68 and cell(g.pos)[1] > 0:
+        inner = area(g.pos)
+        if inner and inner.cave:
             draw_grotto(g, s, cam)
             return
         ox, oy = map(round, cam - ORIGIN)
@@ -1045,7 +1085,7 @@ class Valley:
             for i in range(x - 1, x + 20)
         ):
             life.currents(s, g, self, cam)
-        if cell(g.pos)[0] > 68:
+        if inner is areas.GYM:
             gym_walls(s, cam)
             s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
         for j in range(y - 3, y + 15):
@@ -1167,6 +1207,7 @@ class Valley:
                 "r": "#927964",
                 "f": "#255634",
                 "c": "#584254",
+                "^": "#77684f",
             }.get(t, "#618c43")
             pg.draw.rect(a, color, ((x + 25) * 12, (y + 75) * 12, 12, 12))
         for x, y, i, w in BUILDINGS.values():
@@ -1274,6 +1315,8 @@ def interact(g, key):
         g.fishing.cancel()
         arrive(g, point(81, -10) if key == "gym" else door("gym"))
         g.msg(region(g.pos))
+    elif key in ("r3_shop", "vendor"):
+        g.open_shop()
     elif key == "leader":
         g.trial = "offer"
         g.audio("open")
@@ -1294,5 +1337,7 @@ DIALOG = {
     "ranger": "No fim desta estrada, vire ao norte para subir até a gruta.",
     "scout": "Procuro insetos na floresta ao norte. A trilha a oeste leva a Pewter.",
     "miner": "O museu fica ao norte. O ginásio está à direita dele.",
+    "climber": "O desmoronamento fechou o Monte Lua. A turma de Pewter já está abrindo passagem.",
+    "moon": "Pedras caídas fecham a entrada. Descanse no Centro do acampamento, logo ao lado.",
     "angler": "Use K perto da água. Com U você escolhe a isca.",
 }

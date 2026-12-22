@@ -216,11 +216,12 @@ PAIRS = {
     "Pallet": ("courier", "guide"),
     "Viridian": ("gardener", "scout"),
     "Pewter": ("geologist", "miner"),
+    "Acampamento do Sopé": ("vendor", "climber"),
 }
 PARTNER = {
     person: pair[1 - i] for pair in PAIRS.values() for i, person in enumerate(pair)
 }
-OUTDOORS = (*PAIRS, "Costa de Pallet")
+OUTDOORS = (*PAIRS, "Costa de Pallet", "Rota 3")
 WORK = {"miner": 4.5, "geologist": 4.5, "gardener": 4.5, "scout": 4.5}
 LINES = {
     "Pallet": (
@@ -234,6 +235,10 @@ LINES = {
     "Pewter": (
         ("Achou algo na rocha?", "Quartzo! Separei uma amostra."),
         ("Posso levar esta ao museu?", "Pode. Anote o local da coleta."),
+    ),
+    "Acampamento do Sopé": (
+        ("Vai subir o Monte Lua hoje?", "Só quando tirarem as pedras."),
+        ("Leve corda e Poções!", "Boa ideia. Separe duas para mim."),
     ),
 }
 

@@ -45,6 +45,7 @@ GLOW = {
     216: [(.28, .6, .06, .26, 'dim'), (.66, .6, .06, .26, 'dim'), (.42, .6, .16, .12, 'dim')],
     217: [(.55, .42, .2, .15, 'amber'), (.84, .54, .08, .16, 'amber'), (.46, .66, .06, .13, 'amber'),
           (.74, .66, .06, .13, 'amber')],
+    134: [(.15, 0, .7, .45, 'amber')],
     142: [(.04, .37, .92, .11, 'amber'), (.2, .57, .17, .12, 'amber'), (.63, .57, .17, .12, 'amber')],
 }
 
@@ -147,13 +148,13 @@ def swarm(i, j):
     spots = [V(i * 256 + r.random() * 256, j * 256 + r.random() * 256) for _ in range(5)]
     world = vale.world()
     return [(q, r.random() * 9) for q in spots
-            if vale.cell(q)[0] < 67 and world.tiles.get(vale.cell(q)) and world.material(q) == 0]
+            if not vale.area(q) and world.tiles.get(vale.cell(q)) and world.material(q) == 0]
 
 
 def fireflies(s, scene, g):
     from vale.world import vale
     k = scene.night * (1 - scene.cover)
-    if k < .15 or not vale.here(g.pos) or vale.cell(g.pos)[0] > 67:
+    if k < .15 or not vale.here(g.pos) or vale.area(g.pos):
         return
     x, y = round(g.cam.x), round(g.cam.y)
     for i in range(x // 256, (x + s.width) // 256 + 1):
@@ -195,7 +196,7 @@ def footing(pos):
     from vale.world import vale
     if not vale.here(pos):
         return None
-    c = vale.cell(pos)
-    if c[0] > 67:
-        return 'dirt' if c[1] > 0 else 'stone'
+    inner = vale.area(pos)
+    if inner:
+        return inner.floor
     return ('grass', 'dirt', 'stone', 'dirt', 'stone')[min(4, vale.world().material(pos))]

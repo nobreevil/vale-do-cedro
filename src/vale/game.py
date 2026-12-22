@@ -297,10 +297,30 @@ class Game:
   self.spawns.restore(self)
   self.world_state=self.observers.snapshot(self)
   if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   Objetivos")
+ def track(self):
+  """Passo de Kaio que o parceiro persegue, ou None sem caminho livre."""
+  steps=self.footsteps
+  gaps=[q.distance_to(self.pet) for q in steps]
+  # Kaio pode ter voltado pelo mesmo chão: vale a passagem mais recente.
+  near=max(i for i,d in enumerate(gaps) if d<=min(gaps)+10)
+  def clear(point,room):
+   way=point-self.pet
+   if way.length()<(8 if room else 6):return False
+   n=int(way.length()/6)+1
+   side=way.normalize().rotate(90)*room
+   return all(walkable(q) and (not room or walkable(q+side) and walkable(q-side)) for q in (self.pet+way*(i/n) for i in range(1,n+1)))
+  # O passo mais recente à vista, com folga dos lados para não raspar em cantos.
+  for q in reversed(steps[near+1:]):
+   if clear(q,8):return q
+  # Em passagem estreita, pisa onde Kaio pisou, um ponto de cada vez.
+  for q in reversed(steps[near:near+3]):
+   if clear(q,0):return q
+  if near+1<len(steps) and steps[near].distance_to(self.pet)<=6:return steps[near+1]
+  return next((q for q in reversed(steps) if clear(q,0)),None)
  def objective(self):
   if vale.here(self.pos) and not self.progress.delivered:
    if self.progress.crystal_loot:return 'Leve o estojo à Lia no Centro de Pallet.'
-   if vale.cell(self.pos)[0]>68:return 'O estojo está no extremo norte da gruta.'
+   if vale.area(self.pos):return 'O estojo está no extremo norte da gruta.'
    return 'Atravesse a ponte de Pallet a leste. Procure a gruta ao fim da Rota 1.'
   if self.progress.delivered:
    goal=records.current(self)
@@ -1077,7 +1097,7 @@ class Game:
    return walkable(q) if village.threshold(q) else self.field.free(q)
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.hero.move(self.pos,d,dt*self.pace(),permit)
-  if self.hero.walking and self.pace()>1:self.chasing=True
+  if self.hero.walking and self.pace()>1 or self.pos.distance_to(self.pet)>210:self.chasing=True
   if vale.here(self.pos):vale.step_residents(self,dt)
   contracts.patrol(self)
   pallet.observe(self,dt)
@@ -1100,15 +1120,12 @@ class Game:
   # Keep a short history of safe steps for bends, bridge entrances and rocks.
   if not self.footsteps or self.footsteps[-1].distance_to(self.pos)>12:
    self.footsteps.append(self.pos.copy())
-   self.footsteps=self.footsteps[-64:]
+   self.footsteps=self.footsteps[-110:]
   if remaining and self.goal is None and (self.pos.x>east.SEAM-200 or self.pos.x<300):
-   for point in reversed(self.footsteps):
-    if point.distance_to(self.pet)<8:continue
-    n=int(point.distance_to(self.pet)/6)+1
-    if all(walkable(self.pet.lerp(point,i/n)) for i in range(1,n+1)):
-     delta=point-self.pet
-     remaining=min(remaining,delta.length())
-     break
+   point=self.track()
+   if point is not None:
+    delta=point-self.pet
+    remaining=min(remaining,delta.length())
   if instinct.helpless(self):remaining=0
   numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
   if self.active or self.goal is not None or not remaining:self.chasing=False

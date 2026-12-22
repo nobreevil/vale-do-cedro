@@ -423,5 +423,76 @@
         "temper": "territorial", "aggro": true
       }
     ]
+  },
+  "rota3": {
+    "name": "Rota 3",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "r3_ninho": {
+        "kind": "cliff",
+        "bounds": [-14042, 832, -13914, 896]
+      },
+      "r3_fenda": {
+        "kind": "scrub",
+        "bounds": [-12672, 1562, -12544, 1626]
+      },
+      "r3_mirante": {
+        "kind": "glade",
+        "bounds": [-12634, 1216, -12506, 1280]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "r3_ninho",
+        "species": "spearow",
+        "habitat": "r3_ninho",
+        "area": "Rota 3",
+        "level_range": [11, 14],
+        "route": [
+          [-13978, 832],
+          [-13914, 832],
+          [-13914, 896],
+          [-14042, 896],
+          [-14042, 832]
+        ],
+        "respawn": 30,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "r3_fenda",
+        "species": "ekans",
+        "habitat": "r3_fenda",
+        "area": "Rota 3",
+        "level_range": [12, 14],
+        "route": [
+          [-12608, 1562],
+          [-12544, 1562],
+          [-12544, 1626],
+          [-12672, 1626],
+          [-12672, 1562]
+        ],
+        "respawn": 34,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "r3_mirante",
+        "species": "jigglypuff",
+        "habitat": "r3_mirante",
+        "area": "Rota 3",
+        "level_range": [12, 14],
+        "route": [
+          [-12570, 1216],
+          [-12506, 1216],
+          [-12506, 1280],
+          [-12634, 1280],
+          [-12634, 1216]
+        ],
+        "respawn": 75,
+        "temper": "arisco",
+        "aggro": false
+      }
+    ]
   }
 }

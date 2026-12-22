@@ -19,5 +19,10 @@
   "pewter": {
     "geodude": "scree",
     "sandshrew": "gravel"
+  },
+  "rota3": {
+    "spearow": "cliff",
+    "ekans": "scrub",
+    "jigglypuff": "glade"
   }
 }
