@@ -7,6 +7,7 @@ from vale.gameplay.skills import *
 from vale.actors.actors import *
 from vale.engine.atmosphere import shade,glimmer
 from vale.world.depth import load_map_props
+from vale.world import water as surface
 def envelope(t,length):
  return sin(m.pi*t/length) if 0<t<length else 0
 
@@ -202,7 +203,9 @@ def render(s,g,h,b,f):
    if eff is None:continue
    ls=status_vfx.light_spec(eff.kind,t)
    if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
- drawn=draw_group(s,images,scene,props)
+ lamps=[q[3] for q in getattr(g,'vale_lights',()) if q[0]==nightlife.LAMP]
+ surface.reflect(s,g,images,props,lamps,scene.night)
+ drawn=draw_group(s,images,scene,props,(human,turtle,*((target,) if visible and g.active else ())))
  scene.apply(s)
  nightlife.windows(s,scene,g,drawn)
  if g.effects:nightlife.fireflies(s,scene,g)
@@ -281,7 +284,33 @@ def render(s,g,h,b,f):
      p.draw.circle(s,C('82f3ff'),pt,z,2)
      dot(s,white,pt.x-3,pt.y-3,2)
 
-def draw_group(s,images,scene=None,props=()):
+def behind(images,later,shown):
+ """Contorno translúcido de quem está encoberto, só onde o cenário cobre.
+
+ O cenário continua inteiro: nada é apagado. A força cresce com a parte coberta,
+ para um arbusto nos pés não mudar nada e um telhado mostrar o personagem."""
+ out=[]
+ for y,img,dest in later:
+  if not any(img is im for im in shown):continue
+  box=img.get_rect(topleft=dest);cover=None
+  for z,prop,at in images:
+   if z<y or prop.get_width()<COVER or not box.colliderect(prop.get_rect(topleft=at)):continue
+   if cover is None:cover=p.Surface(box.size,p.SRCALPHA)
+   cover.blit(prop,(at[0]-box.x,at[1]-box.y))
+  if cover is None:continue
+  body=p.mask.from_surface(img,100)
+  part=body.overlap_area(p.mask.from_surface(cover,100),(0,0))/max(1,body.count())
+  k=unit((part-.18)/.4);k*=k*(3-2*k)
+  if not k:continue
+  cover.fill((255,255,255,0),special_flags=p.BLEND_RGBA_MAX)
+  cover.blit(img,(0,0),special_flags=p.BLEND_RGBA_MULT)
+  cover.set_alpha(round(GHOST*k))
+  out.append((cover,dest))
+ return out
+
+COVER=48;GHOST=150
+
+def draw_group(s,images,scene=None,props=(),shown=()):
  drawables=[]
  for q,img,motion,*override in images:
   anchor=override[0] if override else motion.rig.anchor
@@ -297,4 +326,7 @@ def draw_group(s,images,scene=None,props=()):
  drawables.sort(key=lambda item:item[0])
  for _,img,dest in drawables:
   s.blit(img,dest)
+ if shown and props:
+  tall=[(z,im,(round(at.x),round(at.y))) for im,at,z in props]
+  for ghost,dest in behind(tall,drawables,shown):s.blit(ghost,dest)
  return drawables

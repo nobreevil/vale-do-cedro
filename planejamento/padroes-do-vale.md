@@ -79,7 +79,16 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 ### Passeio individual dos selvagens aprovado
 
 - Aprovado em 22/12/2026, na revisão `df384f6`, com "Ficou bom agora". Preservar destino, ritmo, pausa e partida próprios de cada Pokémon, em todo o mapa. Comparar com `previews/passeio-individual.mp4` e executar `tests/test_roam.py`.
-- Pedido do usuário. Pokémon parado não pode parecer travado nem ficar completamente imóvel. Vale para selvagens e parceiros de qualquer espécie. A correção ainda aguarda a avaliação do usuário. Executar `tests/test_idle.py`.
+- Pedido do usuário. Pokémon parado não pode parecer travado nem ficar completamente imóvel. Vale para selvagens e parceiros de qualquer espécie. Executar `tests/test_idle.py`.
+
+### Repouso vivo aprovado
+
+- Aprovado em 22/12/2026, na revisão `8e21363`, com "Boa". Vale para selvagens e parceiros de qualquer espécie. Comparar com `previews/repouso-vivo.mp4` e executar `tests/test_idle.py`.
+
+### Água e transparência, aguardando avaliação
+
+- Pedido do usuário em 22/12/2026. A água precisa ser mais bonita, e a transparência ao passar atrás de uma árvore precisava de revisão. A versão anterior apagava pedaços de telhado e tronco.
+- Critério atual. O cenário nunca é apagado. Quem está coberto aparece só na parte coberta. Executar `tests/test_water.py` e comparar com `previews/agua-e-transparencia.mp4`.
 
 ## Verificação a cada revisão do mapa
 

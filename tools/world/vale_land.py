@@ -313,15 +313,19 @@ def bake(cx, cy):
     layer(shore < 0.21, palette((194, 158, 101), tint * 0.54))
     water = shore < 0
     deep = np.clip(-shore * 0.51, 0, 1)[..., None]
-    waves = noise(X, Y * 3, 11) + 0.52 * noise(X, Y * 3, 4)
-    waves += np.maximum(0, waves - 0.46) * 3
-    lake = palette((74, 184, 170), waves * 15 + 6 * broad + grain * 2) - deep * [
-        45,
-        71,
+    # Só o fundo: a superfície viva é desenhada no jogo por vale.world.water.
+    dune = noise(X + 9 * m, Y * 2.6, 13)
+    ripple = np.sin((Y + 5 * noise(X, Y, 29) + X * 0.22) * 0.62) > 0.72
+    lake = palette((206, 182, 126), tint * 0.5 + 9 * dune - 13 * ripple) - deep * [
+        142,
+        96,
         22,
     ]
-    lake[shore > -0.09] = [189, 235, 204]
-    lake[np.abs(shore + 0.22 + 0.055 * waves) < 0.024] = [128, 217, 201]
+    weed = (noise(X, Y, 23) > 0.42) & (shore < -0.75) & (shore > -3.6)
+    lake[weed] = lake[weed] * [0.62, 0.84, 0.74]
+    pebble = (noise(X, Y * 1.4, 5) > 0.66) & (shore < -0.16) & (shore > -1.7)
+    lake[pebble] = lake[pebble] * 0.74
+    lake[pebble & ~np.roll(pebble, 1, 0)] *= 1.38
     layer(water, lake)
     mat[water] = 3
     # The deck and its shadow are aligned to the same two banks.

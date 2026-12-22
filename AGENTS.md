@@ -182,6 +182,9 @@ As folhas de quatro direções têm um só quadro de repouso, e o usuário rejei
 ## Música nos vídeos
 Duelo de treinador usa o tema `treinador`, e o Monte Lua o tema `lua`. Toda prévia nova usa `tools/demos/gravador.py`, que mistura a trilha real de `music.deck`. Uma faixa fixa no vídeo esconde a troca de música e já confundiu o usuário.
 
+## Água e quem passa atrás do cenário
+`world/water.py` desenha a superfície sobre o chão, que mostra só o fundo. O campo `water.png` guarda a distância até a margem e `waves.png` a rede de luz. Depois de mudar o terreno com `vale_land.py`, rode `python tools/world/water_field.py` e `bake_map.py`. Cores ficam em SEA e LAKE, ondas em `table`. Trabalhe na grade de 2 px e cole em BGRA, porque RGBA custa várias vezes mais. O reflexo (`reflect`) vale para qualquer peça, morador ou Pokémon perto da água, sem cadastro. O tempo é `g.t` e para na pausa. Nunca volte a abrir buraco em árvore ou telhado: `render.behind` mostra Kaio, o parceiro e o alvo só na parte coberta, e o cenário continua inteiro. Valide com tests/test_water.py e grave tools/demos/agua_demo.py.
+
 ## Publicação das etapas
 
 Ao concluir e testar cada etapa, conferir o histórico atualizado de nobreevil/vale-do-cedro, preservar alterações remotas e enviar os commits da etapa para main sem forçar o push. Confirmar o commit publicado com git ls-remote e informar qualquer bloqueio. Não incluir credenciais, saves ou arquivos pessoais.

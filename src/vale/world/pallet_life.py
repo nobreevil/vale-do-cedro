@@ -85,30 +85,6 @@ def smoke(g, rect, idx):
         g.vale_props.append((img, V(img.get_rect(center=c).topleft), rect.bottom - 4))
 
 
-def currents(s, g, world, cam):
-    # Faixas contínuas de reflexo seguem o rio e a costa, antes dos objetos.
-    from vale.world.vale import ORIGIN
-
-    origin = cam - ORIGIN
-    t = g.t
-    for j in range(int(origin.y // 31), int((origin.y + s.height) // 31) + 1):
-        cycles, shift = divmod(t * (15 + 4 * sin(j)) + j * 57, 101)
-        for i in range(int(origin.x // 101) - 1, int((origin.x + s.width) // 101) + 1):
-            stream = i - cycles
-            k = sin(t * 2.5 + stream * 28 + j * 31)
-            p = ORIGIN + V(101 * i + shift, 31 * j + 7 * sin(stream * 17 + j) + 2 * k)
-            if world.material(p) != 3 or world.material(p + V(26, 0)) != 3:
-                continue
-            a = p - cam
-            width = 14 + 8 * k
-            pg.draw.lines(
-                s, "#60b7c2", False, [a, a + V(width * 0.5, -1), a + V(width, 0)], 2
-            )
-            if k > 0:
-                pg.draw.line(s, "#b3ede5", a + V(3, 0), a + V(3 + width * 0.6, 0))
-                pg.draw.line(s, "#75d4dc", a + V(11, 4), a + V(17, 4))
-
-
 @lru_cache(1)
 def canopy_light():
     a = pg.Surface((240, 136), pg.SRCALPHA)

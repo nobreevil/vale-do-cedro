@@ -7,7 +7,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
-from vale.world import areas, moon, route3
+from vale.world import areas, moon, route3, water
 from vale.engine import nightlife
 from vale.paths import MAPS_DIR, DATA_DIR
 
@@ -1104,12 +1104,7 @@ class Valley:
             for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
         g.pallet_fx = region(g.pos) in life.OUTDOORS and g.effects
-        if g.pallet_fx and any(
-            self.tiles.get((i, j)) == "~"
-            for j in range(y - 1, y + 13)
-            for i in range(x - 1, x + 20)
-        ):
-            life.currents(s, g, self, cam)
+        water.draw(s, g, cam, inner is areas.LUA)
         if inner is areas.LUA:
             moon.paint(g, s, cam)
         if inner is areas.GYM:
@@ -1117,15 +1112,7 @@ class Valley:
             s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
         for j in range(y - 3, y + 15):
             for i in range(x - 1, x + 20):
-                if self.tiles.get((i, j)) == "~":
-                    pt = point(i, j) - cam
-                    k = sin(g.t * 1.8 + i * 7.2 + j * 1.7)
-                    if k > 0.2 and not g.pallet_fx:
-                        a = pt + V(
-                            12 * sin(j * 24) + 6 * k, 11 * sin(i * 72 + j) + 3 * k
-                        )
-                        pg.draw.line(s, "#9ae0d5", a, a + V(13 * k, 0), 2)
-                elif (i, j) == (8, 6):
+                if (i, j) == (8, 6):
                     s.blit(
                         pg.transform.scale(sprite(64, 128), (128, 196)),
                         point(8, 6) - cam - V(32, 164),
@@ -1206,18 +1193,6 @@ class Valley:
         if i in (77, 79, 138):
             s.blit(a, rect)
         else:
-            # Keep the silhouette readable without blinking an entire tree on and off.
-            if w > 46 and abs(i) not in (CLIFF, WRECK):
-                for at in (g.pos, g.pet):
-                    local = at - g.cam
-                    hole = reveal().get_rect(center=local - V(0, 34))
-                    if foot.y > local.y + 5 and rect.colliderect(hole):
-                        a = a.copy()
-                        a.blit(
-                            reveal(),
-                            (hole.x - rect.x, hole.y - rect.y),
-                            special_flags=pg.BLEND_RGBA_MIN,
-                        )
             g.vale_props.append((a, V(rect.topleft), foot.y - 5))
 
     @lru_cache(1)
@@ -1250,17 +1225,6 @@ class Valley:
 @lru_cache(1)
 def world():
     return Valley()
-
-
-@lru_cache(1)
-def reveal():
-    a = pg.Surface((158, 158), pg.SRCALPHA)
-    a.fill((255, 255, 255, 255))
-    for radius in range(79, 37, -1):
-        pg.draw.circle(
-            a, (255, 255, 255, 16 + int((radius - 38) * 5.8)), (79, 79), radius
-        )
-    return a
 
 
 @lru_cache(8)
