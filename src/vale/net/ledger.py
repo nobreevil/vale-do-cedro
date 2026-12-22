@@ -80,13 +80,13 @@ def excess(old, new, seconds):
     if old is None:
         return '' if fresh(new) else 'O personagem online começa do zero.'
     seconds = max(0., min(LONG, seconds))
-    same = lambda a, b: all(a.get(k) == b.get(k) for k in ('line', 'ivs', 'nature', 'shiny', 'start_level')) and b['xp_total'] >= a['xp_total']
+    same = lambda a, b: all(a.get(k) == b.get(k) for k in ('line', 'ivs', 'nature', 'shiny', 'start_level'))
     had = {q['uid']: q for q in old['instances']}
     gain = extra = 0
     for q in new['instances']:
         before = had.get(q['uid'])
         if before and same(before, q):
-            gain += q['xp_total'] - before['xp_total']
+            gain += max(0, q['xp_total'] - before['xp_total'])      # desmaiar custa experiência
         else:
             extra += 1
             gain += max(0, q['xp_total'] - NEW_XP)

@@ -190,6 +190,8 @@ def hint(g):
     res = g.last_result
     if 'tip_life' not in seen and 0 < g.life < .35 * g.progress.max_hp and g.progress.pack[economy.POTION_IDX]:
         key, g.tip = 'tip_life', ('Vida baixa!', 'Aperte I e clique na Poção, ou troque', 'de parceiro com P.')
+    elif 'tip_peril' not in seen and g.exposed:
+        key, g.tip = 'tip_peril', ('Corra!', 'Sem Pokémon de pé, os selvagens atacam', 'você. Se cair, perde moedas e experiência.')
     elif 'tip_type' not in seen and res is not None and res.effectiveness < 1 and g.t - g.hit < 1:
         key, g.tip = 'tip_type', ('Pouco efetivo', 'Este tipo resiste ao seu golpe. Tente', 'outro golpe ou outro parceiro.')
     else:

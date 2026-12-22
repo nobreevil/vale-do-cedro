@@ -498,6 +498,15 @@ assert 'vencido' in nr.news[0] and nina.spawns.selected is not spec
 for q in world.events.dens.values():
     route = atlas.Route('evento', V(q[0].spec['home']))
     assert route.steps.get(route.start(vale.point(16, 12.8))), q[0].spec['id']
+# Kaio cai no mundo online: a perda chega ao servidor, sem recusa.
+nina.life, had, before = 0, coins(nina), {u: q.xp_total for u, q in nina.progress.instances.items()}
+nina.reserve = {u: (0, 0) for u in nina.progress.party_uids}
+assert nina.exposed
+nina.vigor, nina.foe_move = 1, next(s.move for s in nina.book if s.move.power > 0)
+nina.take_hit()
+assert nina.whiteout_age is not None and coins(nina) == had - round(.1 * had) and any(q.xp_total < before[u] for u, q in nina.progress.instances.items())
+assert run(stop=lambda: nina.whiteout_age is None and nina.life > 0 and seats()['Nina'].data['pack'][ledger.COINS] == coins(nina))
+assert not nina.net.denied and {q['uid']: q['xp_total'] for q in seats()['Nina'].data['instances']} == {u: q.xp_total for u, q in nina.progress.instances.items()}
 nina.keydown(p.K_ESCAPE)
 assert nina.paused and [q[0] for q in hub.items(nina)].count('world') == 1 and hub.row(len(hub.items(nina)) - 1).bottom <= 632
 hub.choose(nina, [q[0] for q in hub.items(nina)].index('world'))

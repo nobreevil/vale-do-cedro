@@ -3,7 +3,7 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import mob, records
+from vale.gameplay import mob, peril, records
 from vale.ui import goals, summary
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
@@ -270,6 +270,7 @@ class Game:
   self.auto_ready=0.0
   self.auto_shots=[]
   self.dodge_ready=0.0
+  self.vigor=peril.TOP;self.hurt_at=self.roll_until=-99.;self.roll_ready=0.;self.roll_way=V();self.wish=V();self.loss=None
   self.dodge_invuln=0.0
   self.dodge_trail=[]
   self.hitstop=0.0
@@ -386,8 +387,24 @@ class Game:
   elif key=='fullscreen':set_fullscreen(self.settings.fullscreen)
   elif key=='music':mix_forest(self.hour,self.weather.rain)
  def pace(self):
-  """Corrida fora do combate. Em luta o passo é sempre o mesmo."""
-  return RUN if self.sprint and not self.active and not self.duel else 1
+  """Corrida fora do combate. Em luta o passo é sempre o mesmo, menos para fugir sem parceiro."""
+  if self.t<self.roll_until:return peril.PACE
+  return RUN if self.sprint and not self.duel and (not self.active or self.exposed) else 1
+ @property
+ def exposed(self):
+  """Sem Pokémon de pé: quem está em perigo é o próprio Kaio."""
+  return peril.exposed(self)
+ @property
+ def standing(self):
+  """Ainda há em quem o selvagem bater."""
+  return self.life>0 or self.exposed
+ @property
+ def prey(self):
+  """Posição de quem o selvagem ataca."""
+  return self.pos if self.exposed else self.pet
+ @property
+ def bait(self):
+  return (self.pos,) if self.exposed else (self.pet,self.pos)
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
   return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
@@ -490,6 +507,7 @@ class Game:
   from vale.gameplay.tactics import CombatPopup
   self.popups.append(CombatPopup(V(pos),str(txt),color,self.t,duration,size))
  def dodge(self):
+  if self.exposed and not (self.area or self.room or self.care is not None or self.paused or self.attempt or self.growing is not None):return peril.roll(self)
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None or instinct.helpless(self):return False
   if self.t<self.dodge_ready:
    self.msg(f'Esquiva em {self.dodge_ready-self.t:.1f} s');return False
@@ -575,10 +593,9 @@ class Game:
   return effect
  def take_hit(self):
   """O golpe do selvagem alcança o parceiro."""
+  if self.exposed:peril.hurt(self);return
   if instinct.land(self) and self.effects:self.hitstop=0.04
-  if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
-   self.whiteout_age=0.0
-   self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
+  if self.life==0:peril.begin(self)
  def roll_damage(self,move):
   """Dano do golpe do parceiro contra o alvo do momento."""
   from vale.gameplay.tactics import compute_damage,move_category
@@ -628,8 +645,8 @@ class Game:
     self.down()
     contracts.victory(self,target)
   elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
-  elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.pet)):
-   self.popup(self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
+  elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.prey)):
+   self.popup(self.pos-V(0,self.hero.rig.tag+34) if self.exposed else self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
    self.audio('clinic2')
   else:
    self.take_hit()
@@ -1085,8 +1102,8 @@ class Game:
    self.field.menu=self.field.aim=False
    self.field.casting=None
    self.whiteout_age+=dt
-   if self.whiteout_age>=1.6:
-    self.whiteout_age=None
+   if self.whiteout_age>=(2.6 if self.loss else 1.6):
+    self.whiteout_age=None;self.vigor=peril.TOP;loss,self.loss=self.loss,None
     self.statuses.clear_all()
     self.fishing.cancel();self.catch_chain=0
     self.telegraphs.clear();self.auto_shots.clear();self.dodge_trail.clear();self.popups.clear()
@@ -1105,7 +1122,7 @@ class Game:
      else:self.reserve[k]=(pr.max_hp,ready)
     self.hp=self.primary_max_hp
     self.audio('clinic_ok')
-    self.msg(f"{beaten.cfg['leader']} venceu desta vez. O Centro recuperou a sua equipe!" if beaten else 'Enfermeira Lia recuperou toda a sua equipe!')
+    self.msg(f"{beaten.cfg['leader']} venceu desta vez. O Centro recuperou a sua equipe!" if beaten else peril.bill(loss or ())+'. O Centro recuperou a equipe.' if any(loss or ()) else 'Enfermeira Lia recuperou toda a sua equipe!')
    return
   if self.area:village.step(self,dt,d);return
   if self.swapping:party.advance(self,dt);return
@@ -1122,6 +1139,7 @@ class Game:
    self.grow(dt)
    if self.growing>=0:return
   self.t+=dt
+  peril.step(self,dt)
   self.fishing.step(self,self.t)
   if self.tactical:
    self._cam_pos=self._cam_pos.lerp(self._cam_target(),min(1.0,dt*9.5))
@@ -1197,6 +1215,8 @@ class Game:
      self.msg('Afaste-se do combate para passar');return False
    return walkable(q) if village.threshold(q) else self.field.free(q)
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
+  self.wish=V(d)
+  if self.t<self.roll_until:d=self.roll_way
   self.hero.move(self.pos,d,dt*self.pace(),permit)
   if self.hero.walking and self.pace()>1 or self.pos.distance_to(self.pet)>210:self.chasing=True
   if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt)
@@ -1248,7 +1268,7 @@ class Game:
     aim=self.impact_position if self.impact_position is not None and self.t-self.hit<self.move.duration else self.foe
     self.companion.look(aim-self.pet)
    if self.t-self.hit<.65:self.hero.look(self.foe-self.pos)
-  if self.active and self.hp and self.life and not self.caught:
+  if self.active and self.hp and self.standing and not self.caught:
    if self.status_due and self.t-self.hit>=self.move.impact:
     self.status_due=False
     if self.move.name in instinct.INFLICTS:mob.afflict(self,self.move)
@@ -1308,9 +1328,7 @@ class Game:
     elif key=='pet':
      self.life=max(0,self.life-dmg)
      self.popup(self.pet+V(-66,-self.companion.rig.tag-6),f'-{dmg}',col,15,0.85)
-     if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
-      self.whiteout_age=0.0
-      self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
+     if self.life==0:peril.begin(self)
   # PXG-style auto-attack bolts when engaged and idle between active skills
   if self.tactical and self.auto_attack and self.active and self.hp and self.life and not self.caught:
    if self.t>=self.auto_ready and self.t-self.hit>=self.move.duration-0.1 and self.pet.distance_to(self.foe)<=250 and not instinct.helpless(self):
@@ -1396,13 +1414,14 @@ class Game:
   if vale.here(self.pos):duel_ui.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
+  if not self.hidden:peril.bar(self,ui,h-V(0,self.hero.rig.tag+4))
   b+=lunge(self,age)
   label=b.copy()
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
    label.x=f.x+(-106 if b.x<=f.x else 106)
   if self.net:chat.field(self,ui);realm.banner(self,ui)
   elif not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
-  if not self.field.busy and not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
+  if not self.field.busy and not self.hidden and not peril.recalled(self) and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
   for actor,q,mbr in self.herd.visible():
    pt=q-cam
    if not self.hidden and (ux.hover_actor(self,pt,actor) or (mbr and mbr.hp<100)):tag(pt,actor.rig.tag,'Stantler',mbr.hp/100 if mbr else 1)
@@ -1429,8 +1448,8 @@ class Game:
     elif member.hp and member.state in ('Protegendo','Recuo'):text(pt.x,pt.y+24,member.state,'ffe6a7',15)
   elapsed=t-self.pulse-PSY.impact
   if (not self.tactical) and (not self.swapping) and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
-  if self.active and not self.caught and self.hp and self.life:
-   if show_hud and age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
+  if self.active and not self.caught and self.hp and self.standing:
+   if show_hud and self.life and age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
    if not self.swapping and not self.herd.selected and 0<t-self.pulse<self.foe_duration:text(f.x,f.y+25,self.foe_move.name,'ffc1ff' if self.foe_move is PSY else instinct.color(self.foe_move),16)
   insect=butterfly(t) if 6<self.hour<19 and self.weather.rain<.15 else None
   if insect is not None:draw_butterfly(ui,insect-cam,t)
@@ -1470,8 +1489,10 @@ class Game:
   if self.whiteout_age is not None:
    fade_a=round(255*unit(self.whiteout_age/1.3))
    curtain=blank(W,H);curtain.fill((8,10,18,fade_a));ui.blit(curtain,(0,0))
-   ux.label(ui,550,300,'Equipe sem energia',46,ux.PAPER,title=True,tall=True)
-   ux.label(ui,550,346,'Voltando ao Centro Pokémon…',18,ux.SOFT)
+   ux.label(ui,550,300,'Equipe sem energia' if self.vigor else 'Você desmaiou',46,ux.PAPER,title=True,tall=True)
+   bill=peril.bill(self.loss or ())
+   if bill:ux.label(ui,550,346,bill,20,realm.WARM)
+   ux.label(ui,550,378 if bill else 346,'Voltando ao Centro Pokémon…',18,ux.SOFT)
   self.overlays(ui,show_hud)
   if reveal:
    base.set_alpha(int(175*(1-self.menu_age/.18)**3))

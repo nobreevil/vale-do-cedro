@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY, MOVES
-from vale.gameplay import roam
+from vale.gameplay import peril, roam
 from vale.gameplay.instinct import launch, on_trail
 
 @dataclass(frozen=True)
@@ -17,6 +17,12 @@ class Territory:
     cadence: float = 3.4
     leash: bool = True
 
+def mob_left(g):
+    """Ainda há outro selvagem na luta."""
+    from vale.gameplay import mob
+    return bool(mob.fighting(g))
+
+
 class Wildlife:
     def __init__(self,home,profile=Territory()):
         self.home=home.copy()
@@ -30,14 +36,16 @@ class Wildlife:
 
     def step(self,g,dt,allowed):
         actor,q,t,c=g.wild,g.foe,g.t,self.profile
+        chase=peril.CHASE if g.exposed else 0
         actor.walking=False
-        if g.tactical and g.active and not g.life and c.leash and q.distance_to(g.pos)>365:
+        if g.tactical and g.active and not g.life and c.leash and q.distance_to(g.pos)>365+chase*.5:
             # O parceiro desmaiou e Kaio se afastou: o encontro termina.
             g.active=False
             self.state='Retorno'
+            if not mob_left(g):peril.escaped(g)
             return
-        if g.caught or not g.hp or not g.life:return
-        target=min((g.pet,g.pos),key=q.distance_to)
+        if g.caught or not g.hp or not g.standing:return
+        target=min(g.bait,key=q.distance_to)
         dist=q.distance_to(target)
         def move(dest,speed=1,stop=0):
             delta=dest-q
@@ -87,10 +95,11 @@ class Wildlife:
                             self.trail=[self.home.copy()]
                     self.record(q)
                 return
-        if c.leash and not g.pending and not g.counter and (dist>365 or
-                min(self.home.distance_to(g.pos),self.home.distance_to(g.pet))>c.radius+135):
+        if c.leash and not g.pending and not g.counter and (dist>365+chase*.5 or
+                min(self.home.distance_to(pt) for pt in g.bait)>c.radius+135+chase):
             g.active=False
             self.state='Retorno'
+            if not mob_left(g):peril.escaped(g)
             return
         scared=0<c.flee_health and g.hp/g.target_max_hp<=c.flee_health
         locked=t-g.pulse<g.foe_duration or g.pending or t-g.hit<g.move.impact+.36
@@ -104,15 +113,15 @@ class Wildlife:
                         if move(q+d*8,1.65):break
                 # Sem saída, até o mais arisco se defende.
                 if g.tactical and not actor.walking and t>=g.next:
-                    actor.look(g.pet-q)
-                    launch(g,q.distance_to(g.pet))
+                    actor.look(g.prey-q)
+                    launch(g,q.distance_to(g.prey))
         else:
             self.state='Perseguição' if dist>c.hold+1 else 'Defesa'
-            if not locked and dist>c.hold and (q.distance_to(self.home)<c.radius or target.distance_to(self.home)<c.radius):
+            if not locked and dist>c.hold and (q.distance_to(self.home)<c.radius+chase or target.distance_to(self.home)<c.radius+chase):
                 move(target,1.45,c.hold)
-            if not actor.walking:actor.look(g.pet-q)
+            if not actor.walking:actor.look(g.prey-q)
             if g.tactical:
-                if t>=g.next:launch(g,q.distance_to(g.pet))
+                if t>=g.next:launch(g,q.distance_to(g.prey))
             elif t>=g.next and q.distance_to(g.pet)<=c.reach:
                 g.counter=True
                 g.next=t+3.4

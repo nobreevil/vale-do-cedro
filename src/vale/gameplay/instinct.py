@@ -46,7 +46,7 @@ def color(move):
 def options(g, dist):
     """Golpes que a espécie conhece neste nível, alcança e já recarregou."""
     species, level, hp, top, *_ = g.target_info()
-    found = []
+    found, bare = [], g.exposed     # contra Kaio, só golpes de dano
     for skill in BOOKS[species]:
         name = skill.name
         if skill.level > level or name in UNUSED or g.ai.ready.get(name, 0) > g.t:
@@ -57,7 +57,7 @@ def options(g, dist):
             continue
         if name == 'Soft-Boiled' and hp * 2 > top:
             continue
-        if skill.move.power < 0:
+        if skill.move.power < 0 or not skill.move.power and bare:
             continue
         found.append(skill)
     return found
@@ -80,14 +80,14 @@ def launch(g, dist):
     g.ai.ready[move.name] = g.t + (skill.cooldown if move.power else max(14, skill.cooldown * 3))
     g.foe_move = move
     g.foe_delay = max(0., WINDUP - move.impact)
-    g.foe_aim = g.pet.copy()
+    g.foe_aim = g.prey.copy()
     g.foe_sound = True
     g.counter = True
     g.pulse = g.t
     g.next = g.t + g.ai.profile.cadence
     if move.name not in SELF_MOVES:
         from vale.gameplay.tactics import Telegraph
-        g.telegraphs.append(Telegraph(g.pet.copy(), size_of(move), g.t, g.t + g.foe_impact, move.name, color(move)))
+        g.telegraphs.append(Telegraph(g.prey.copy(), size_of(move), g.t, g.t + g.foe_impact, move.name, color(move)))
     if g.net:
         g.net.hunt.cast(g)
     return True
@@ -183,14 +183,14 @@ def on_trail(g):
 def provoke(g, spawns):
     """O selvagem mais próximo que percebe o jogador assume o encontro."""
     from vale.world.east import inside
-    if (not g.tactical or g.active or g.pending or g.counter or g.attempt or not g.life or g.caught
+    if (not g.tactical or g.active or g.pending or g.counter or g.attempt or not g.standing or g.caught
             or g.duel or g.field.busy or g.herd.selected or g.t < g.calm_until or on_trail(g)):
         return
     near = []
     for sp in spawns.spawns:
         if sp is spawns.selected or not sp.alive or not sp.ai.profile.notice or g.sleeping(sp.actor):
             continue
-        dist = min(sp.pos.distance_to(g.pos), sp.pos.distance_to(g.pet))
+        dist = min(sp.pos.distance_to(pt) for pt in g.bait)
         if dist < sp.ai.profile.notice and inside(sp.pos) == inside(g.pos):
             if sp.remote:
                 g.net.hunt.claim(sp)

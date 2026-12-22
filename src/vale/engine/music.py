@@ -34,7 +34,7 @@ def place(g):
 
 def fighting(g):
     from vale.gameplay import mob
-    if g.area or g.room or not g.life or g.whiteout_age is not None:
+    if g.area or g.room or not g.standing or g.whiteout_age is not None:
         return False
     return bool(g.active and g.hp and not g.caught or mob.fighting(g))
 
@@ -65,7 +65,7 @@ class Deck:
         else:
             if g.net or not (g.paused or g.bag or g.dex is not None):
                 self.calm = max(0, self.calm - dt)
-            if g.area or g.room or not g.life or not self.calm:
+            if g.area or g.room or not g.standing or not self.calm:
                 self.theme = self.scene
 
     def play(self, dt=0.):

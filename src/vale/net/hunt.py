@@ -474,8 +474,8 @@ class Hunt:
     def land(self, g, sp, move, mark):
         """O golpe foi mirado em outro parceiro, mas a área alcança quem estiver lutando nela."""
         mark.resolved = True
-        if (g.duel or not sp.alive or not g.active or not g.life or g.room or g.attempt or g.swapping or g.t < g.dodge_invuln
-                or mark.outside(g.pet)):
+        if (g.duel or not sp.alive or not g.active or not g.standing or g.room or g.attempt or g.swapping or g.t < g.dodge_invuln
+                or mark.outside(g.prey)):
             return
         sp.landed = True
         if g.spawns.selected is sp:
@@ -518,12 +518,12 @@ class Hunt:
     def shadow(self, g):
         """O alvo deste jogador está com outro: aqui só se decide se a luta continua para mim."""
         sp = g.spawns.selected
-        dist = min(g.foe.distance_to(g.pos), g.foe.distance_to(g.pet))
+        dist = min(g.foe.distance_to(pt) for pt in g.bait)
         if g.active:
             if not g.pending and (dist > 365 or not g.life and g.foe.distance_to(g.pos) > 365
                                   or g.t - sp.mine > QUIET and g.t - g.hit > QUIET):
                 g.active = False
-        elif (dist < sp.ai.profile.notice and g.life and g.t >= g.calm_until and not g.duel and not g.field.busy
+        elif (dist < sp.ai.profile.notice and g.standing and g.t >= g.calm_until and not g.duel and not g.field.busy
               and not instinct.on_trail(g)):
             self.claim(sp)
 

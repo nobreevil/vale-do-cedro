@@ -1,4 +1,4 @@
-from vale.gameplay import party
+from vale.gameplay import party, peril
 from vale.engine import faint, field_fx, foe_fx, nightlife
 from vale.gameplay.growth_fx import pulse_attack
 from vale.engine.lighting import Lighting
@@ -116,10 +116,19 @@ def render(s,g,h,b,f):
  if pet_shiny:
   turtle=shiny_fx.recolor_shiny(turtle,g.progress.form)
  images=field_fx.actors(g,s,h,b,human,turtle)
+ if t-g.hurt_at<.22 or g.whiteout_age is not None and not g.vigor:
+  now,base=human.copy(),g.hero.rig.anchor
+  if t-g.hurt_at<.22:now.fill((150,20,20),special_flags=p.BLEND_RGB_ADD)
+  if g.whiteout_age is not None and not g.vigor:now,base=faint.topple(now,base,g.whiteout_age,1 if g.foe.x<h.x+g.cam.x else -1)
+  images=[(q,now,a,base) if im is human else (q,im,a,*o) for q,im,a,*o in images]
  if g.pet_down and not g.swapping:
-  ground(s,b,*g.companion.rig.shadow)
+  if peril.recalled(g)<1:ground(s,b,*g.companion.rig.shadow)
   born,side=g.pet_down
   images=[(q,*((lambda r:(r[0],a,r[1]))(faint.topple(im,g.companion.rig.anchor,t-born,side)))) if im is turtle else (q,im,a,*o) for q,im,a,*o in images]
+  home=peril.recalled(g)
+  if home:
+   images=[q for q in images if q[2] is not g.companion]
+   if home<1:dot(s,'ff9aa4',b.x,b.y-20,round(26*(1-home)));dot(s,white,b.x,b.y-20,round(13*(1-home)))
  for q in g.fallen:
   now=faint.frame(q,t)
   if now:

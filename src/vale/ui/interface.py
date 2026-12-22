@@ -793,6 +793,8 @@ def message(g, engaged, locked):
         if g.expire > g.t:
             return g.note
         return "Explore a região   •   L    Contratos" if g.t + 14 < g.primary_respawn_at else ""
+    if g.exposed and g.active:
+        return f"{controls.of('dodge')}    Esquivar   •   {controls.of('run')}    Correr para longe"
     if g.tactical and not g.life and g.whiteout_age is None:
         return f"{g.progress.form.capitalize()} desmaiou   •   C    Achar um Centro"
     if (g.caught or not g.hp or not g.life) and not g.tactical:

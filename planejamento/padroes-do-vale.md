@@ -142,6 +142,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 
 - Em 22/12/2026 o usuário autorizou a segunda etapa grande: clãs, mercado entre jogadores, chefes do mundo e invasões, missões diárias, ranking e conquistas. Verificar com `tests/test_realm.py` e `previews/mundo-vivo.mp4`.
 
+### Treinador em perigo, aguardando avaliação
+
+- Pedido em 22/12/2026: "quando todos os pokemons do jogador morrerem, eu quero que o pokemon ataque o proprio player, como é no pxg, e que tenha algum tipo de perda ao morrer". Substitui a volta automática e gratuita ao Centro. O tamanho da perda (10% das moedas e da experiência do nível) foi escolha nossa.
+- Alcance. Todo selvagem, inclusive em grupo, chefes e mundo online. Duelos e ginásios ficam de fora.
+- Como verificar. Executar `tests/test_peril.py` e `tests/test_realm.py` e comparar com `previews/perigo.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

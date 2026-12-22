@@ -107,12 +107,12 @@ def scatter(g):
 
 def follow(g):
     """Sem alvo em luta, o mais próximo do grupo assume."""
-    if not g.life or g.attempt or g.lensed:
+    if not g.standing or g.attempt or g.lensed:
         return False
     left = fighting(g)
     if not left:
         return False
-    g.spawns.focus(g, min(left, key=lambda sp: sp.pos.distance_to(g.pet)))
+    g.spawns.focus(g, min(left, key=lambda sp: sp.pos.distance_to(g.prey)))
     g.active = g.target_locked = True
     return True
 
@@ -121,7 +121,7 @@ def blocked(g, sp):
     """Distância atual até o parceiro ou Kaio se há um corpo logo à frente, senão 0."""
     if not sp.engaged:
         return 0
-    target = min((g.pet, g.pos), key=sp.pos.distance_to)
+    target = min(g.bait, key=sp.pos.distance_to)
     dist = sp.pos.distance_to(target)
     bodies = [other.pos for other in fighting(g) if other is not sp] + ([g.foe] if g.active and g.hp else [])
     front = any(q.distance_to(sp.pos) < SPACE + 8 and q.distance_to(target) < dist - 6 for q in bodies)
@@ -133,9 +133,9 @@ def drive(g, sp, dt, allowed):
     if not g.tactical or g.herd.selected or g.duel and not getattr(sp, 'trainer', None):
         return False
     if not sp.engaged and sp.ai.state not in ('Retorno', 'Alerta'):
-        near = min(sp.pos.distance_to(g.pos), sp.pos.distance_to(g.pet))
+        near = min(sp.pos.distance_to(pt) for pt in g.bait)
         from vale.world.east import inside
-        if not (g.active and g.life and sp.ai.profile.notice and near < sp.ai.profile.notice
+        if not (g.active and g.standing and sp.ai.profile.notice and near < sp.ai.profile.notice
                 and g.t >= g.calm_until and inside(sp.pos) == inside(g.pos)):
             return False
     if g.attempt:
@@ -171,7 +171,7 @@ def drive(g, sp, dt, allowed):
             g.foe_sound = False
             if g.counter:
                 g.audio(g.foe_move.sound)
-        if g.counter and g.life and g.t - g.pulse >= g.foe_impact:
+        if g.counter and g.standing and g.t - g.pulse >= g.foe_impact:
             g.foe_strike()
         if sp.alive:
             g.telegraphs = [tg for tg in g.telegraphs if not tg.resolved and g.t <= tg.impact + .12]

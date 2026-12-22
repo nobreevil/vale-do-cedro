@@ -80,13 +80,13 @@ if __name__ == '__main__':
         assert vale.region(h.pos) == 'Ginásio de Pewter' and h.duel is None and h.life == 3
         assert not any(getattr(s, 'trainer', None) for s in h.spawns.spawns)
 
-        # Fechar durante a derrota total não prende o jogador sem energia.
+        # Fechar com a equipe caída não cura nem leva ao Centro.
         h.life = 0
         h.reserve = {k: (0, 0) for k in party.roster(h)}
         session.store(h)
         h = reopen(path)
-        assert h.life == h.progress.max_hp and vale.region(h.pos) == 'Pewter'
-        assert all(party.stats(h, k)[1] > 0 for k in party.roster(h))
+        assert h.life == 0 and h.exposed and vale.region(h.pos) == 'Ginásio de Pewter'
+        h.life = 9
 
         # Gravação automática: espera o intervalo e ignora quadros sem mudança.
         writes, save = [], h.progress.save

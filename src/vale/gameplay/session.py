@@ -26,6 +26,8 @@ def clean(raw):
         data['facing'] = raw['facing']
     if number(hour) and 0 <= hour < 24:
         data['hour'] = float(hour)
+    if type(raw.get('vigor')) is int and 0 < raw['vigor'] <= 100:
+        data['vigor'] = raw['vigor']
     if isinstance(team, dict):
         data['team'] = {k: v for k, v in team.items() if type(v) is int and v >= 0}
     return data
@@ -39,6 +41,7 @@ def capture(g):
         data['pos'] = [round(g.pos.x, 1), round(g.pos.y, 1)]
         data['facing'] = int(g.hero.facing) % 8
     data['hour'] = round(g.hour, 3)
+    data['vigor'] = round(g.vigor)
     team = {k: int(hp) for k, (hp, _) in g.reserve.items() if k in g.progress.instances}
     team[g.progress.key] = int(g.life)
     if g.duel and g.duel.live:      # no duelo entre jogadores a vida é emprestada
@@ -93,6 +96,7 @@ def restore(g):
     if place is not None:
         vale.arrive(g, place)
         g.hero.facing = data.get('facing', g.hero.facing)
+    g.vigor = data.get('vigor', g.vigor)
     team = data.get('team', {})
     for key in party.owned(g):
         profile, _, ready = party.stats(g, key)
@@ -102,15 +106,8 @@ def restore(g):
         else:
             g.reserve[key] = (hp, ready)
     if not any(party.stats(g, k)[1] for k in party.roster(g)):
-        # O jogo fechou durante a derrota: conclui a ida ao Centro.
-        for key in party.roster(g):
-            profile, _, ready = party.stats(g, key)
-            if key == g.progress.key:
-                g.life = profile.max_hp
-            else:
-                g.reserve[key] = (profile.max_hp, ready)
-        vale.arrive(g, vale.door(vale.nearest(g.pos)[1]))
-        g.msg('Enfermeira Lia recuperou toda a sua equipe!')
+        # Fechar o jogo não cura nem livra do caminho até o Centro.
+        g.msg('Sua equipe está sem energia   •   C    Achar um Centro')
     elif place is not None:
         g.msg(f'Bem-vindo de volta   •   {vale.region(g.pos)}, {clock(g.hour)}')
     return True
