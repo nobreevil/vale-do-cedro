@@ -16,6 +16,7 @@ LOTS = 8                    # anúncios por conta
 FEE = .05                   # parte da venda que fica com o mercado
 LAST = 3 * 86400            # prazo de um anúncio
 TOP = 5_000_000             # maior preço
+SHINY_FLOOR = 100_000       # menor preço de um Shiny
 PAGE = 6
 TABS = ('mon', 'item', 'mine')
 
@@ -24,6 +25,11 @@ def shape(q):
     """(forma, nível) de um Pokémon guardado."""
     who = rules.Fighter(q)
     return who.form, who.level
+
+
+def floor(mon):
+    """Menor preço aceito para este Pokémon, ou para um item (None)."""
+    return SHINY_FLOOR if mon and mon['shiny'] else 1
 
 
 class Market:
@@ -119,6 +125,8 @@ class Market:
         if why:
             return self.told(me, why)
         mon = next((dict(q) for q in me.seat.data['instances'] if q['uid'] in offer['mon']), None)
+        if price < floor(mon):
+            return self.told(me, f'Um Shiny vale pelo menos {floor(mon)} moedas.')
         if vault.change(self.world, me, give=offer, text='Seu anúncio está no Mercado.'):
             return True
         self.book['n'] += 1

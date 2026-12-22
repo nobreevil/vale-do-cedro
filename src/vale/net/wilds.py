@@ -11,7 +11,7 @@ import json
 
 from vale.catalog import get_catalog
 from vale.gameplay import rules
-from vale.gameplay.pokemon import STAT_KEYS, roll_wild_traits
+from vale.gameplay.pokemon import SHINY_WILD, STAT_KEYS, roll_wild_traits
 from vale.net import events
 from vale.net.protocol import WORD, number
 from vale.net.referee import gap
@@ -94,15 +94,15 @@ class Wilds:
         self.shy = 0.
         self.wait = 0.
         for w in self.all:
-            self.born(w, not w.spec.get('night') and not w.spec.get('event'))
+            self.born(w, not w.spec.get('night') and not w.spec.get('event'), 0)
             if w.spec.get('event'):
                 w.back = float('inf')       # só aparece quando events.py chama
 
     # ----- vida e morte -----------------------------------------------------
-    def born(self, w, alive=True):
+    def born(self, w, alive=True, odds=SHINY_WILD):
         w.gen += 1
-        w.traits = roll_wild_traits(self.world.rng, w.spec['levels'])
-        w.top = w.hp = rules.wild_top(w.traits['level'], w.traits['ivs']['hp'])
+        w.traits = roll_wild_traits(self.world.rng, w.spec['levels'], 0 if w.spec.get('event') == 'boss' else odds)
+        w.top = w.hp = rules.wild_top(w.traits['level'], w.traits['ivs']['hp'], w.traits['shiny'])
         w.x, w.y = w.spec['home']
         w.alive, w.back = alive, 0.
         w.own = w.held = w.flags = 0
@@ -376,7 +376,7 @@ class Wilds:
             why = 'O servidor ainda está conferindo a sua mochila. Tente de novo.'
         if not why:
             kind = w.status[0] if w.status and w.status[1] > self.world.t else None
-            chance = rules.catch_chance(ball, w.hp * 100 / w.top, msg.get('b') is True, kind)
+            chance = rules.catch_chance(ball, w.hp * 100 / w.top, msg.get('b') is True, kind, w.traits['shiny'])
             w.won = self.world.rng.random() < chance
             w.held, w.until = me.id, self.world.t + HOLD
             w.touch()
@@ -388,9 +388,15 @@ class Wilds:
         if fresh and w.held == me.id:
             if w.won and msg.get('ok') is True:
                 me.hands.fresh[w.spec['species']] = w.traits['level']
+                if w.traits['shiny']:
+                    me.seat.lucky += 1
+                    self.world.tell(dict(t='note', text=f"{me.name} capturou um {w.spec['species'].capitalize()} Shiny!"))
                 self.fall(w, me.id)
             else:
                 w.held, w.won = 0, False
+                if w.traits['shiny']:
+                    w.hp = min(w.top, w.hp + round(w.top * rules.SHINY_REST))
+                    w.touch()
                 self.lead(w, me.id, True)
         return True
 

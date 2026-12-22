@@ -196,9 +196,9 @@ AUTO, AUTO_POWER = 1.2, 5   # ataque básico do parceiro: intervalo e força
 JAB, JAB_POWER = 1.5, 3     # ataque básico dos selvagens
 
 
-def wild_top(level, iv=15):
+def wild_top(level, iv=15, shiny=False):
     """Vida de um selvagem. Alta o bastante para a luta ter troca de golpes, mesmo com tudo lançado de uma vez."""
-    return round((80 + 4 * level) * (1 + .005 * (iv - 15)))
+    return round((80 + 4 * level) * (1 + .005 * (iv - 15)) * (SHINY_BULK if shiny else 1))
 
 
 def chain(release, impact, contact):
@@ -275,10 +275,17 @@ BALL_CATCH_RATE = {
 }
 
 
-def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None) -> float:
+SHINY_BULK = 2.5            # vida de um Shiny selvagem
+SHINY_CATCH = .08           # a chance normal vale só esta parte
+SHINY_REST = .1             # vida que ele recupera ao escapar da Pokébola
+
+
+def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None, shiny: bool = False) -> float:
     """Return capture probability in [0, 1] for the given ball, target HP%, Berry buff, and status."""
     if ball == 'masterball':
         return 1.0
+    if shiny:
+        return SHINY_CATCH * catch_chance(ball, hp_pct, berry, status)
     base = 0.85 - 0.01 * hp_pct
     chance = base if ball == 'pokeball' else base * BALL_CATCH_RATE[ball]
     if berry:

@@ -52,18 +52,19 @@ def test_stone_drop_rarity_and_element():
 
 
 def test_shiny_visual_and_stat_bonus():
-    # Guaranteed 15..31 IVs on Shiny wild spawn
+    # Guaranteed 20..31 IVs on Shiny wild spawn
     traits = roll_wild_traits(Random(7), (10, 10), shiny_chance=1.0)
     assert traits['shiny'] is True
-    assert all(15 <= v <= 31 for v in traits['ivs'].values())
+    assert all(20 <= v <= 31 for v in traits['ivs'].values())
 
-    # +10% stat bonus on Shiny PokemonInstance
+    # +20% stat bonus on Shiny PokemonInstance
     normal = PokemonInstance('n', 'charizard', 0, {k: 20 for k in ('hp', 'atk', 'def', 'sp_atk', 'sp_def', 'speed')}, 'Dócil', False)
     sh = PokemonInstance('s', 'charizard', 0, {k: 20 for k in ('hp', 'atk', 'def', 'sp_atk', 'sp_def', 'speed')}, 'Dócil', True)
     sn = normal.stat_block(36, 'charizard')
     ss = sh.stat_block(36, 'charizard')
     for k in sn:
-        assert ss[k] > sn[k]
+        assert ss[k] == max(1, round(sn[k] * 1.2)), k
+    assert sh.vitality(36) == round(normal.vitality(36) * 1.2)
 
     # Visual recolor produces a distinct surface and caches cleanly
     p_norm = party.portrait('charizard', 'circle', 48, False)

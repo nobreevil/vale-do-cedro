@@ -17,6 +17,7 @@ FREE_XP, XP = 12000, 90         # folga inicial e ganho por segundo
 FREE_CASH, CASH = 12000, 120
 FREE_ITEMS, ITEMS = 400, 4
 FREE_NEW, NEW = 4, 1 / 6        # Pokémon novos
+FREE_SHINY = 2                  # de ovo ou de pescaria, que o jogo sorteia
 NEW_XP = 45000                  # experiência com que um Pokémon capturado pode chegar
 
 
@@ -81,8 +82,12 @@ def fresh(data):
             and not data['eggs'] and not data['nursery'] and not data['claimed'] and not q.get('held'))
 
 
-def excess(old, new, seconds):
-    """Motivo da recusa se o ganho não cabe no tempo, ou ''."""
+def shinies(data):
+    return sum(q['shiny'] for q in data['instances'] + data.get('eggs', []))
+
+
+def excess(old, new, seconds, lucky=0):
+    """Motivo da recusa se o ganho não cabe no tempo, ou ''. `lucky` são os Shiny capturados à vista do servidor."""
     if old is None:
         return '' if fresh(new) else 'O personagem online começa do zero.'
     seconds = max(0., min(LONG, seconds))
@@ -108,6 +113,8 @@ def excess(old, new, seconds):
     if (gain > FREE_XP + XP * seconds or extra > FREE_NEW + NEW * seconds
             or grown[COINS] > FREE_CASH + CASH * seconds or items > FREE_ITEMS + ITEMS * seconds):
         return 'O servidor recusou um ganho rápido demais.'
+    if shinies(new) > shinies(old) + lucky + FREE_SHINY:
+        return 'O servidor recusou um Shiny que ele não viu aparecer.'
     if not set(old['claimed']) <= set(new['claimed']):
         return 'Um prêmio já recebido não volta.'
     return ''

@@ -100,7 +100,7 @@ def portrait(form, style='circle', size=48, shiny=False):
   framed=gallery(form,2,size,size)
  if shiny:
   from vale.engine.shiny import recolor_shiny
-  return recolor_shiny(framed, form)
+  return recolor_shiny(framed, form, get_portrait(form, style, size) is not None)
  return framed
 def cards(g,s,font):
  def label(x,y,t,size,c):

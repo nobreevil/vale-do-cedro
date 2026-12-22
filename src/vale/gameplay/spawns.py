@@ -5,10 +5,13 @@ from types import SimpleNamespace
 from pygame import Vector2 as V
 from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
-from vale.gameplay.pokemon import roll_wild_traits
+from vale.gameplay.pokemon import SHINY_WILD, roll_wild_traits
 from vale.gameplay.wildlife import Wildlife
 from vale.gameplay import flow, mob, roam, rules
 from vale.gameplay.instinct import TEMPERS, provoke, territory
+
+
+SIGHT = 620             # distância em que Kaio percebe um Shiny
 
 
 class WildSpawn:
@@ -35,13 +38,14 @@ class WildSpawn:
         self.flags = self.held = 0
         self.samples, self.debt = [], []
         self.truth, self.mine, self.asked, self.landed = 0, -99., -9., False
-        self.spawn(rng, now=0.0)
+        self.spawn(rng, 0.0, 0)     # um Shiny só vem de quem volta ao mapa
 
-    def spawn(self, rng: Random, now: float = 0.0):
-        self.traits = roll_wild_traits(rng, self.level_range, shiny_chance=0.05)
+    def spawn(self, rng: Random, now: float = 0.0, odds: float = SHINY_WILD):
+        self.traits = roll_wild_traits(rng, self.level_range, shiny_chance=odds)
         self.level = self.traits['level']
         self.shiny = self.traits['shiny']
-        self.max_hp = rules.wild_top(self.level, self.traits['ivs']['hp'])
+        self.heralded = False
+        self.max_hp = rules.wild_top(self.level, self.traits['ivs']['hp'], self.shiny)
         self.hp = self.max_hp
         self.pos = self.home.copy()
         self.route = [pt.copy() for pt in self.route_pts]
@@ -301,8 +305,25 @@ class SpawnManager:
                         sp.wait = now + 4.5
             sp.actor.react(dt, False, sp.hp / sp.max_hp)
 
+    def herald(self, g):
+        """Avisa uma vez quando um Shiny entra na vista de Kaio."""
+        for q in self.targets(g, SIGHT, 99) if not g.room and not g.duel else ():
+            if not q['shiny']:
+                continue
+            sp, traits = q['obj'], self.saved[9] if self.saved else g.primary_traits
+            if not (sp.heralded if sp else getattr(g, 'heralded', None) is traits):
+                if sp:
+                    sp.heralded = True
+                else:
+                    g.heralded = traits
+                g.audio('won')
+                g.popup(q['pos'] - V(0, 96), 'SHINY!', 'ffe680', 28, 2.4)
+                g.msg(f"Um {q['species'].capitalize()} Shiny apareceu! Ele é forte e difícil de capturar.")
+
     def step(self, g, dt: float, allowed):
         self.patrol(g, dt, allowed, g.t)
+        if g.tactical:
+            self.herald(g)
         if g.tactical:
             mob.spread(g, allowed)
             if not g.active:
@@ -314,18 +335,19 @@ class SpawnManager:
 
     def respawn_primary(self, g):
         g.progress.respawns.pop(g.primary_spec["id"], None)
-        traits = roll_wild_traits(self.rng, g.primary_spec["level_range"], shiny_chance=0.05)
+        traits = roll_wild_traits(self.rng, g.primary_spec["level_range"])
+        top = round(100 * (rules.SHINY_BULK if traits["shiny"] else 1))
         if self.selected is not None and self.saved is not None:
             saved = list(self.saved)
             saved[0] = Motion(RIGS[g.primary_spec['species']], 3, seed=47)
             saved[1] = g.initial_route[-1].copy()
-            saved[2] = 100
+            saved[2] = top
             saved[3] = g.primary_ai(saved[1])
             saved[4] = g.initial_route.copy()
             saved[5] = 0
             saved[6] = g.t + 1.5
             saved[7] = traits['level']
-            saved[8] = 100
+            saved[8] = top
             saved[9] = traits
             self.saved = tuple(saved)
         else:
@@ -337,7 +359,7 @@ class SpawnManager:
             g.waypoint = 0
             g.wait = g.t + 1.5
             g.primary_level = traits['level']
-            g.primary_max_hp = 100
+            g.primary_max_hp = top
             g.primary_traits = traits
             g.caught = False
             g.active = False
@@ -349,7 +371,7 @@ class SpawnManager:
         self.selected = None
         self.saved = None
         for sp in self.spawns:
-            sp.spawn(self.rng, g.t)
+            sp.spawn(self.rng, g.t, 0)
         g.primary_respawn_at = None
 
     def visible(self, g):

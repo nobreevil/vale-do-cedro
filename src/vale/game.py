@@ -1177,14 +1177,14 @@ class Game:
  def throw(self,ball,result=None):
    """Lança a Pokébola. `result` é o sorteio do servidor no mundo online."""
    from vale.gameplay.capture import BALL_NAMES,catch_chance
-   _,_,cur_hp,max_hp,_,_=self.target_info()
+   _,_,cur_hp,max_hp,rare,_=self.target_info()
    hp_pct=cur_hp*100/max(1,max_hp)
    idx=self.progress.ball_indices()[ball]
    self.bag=False;self.progress.pack[idx]-=1;self.progress.save()
    use_berry=bool(self.berry_buff)
    self.berry_buff=False
    foe_st=self.statuses.get('foe',self.t) if self.tactical else None
-   self.attempt=Attempt(result if result is not None else self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None),ball=ball)
+   self.attempt=Attempt(result if result is not None else self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None,shiny=rare),ball=ball)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
    self.audio('toss')
@@ -1333,7 +1333,10 @@ class Game:
     else:
      self.caught=False
      self.catch_chain=0
-     self.msg('Escapou da Pokébola!')
+     if self.target_info()[4]:
+      if not self.judged:self.mend(round(self.target_max_hp*rules.SHINY_REST))
+      self.msg('O Shiny escapou e recuperou o fôlego!')
+     else:self.msg('Escapou da Pokébola!')
      self.next=self.t+1.2
    return
   if self.field.menu or self.field.aim:d=V()

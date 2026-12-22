@@ -202,7 +202,7 @@ def draw(g, s):
     for t in entry['types']:
         kind(s, x, 90, t, 70)
         x += 76
-    note = ('Shiny     ' if inst.shiny else '') + (entry['name'] + '     ' if inst.nickname else '') + f'Potencial {inst.iv_pct}%'
+    note = ('Shiny, 20% mais forte     ' if inst.shiny else '') + (entry['name'] + '     ' if inst.nickname else '') + f'Potencial {inst.iv_pct}%'
     label(s, x + 8, 90, note, 18, SOFT, 'midleft', False, True)
     for x, name, value, k, c in ((572, 'Vida', f'{hp} / {pr.max_hp}', hp / pr.max_hp, tint(hp / pr.max_hp)),
                                  (824, 'Experiência', f'{pr.xp} / {pr.need}', pr.xp / max(1, pr.need), BLUE)):

@@ -177,13 +177,16 @@ def use_item(g, item_idx: int) -> tuple[bool, str]:
     return False, ''
 
 
+SHINY_COINS = 10        # saque de um Shiny derrotado
+
+
 def roll_loot(pos: V, level: int, now: float, shiny: bool = False, rng: Random | None = None) -> LootDrop:
     """Create a PXG-style ground loot pouch dropped on wild defeat."""
     r = rng or Random()
     lv = max(1, int(level))
     coin_amt = r.randint(8 + lv * 2, 16 + lv * 3)
     if shiny:
-        coin_amt *= 2
+        coin_amt *= SHINY_COINS
     items: list[tuple[int, int]] = []
     if r.random() < 0.35:
         items.append((BERRY_IDX, 1))

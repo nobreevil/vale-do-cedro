@@ -166,6 +166,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Jogo sozinho e mundo online, com as mesmas contas no servidor. Os valores mantêm o tempo de luta do combate contínuo.
 - Como verificar. Executar `tests/test_gear.py`, `tests/test_nursery.py`, `tests/test_prizes.py` e `tests/test_focus.py` e comparar com `previews/criacao-e-itens.mp4`.
 
+### Shiny raro e valioso, aguardando avaliação
+
+- Pedido em 22/12/2026: "a ideia é que eles sejam extremamente caros, raros, dificeis de capturar e mais forte".
+- Alcance. Selvagens, pescaria, ovos, captura, força, Mercado, cores das 151 espécies e servidor. Substitui a chance de 5% da Etapa 3.
+- Como verificar. Executar `tests/test_shiny.py` e comparar com `previews/shiny.mp4`.
+
 ### Visual em alta definição, aguardando avaliação
 
 - Pedido em 22/12/2026: "o jogo ainda ta com um aspecto meio ragnarok online, mmorpg 2d antigo sabe? Nao é isso que eu quero" e "o pidgey que estava sendo atacado fica meio travado, isso nao pode acontecer". Escolhas do usuário: PokéXGames em alta definição, câmera um pouco mais perto, e bonecos, golpes e textos como o que mais incomodava.

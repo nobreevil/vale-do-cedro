@@ -117,8 +117,8 @@ with TemporaryDirectory() as d:
     for _ in range(40):
         egg = breeding.lay(pr, g.roll)
         assert egg['nature'] == 'Tímido' and sum(v == 31 for v in egg['ivs'].values()) >= 5
-    shiny = sum(breeding.lay(pr, g.roll)['shiny'] for _ in range(2000)) / 2000
-    assert .03 < shiny < .075
+    dice = Random(3)
+    assert 5 <= sum(breeding.lay(pr, dice)['shiny'] for _ in range(20000)) <= 40      # 1 em 1000
     for _ in range(2):
         pr.eggs.append(breeding.lay(pr, g.roll))
     pr.nursery['left'], pr.pack[4] = 0, 5000

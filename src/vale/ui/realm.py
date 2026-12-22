@@ -257,11 +257,14 @@ def sell(g):
         q.say('Termine o que está fazendo antes.', False)
         return g.audio('dismiss')
     many = now[0] != 'mon'
+    least = 1 if many else market.floor(g.progress.instances[now[1]].to_dict())
 
     def done(v):
         n = v.get('n', 1)
         if not v['price'] or not n:
             return q.say('Digite o preço e a quantidade.', False)
+        if v['price'] < least:
+            return q.say(f'Um Shiny vale pelo menos {least} moedas.', False)
         offer = social.empty()
         if many:
             offer[now[0]][now[1]] = min(n, now[3], social.HEAP)
@@ -270,7 +273,7 @@ def sell(g):
         q.deal(g, 'market', 'sell', o=offer, price=min(v['price'], market.TOP))
     title = 'Vender ' + (now[2] if many else g.progress.name(now[1]))
     fields = [Field('n', f'Quantidade, até {now[3]}', 5, True, '1')] if many else []
-    q.form = Form(title, fields + [Field('price', 'Preço total, em moedas', 7, True)], 'Anunciar', done,
+    q.form = Form(title, fields + [Field('price', 'Preço total, em moedas' if least == 1 else f'Preço, a partir de {least} moedas', 7, True)], 'Anunciar', done,
                   lambda v: f"Você recebe {max(1, v['price'] - int(v['price'] * market.FEE)) if v['price'] else 0} depois da taxa de {round(market.FEE * 100)}%.")
 
 
@@ -825,6 +828,8 @@ def draw_sell(g, s, now):
             inst = pr.instances[now[1]]
             level, _, _, form, *_ = inst.compute(lines())
             title, facts = pr.name(now[1]), (('Espécie', form.capitalize()), ('Nível', level), ('Natureza', inst.nature), ('Potencial', f'{inst.iv_pct}%'), *carried(inst))
+            if inst.shiny:
+                facts += ('Preço mínimo', market.SHINY_FLOOR),
         else:
             title, facts = now[2], (('Na mochila', now[3]),)
         label(s, r.centerx, r.y + 28, title, fit(title, r.w - 30, 22), PAPER, title=True)

@@ -258,7 +258,7 @@ def draw(g, s):
     if q.note:
         label(s, 772, 596, q.note, fit(q.note, 330, 15), JADE if q.good else 'ff9a86', title=True)
     else:
-        label(s, 772, 596, 'O ovo nasce no nível 5, com 5% de chance de Shiny.', 13, MUTED)
+        label(s, 772, 596, 'O ovo nasce no nível 5. Um Shiny é raríssimo: 1 em 1000.', 13, MUTED)
 
 
 def nest(s, g, r, q):

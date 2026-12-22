@@ -6,6 +6,7 @@ from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.gameplay.capture import chain_bonuses
 from vale.gameplay.field import water
+from vale.gameplay.pokemon import SHINY_WILD
 from vale.gameplay.spawns import WildSpawn
 
 # Bait catalog: id -> config (simple is infinite; special/supreme sold at Poké Mart)
@@ -18,7 +19,7 @@ BAITS = {
         'min_lv': 1,
         'lv_bonus': 0,
         'rare_mult': 1.0,
-        'shiny_bonus': 0.0,
+        'shiny_mult': 1.0,
         'wait_range': (2.0, 3.2),
         'color': '9fb4c7',
         'desc': 'Infinita • Nv. efetivo +0',
@@ -30,10 +31,10 @@ BAITS = {
         'min_lv': 1,
         'lv_bonus': 2,
         'rare_mult': 1.8,
-        'shiny_bonus': 0.03,
+        'shiny_mult': 1.25,
         'wait_range': (1.4, 2.3),
         'color': '55d8ff',
-        'desc': 'Raros 1,8× • Nv. +2 • +3% Shiny',
+        'desc': 'Raros 1,8× • Nv. +2 • Shiny 1,25×',
     },
     'supreme': {
         'name': 'Isca Suprema',
@@ -42,10 +43,10 @@ BAITS = {
         'min_lv': 5,
         'lv_bonus': 4,
         'rare_mult': 3.0,
-        'shiny_bonus': 0.07,
+        'shiny_mult': 1.5,
         'wait_range': (1.0, 1.7),
         'color': 'ffbe4d',
-        'desc': 'Raros 3,0× • Nv. +4 • +7% Shiny',
+        'desc': 'Raros 3,0× • Nv. +4 • Shiny 1,5×',
     },
 }
 
@@ -313,10 +314,10 @@ class Fishing:
         sp.respawn_delay = 9999.0
         # Apply Catch Chain + Bait Shiny bonus
         chain = int(getattr(g, 'catch_chain', 0))
-        shiny_odds = 0.05 + chain_bonuses(chain)['shiny_bonus'] + float(bait_cfg['shiny_bonus'])
+        shiny_odds = SHINY_WILD * chain_bonuses(chain)['shiny_mult'] * bait_cfg['shiny_mult']
         if not sp.shiny and g.roll.random() < shiny_odds:
-            sp.shiny = True
-            sp.traits['shiny'] = True
+            sp.spawn(g.roll, g.t, 1)
+            sp.heralded = True
         g.spawns.spawns.append(sp)
         g.spawns.focus(g, sp)
         g.target_locked = True

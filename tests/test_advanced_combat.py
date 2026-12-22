@@ -39,14 +39,14 @@ def test_freeze_stun_and_status_capture_bonus():
 
 
 def test_catch_chain_bonuses_and_reset():
-    assert capture.chain_bonuses(0) == {'xp_mult': 1.0, 'shiny_bonus': 0.0, 'stone_bonus': 0.0}
+    assert capture.chain_bonuses(0) == {'xp_mult': 1.0, 'shiny_mult': 1.0, 'stone_bonus': 0.0}
     b3 = capture.chain_bonuses(3)
     assert abs(b3['xp_mult'] - 1.30) < 1e-9
-    assert abs(b3['shiny_bonus'] - 0.06) < 1e-9
+    assert abs(b3['shiny_mult'] - 1.30) < 1e-9
     assert abs(b3['stone_bonus'] - 0.03) < 1e-9
     b20 = capture.chain_bonuses(20)
     assert b20['xp_mult'] == 1.50
-    assert b20['shiny_bonus'] == 0.12
+    assert b20['shiny_mult'] == 2.0
     assert b20['stone_bonus'] == 0.08
 
     with TemporaryDirectory() as d:

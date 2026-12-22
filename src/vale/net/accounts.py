@@ -131,6 +131,7 @@ class Seat:
         self.epoch = raw.get('epoch', 0)        # quantas trocas este personagem já fez
         self.log = raw.get('log', [])           # trocas que o jogo ainda não confirmou: [número, deu, recebeu, aviso]
         self.dirty = False
+        self.lucky = 0          # Shiny que este servidor viu a pessoa capturar
         self.thrown = {}        # Pokébolas lançadas desde o último progresso guardado
 
     def throw(self, ball):
@@ -153,7 +154,7 @@ class Seat:
         """Aceita um progresso, ou devolve o motivo da recusa. None se ele é de antes da última troca."""
         if epoch != self.epoch:
             return None
-        why = sound(data) or excess(self.first, data, time.time() - self.since)
+        why = sound(data) or excess(self.first, data, time.time() - self.since, self.lucky)
         if why:
             return why
         if self.first is None:

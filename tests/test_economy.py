@@ -114,7 +114,7 @@ def test_loot_drop_pickup_and_ttl():
         g = arena(Growth(path), tactical=True)
         norm_drop = economy.roll_loot(V(100, 100), 10, 0.0, shiny=False, rng=Random(7))
         shiny_drop = economy.roll_loot(V(100, 100), 10, 0.0, shiny=True, rng=Random(7))
-        assert shiny_drop.coins == norm_drop.coins * 2
+        assert shiny_drop.coins == norm_drop.coins * economy.SHINY_COINS
 
         # Victory appends a loot drop
         g.loot.clear()

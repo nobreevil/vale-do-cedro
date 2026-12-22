@@ -94,7 +94,7 @@ Cada Pokémon capturado ou inicial é uma instância individual `PokemonInstance
 
 - **Equipe de 6 (`F1`–`F6`):** `party.KEYS_PARTY` suporta até 6 slots (`MAX_PARTY = 6`). `interface.partybar` reduz automaticamente a altura dos cartões quando `len(team) > 3` para caber acima da hotbar sem sobreposição. O Centro Pokémon (`clinic.py`) cura todos os 6 membros em grade 2×3 com sinos espaçados (`clinic{i % 3}`).
 - **PC em Boxes:** `village.py` e `interface.depot` oferecem 4 Boxes (`BOX_CAPACITY = 20`), paginação de 5 linhas (`<`/`>`), atalhos `Q`/`E` para trocar Box, proteção de mínimo 1 na equipe e máximo 6/6, e envio automático da 7ª captura para a primeira Box com espaço.
-- **Mundo multi-inimigos e respawn:** `data/maps.json` (`extra_spawns`) registra `squirtle_nw`, `stantler_east` e `wartortle_south`, gerenciados por `src/vale/gameplay/spawns.py` (`SpawnManager`). O jogador alterna alvos via clique ou tecla `T`, visualiza marcadores no minimapa, captura por percentual (`<= 30%`) sem encerrar o mundo aberto, e os spawns retornam após `respawn` segundos com novos IVs/natureza/chance Shiny (`5%`). Validado por `tests/test_etapa3.py`. Prévia anterior: `previews/etapa3-equipe-boxes-spawns.mp4` (`tools/demos/etapa3_demo.py`).
+- **Mundo multi-inimigos e respawn:** `data/maps.json` (`extra_spawns`) registra `squirtle_nw`, `stantler_east` e `wartortle_south`, gerenciados por `src/vale/gameplay/spawns.py` (`SpawnManager`). O jogador alterna alvos via clique ou tecla `T`, visualiza marcadores no minimapa, captura por percentual (`<= 30%`) sem encerrar o mundo aberto, e os spawns retornam após `respawn` segundos com novos IVs e natureza (Shiny: ver a seção própria). Validado por `tests/test_etapa3.py`. Prévia anterior: `previews/etapa3-equipe-boxes-spawns.mp4` (`tools/demos/etapa3_demo.py`).
 
 ## Combate tático completo (Etapa 4)
 
@@ -250,6 +250,12 @@ A fuga é em arrancadas. Encurralado, longe demais ou no limite do território, 
 
 ## Prêmios e contratos por região
 Todo objetivo de GOALS tem `key`, que nunca muda, e um prêmio em moedas ou itens. Ele é recebido uma vez, na janela de objetivos, e fica em `Growth.claimed`. Contrato de selvagem é cadastrado no próprio encontro, em data/maps.json, e ronda em `contracts.JOBS` com as paradas em chão livre. Cada página do mural leva até três contratos. Valide com tests/test_prizes.py.
+
+## Shiny
+O usuário quer Shiny extremamente caro, raro, difícil de capturar e mais forte. Os números ficam em `pokemon.py` (SHINY_WILD 1/1500, SHINY_EGG 1/1000, SHINY_POWER 1,2, SHINY_IV) e `rules.py` (SHINY_BULK, SHINY_CATCH, SHINY_REST), usados pelo jogo e pelo servidor. Todo sorteio passa por eles, e bônus de isca ou de sequência multiplica a chance, nunca soma. Quem nasce ao abrir o jogo ou o servidor nunca é Shiny, só quem volta ao mapa, para que reabrir o jogo não vire atalho. Chefe do mundo nunca é Shiny. Todo cálculo de captura precisa receber `shiny`. No Mercado o preço mínimo é `market.floor`, e `ledger.excess` recusa Shiny que o servidor não viu. Shiny não evolui. As cores ficam em `engine/shiny.py` (COLORS), por parte do corpo, seguindo o Shiny oficial: espécie nova precisa de uma linha, e retrato com moldura usa `framed` para o fundo não mudar. Valide com tests/test_shiny.py e grave tools/demos/shiny_demo.py.
+
+## Mega Evolução
+Pedido do usuário, ainda sem desenhos. O plano está em `planejamento/megas.md`. Não habilite nenhuma Mega sem a folha própria nas quatro direções, e não a imite pintando ou aumentando o desenho comum.
 
 ## Controle nos menus
 `ui/focus.py` guarda os alvos clicáveis que o desenho registra a cada quadro. `design.button`, `tab` e `hot` já registram, e uma casa desenhada à mão chama `focus.mark`. Uma tela nova que cobre as outras começa com `shade` ou `stage`, que limpam os alvos de baixo. Campo de texto chama `focus.typing`, e o teclado da tela (`ui/osk.py`) aparece para quem usa controle. A entrada do controle passa por `Game.steer` e `TitleScreen.steer`, e o teclado continua com as setas de cada janela. Toda janela nova entra em WINDOWS de tests/test_focus.py, que recusa alvo fora do alcance do direcional. Dentro de salas (`Game.room`), a janela precisa ser desenhada também no ramo da sala em `_draw`.

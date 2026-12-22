@@ -46,12 +46,19 @@ def default_ivs(val: int = 15) -> dict[str, int]:
     return {k: int(val) for k in STAT_KEYS}
 
 
-def roll_wild_traits(rng: Random | None = None, level_range: tuple[int, int] = (14, 18), shiny_chance: float = 0.05) -> dict:
+# Shiny: raro, forte e difícil de capturar. O jogo e o servidor usam estes números.
+SHINY_WILD = 1 / 1500       # a cada selvagem que volta ao mapa, nunca ao abrir o jogo
+SHINY_EGG = 1 / 1000
+SHINY_POWER = 1.2           # vida e atributos de um indivíduo Shiny
+SHINY_IV = 20               # menor IV
+
+
+def roll_wild_traits(rng: Random | None = None, level_range: tuple[int, int] = (14, 18), shiny_chance: float = SHINY_WILD) -> dict:
     r = rng or Random()
     lo, hi = int(level_range[0]), int(level_range[1])
     level = r.randint(lo, hi) if hi >= lo else lo
     shiny = r.random() < shiny_chance
-    iv_lo = 15 if shiny else 0
+    iv_lo = SHINY_IV if shiny else 0
     ivs = {k: r.randint(iv_lo, 31) for k in STAT_KEYS}
     nature = r.choice(NATURE_NAMES)
     return {'level': level, 'ivs': ivs, 'nature': nature, 'shiny': shiny}
@@ -111,7 +118,8 @@ class PokemonInstance:
 
     def vitality(self, level: int) -> int:
         """Vida máxima deste indivíduo. O IV 15 é neutro: cada ponto vale 0,5%."""
-        return round(self.top_hp(level) * (1 + .005 * (int(self.ivs.get('hp', 15)) - 15)) * gear.of(self.held, 'hp'))
+        return round(self.top_hp(level) * (1 + .005 * (int(self.ivs.get('hp', 15)) - 15)) * gear.of(self.held, 'hp')
+                     * (SHINY_POWER if self.shiny else 1))
 
     def tempo(self) -> float:
         """Multiplica as recargas. O IV 15 é neutro: cada ponto de Velocidade vale 0,5% e a natureza, 5%.
@@ -125,7 +133,7 @@ class PokemonInstance:
     def stat_block(self, level: int, form: str) -> dict[str, int]:
         base = get_catalog().species[form]['base_stats']
         mod = NATURES.get(self.nature)
-        shiny_mult = 1.10 if self.shiny else 1.0
+        shiny_mult = SHINY_POWER if self.shiny else 1.0
         out = {}
         for k in STAT_KEYS:
             iv = int(self.ivs.get(k, 15))

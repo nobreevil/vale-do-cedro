@@ -427,7 +427,8 @@ def hotbar(g, s, icon):
     rate = BALL_CATCH_RATE.get(ball, 1.0)
     about = {
         "catch": (BALL_NAMES.get(ball, "Pokébola"), f"Usos {g.balls}     {controls.of('ball')} troca a Pokébola",
-                  "Captura garantida." if ball == "masterball" else f"Chance ×{rate:g}. Enfraqueça o alvo até 30%.".replace(".", ",", rate % 1 > 0)),
+                  "Captura garantida." if ball == "masterball" else "Shiny: a chance cai para menos de um décimo, e ele se recupera se escapar." if g.target_info()[4]
+                  else f"Chance ×{rate:g}. Enfraqueça o alvo até 30%.".replace(".", ",", rate % 1 > 0)),
         "potion": ("Poção", f"Usos {g.progress.pack[economy.POTION_IDX]}", "Recupera a vida do parceiro em campo."),
         "follow": ("Chamar parceiro", "Ordem", "O parceiro larga a luta e volta para perto de Kaio."),
         "bag": ("Mochila", "Itens e pedras", "Use itens e escolha a Pokébola."),

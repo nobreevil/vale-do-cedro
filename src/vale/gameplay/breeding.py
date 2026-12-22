@@ -9,7 +9,7 @@ from functools import lru_cache
 import json
 
 from vale.catalog import get_catalog
-from vale.gameplay.pokemon import (BOX_CAPACITY, MAX_PARTY, NATURE_NAMES, NATURES, NUM_BOXES, STAT_KEYS)
+from vale.gameplay.pokemon import (BOX_CAPACITY, MAX_PARTY, NATURE_NAMES, NATURES, NUM_BOXES, SHINY_EGG, STAT_KEYS)
 from vale.paths import data_path
 
 CARRY = 3               # ovos que Kaio leva ao mesmo tempo
@@ -17,7 +17,7 @@ PRICE = 400             # moedas por ovo entregue
 SAME, KIN = 240., 360.  # segundos de jogo até o ovo: mesma família, só o mesmo grupo
 PACE = 120              # distância até nascer, por ponto do total de atributos da espécie
 LEVEL = 5
-SHINY = .05
+SHINY = SHINY_EGG
 STRIDE = 60             # um salto maior que isso num passo é viagem, não caminhada
 
 
