@@ -1,5 +1,5 @@
 from vale.gameplay import party
-from vale.engine import field_fx, foe_fx, nightlife
+from vale.engine import faint, field_fx, foe_fx, nightlife
 from vale.gameplay.growth_fx import pulse_attack
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
@@ -49,6 +49,9 @@ def render(s,g,h,b,f):
  axis=(f-b).normalize() if f!=b else V(1,0)
  human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else pulse(age,.83))
  b=b+lunge(g,age)-axis*(kick*6+hurt*13)
+ if g.rebound:
+  back,when=g.rebound
+  b+=back*(1-fade(t,when,when+.3))
  if g.companion.rig is RIGS['stantler']:
   turtle,muzzles=g.companion.pose(t,ram=brace,shock=hurt)
  else:
@@ -102,6 +105,15 @@ def render(s,g,h,b,f):
  if pet_shiny:
   turtle=shiny_fx.recolor_shiny(turtle,g.progress.form)
  images=field_fx.actors(g,s,h,b,human,turtle)
+ if g.pet_down and not g.swapping:
+  ground(s,b,*g.companion.rig.shadow)
+  born,side=g.pet_down
+  images=[(q,*((lambda r:(r[0],a,r[1]))(faint.topple(im,g.companion.rig.anchor,t-born,side)))) if im is turtle else (q,im,a,*o) for q,im,a,*o in images]
+ for q in g.fallen:
+  now=faint.frame(q,t)
+  if now:
+   images.append((q.pos-g.cam,now[0],q.actor,now[1]))
+   if t-q.born<.9:ground(s,q.pos-g.cam,*q.actor.rig.shadow)
  extra=[]
  for actor,q,member in g.herd.visible():
   pt=q-g.cam
@@ -182,6 +194,7 @@ def render(s,g,h,b,f):
  if g.effects:
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
+ for q in g.fallen:faint.effects(s,q,t,g.cam,g.effects)
  if boss_auras:
   from vale.gameplay.boss import draw_boss_aura
   for bpt,bht in boss_auras:

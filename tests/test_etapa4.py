@@ -52,6 +52,7 @@ assert ('foe_p', 'poison', 9) in ev2  # Escalating poison tick
 
 # 4. Telegraphed enemy attack + Espaço dodge vs staying inside danger ring
 g = arena(tactical=True)
+g.primary_level = g.progress.level  # luta equilibrada, sem o peso do nível
 g.audio = lambda _: None
 g.wait = 100
 g.herd.depart = 100
@@ -75,6 +76,7 @@ assert any('ESQUIV' in pp.text for pp in g.popups)
 
 # Standing still inside telegraph deals tactical damage
 g2 = arena(tactical=True)
+g2.primary_level = g2.progress.level  # luta equilibrada, sem o peso do nível
 g2.audio = lambda _: None
 g2.wait = 100
 g2.herd.depart = 100
@@ -85,6 +87,7 @@ assert g2.life < g2.progress.max_hp, 'Standing inside telegraph must take damage
 
 # 5. Auto-attack toggle ('V') and hitstop + camera lerp
 g3 = arena(tactical=True)
+g3.primary_level = g3.progress.level  # luta equilibrada, sem o peso do nível
 g3.audio = lambda _: None
 g3.wait = 100
 g3.herd.depart = 100

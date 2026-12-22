@@ -13,6 +13,7 @@ from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
 from vale.engine import kanto
 from vale import controls
+from vale.gameplay.tactics import matchup
 from vale.ui.design import *
 
 ITEMS = get_catalog().item_names
@@ -322,11 +323,33 @@ def action_rect(index):
     return p.Rect(761 + index * 60, 582, 58, 64)
 
 
+def versus(g):
+    """Espécie do alvo em luta ou travado, para comparar os tipos na barra."""
+    if g.tactical and g.hp and not g.caught and (g.active or g.target_locked) and not g.herd.selected:
+        return g.target_info()[0]
+
+
+def verdict(s, x, y, mult):
+    """Selo do golpe: seta verde para forte, laranja para fraco e X para sem efeito."""
+    c = "58e07c" if mult > 1 else "ff9a5c" if mult else "9aa6b5"
+    dot(s, INK, x, y, 10)
+    dot(s, c, x, y, 8)
+    if not mult:
+        for d in (-1, 1):
+            p.draw.line(s, C(INK), (x - 3, y - 3 * d), (x + 3, y + 3 * d), 2)
+        return
+    up = -1 if mult > 1 else 1
+    rows = (-3, 1) if mult >= 4 or mult <= .25 else (-1,)
+    for dy in rows:
+        p.draw.lines(s, C(INK), False, [(x - 4, y + dy + 1 - 2 * up), (x, y + dy + 1 + 2 * up), (x + 4, y + dy + 1 - 2 * up)], 2)
+
+
 def hotbar(g, s, icon):
     card(s, 89, 576, 68 + 60 * len(g.book), 76, INK, 19, 243)
     card(s, 763, 576, 246, 76, INK, 19, 243)
     tip = None
     deer = g.progress.form == "stantler"
+    foe = versus(g)
     for i in range(-1, len(g.book)):
         x = 187 + i * 60
         if i < 0:
@@ -380,8 +403,14 @@ def hotbar(g, s, icon):
             GOLD if hover or i < 0 else MUTED,
             title=True,
         )
+        mult = matchup(skill.move, foe) if i >= 0 and foe and not locked else None
+        if mult is not None and mult != 1:
+            verdict(s, x + 17, y - 19, mult)
         if hover:
             tip = (name + "   /   " + TYPES.get(elem, TYPES["normal"])[0], info)
+            if mult is not None and mult != 1:
+                word = "Sem efeito em" if not mult else "Forte contra" if mult > 1 else "Fraco contra"
+                tip = (f"{tip[0]}   /   {word} {foe.capitalize()}" + (f"  ×{mult:g}" if mult else ""), info)
     for i, key in enumerate((controls.of("catch"), controls.of("follow"), controls.of("bag"), "Esc")):
         x = 790 + i * 60
         hover = action_rect(i).collidepoint(g.cursor)

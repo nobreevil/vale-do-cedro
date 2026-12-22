@@ -81,9 +81,13 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         rock = g.spawns.selected
         assert rock and rock.species == "geodude"
         assert east.inside(g.pet)
-        for key, delay in [(p.K_1, 54)] * 4 + [(p.K_1, 25)]:
-            g.keydown(key)
-            pause(delay)
+        # Alvo de nível próximo: com 20 níveis de vantagem um golpe só derruba.
+        rock.level = g.progress.level - 3
+        for _ in range(14):
+            if g.hp <= rock.max_hp * 0.30:
+                break
+            g.keydown(p.K_1)
+            pause(54)
         assert 0 < g.hp <= rock.max_hp * 0.30, (g.hp, rock.max_hp, g.note,g.pet.distance_to(g.foe))
         g.roll.seed(1)
         g.keydown(p.K_e)

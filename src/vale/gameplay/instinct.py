@@ -154,21 +154,25 @@ def land(g):
             g.popup(head - V(0, 44), 'ATRASADO!', 'e8dcae', 16, 1.)
         return 0
     af, al, ast = g._tactical_stats(False)
-    df, _, dst = g._tactical_stats(True)
+    df, dl, dst = g._tactical_stats(True)
     power = move.power if move == PSY else round(move.power * POWER)
     rain = 0 if g.sheltered else g.weather.rain
     res = compute_damage(power, move.element, move_category(move), af, al, ast, df, dst,
-                         weather_rain=rain, attacker_burned=g.statuses.has('foe', 'burn', g.t), rng=g.roll)
+                         weather_rain=rain, attacker_burned=g.statuses.has('foe', 'burn', g.t), rng=g.roll,
+                         defender_level=dl, wild=True)
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
     if move.name == 'Absorb':
         g.hp = min(g.target_max_hp, g.hp + damage // 2)
     if damage:
-        g.popup(head + V(-66, 2), f'-{damage}', 'ff82c8', 22)
+        big = res.crit or res.effectiveness > 1
+        g.popup(head + V(-78 if big else -66, 2), f'-{damage}', 'ff5e7c' if big else 'ff82c8', 30 if big else 22)
+        if res.crit:
+            g.popup(head - V(0, 66), 'CRÍTICO!', 'ff9a7a', 20, 1.05)
     label = effectiveness_label(res.effectiveness)
     if label:
         text, tint = label
-        g.popup(head - V(0, 44), text, 'ff9a7a' if res.effectiveness > 1 else tint, 15, 1.05)
+        g.popup(head - V(0, 44), text, 'ff9a7a' if res.effectiveness > 1 else tint, 18 if res.effectiveness > 1 else 15, 1.05)
     chance = move_status_chance(move.name)
     if damage and chance and g.roll.random() < chance[1]:
         afflict(g, chance[0])

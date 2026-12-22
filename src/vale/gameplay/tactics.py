@@ -102,6 +102,26 @@ def move_status_chance(move_name: str) -> tuple[str, float] | None:
     return MOVE_STATUS_CHANCE.get(move_name)
 
 
+def matchup(move, defender_form: str) -> float | None:
+    """Vantagem de tipo de um golpe de dano contra o alvo. None para golpes de efeito."""
+    if move.power <= 0:
+        return None
+    return type_multiplier(move.element, get_catalog().species.get(defender_form, {}).get('types', ('normal',)))
+
+
+def level_factor(attacker: int, defender: int, wild: bool = False) -> float:
+    """Peso da diferença de nível. Até 3 níveis nada muda.
+
+    O selvagem mais forte ganha menos do que o parceiro ganharia, para que uma
+    área nova continue perigosa sem derrubar a equipe com um golpe só.
+    """
+    gap = attacker - defender
+    extra = max(0, abs(gap) - 3)
+    if gap > 0:
+        return min(1.35, 1.03 ** extra) if wild else min(3.0, 1.08 ** extra)
+    return max(.4, .93 ** extra) if wild else max(.7, .97 ** extra)
+
+
 @dataclass(frozen=True)
 class DamageResult:
     amount: int
@@ -127,6 +147,8 @@ def compute_damage(
     attacker_burned: bool = False,
     rng: Random | None = None,
     force_crit: bool | None = None,
+    defender_level: int | None = None,
+    wild: bool = False,
 ) -> DamageResult:
     """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits."""
     species = get_catalog().species
@@ -150,6 +172,8 @@ def compute_damage(
     crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < 0.0625)
 
     dmg = float(max(1, abs(power))) * stat_ratio * level_scale * eff
+    if defender_level is not None:
+        dmg *= level_factor(int(attacker_level), int(defender_level), wild)
     if stab:
         dmg *= 1.25
     if weather_rain >= 0.32:
@@ -259,6 +283,13 @@ class CombatPopup:
     duration: float = 0.95
     size: int = 19
     rise: float = 48.0
+
+    def scale(self, now: float) -> int:
+        """Tamanho da letra: os números grandes entram com um salto."""
+        if self.size < 26:
+            return self.size
+        k = max(0.0, 1 - (now - self.born) / .16)
+        return self.size + 2 * round(self.size * .3 * k)
 
 
 @dataclass

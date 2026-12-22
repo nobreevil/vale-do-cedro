@@ -123,3 +123,9 @@ O jogo continua exigindo apenas pygame-ce. Ao substituir um PNG original, o jogo
 Em **Configurações → Teclas e controle** (também na pausa, tecla `O`) dá para trocar 24 teclas. Se a nova tecla já tem dono, as duas ações trocam entre si. Números, F1 a F12, setas, Enter, Esc e Tab são fixos. **Restaurar padrão** desfaz tudo. **Correr sempre** inverte a corrida: Kaio corre e `Shift` faz andar.
 
 O jogo aceita controles no padrão Xbox e os demais reconhecidos pelo SDL, inclusive ligados com o jogo aberto. A aba **Controle** lista os botões. A alavanca direita move o cursor para as telas que dependem do mouse.
+
+## Vantagem e nível no combate
+
+Com um alvo travado, cada golpe da barra ganha um selo: seta verde se é forte contra ele, seta laranja se é fraco e X se não tem efeito. Seta dupla indica vantagem ou desvantagem de quatro vezes. Passe o mouse no golpe para ver o multiplicador.
+
+A diferença de nível conta a partir de 4 níveis. Um parceiro bem mais forte derruba os selvagens do começo com um ou dois golpes. Para capturar um deles, use um golpe fraco ou deixe o auto-ataque trabalhar, já que ele não recebe esse bônus.
