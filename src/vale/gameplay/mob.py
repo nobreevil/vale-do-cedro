@@ -13,7 +13,8 @@ from vale.gameplay.instinct import HELPLESS, INFLICTS
 from vale.gameplay.skills import CONTACT, COLORS, SPIN
 
 ACTOR = dict(wild='actor', foe='pos', hp='hp', ai='ai', route='route', waypoint='waypoint', wait='wait')
-FIGHT = dict(next=0., counter=False, pulse=-10, foe_move=PSY, foe_delay=0., foe_aim=None, foe_sound=False)
+FIGHT = dict(next=0., counter=False, pulse=-10, foe_move=PSY, foe_delay=0., foe_aim=None, foe_sound=False, foe_jab=0.)
+LISTS = ('telegraphs', 'foe_blows')
 OUTER = ('active', 'pending', 'hit', 'impact_position', 'caught')
 WARNINGS = 2        # avisos no chão ao mesmo tempo, somando todos
 GAP = .55           # intervalo entre dois golpes do grupo
@@ -22,7 +23,7 @@ RATIO = .62         # achatamento da área no chão
 
 
 def fresh():
-    return dict(FIGHT, telegraphs=[])
+    return dict(FIGHT, telegraphs=[], foe_blows=[])
 
 
 def load(g, sp):
@@ -31,7 +32,7 @@ def load(g, sp):
 
 
 def store(g, sp):
-    sp.fight = {name: getattr(g, name) for name in (*FIGHT, 'telegraphs')}
+    sp.fight = {name: getattr(g, name) for name in (*FIGHT, *LISTS)}
 
 
 def move_status(g, old, new):
@@ -44,7 +45,7 @@ def move_status(g, old, new):
 @contextmanager
 def lens(g, sp):
     """Faz de `sp` o alvo durante o bloco e devolve o alvo de antes no fim."""
-    names = (*ACTOR, *FIGHT, 'telegraphs', *OUTER)
+    names = (*ACTOR, *FIGHT, *LISTS, *OUTER)
     kept = {name: getattr(g, name) for name in names}
     chosen, inner = g.spawns.selected, g.lensed
     status = g.statuses._active.pop('foe', None)
@@ -148,6 +149,7 @@ def drive(g, sp, dt, allowed):
                 tg.impact += dt
         sp.actor.walking = False
         return True
+    from vale.gameplay import instinct
     ahead = [tg for tg in warnings(g) if tg.impact > g.t]
     wall = blocked(g, sp)
     with lens(g, sp):
@@ -155,7 +157,7 @@ def drive(g, sp, dt, allowed):
         if effect and effect.kind in HELPLESS:
             g.wild.walking = False
             g.counter = False
-            g.telegraphs = []
+            g.telegraphs, g.foe_blows = [], []
         else:
             if g.active and (len(ahead) >= WARNINGS or any(g.t - tg.start < GAP for tg in ahead)):
                 g.next = max(g.next, g.t + .2)
@@ -166,11 +168,13 @@ def drive(g, sp, dt, allowed):
             g.ai.step(g, dt, allowed)
             g.ai.profile = profile
             if g.pulse != before:
-                g.next += .3 * g.ai.profile.cadence     # em grupo cada um ataca menos
+                g.next += (.3 + .25 * len(fighting(g))) * g.ai.profile.cadence     # em grupo cada um ataca menos
         if g.foe_sound and g.t - g.pulse >= g.foe_delay:
             g.foe_sound = False
             if g.counter:
                 g.audio(g.foe_move.sound)
+        if g.active:
+            instinct.echoes(g)
         if g.counter and g.standing and g.t - g.pulse >= g.foe_impact:
             g.foe_strike()
         if sp.alive:
@@ -271,7 +275,7 @@ def strike(g, sp, move):
         res = g.roll_damage(move)
         res = replace(res, amount=instinct.soften(g, res.amount))
         g.wound(res.amount, move)
-        sp.struck = g.t
+        sp.struck, sp.struck_by = g.t, move
         g.show_hit(res, move)
         if g.hp:
             return 0
@@ -279,6 +283,24 @@ def strike(g, sp, move):
         g.down()
         contracts.victory(g, target)
         return 1
+
+
+def pelt(g, shot):
+    """O ataque básico chega a quem era o alvo quando ele saiu."""
+    from vale.gameplay import contracts, instinct
+    sp = shot.mark
+    if sp is None or not sp.alive or not sp.engaged:
+        return
+    with lens(g, sp):
+        shot.dmg = instinct.soften(g, shot.dmg, True)
+        g.wound(shot.dmg, 'shot')
+        g.sparks.append((g.foe - V(0, g.wild.rig.tag * .55), shot.color, g.t))
+        if not g.judged:
+            g.popup(g.foe + V(62, -g.wild.rig.tag + 4), str(shot.dmg), shot.color, 15, .65)
+        if not g.hp:
+            target = contracts.encounter(g)
+            g.down()
+            contracts.victory(g, target)
 
 
 def afflict(g, move):

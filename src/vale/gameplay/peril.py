@@ -5,13 +5,14 @@ das moedas e da experiência do nível atual e acorda no Centro. Duelos e ginás
 não chegam aqui: lá a derrota só encerra o desafio.
 """
 from pygame import Vector2 as V
-from vale.gameplay import economy
+from vale.gameplay import economy, flow
 
 TOP = 100
 WARNING = 1.6           # tempo entre a queda do último parceiro e o primeiro golpe em Kaio
 LEAST, MOST = 14, 45    # dano de um golpe
 REST, HEAL = 6., 12.    # espera sem levar golpe e vida recuperada por segundo
 CHASE = 140             # quanto mais longe perseguem o treinador
+NICK = 4                # ataque básico em Kaio
 DASH, PACE = .24, 3.    # esquiva de Kaio
 WAIT = 2.2
 COINS, COINS_MAX = .10, 5000
@@ -41,10 +42,13 @@ def begin(g):
     g.pending, g.status_due, g.counter = 0, False, False
     g.telegraphs.clear()
     g.auto_shots.clear()
+    g.foe_shots.clear()
+    g.foe_blows = []
+    flow.clear(g)
     g.next = max(g.next, g.t + WARNING)
     for sp in mob.fighting(g):
         if sp.fight:
-            sp.fight.update(counter=False, telegraphs=[], next=max(sp.fight['next'], g.t + WARNING + .8 * g.roll.random()))
+            sp.fight.update(counter=False, telegraphs=[], foe_blows=[], next=max(sp.fight['next'], g.t + WARNING + .8 * g.roll.random()))
     g.roll_ready = g.t
     g.audio('lock')
     g.popup(g.pos - V(0, g.hero.rig.tag + 30), 'CORRA!', 'ff8a6e', 26, 1.6)
@@ -67,6 +71,15 @@ def hurt(g):
     if not g.vigor:
         fall(g)
     return damage
+
+
+def nick(g):
+    """Ataque básico do selvagem em Kaio."""
+    g.vigor = max(0, g.vigor - NICK)
+    g.hurt_at = g.t
+    g.popup(g.pos - V(60, g.hero.rig.tag), f'-{NICK}', 'ff9aa8', 16, .6)
+    if not g.vigor:
+        fall(g)
 
 
 def fall(g):

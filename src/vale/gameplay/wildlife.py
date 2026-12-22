@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY, MOVES
-from vale.gameplay import peril, roam
-from vale.gameplay.instinct import launch, on_trail
+from vale.gameplay import flow, peril, roam
+from vale.gameplay.instinct import jab, launch, on_trail
 
 @dataclass(frozen=True)
 class Territory:
@@ -95,14 +95,15 @@ class Wildlife:
                             self.trail=[self.home.copy()]
                     self.record(q)
                 return
-        if c.leash and not g.pending and not g.counter and (dist>365+chase*.5 or
+        if c.leash and not flow.loaded(g) and not g.counter and (dist>365+chase*.5 or
                 min(self.home.distance_to(pt) for pt in g.bait)>c.radius+135+chase):
             g.active=False
             self.state='Retorno'
             if not mob_left(g):peril.escaped(g)
             return
         scared=0<c.flee_health and g.hp/g.target_max_hp<=c.flee_health
-        locked=t-g.pulse<g.foe_duration or g.pending or t-g.hit<g.move.impact+.36
+        # No combate contínuo o selvagem só para enquanto prepara o próprio golpe.
+        locked=g.counter if flow.on(g) else t-g.pulse<g.foe_duration or g.pending or t-g.hit<g.move.impact+.36
         if scared:
             self.state='Fuga'
             if not locked and dist<c.escape:
@@ -115,13 +116,21 @@ class Wildlife:
                 if g.tactical and not actor.walking and t>=g.next:
                     actor.look(g.prey-q)
                     launch(g,q.distance_to(g.prey))
+                if flow.on(g):jab(g,q.distance_to(g.prey))
         else:
             self.state='Perseguição' if dist>c.hold+1 else 'Defesa'
             if not locked and dist>c.hold and (q.distance_to(self.home)<c.radius+chase or target.distance_to(self.home)<c.radius+chase):
                 move(target,1.45,c.hold)
+            elif not locked and flow.on(g) and not g.duel and 60<dist<=c.hold+1:
+                # Em posição, dá uns passos em volta do alvo em vez de ficar plantado.
+                beat=t*.36+self.home.x*.013+self.home.y*.007
+                if beat%1<.3:
+                    dest=target+(q-target).rotate(24 if int(beat)%2 else -24)
+                    if self.home.distance_to(dest)<c.radius+60:move(dest,.85)
             if not actor.walking:actor.look(g.prey-q)
             if g.tactical:
                 if t>=g.next:launch(g,q.distance_to(g.prey))
+                if flow.on(g):jab(g,q.distance_to(g.prey))
             elif t>=g.next and q.distance_to(g.pet)<=c.reach:
                 g.counter=True
                 g.next=t+3.4

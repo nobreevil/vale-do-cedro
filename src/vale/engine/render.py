@@ -1,4 +1,4 @@
-from vale.gameplay import party, peril
+from vale.gameplay import flow, party, peril
 from vale.engine import faint, field_fx, foe_fx, nightlife
 from vale.gameplay.growth_fx import pulse_attack
 from vale.engine.lighting import Lighting
@@ -47,10 +47,15 @@ def render(s,g,h,b,f):
  hurt=pulse(t-g.pulse-g.foe_impact,.37) if own or g.foe_move.power else 0
  if g.dodge_invuln>g.pulse+g.foe_impact:hurt=0
  if g.net and g.net.hunt.shadowed(g) and not g.spawns.selected.landed:hurt=0  # o golpe era para o parceiro de outro jogador
+ smooth=flow.on(g) and not g.versus
+ if smooth:
+  # Vários golpes ao mesmo tempo: o tranco segue o que de fato acertou.
+  hurt=pulse(t-g.pet_struck,.37)
+  shock=max([shock]+[pulse(t-q.hit-q.cast_move.impact,.43) for q in g.flow if q.cast_move and q.cast_move.power>0 and q.mark is g.spawns.selected])
  facing=-1 if b.x>f.x else 1
  axis=(f-b).normalize() if f!=b else V(1,0)
  human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else pulse(age,.83))
- b=b+lunge(g,age)-axis*(kick*6+hurt*13)
+ b=b+lunge(g,age)-axis*(kick*6+hurt*13)+axis*7*pulse(t-g.auto_at,.24)
  if g.rebound:
   back,when=g.rebound
   b+=back*(1-fade(t,when,when+.3))
@@ -76,6 +81,8 @@ def render(s,g,h,b,f):
   focus*=1-.8*scene.night
   if focus:
    s.fill((int(73*focus),int(65*focus),int(36*focus)),special_flags=p.BLEND_RGB_SUB)
+ for q in g.flow:
+  if q.cast_move==WAVE and g.active:tide_floor(s,q.wave_center-g.cam,t-q.hit)
  for pt,when in g.wet:puddle(s,pt-g.cam,t-when)
  if g.active and move==WAVE:tide_floor(s,g.wave_center-g.cam,age)
  if visible:
@@ -95,6 +102,9 @@ def render(s,g,h,b,f):
   from vale.gameplay.tactics import draw_telegraph
   for tg in mob.warnings(g):
    if tg not in g.telegraphs:draw_telegraph(s,tg,g.cam,t)
+  for q in g.flow:
+   if q.cast_move and q.cast_move.power>=0 and g.active and not g.attempt and t-q.hit<q.cast_move.impact+.3:
+    with flow.lens(g,q):mob.floor(s,g,g.move,(t-g.hit)/max(.05,g.move.impact),1-unit((t-g.hit-g.move.impact)/.3))
   if g.active and not g.attempt and 0<=age<move.impact+.3 and move.power>=0:mob.floor(s,g,move,age/max(.05,move.impact),1-unit((age-move.impact)/.3))
   elif visible and (g.active or g.target_locked) and g.preview:mob.floor(s,g,g.preview,0,.8)
  if getattr(g,'dodge_trail',None):
@@ -171,7 +181,7 @@ def render(s,g,h,b,f):
     if getattr(sp,'fight',None):
      with mob.lens(g,sp):pt=pt+foe_fx.lunge(g)
      mobs.append((sp,pt,ports))
-    if 0<struck<.5:splash.append((pt-V(0,actor.rig.tag*.5),struck))
+    if 0<struck<.5:splash.append((pt-V(0,actor.rig.tag*.5),struck,getattr(sp,'struck_by',move)))
     if sp.shiny:
      sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
      shiny_auras.append((pt,sp.actor.rig.tag))
@@ -231,12 +241,13 @@ def render(s,g,h,b,f):
  if getattr(g,'fishing',None) and g.fishing.active:
   g.fishing.draw(s,g,g.cam,t)
  field_fx.overlay(g,s,h,b,f)
- if getattr(g,'auto_shots',None):
-  for shot in g.auto_shots:
-   k=unit((t-shot.born)/max(0.05,shot.duration))
-   pt=shot.src.lerp(shot.dst,k)-g.cam
-   dot(s,shot.color,pt.x,pt.y,6);dot(s,white,pt.x,pt.y,3)
-   if g.effects:light(s,pt,26,C(shot.color)[:3],0.55)
+ for shot in (*g.auto_shots,*g.foe_shots):bolt(s,g,shot,unit((t-shot.born)/max(.05,shot.duration)))
+ for at,color,when in g.sparks:
+  k=unit((t-when)/.28);pt=at-g.cam
+  star(s,pt,17*(1-k),white)
+  for i in range(6):
+   v=V(1,0).rotate(i*60+20)
+   p.draw.line(s,C(color),pt+v*(6+15*k),pt+v*(12+19*k),max(1,round(3*(1-k))))
  if getattr(g,'tactical',False) and hasattr(g,'statuses'):
   from vale.engine import status_vfx
   for key,pos_sc,ht in (('foe',f,g.wild.rig.tag),('pet',b,g.companion.rig.tag)):
@@ -252,17 +263,34 @@ def render(s,g,h,b,f):
   return
  if g.caught or g.attempt:return
  for ports,stamp in extra:psychic(s,ports,b-V(0,61),stamp)
- if move==WAVE and g.active and age<WAVE.duration:
-  tide(s,[b+pt for pt in muzzles],g.wave_center-g.cam,age,g.effects)
  for sp,pt,ports in mobs:
-  with mob.lens(g,sp):foe_fx.draw(s,g,pt,ports)
- for pt,struck in splash:
+  with mob.lens(g,sp):foe_fx.echoes(s,g,pt,ports);foe_fx.draw(s,g,pt,ports)
+ for pt,struck,by in splash:
   from vale.engine.kanto import effect
-  effect(s,move,pt,(struck+.05)/.48,94)
+  effect(s,by,pt,(struck+.05)/.48,94)
   light(s,pt,70,C('6a5a3a')[:3],1-struck/.5)
  if visible and g.active:
   if own:psychic(s,[f+pt for pt in orbs],b-V(0,61),counter)
-  else:foe_fx.draw(s,g,f,orbs)
+  else:foe_fx.echoes(s,g,f,orbs);foe_fx.draw(s,g,f,orbs)
+ for q in g.flow:
+  if q.cast_move:
+   with flow.lens(g,q):strike_fx(s,g,b,g.impact_position-g.cam if g.impact_position is not None else f,muzzles,facing)
+ strike_fx(s,g,b,aim,muzzles,facing)
+
+def bolt(s,g,shot,k):
+ """Ataque básico: um disparo curto com rastro."""
+ a,z=shot.src-g.cam,shot.dst-g.cam
+ for j in range(5,0,-1):
+  pt=a.lerp(z,max(0,k-j*.075));dot(s,shot.color,pt.x,pt.y,max(1,6-j))
+ pt=a.lerp(z,k)
+ dot(s,shot.color,pt.x,pt.y,7);dot(s,white,pt.x,pt.y,4)
+ if g.effects:light(s,pt,26,C(shot.color)[:3],.55)
+
+def strike_fx(s,g,b,aim,muzzles,facing):
+ """Desenha o golpe do parceiro que está nos campos de Game."""
+ t=g.t;age=t-g.hit;move=g.move
+ if move==WAVE and g.active and age<WAVE.duration:
+  tide(s,[b+pt for pt in muzzles],g.wave_center-g.cam,age,g.effects)
  end=aim+V(-12 if aim.x>b.x else 12,-61)
  if move.vfx and g.active:
   from vale.engine.kanto import effect

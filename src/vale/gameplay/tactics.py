@@ -143,6 +143,8 @@ class AutoShot:
     dmg: int
     result: DamageResult
     resolved: bool = False
+    mark: object = None         # selvagem que atira ou recebe, None para o encontro principal
+    element: str = 'normal'
 
 
 def draw_telegraph(s: pg.Surface, tg: Telegraph, cam: V, now: float):

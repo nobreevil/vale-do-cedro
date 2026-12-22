@@ -65,10 +65,11 @@ assert high[0] > 2.5 * low[0], (low, high)
 # Derrota: cai no lugar, faz som, toma o lugar do alvo e some depois.
 g, sp = play('charmander', 'campina', 20)
 g.hp = sp.hp = 1
-spot = g.foe.copy()
+spot = g.foe
 g.cast(0)
 until(g, lambda: not sp.alive)
-assert len(g.fallen) == 1 and g.fallen[0].pos.distance_to(spot) < 40 and 'faint' in g.sounds
+assert len(g.fallen) == 1, g.fallen
+assert g.fallen[0].pos.distance_to(spot) < 40 and 'faint' in g.sounds
 assert not g.fallen[0].recall and g.progress.journal.xp > 0
 born = g.fallen[0]
 until(g, lambda: not g.fallen, 9)

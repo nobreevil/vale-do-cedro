@@ -148,7 +148,9 @@ class Lighting:
   if g.foe_move is not PSY:
    from vale.gameplay.instinct import color
    foe_tint=tuple(round(v*.7) for v in p.Color('#'+color(g.foe_move))[:3])
-  for source,target,move,age,ports,c in [
+  older=[(b,b_.wave_center-g.cam if b_.attack==3 else b_.impact_position-g.cam if b_.impact_position is not None else f,b_.cast_move,g.t-b_.hit,muzzles,(30,164,243)) for b_ in g.flow if b_.cast_move]
+  older+=[(f,q['foe_aim']-g.cam,q['foe_move'],g.t-q['pulse']-q['foe_delay'],orbs,foe_tint) for q in g.foe_blows if q['foe_aim'] is not None]
+  for source,target,move,age,ports,c in older+[
     (b,(g.wave_center-g.cam if g.attack==3 else aim if aim is not None else f),g.move,g.t-g.hit,muzzles,(30,164,243) if g.attack!=2 else (35,239,115)),
     (f,b if g.foe_move is PSY else g.foe_aim-g.cam,g.foe_move,g.t-(g.herd.selected.cast if g.herd.selected else g.pulse)-g.foe_delay,orbs,foe_tint)]:
    if not 0<=age<move.duration or not ports:continue

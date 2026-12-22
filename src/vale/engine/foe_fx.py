@@ -6,7 +6,7 @@ from vale.gameplay.combat import (
     HYDRO, WAVE, SURGE, fade, light, ripple, star, tide, unit, water,
 )
 from vale.gameplay.growth_fx import pulse_attack
-from vale.gameplay.instinct import SELF_MOVES, color
+from vale.gameplay.instinct import SELF_MOVES, color, lens
 from vale.gameplay.skills import CONFUSE, CONTACT, MIND, RAY, special
 
 
@@ -28,6 +28,13 @@ def lunge(g):
 
 def center_of(g):
     return g.foe_aim - g.cam - V(0, g.companion.rig.tag * .5)
+
+
+def echoes(s, g, f, ports):
+    """Golpes do mesmo selvagem lançados antes e ainda no ar."""
+    for blow in g.foe_blows:
+        with lens(g, blow):
+            draw(s, g, f, ports)
 
 
 def draw(s, g, f, ports):

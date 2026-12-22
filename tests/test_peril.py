@@ -53,6 +53,7 @@ g.draw()      # o parceiro caído volta para a Pokébola
 assert run(g, 8, test=lambda: g.telegraphs)
 assert g.t - fell >= peril.WARNING - .05 and peril.recalled(g) == 1 and g.telegraphs[0].center.distance_to(g.pos) < 1 and g.telegraphs[0].impact - g.t > .8
 g.draw()
+g.foe_jab, g.foe_shots, g.vigor = g.t + 99, [], peril.TOP     # só o golpe com aviso
 assert run(g, 3, test=lambda: g.vigor < peril.TOP)
 hit = peril.TOP - g.vigor
 assert peril.LEAST <= hit <= peril.MOST and g.whiteout_age is None

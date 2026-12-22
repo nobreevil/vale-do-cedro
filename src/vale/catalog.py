@@ -52,6 +52,10 @@ def _load_json(filename: str):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+# Golpes saem em sequência, sem esperar a animação do anterior. A recarga é que dá o ritmo.
+RELOAD = 2.1
+
+
 @lru_cache(1)
 def get_catalog() -> Catalog:
     cat = Catalog(
@@ -95,6 +99,9 @@ def get_catalog() -> Catalog:
             if kind not in kinds:
                 kinds.append(kind)
     validate_habitats(cat)
+    for sp in cat.species.values():
+        for skill in sp["learnset"]:
+            skill["cooldown"] = round(skill["cooldown"] * RELOAD, 1)
     return cat
 
 

@@ -5,6 +5,7 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import data_path
 from vale.world import east, village, vale
+from vale.gameplay import flow
 from vale.gameplay.combat import fade
 
 ACTIONS = json.loads(data_path("field_actions.json").read_text(encoding="utf8"))
@@ -151,7 +152,7 @@ class Field:
                 return "Entre em combate contra um alvo."
             if g.pet.distance_to(g.foe) > 250:
                 return "Aproxime o parceiro do alvo."
-        elif engaged or g.counter or g.pending or g.auto_shots:
+        elif engaged or g.counter or flow.loaded(g) or g.auto_shots:
             return "Saia do combate primeiro."
         if key in SPEED and (east.inside(g.pos) or g.pos.y <= 100):
             return "Use ao ar livre na trilha."

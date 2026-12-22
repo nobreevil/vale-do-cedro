@@ -4,6 +4,7 @@ from functools import lru_cache
 from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.combat import *
+from vale.gameplay import flow
 from vale.gameplay.capture import shell
 from vale.gameplay.skills import BOOKS
 KEYS_PARTY=(p.K_F1,p.K_F2,p.K_F3,p.K_F4,p.K_F5,p.K_F6)
@@ -33,7 +34,7 @@ def deploy(g,key):
  g.companion=Motion(RIGS[profile.form],g.companion.facing,seed=23)
  if g.active:g.companion.look(g.foe-g.pet)
  g.cast_move=None;g.attack=0;g.hit=-10;g.goal=None;g.utility_at=-10
- g.impact_position=None;g.running=False
+ g.impact_position=None;g.running=False;flow.clear(g)
  shiny=' (Shiny)' if g.progress.instance(key).shiny else ''
  g.msg(f'{profile.name()}{shiny}   •   Nível {profile.level}')
 def choose(g,key=None,quick=False):
@@ -44,7 +45,7 @@ def choose(g,key=None,quick=False):
   key=next((k for k in order[i+1:]+order[:i] if stats(g,k)[1]),None)
  if key not in order or key==g.progress.key:return
  if not stats(g,key)[1]:g.msg('Parceiro sem energia');return
- if g.life and (g.pending or g.t-g.hit<g.move.duration):
+ if g.life and (flow.loaded(g) or not flow.ready(g)):
   g.msg('Aguarde o fim do golpe');return
  if g.life and g.t<g.swap_ready:
   g.msg(f'Nova troca em {g.swap_ready-g.t:.1f} s');return

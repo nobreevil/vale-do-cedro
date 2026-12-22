@@ -102,7 +102,7 @@ class Wilds:
     def born(self, w, alive=True):
         w.gen += 1
         w.traits = roll_wild_traits(self.world.rng, w.spec['levels'])
-        w.top = w.hp = 60 + 3 * w.traits['level']
+        w.top = w.hp = rules.wild_top(w.traits['level'])
         w.x, w.y = w.spec['home']
         w.alive, w.back = alive, 0.
         w.own = w.held = w.flags = 0

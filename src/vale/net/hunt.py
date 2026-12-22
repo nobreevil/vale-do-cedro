@@ -10,7 +10,7 @@ from random import Random
 
 from pygame import Vector2 as V
 
-from vale.gameplay import contracts, instinct, mob, tutorial
+from vale.gameplay import contracts, flow, instinct, mob, tutorial
 from vale.gameplay.combat import MOVES_BY_ID
 from vale.gameplay.pokemon import NATURE_NAMES, STAT_KEYS
 from vale.gameplay.skills import CONTACT
@@ -385,10 +385,16 @@ class Hunt:
             sp.ai.guard_until = g.t + delay + move.impact + 4
         now = dict(foe_move=move, foe_delay=delay, foe_aim=aim, pulse=g.t, counter=False, foe_sound=False, telegraphs=marks)
         if g.spawns.selected is sp:
+            if last := instinct.held(g):
+                g.foe_blows.append(dict(last, counter=False))
             for name, value in now.items():
                 setattr(g, name, value)
         else:
-            sp.fight = {**(sp.fight or mob.fresh()), **now}
+            old = sp.fight or mob.fresh()
+            if g.t - old['pulse'] < old['foe_delay'] + old['foe_move'].duration:
+                old['foe_blows'].append({name: old[name] for name in instinct.CAST})
+            old['foe_blows'] = [b for b in old['foe_blows'] if g.t - b['pulse'] < 3]
+            sp.fight = {**old, **now}
         sp.landed = False
         if marks:
             self.casts.append((marks[0].impact, sp, move, marks[0]))
@@ -479,7 +485,9 @@ class Hunt:
             return
         sp.landed = True
         if g.spawns.selected is sp:
+            now, g.foe_move = g.foe_move, move
             g.take_hit()
+            g.foe_move = now
         else:
             with mob.lens(g, sp):
                 g.foe_move = move
@@ -520,7 +528,7 @@ class Hunt:
         sp = g.spawns.selected
         dist = min(g.foe.distance_to(pt) for pt in g.bait)
         if g.active:
-            if not g.pending and (dist > 365 or not g.life and g.foe.distance_to(g.pos) > 365
+            if not flow.loaded(g) and (dist > 365 or not g.life and g.foe.distance_to(g.pos) > 365
                                   or g.t - sp.mine > QUIET and g.t - g.hit > QUIET):
                 g.active = False
         elif (dist < sp.ai.profile.notice and g.standing and g.t >= g.calm_until and not g.duel and not g.field.busy

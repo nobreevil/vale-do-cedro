@@ -126,6 +126,7 @@ if __name__ == "__main__":
     old = g.life
     g.counter = True
     g.pulse = g.t
+    g.foe_jab = g.t + 99     # a cegueira vale para o golpe, não para o ataque básico
     walk(g, 40)
     assert not g.field.blind_until and g.life == old
     # Render all mounting species through the live field path, including both diagonals.

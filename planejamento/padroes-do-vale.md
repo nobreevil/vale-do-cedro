@@ -148,6 +148,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Todo selvagem, inclusive em grupo, chefes e mundo online. Duelos e ginásios ficam de fora.
 - Como verificar. Executar `tests/test_peril.py` e `tests/test_realm.py` e comparar com `previews/perigo.mp4`.
 
+### Combate contínuo, aguardando avaliação
+
+- Pedido em 22/12/2026: "o combate parece muito como se fosse de turno [...] eu queria que fosse mais ou menos igual no pxg ou melhor, onde os pokemons podem soltar varias skills ao mesmo tempo, e dar ataque basico tambem quando nao usar nenhuma skill, claro tudo de uma forma muito equilibrada e balanceada".
+- Alcance. Parceiro e selvagens, um contra um, grupos, ginásio, treinadores, duelo entre jogadores e mundo online. Recargas mais longas e selvagens com mais vida compensam os golpes sobrepostos.
+- Como verificar. Executar `tests/test_flow.py`, `tests/test_mob.py` e `tests/test_versus.py` e comparar com `previews/ritmo.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

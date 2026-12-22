@@ -186,6 +186,21 @@ PET_TIME = dict(sleep=2.0, freeze=1.8, stun=1.2, paralysis=4.0, confusion=4.0, b
 IMMUNE = 5.0
 
 
+# Ritmo da luta. O jogo e o servidor usam os mesmos números.
+AUTO, AUTO_POWER = 1.2, 5   # ataque básico do parceiro: intervalo e força
+JAB, JAB_POWER = 1.5, 3     # ataque básico dos selvagens
+
+
+def wild_top(level):
+    """Vida de um selvagem. Alta o bastante para a luta ter troca de golpes, mesmo com tudo lançado de uma vez."""
+    return 80 + 4 * level
+
+
+def chain(release, impact, contact):
+    """Tempo entre um golpe e o próximo. Investidas precisam chegar antes de a seguinte sair."""
+    return impact + .06 if contact else max(.3, release + .05)
+
+
 def book(form):
     """Golpes de uma forma: identificador -> (nível, alcance, recarga)."""
     sp = get_catalog().species.get(form)

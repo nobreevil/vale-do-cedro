@@ -80,7 +80,7 @@ def main():
                 q.route = [q.pos.copy()]
                 q.waypoint = 0
                 q.level = foes
-                q.hp = q.max_hp = 60 + 3 * foes
+                q.hp = q.max_hp = 80 + 4 * foes
                 q.actor.look(V(-1, 0))
             g.spawns.focus(g, sp)
             g.target_locked = True

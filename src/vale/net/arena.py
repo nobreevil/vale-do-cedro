@@ -207,7 +207,7 @@ class Arena:
             return no('Chegue mais perto')
         side.ready[uid, key] = max(t, side.ready.get((uid, key), 0)) + max(q[2], 14 if not d['power'] or own else 0)
         wait = 0. if own else max(0., rules.WINDUP - d['impact'])
-        side.busy = max(t, side.busy) + wait + d['impact'] + d['sustain'] + d['recovery']
+        side.busy = max(t, side.busy) + rules.chain(d['release'], d['impact'], d.get('contact'))
         m.blows.append((t + wait + d['impact'] + (0 if own else GRACE), side, key, tuple(aim), who, t))
         self.watch(m, me, key, aim, wait)
         return True

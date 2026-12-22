@@ -94,9 +94,9 @@ assert 5 < one < (135 if got('Ana', 'hurt')[-1]['c'] else 90) and wild.hp == 999
 send(a, 'hit', m='water_gun')
 assert got('Ana', 'hurt')[-1]['n'] == 0, 'um golpe não acerta duas vezes'
 assert blow(a, 'water_gun') == 0, 'ainda recarregando'
-wait(3)
+wait(5)
 assert blow(a, 'water_gun', .7, most=4) == 4, 'aula de Carvalho: bate mais fraco'
-wait(3)
+wait(5)
 assert blow(a, 'psychic') == 0 and blow(a, 'hydro_cannon') == 0, 'golpes que Squirtle não tem'
 use(a, 'tackle', 'outro')
 wait(.5)

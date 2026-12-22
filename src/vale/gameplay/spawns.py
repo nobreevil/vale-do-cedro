@@ -7,7 +7,7 @@ from vale.actors.actors import RIGS
 from vale.engine.motion import Motion
 from vale.gameplay.pokemon import roll_wild_traits
 from vale.gameplay.wildlife import Wildlife
-from vale.gameplay import mob, roam
+from vale.gameplay import flow, mob, roam, rules
 from vale.gameplay.instinct import TEMPERS, provoke, territory
 
 
@@ -41,7 +41,7 @@ class WildSpawn:
         self.traits = roll_wild_traits(rng, self.level_range, shiny_chance=0.05)
         self.level = self.traits['level']
         self.shiny = self.traits['shiny']
-        self.max_hp = 60 + self.level * 3
+        self.max_hp = rules.wild_top(self.level)
         self.hp = self.max_hp
         self.pos = self.home.copy()
         self.route = [pt.copy() for pt in self.route_pts]
@@ -113,7 +113,7 @@ class SpawnManager:
             self._save_primary(g)
         if self.selected is not sp:
             g.counter = False
-            g.telegraphs = []
+            g.telegraphs, g.foe_blows, g.foe_jab = [], [], 0
             g.statuses.clear('foe')
             if g.tactical and sp.engaged:
                 mob.load(g, sp)
@@ -172,6 +172,7 @@ class SpawnManager:
         g.active = False
         g.pending = 0
         g.counter = False
+        g.foe_blows = []
         g.hit = g.pulse = -10
         g.impact_position = None
 
@@ -182,7 +183,7 @@ class SpawnManager:
         if self.saved is not None and not g.duel and self.primary_state(g)[0]:
             actor, pos = self.saved[:2]
             if inside(pos)==inside(g.pos) and actor.rig.contains(pos,pt):
-                if g.active and g.t-g.hit<g.move.duration:
+                if g.active and not flow.ready(g):
                     return True
                 self.release(g)
                 g.default_attack()
@@ -194,7 +195,7 @@ class SpawnManager:
         if inside(g.pet)!=inside(sp.pos) or g.pos.distance_to(sp.pos) > 405 or g.pet.distance_to(sp.pos) > 310:
             g.msg('Chegue mais perto')
             return True
-        if g.t - g.hit < g.move.duration and g.active:
+        if not flow.ready(g) and g.active:
             return True
         if self.selected is sp:
             g.default_attack()

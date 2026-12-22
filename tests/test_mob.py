@@ -1,8 +1,9 @@
 """Luta contra vários selvagens: golpes em área, grupo que ataca junto, troca de alvo e fim do encontro."""
 import _bootstrap  # noqa: F401
+from dataclasses import replace
 from random import Random
 from vale.game import Game, V, p, ensure_display
-from vale.gameplay import mob
+from vale.gameplay import mob, rules
 from vale.gameplay.progress import Growth, xp_for_level
 from vale.gameplay.skills import BOOKS, KEYS
 from vale.world import vale
@@ -27,11 +28,12 @@ def group(starter='squirtle', level=20, count=4, foes=6, seed=5, spawn='campina'
     pack = [first] + [s for s in g.spawns.spawns if s is not first and s.species in ('pidgey', 'rattata', 'caterpie', 'oddish')][:count - 1]
     assert len(pack) == count
     for i, sp in enumerate(pack):
-        sp.pos = base + V(0, [0, 70, -70, 0, 70, -70][i]) + V(70 * (i > 2), 0)
+        sp.pos = base + V(0, [0, 52, -52, 0, 52, -52][i]) + V(64 * (i > 2), 0)
         sp.home = sp.ai.home = sp.pos.copy()
         sp.ai.trail = [sp.home.copy()]
         sp.level = foes
-        sp.max_hp = sp.hp = 60 + 3 * foes
+        sp.ai.profile = replace(sp.ai.profile, flee_health=0)       # aqui ninguém foge ferido
+        sp.max_hp = sp.hp = rules.wild_top(foes)
     g.pet = base + V(-120, 0)
     g.pos = g.pet + V(-60, 20)
     g.calm_until = 0

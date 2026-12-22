@@ -17,7 +17,7 @@ SLACK = .6              # adiantamento aceito numa recarga
 LATE = 2.5              # tempo depois do impacto em que o acerto ainda vale
 EARLY = .45
 WIDE = 12               # alvos por golpe em área
-AUTO, AUTO_POWER, AUTO_REACH = 1.75, 8, 250
+AUTO, AUTO_POWER, AUTO_REACH = rules.AUTO, rules.AUTO_POWER, 250
 NEAR = 170              # folga de distância: as posições chegam atrasadas
 WALK = 160 * 1.6        # Kaio correndo
 MARGIN, SPARE, BURST = 1.2, 200, 3.     # folga de velocidade, em pontos e em segundos acumulados
@@ -155,7 +155,7 @@ class Hands:
             m = moves()[key]
             if t < self.busy - SLACK or not self.spend((uid, key), q[2], t):
                 return None
-            self.busy = max(t, self.busy) + m['impact'] + m['sustain'] + m['recovery']
+            self.busy = max(t, self.busy) + rules.chain(m['release'], m['impact'], m.get('contact'))
             if key == 'transform':
                 self.copied = t
         cast = Cast(key, t, tuple(aim), who)

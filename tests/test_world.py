@@ -83,9 +83,10 @@ def journey(g, frame=lambda: None, battle=False, tour=False):
         assert east.inside(g.pet)
         # Alvo de nível próximo: com 20 níveis de vantagem um golpe só derruba.
         rock.level = g.progress.level - 3
-        for _ in range(14):
+        for _ in range(80):
             if g.hp <= rock.max_hp * 0.30:
                 break
+            g.life = g.progress.max_hp      # aqui se testa o percurso, não a luta
             g.keydown(p.K_1)
             pause(54)
         assert 0 < g.hp <= rock.max_hp * 0.30, (g.hp, rock.max_hp, g.note,g.pet.distance_to(g.foe))

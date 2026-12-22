@@ -132,7 +132,7 @@ if __name__ == '__main__':
         tutorial.skip(g)
         g.pet = g.foe + V(-90, 0)
         g.pos = g.pet + V(-50, 0)
-        g.active, g.life, g.next = True, 5, g.t + 99
+        g.active, g.life, g.next, g.foe_jab = True, 5, g.t + 99, g.t + 99
         g.step(1 / 30, V())
         assert tutorial.lines(g)[0] == 'Vida baixa!'
         g.draw()

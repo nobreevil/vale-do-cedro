@@ -8,6 +8,7 @@ from vale.gameplay.skills import BOOKS
 from vale.actors.nurse import portrait as portrait_lia
 from vale.gameplay import party, clinic
 from vale.world import east
+from vale.gameplay import flow
 from vale.gameplay.capture import shell
 from vale.catalog import get_catalog, type_ui_table, dex_table
 from vale.paths import map_path
@@ -399,7 +400,7 @@ def hotbar(g, s, icon):
             label(s, r.centerx, r.bottom - 8, f"Nv. {skill.level}", 11, title=True)
         elif wait > 0:
             cooling(s, r, wait, cd)
-        busy = skill and g.move == skill.move and g.t - g.hit < skill.move.duration
+        busy = skill and flow.flying(g, skill.move)
         if over or busy:
             p.draw.rect(s, C(GOLD if over else PAPER), r, 2)
         if not locked:

@@ -3,16 +3,21 @@
 O repertório vem de BOOKS, a mesma tabela do jogador. Cada encontro recebe um
 temperamento pelo campo "temper" em data/maps.json.
 """
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY
+from vale.gameplay import rules
 from vale.gameplay.rules import DELAYS, IMMUNE, INFLICTS, PET_TIME, WINDUP
 from vale.gameplay.skills import BOOKS, COLORS, CONTACT
 
-POWER = .8          # os selvagens usam os mesmos golpes com menos força
+POWER = .6          # os selvagens usam os mesmos golpes com menos força
 SELF_MOVES = ('Harden', 'Barrier', 'Soft-Boiled', 'Splash')
 UNUSED = ('Transform', 'Teleport')
 HELPLESS = ('sleep', 'freeze', 'stun')
+CAST = ('foe_move', 'foe_delay', 'foe_aim', 'foe_sound', 'counter', 'pulse')     # um golpe do selvagem
+COMBO = .3          # chance de emendar um segundo golpe
+JAB_REACH = 235
 
 
 @dataclass(frozen=True)
@@ -68,8 +73,116 @@ def size_of(move):
     return 92 if move.large else 66 if move in CONTACT else 74
 
 
+@contextmanager
+def lens(g, blow):
+    """Põe nos campos de Game um golpe do selvagem lançado antes do atual."""
+    kept = {name: getattr(g, name) for name in CAST}
+    for name in CAST:
+        setattr(g, name, blow[name])
+    try:
+        yield
+        for name in CAST:
+            blow[name] = getattr(g, name)
+    finally:
+        for name, value in kept.items():
+            setattr(g, name, value)
+
+
+def held(g):
+    """O golpe atual do selvagem, se ainda está no ar."""
+    return {name: getattr(g, name) for name in CAST} if g.t - g.pulse < g.foe_duration else None
+
+
+def echoes(g):
+    """Resolve os golpes anteriores do selvagem que ainda não chegaram."""
+    for blow in list(g.foe_blows):
+        with lens(g, blow):
+            if g.foe_sound and g.t - g.pulse >= g.foe_delay:
+                g.foe_sound = False
+                if g.counter:
+                    g.audio(g.foe_move.sound)
+            if g.counter and g.hp and g.standing and g.t - g.pulse >= g.foe_impact:
+                g.foe_strike()
+        if not g.active or not g.hp:
+            g.foe_blows = []
+            return
+    g.foe_blows = [b for b in g.foe_blows if g.t - b['pulse'] < b['foe_delay'] + b['foe_move'].duration]
+
+
+def mark_of(g):
+    """O aviso no chão do golpe que está chegando."""
+    left = [q for q in g.telegraphs if not q.resolved]
+    exact = [q for q in left if abs(q.impact - g.pulse - g.foe_impact) < .05]
+    if exact or g.foe_blows or g.foe_move.name in SELF_MOVES:
+        return exact[-1] if exact else None
+    return g.telegraphs[-1] if g.telegraphs else None
+
+
+def jab(g, dist):
+    """Ataque básico: rápido, fraco e sem aviso, entre um golpe e outro."""
+    if (not g.active or not g.standing or g.duel and (g.duel.live or getattr(g.duel, 'lane', None) or g.t < g.duel.exposed) or g.t < g.foe_jab
+            or g.counter or g.t - g.pulse < g.foe_impact + .15 or dist > JAB_REACH):
+        return
+    from vale.gameplay import mob
+    crowd = len(mob.fighting(g)) + (not g.lensed)
+    if not g.foe_jab:               # acabou de entrar na luta
+        g.foe_jab = g.t + .5 + .6 * g.roll.random()
+        return
+    g.foe_jab = g.t + rules.JAB * (.9 + .25 * g.roll.random()) * (1 + .9 * max(0, crowd - 1))
+    from vale.catalog import get_catalog
+    from vale.gameplay.tactics import AutoShot
+    kind = get_catalog().species[g.target_info()[0]]['types'][0]
+    actor = g.hero if g.exposed else g.companion
+    g.foe_shots.append(AutoShot(g.foe - V(0, g.wild.rig.tag * .5), g.prey - V(0, actor.rig.tag * .5), g.t, .26,
+                                COLORS.get(kind, 'ffe6a0'), 0, None, mark=g.spawns.selected, element=kind))
+
+
+def prick(g, shot):
+    """O ataque básico do selvagem alcança o parceiro ou Kaio."""
+    from vale.gameplay import peril
+    from vale.gameplay.tactics import compute_damage
+    if not g.standing or g.t < g.dodge_invuln:
+        return
+    g.sparks.append((V(shot.dst), shot.color, g.t))
+    if g.exposed:
+        peril.nick(g)
+        return
+    af, al, ast = g._tactical_stats(False)
+    df, dl, dst = g._tactical_stats(True)
+    res = compute_damage(rules.JAB_POWER, shot.element, 'special' if shot.element == 'water' else 'physical', af, al, ast, df, dst,
+                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False)
+    damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
+    g.life = max(0, g.life - damage)
+    if damage:
+        g.popup(g.pet - V(66, g.companion.rig.tag - 4), f'-{damage}', 'ffb0d4', 15, .6)
+    if g.life == 0:
+        peril.begin(g)
+
+
+def shots(g):
+    """Ataques básicos dos selvagens a caminho."""
+    from vale.gameplay import mob
+    if not g.standing:
+        g.foe_shots = []
+    for shot in [q for q in g.foe_shots if g.t - q.born >= q.duration]:
+        if shot not in g.foe_shots:
+            continue
+        g.foe_shots.remove(shot)
+        sp = shot.mark
+        if sp is g.spawns.selected:
+            if g.active and g.hp:
+                prick(g, shot)
+        elif sp is not None and sp.alive and sp.engaged:
+            with mob.lens(g, sp):
+                prick(g, shot)
+
+
 def launch(g, dist):
+    last = held(g)
+    if last and last['foe_move'] in CONTACT and g.t - g.pulse < g.foe_impact + .15:
+        return False                # a investida termina antes do próximo golpe
     if g.duel and g.duel.special(g):
+        g.foe_blows += [last] if last else []
         return True
     found = options(g, dist)
     if not found:
@@ -77,7 +190,8 @@ def launch(g, dist):
     # Ataques têm preferência; os de efeito entram para variar a luta.
     skill = g.roll.choices(found, [3 if s.move.power else 1.4 for s in found])[0]
     move = skill.move
-    g.ai.ready[move.name] = g.t + (skill.cooldown if move.power else max(14, skill.cooldown * 3))
+    g.foe_blows += [last] if last else []
+    g.ai.ready[move.name] = g.t + (skill.cooldown if move.power else max(14, skill.cooldown * 1.3))
     g.foe_move = move
     g.foe_delay = max(0., WINDUP - move.impact)
     g.foe_aim = g.prey.copy()
@@ -85,6 +199,8 @@ def launch(g, dist):
     g.counter = True
     g.pulse = g.t
     g.next = g.t + g.ai.profile.cadence
+    if len(found) > 1 and not last and not g.exposed and move not in CONTACT and g.roll.random() < COMBO:
+        g.next = g.t + .5           # emenda outro golpe
     if move.name not in SELF_MOVES:
         from vale.gameplay.tactics import Telegraph
         g.telegraphs.append(Telegraph(g.prey.copy(), size_of(move), g.t, g.t + g.foe_impact, move.name, color(move)))
@@ -157,6 +273,8 @@ def land(g):
                          defender_level=dl, wild=True)
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
+    if damage:
+        g.pet_struck = g.t
     if move.name == 'Absorb':
         g.mend(damage // 2)
     if damage:

@@ -10,7 +10,7 @@ from random import Random
 import pygame as pg
 from pygame import Vector2 as V
 
-from vale.gameplay import instinct, mob, party
+from vale.gameplay import flow, instinct, mob, party
 from vale.gameplay.combat import MOVES_BY_ID
 from vale.gameplay.pokemon import default_ivs
 from vale.net.protocol import clean_text, number
@@ -95,8 +95,10 @@ class Versus:
         g.telegraphs.clear(), g.auto_shots.clear()
         g.pending, g.counter, g.status_due = 0, False, False
         g.guard_until = g.copy_until = g.pet_immune = 0
-        g.hit = g.pulse = -10
+        g.hit = g.pulse = g.cast_at = -10
         g.impact_position = g.cast_move = None
+        g.foe_blows = []
+        flow.clear(g)
 
     @staticmethod
     def place(g, uid):
@@ -185,6 +187,7 @@ class Versus:
         move = MOVES_BY_ID.get(msg.get('m')) if isinstance(msg.get('m'), str) else None
         if move:
             g.cooldowns.pop((g.progress.key, move), None)
+            g.flow = [b for b in g.flow if b.cast_move is not move]
             if g.cast_move is move:
                 g.hit, g.cast_move = -10, None
                 self.sounds.clear()
@@ -205,8 +208,10 @@ class Versus:
         if not move:
             return
         from vale.gameplay.tactics import Telegraph
+        if last := instinct.held(g):
+            g.foe_blows.append(last)
         g.foe_move, g.foe_delay, g.foe_aim, g.pulse, g.foe_sound = move, max(0., min(1., msg['wait'])), aim, g.t, False
-        g.telegraphs = []
+        g.telegraphs = [q for q in g.telegraphs if g.t < q.impact]
         self.sounds.append((g.t + g.foe_delay, move.sound))
         if move.power >= 0 and move.name not in instinct.SELF_MOVES and move.name != 'Teleport':
             g.telegraphs.append(Telegraph(aim.copy(), instinct.size_of(move), g.t, g.t + g.foe_impact, move.name, instinct.color(move)))

@@ -3,7 +3,7 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import mob, peril, records
+from vale.gameplay import flow, mob, peril, records, rules
 from vale.ui import goals, summary
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
@@ -239,6 +239,8 @@ class Game:
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
   self.support_ready=0;self.sleep_until=0;self.asleep=None;self.utility_at=-10
   self.guard_until=0;self.copy_until=0;self.status_due=False
+  self.flow=[];self.queue=[];self.cast_at=-10;self.mark=self.where=None;self.damage=0;self.status_due=False
+  self.foe_blows=[];self.foe_shots=[];self.foe_jab=0;self.sparks=[];self.auto_at=self.pet_struck=-10
   self.cooldowns={};self.cast_move=None;self.book_mode=not legacy
   self.growing=None;self.reward=-10;self.award=0;self.old_level=0;self.learned=[]
   self.evolving=False
@@ -488,7 +490,7 @@ class Game:
   skill=self.book[index];move=skill.move
   if self.progress.level<skill.level:
    self.msg(f'{skill.name}   •   Nível {skill.level}');return
-  if self.t-self.hit<self.move.duration:return
+  if not flow.on(self) and not flow.ready(self):return
   held=instinct.helpless(self)
   if held:
    self.msg(f'{self.progress.form.capitalize()} não consegue agir   •   {held.expires-self.t:.1f} s');return
@@ -496,7 +498,9 @@ class Game:
    self.msg(f'{skill.name}   •   {self.ready_in(skill):.1f} s');return
   if self.pet.distance_to(self.foe)>skill.reach or self.pos.distance_to(self.foe)>405:
    self.msg(f'Chegue mais perto   •   Alcance {skill.reach}');return
+  if not flow.ready(self):flow.wait(self,index);return
   self.book_mode=True
+  flow.push(self)
   self.cast_move=move
   self.cooldowns[self.progress.key,move]=self.t+skill.cooldown
   if self.tactical and self.statuses.has('pet','confusion',self.t) and self.roll.random()<.25:
@@ -632,7 +636,7 @@ class Game:
   """Resolve o golpe do selvagem no instante do impacto."""
   self.counter=False
   foe_frozen=self.statuses.has('foe','freeze',self.t);foe_stunned=self.statuses.has('foe','stun',self.t)
-  tg=self.telegraphs[-1] if self.telegraphs else None
+  tg=instinct.mark_of(self)
   if tg:tg.resolved=True
   if foe_frozen or foe_stunned:
    self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONGELADO!' if foe_frozen else 'ATORDOADO!','78ecff' if foe_frozen else 'ffd95e',17,0.95)
@@ -659,7 +663,7 @@ class Game:
    self.popup(self.foe-V(0,self.wild.rig.tag),effect.label,effect.color)
    if effect.kind=='sleep':
     self.asleep=self.wild;self.sleep_until=self.t+3.5
-    self.counter=False;self.pulse=-10;self.telegraphs.clear()
+    self.counter=False;self.pulse=-10;self.telegraphs.clear();self.foe_blows=[]
   elif name in ('Harden','Barrier'):
    self.guard_until=self.t+4
   elif name=='Soft-Boiled':
@@ -673,9 +677,10 @@ class Game:
   self.msg(name)
  def start_move(self,move,index):
   self.status_due=bool(move.vfx and move.power==0)
-  if not self.active:self.next=self.t+2.5
+  if not self.active:self.next=self.t+(1.2 if flow.on(self) else 2.5)
   self.impact_position=None
-  self.active=True;self.attack=index;self.hit=self.t
+  self.active=True;self.attack=index;self.hit=self.cast_at=self.t
+  self.mark,self.where=self.spawns.selected,self.foe.copy()
   if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
   if not self.versus:self.audio(move.sound)
   if self.net:self.net.hunt.use(self,move,self.foe)
@@ -696,6 +701,49 @@ class Game:
    if move.element=='water' and self.life*3<=self.progress.max_hp:self.pending=round(self.pending*1.5)
    self.damage=self.pending
    self.last_result=None
+ def resolve(self):
+  """O golpe do parceiro que está nos campos de Game chega ao alvo, se já é a hora."""
+  if not (self.active and self.hp and self.standing and not self.caught) or self.t-self.hit<self.move.impact:return
+  straight=not flow.on(self) or self.mark is self.spawns.selected     # falso se o jogador já trocou de alvo
+  if self.status_due:
+   self.status_due=False
+   if self.move.name in instinct.INFLICTS:mob.afflict(self,self.move)
+   if straight or self.move.name not in instinct.INFLICTS:self.status_move()
+  if not self.pending:return
+  group=mob.victims(self,self.move)
+  if not straight and self.mark is not None and self.mark.alive and self.mark not in group:group.append(self.mark)
+  if self.attack==0 and self.move.element=="water":self.wet.append((V(mob.center(self)),self.t))
+  target=contracts.encounter(self)
+  defeated=0
+  self.tally=[];others=0
+  for sp in group:others+=mob.strike(self,sp,self.move)
+  if self.move.name=='Absorb':
+   self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
+  if self.herd.selected:
+   alive=sum(m.hp>0 for m in self.herd.members)
+   self.impact_position=self.foe.copy()
+   self.herd.resolve(self)
+   defeated=alive-sum(m.hp>0 for m in self.herd.members)
+  elif straight and (self.attack!=3 or inside_wave(self.foe,self.wave_center)) or not straight and self.hp and mob.covers(self,self.move,self.foe,12):
+   if self.tactical:
+    self.pending=instinct.soften(self,self.pending)
+    if self.last_result:self.last_result=replace(self.last_result,amount=self.pending)
+   self.wound(self.pending,self.move);self.last_hits=1
+   defeated=int(self.hp==0)
+   if self.tactical and self.last_result is not None:self.show_hit(self.last_result,self.move)
+   if self.spawns.selected is not None:
+    self.spawns.selected.hp=self.hp
+    if self.hp==0:
+     self.down()
+   elif self.hp==0 and not self.legacy:self.down()
+  if defeated:contracts.victory(self,target,defeated)
+  gained,self.tally=sum(self.tally),None
+  if gained:self.earn(gained)
+  if others+defeated>1 and not self.herd.selected:self.popup(self.pet-V(0,self.companion.rig.tag+44),f'{others+defeated} DERROTADOS!','ffe259',26,1.5)
+  self.pending=0
+  if self.attack==3:
+   self.wet.append((self.wave_center.copy(),self.t))
+   self.msg(f'{self.move.name}  •  {self.last_hits} '+('alvo atingido' if self.last_hits==1 else 'alvos atingidos'))
  def earn(self,amount):
   if self.tally is not None:self.tally.append(amount);return
   if self.versus:self.versus.owed+=amount;return
@@ -876,7 +924,7 @@ class Game:
   elif button==1 and self.wild.rig.contains(self.foe,pt):self.default_attack()
  def support(self):
   if self.versus:self.versus.blocks(self,p.K_g);return
-  if self.caught or not self.life or not self.hp or self.t<self.support_ready or self.t-self.hit<self.move.duration:return
+  if self.caught or not self.life or not self.hp or self.t<self.support_ready or not flow.ready(self):return
   if self.progress.form=='stantler':
    if self.pet.distance_to(self.foe)>300 or self.pos.distance_to(self.foe)>405:
     self.msg('Chegue mais perto');return
@@ -951,7 +999,7 @@ class Game:
   if k==p.K_RETURN and self.talk():return
   if k==p.K_o:self.msg('A conversa funciona no mundo online.');return
   if k==p.K_l and not self.legacy:
-   if (self.active and self.hp and not self.caught) or self.pending or self.counter or self.auto_shots or not self.life:
+   if (self.active and self.hp and not self.caught) or flow.loaded(self) or self.counter or self.auto_shots or not self.life:
     self.msg('Saia do combate para consultar o mural.');return
    self.bag=False;self.board=True;self.audio('open');return
   if k==p.K_j and self.progress.starter and self.tactical:goals.show(self);return
@@ -1044,7 +1092,7 @@ class Game:
    if self.net and self.net.hunt.ask(self,ball):return
    self.throw(ball)
    return
-  if self.t-self.hit<self.move.duration:return
+  if not flow.ready(self):return
   self.cast_move=None
   index=k-p.K_1
   self.start_move(self.primary if not index else MOVES[index],index)
@@ -1237,12 +1285,14 @@ class Game:
   if self.pos.distance_to(self.pet)>350:self.goal=None
   delta=(self.goal if self.goal is not None else self.pos)-self.pet
   remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
-  if remaining<.1 or (self.t-self.hit<self.move.duration-.18 and not self.caught):remaining=0
+  hunt=flow.chase(self)
+  if hunt:delta,remaining=hunt
+  if remaining<.1 or (self.t-self.hit<(self.move.impact if flow.on(self) else self.move.duration-.18) and not self.caught):remaining=0
   # Keep a short history of safe steps for bends, bridge entrances and rocks.
   if not self.footsteps or self.footsteps[-1].distance_to(self.pos)>12:
    self.footsteps.append(self.pos.copy())
    self.footsteps=self.footsteps[-110:]
-  if remaining and self.goal is None and (self.pos.x>east.SEAM-200 or self.pos.x<300):
+  if remaining and not hunt and self.goal is None and (self.pos.x>east.SEAM-200 or self.pos.x<300):
    point=self.track()
    if point is not None:
     delta=point-self.pet
@@ -1269,43 +1319,8 @@ class Game:
     self.companion.look(aim-self.pet)
    if self.t-self.hit<.65:self.hero.look(self.foe-self.pos)
   if self.active and self.hp and self.standing and not self.caught:
-   if self.status_due and self.t-self.hit>=self.move.impact:
-    self.status_due=False
-    if self.move.name in instinct.INFLICTS:mob.afflict(self,self.move)
-    self.status_move()
-   if self.pending and self.t-self.hit>=self.move.impact:
-    if self.attack==0 and self.move.element=="water":self.wet.append((self.foe.copy(),self.t))
-    target=contracts.encounter(self)
-    defeated=0
-    self.tally=[];others=0
-    for sp in mob.victims(self,self.move):others+=mob.strike(self,sp,self.move)
-    if self.move.name=='Absorb':
-     self.life=min(self.progress.max_hp,self.life+min(self.hp,self.pending)//2)
-    if self.herd.selected:
-     alive=sum(m.hp>0 for m in self.herd.members)
-     self.impact_position=self.foe.copy()
-     self.herd.resolve(self)
-     defeated=alive-sum(m.hp>0 for m in self.herd.members)
-    elif self.attack!=3 or inside_wave(self.foe,self.wave_center):
-     if self.tactical:
-      self.pending=instinct.soften(self,self.pending)
-      if self.last_result:self.last_result=replace(self.last_result,amount=self.pending)
-     self.wound(self.pending,self.move);self.last_hits=1
-     defeated=int(self.hp==0)
-     if self.tactical and self.last_result is not None:self.show_hit(self.last_result,self.move)
-     if self.spawns.selected is not None:
-      self.spawns.selected.hp=self.hp
-      if self.hp==0:
-       self.down()
-     elif self.hp==0 and not self.legacy:self.down()
-    if defeated:contracts.victory(self,target,defeated)
-    gained,self.tally=sum(self.tally),None
-    if gained:self.earn(gained)
-    if others+defeated>1 and not self.herd.selected:self.popup(self.pet-V(0,self.companion.rig.tag+44),f'{others+defeated} DERROTADOS!','ffe259',26,1.5)
-    self.pending=0
-    if self.attack==3:
-     self.wet.append((self.wave_center.copy(),self.t))
-     self.msg(f'{self.move.name}  •  {self.last_hits} '+('alvo atingido' if self.last_hits==1 else 'alvos atingidos'))
+   flow.step(self)
+   if self.active and self.hp:instinct.echoes(self)
    if self.counter and self.t-self.pulse>=self.foe_impact and self.hp:
     self.counter=False
     if self.tactical:
@@ -1331,24 +1346,29 @@ class Game:
      if self.life==0:peril.begin(self)
   # PXG-style auto-attack bolts when engaged and idle between active skills
   if self.tactical and self.auto_attack and self.active and self.hp and self.life and not self.caught:
-   if self.t>=self.auto_ready and self.t-self.hit>=self.move.duration-0.1 and self.pet.distance_to(self.foe)<=250 and not instinct.helpless(self):
+   if self.t>=self.auto_ready and (self.t-self.cast_at>=.5 if flow.on(self) else self.t-self.hit>=self.move.duration-0.1) and self.pet.distance_to(self.foe)<=250 and not instinct.helpless(self):
     from vale.gameplay.tactics import AutoShot,compute_damage
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
     elem=get_catalog().species[af]['types'][0]
-    res=compute_damage(8,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll)
-    col='66ecff' if elem=='water' else '89e970' if elem=='grass' else 'ffe6a0'
+    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll)
+    col=COLORS.get(elem,'ffe6a0')
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
-    self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res))
-    self.auto_ready=self.t+1.75
+    self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res,mark=self.spawns.selected))
+    self.auto_at=self.t
+    self.auto_ready=self.t+rules.AUTO
     if self.net:self.net.hunt.use(self,'shot',self.foe)
+  if self.foe_shots:instinct.shots(self)
+  if self.sparks:self.sparks=[q for q in self.sparks if self.t-q[2]<.3]
   if self.auto_shots:
    remaining_shots=[]
    for shot in self.auto_shots:
     if not shot.resolved and self.t-shot.born>=shot.duration:
      shot.resolved=True
-     if self.hp and not self.caught and self.active:
+     if self.active and shot.mark is not self.spawns.selected and flow.on(self):mob.pelt(self,shot)
+     elif self.hp and not self.caught and self.active:
+      self.sparks.append((self.foe-V(0,self.wild.rig.tag*.55),shot.color,self.t))
       target=contracts.encounter(self)
       shot.dmg=instinct.soften(self,shot.dmg,True)
       self.wound(shot.dmg,'shot')
@@ -1449,7 +1469,10 @@ class Game:
   elapsed=t-self.pulse-PSY.impact
   if (not self.tactical) and (not self.swapping) and 0<=elapsed<.7 and self.life and self.hp and not self.caught:text(b.x-65,b.y-128-elapsed*57,str(12 if self.progress.form=="stantler" else PSY.power),'ff96fc',24)
   if self.active and not self.caught and self.hp and self.standing:
-   if show_hud and self.life and age<self.move.duration:text(label.x,b.y+24,self.move.name,'a0faff',16)
+   if show_hud and self.life:
+    # Nomes dos golpes no ar, do mais novo para o mais antigo.
+    names=[self.move.name]*(age<self.move.duration)+[q.cast_move.name for q in reversed(self.flow) if q.cast_move]
+    for i,name in enumerate(names[:3]):text(label.x,b.y+24+17*i,name,'a0faff' if not i else '7fb9c4',16-i)
    if not self.swapping and not self.herd.selected and 0<t-self.pulse<self.foe_duration:text(f.x,f.y+25,self.foe_move.name,'ffc1ff' if self.foe_move is PSY else instinct.color(self.foe_move),16)
   insect=butterfly(t) if 6<self.hour<19 and self.weather.rain<.15 else None
   if insect is not None:draw_butterfly(ui,insect-cam,t)

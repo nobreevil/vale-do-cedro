@@ -26,7 +26,7 @@ def run(path, clock):
             g.step(1 / 30, d)
         else:
             raise AssertionError((point, g.pos))
-        assert g.pos.distance_to(g.pet) < 180
+        assert g.pos.distance_to(g.pet) < (270 if g.active else 180)     # em luta ele vai atrás do alvo
         seen.update(t["species"] for t in g.spawns.targets(g, 300))
         if point == woods.GLADE:
             assert "Arco" in east.region(g)
