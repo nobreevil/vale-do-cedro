@@ -51,11 +51,19 @@ def inside_wave(pos,center):
 def sound(key):
     return p.mixer.Sound(str(audio_path(key)))
 
-def play(key):
+REPEAT=70  # ms: sons iguais no mesmo instante viram um só, sem estourar
+_played={}
+
+def play(key,gain=1):
     if p.mixer.get_init():
+        from vale.engine import music
         from vale.settings import VOLUME
         if VOLUME['sfx']<=0:return
-        snd=sound(key);snd.set_volume(VOLUME['sfx']);snd.play()
+        now=p.time.get_ticks()
+        if now-_played.get(key,-REPEAT)<REPEAT:return
+        _played[key]=now
+        snd=sound(key);snd.set_volume(VOLUME['sfx']*gain);snd.play()
+        music.jingle(key,snd.get_length())
 
 def unit(x):
     return max(0,min(1,x))
@@ -285,7 +293,7 @@ def primary_stream(s,move,q,end,age,fx):
     hi=unit((age-move.release)/dt)
     side=(end-q).rotate(90)
     if side:side.normalize_ip()
-    def point(k):return q.lerp(end,k)-V(0,14*sin(m.pi*k))
+    def point(k):return q.lerp(end,unit(k))-V(0,14*sin(m.pi*k))
     if hi>lo:
         points=[point(lo+(hi-lo)*i/26) for i in range(27)]
         if fx:light(s,points[14],98,AQUA,.52)

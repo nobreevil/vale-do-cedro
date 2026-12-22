@@ -217,18 +217,16 @@ def forest_audio(hour):
 def soundscape(hour,rain):
  return (*(v*(1-rain) for v in forest_audio(hour)),rain)
 
-def mix_forest(hour,rain=0,water=0,underground=False):
+def mix_forest(hour,rain=0,water=0,underground=False,dt=0,indoors=False):
  if not p.mixer.get_init():return
  from vale.gameplay.combat import sound
  from vale.settings import VOLUME
- p.mixer.set_reserved(5)
+ from vale.engine import music
+ music.deck.play(dt)
  stream=p.mixer.Channel(4)
  if not stream.get_busy():stream.play(sound("cascata"),loops=-1)
  stream.set_volume((.055 if underground else water)*VOLUME["music"])
- music=p.mixer.Channel(3)
- if not music.get_busy():music.play(sound("cedros"),loops=-1)
- music.set_volume(.51*VOLUME["music"])
  for slot,(name,level) in enumerate(zip(('morning','evening','rain'),soundscape(hour,rain))):
   channel=p.mixer.Channel(slot)
   if not channel.get_busy():channel.play(sound(name),loops=-1)
-  channel.set_volume(0 if underground else .26*level*VOLUME['music'])
+  channel.set_volume(0 if underground else (.07 if indoors else .26)*level*VOLUME['music'])

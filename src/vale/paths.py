@@ -33,7 +33,9 @@ def portrait_path(name: str) -> Path:
 
 
 def audio_path(key: str) -> Path:
-    return AUDIO_DIR / f'{key}.wav'
+    """Efeitos em WAV e temas longos em OGG."""
+    ogg = AUDIO_DIR / f'{key}.ogg'
+    return ogg if ogg.exists() else AUDIO_DIR / f'{key}.wav'
 
 
 def sprite_dir(actor_id: str) -> Path:

@@ -16,3 +16,18 @@ for level,move in [(1,GUN),(16,BEAM),(36,HYDRO)]:
     assert g.companion.facing==direction
   assert g.weather.damage(move)==move.power
 print('24 disparos OK')
+
+# O arredondamento da ponta do jato não pode sair do trajeto e fechar o jogo.
+from random import Random as _Random
+from vale.gameplay import combat as _combat
+_r, _s, _edges = _Random(1), p.Surface((400, 300)), []
+while len(_edges) < 6:
+    for _m in _combat.PRIMARY.values():
+        _age = _r.uniform(_m.release, _m.duration)
+        _dt = _m.impact - _m.release
+        _lo, _hi = (_combat.unit(v / _dt) for v in (_age - _m.release - _m.sustain, _age - _m.release))
+        if max(_lo + (_hi - _lo) * i / 26 for i in range(27)) > 1:
+            _edges.append((_m, _age))
+for _m, _age in _edges:
+    _combat.primary_stream(_s, _m, V(20, 20), V(300, 200), _age, True)
+print('Jato no limite OK')

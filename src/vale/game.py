@@ -21,6 +21,8 @@ from vale.gameplay import instinct
 from random import Random
 from vale.gameplay.wildlife import Wildlife
 from vale.engine.weather import Weather
+from threading import Thread
+from vale.engine import music
 from vale.engine.lighting import DAY_SECONDS,LAMPS,mix_forest
 from vale.engine.atmosphere import draw_butterfly, woodland
 from vale.engine.behavior import butterfly
@@ -229,7 +231,7 @@ class Game:
   village.init(self)
   from vale.gameplay.field import Field
   self.field=Field(self)
-  self.footsteps=[]
+  self.footsteps=[];self.steps=music.Tread()
   self.care=None
   self.reserve={};self.swapping=None;self.swap_age=0;self.swap_ready=0
   self.support_ready=0;self.sleep_until=0;self.asleep=None;self.utility_at=-10
@@ -279,7 +281,7 @@ class Game:
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
   self.hour=11.0;self.day_seconds=DAY_SECONDS
-  self.effects=bool(self.settings.effects);self.wet=[];self.audio=play
+  self.effects=bool(self.settings.effects);self.wet=[];self.audio=play;self.tread=music.tread
   self.hero=Motion(RIGS['trainer'],1,seed=11)
   self.companion=Motion(RIGS[self.progress.form],1,seed=23)
   self.wild=Motion(RIGS[self.primary_spec['species']],3,seed=47)
@@ -824,7 +826,7 @@ class Game:
   if k==p.K_ESCAPE:
    self.paused=not self.paused
    if p.mixer.get_init():
-    for channel in range(4,p.mixer.get_num_channels()):
+    for channel in (4,*range(music.RESERVED,p.mixer.get_num_channels())):
      ch=p.mixer.Channel(channel)
      (ch.pause if self.paused else ch.unpause)()
    self.audio('open' if self.paused else 'dismiss')
@@ -939,6 +941,7 @@ class Game:
  def step(self,dt,d):
   self.veil=max(0.,self.veil-dt)
   self._advance(dt,d)
+  self.steps.tick(self)
   tutorial.tick(self,dt)
   records.tick(self,dt)
   atlas.step(self)
@@ -1411,7 +1414,7 @@ def run_title(save_path,settings,clock,pad):
    if title.options:
     if e.type==p.MOUSEMOTION:title.options.drag((e.pos[0]-dst.left)*W/max(1,dst.width))
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:title.options.drag_index=None
-  mix_forest(16.5,0)
+  mix_forest(16.5,0,dt=dt)
   nudge(pad.cursor(dt))
   title.step(dt);title.draw(ui,cursor)
   if settings.show_fps:ux.chip(ui,1040,21,f'{clock.get_fps():.0f} FPS',ux.JADE)
@@ -1428,6 +1431,7 @@ def main(save_path=None):
  settings=Settings(ROOT/'configuracoes.json')
  ensure_display()
  if settings.fullscreen:set_fullscreen(True)
+ Thread(target=music.preload,daemon=True).start()
  clock=p.time.Clock()
  pad=controls.Pad()
  choice,starter=run_title(save_path,settings,clock,pad)
@@ -1459,7 +1463,8 @@ def main(save_path=None):
     if e.type==p.MOUSEBUTTONUP or e.type==p.WINDOWFOCUSLOST:g.options.drag_index=None
   g.cursor=logical_pointer(p.mouse.get_pos(),dst)
   g.fps=clock.get_fps()
-  mix_forest(g.hour,g.weather.rain,east.water_volume(g.pos) if not g.area else 0,east.inside(g.pos))
+  music.deck.watch(g,dt)
+  mix_forest(g.hour,g.weather.rain,0 if g.area or g.room else east.water_volume(g.pos),east.inside(g.pos),dt,bool(g.area or g.room))
   keys=p.key.get_pressed()
   nudge(pad.cursor(dt))
   g.sprint=controls.sprint(keys,pad,settings.always_run)
