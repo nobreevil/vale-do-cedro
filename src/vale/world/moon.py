@@ -8,6 +8,8 @@ from math import cos, pi, sin
 import pygame as pg
 from pygame import Vector2 as V
 
+from vale.net.wilds import dark
+
 NAME = 'Monte Lua'
 ENTRY = (75, -37.6)         # onde Kaio aparece ao entrar
 FACE = 1.65                 # altura das paredes, em casas
@@ -65,10 +67,6 @@ def noon(hour):
     """Quanto é dia lá fora: 1 ao meio-dia, 0 à noite."""
     from vale.gameplay.combat import fade
     return fade(hour, 5.2, 6.6) * (1 - fade(hour, 18, 19.4))
-
-
-def dark(hour):
-    return hour >= 19 or hour < 5.5
 
 
 # ----- arte própria ---------------------------------------------------------
@@ -306,10 +304,14 @@ def step(g, dt):
     here = area(g.pos) is areas.LUA
     fight = g.active or mob.fighting(g)
     center = point(*RING)
-    awake = dark(g.hour) and g.t >= getattr(g, 'moon_shy', 0)
+    shared = g.net and g.net.hunt.ready
+    awake = shared or dark(g.hour) and g.t >= getattr(g, 'moon_shy', 0)
     if awake and here and not fight and g.pace() > 1 and g.hero.walking and g.pos.distance_to(center) < 380 and any(q.alive for q in group):
         g.moon_shy = g.t + SHY
-        awake = False
+        if shared:
+            g.net.hunt.scare()
+        else:
+            awake = False
         g.audio('dismiss')
         g.msg('As Clefairy se assustaram com a corrida   •   Volte andando')
     turn = g.t * .34
@@ -321,11 +323,11 @@ def step(g, dt):
             if sp is g.spawns.selected:
                 g.spawns.release(g)
             sp.alive, sp.away = False, True
-        elif sp.away and awake:
+        elif sp.away and awake and not shared:
             sp.spawn(g.spawns.rng, g.t)
             sp.away = False
             sp.born = g.t
-        if not sp.alive or not here or busy or fight:
+        if not sp.alive or sp.remote or not here or busy or fight:
             continue
         # Oito tempos girando, dois parados olhando para o centro.
         beat = g.t % 10

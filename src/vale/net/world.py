@@ -1,14 +1,15 @@
 """O mundo de todos: relógio, clima, quem está nele e a conversa.
 
 Não conhece tela, rede nem o jogo de ninguém. O servidor entrega o que chega
-dos jogadores e chama `tick`. O que é de um jogador só (equipe, mochila,
-missões) continua no `Game` de cada um.
+dos jogadores e chama `tick`. Os selvagens ficam em `wilds.py`.
+O que é de um jogador só (equipe, mochila, missões) continua no `Game` de cada um.
 """
 from dataclasses import dataclass, field
 from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
-from vale.net.protocol import clean_look, clean_state, clean_text
+from vale.net.protocol import clean_folk, clean_look, clean_state, clean_text
+from vale.net.wilds import KINDS, Wilds
 
 SIGHT = 1500            # distância em que um jogador enxerga outro
 TALK, WINDOW = 5, 8.    # mensagens por janela de segundos
@@ -25,6 +26,7 @@ class Player:
     state: dict | None = None
     rev: int = 0
     seen: dict = field(default_factory=dict)    # id -> revisão já enviada
+    wilds: dict = field(default_factory=dict)   # selvagem -> revisão já enviada
     talk: list = field(default_factory=list)
     changed: bool = False       # trocou de aparência e os outros ainda não sabem
 
@@ -36,6 +38,7 @@ class World:
         self.sky, self.turn = 'Limpo', self.rng.uniform(45, 85)
         self.players, self.count = {}, 0
         self.clock = 0.
+        self.wilds = Wilds(self)
 
     # ----- entrada e saída ----------------------------------------------
     def named(self, name):
@@ -47,6 +50,7 @@ class World:
         send(dict(t='welcome', id=me.id, name=name, hour=self.hour, sky=self.sky,
                   who=[[p.id, p.name, p.look] for p in self.players.values()]))
         self.players[me.id] = me
+        self.wilds.hello(me)
         self.tell(dict(t='join', id=me.id, name=name, look=look), me)
         return me
 
@@ -85,6 +89,14 @@ class World:
                 return False
             me.changed = me.changed or look != me.look
             me.look = look
+        elif kind == 'folk':
+            if not clean_folk(msg.get('w'), msg.get('c')):
+                return False
+            for p in self.players.values():
+                if p is not me and self.near(p, me):
+                    p.send(dict(t='folk', id=me.id, w=msg['w'], c=msg.get('c')))
+        elif kind in KINDS:
+            return self.wilds.receive(me, msg)
         elif kind != 'ping':
             return False
         return True
@@ -107,6 +119,7 @@ class World:
                 self.tell(dict(t='look', id=me.id, look=me.look), me)
         for me in list(self.players.values()):
             self.show(me)
+        self.wilds.tick(dt)
 
     def near(self, me, other):
         a, b = me.state, other.state

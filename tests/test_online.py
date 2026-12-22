@@ -20,10 +20,10 @@ code = "import sys;sys.path.insert(0,'src');import vale.net.server;print([m for 
 assert subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True).stdout.strip() == '[]'
 
 # ----- o que vem da rede é conferido
-GOOD = dict(p=[1, 2], q=[3, 4], f=2, g=1, w=1, u=0, r='', k='squirtle', l=5, s=0, a=1, m='')
+GOOD = dict(p=[1, 2], q=[3, 4], f=2, g=1, w=1, u=0, r='', k='squirtle', l=5, s=0, a=1, h=100, m='')
 assert net.clean_state(GOOD)['p'] == [1, 2]
 for bad in (dict(p=[float('nan'), 0]), dict(p=[1]), dict(p=['a', 1]), dict(f=8), dict(f=True), dict(r='../x'), dict(k=5),
-            dict(l=0), dict(l=10**9), dict(m='Voo'), dict(q=None), dict(p=[float('inf'), 1])):
+            dict(l=0), dict(h=101), dict(h=None), dict(l=10**9), dict(m='Voo'), dict(q=None), dict(p=[float('inf'), 1])):
     assert net.clean_state(GOOD | bad) is None, bad
 assert net.clean_state([]) is None and net.decode(b'[1]') is None and net.decode(b'\xff{') is None
 assert net.clean_name('  Ana   Lia ') == 'Ana Lia' and net.clean_name('João-2') == 'João-2'

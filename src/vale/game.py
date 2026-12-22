@@ -538,6 +538,26 @@ class Game:
   if self.tactical and mob.follow(self):
    # O resto do grupo continua a luta e o golpe em área termina de aparecer.
    self.hit=hit;self.impact_position=spot
+ def wound(self,amount):
+  """Dano no alvo do momento. No mundo online a vida é do servidor, que confirma a queda depois."""
+  if not self.net or not self.net.hunt.hit(self,amount):self.hp=max(0,self.hp-amount)
+ def mend(self,amount):
+  """O alvo do momento recupera vida."""
+  gain=min(self.target_max_hp-self.hp,amount)
+  self.hp+=gain
+  if self.net:self.net.hunt.mend(self,gain)
+  return gain
+ def inflict(self,kind,duration=None):
+  """Efeito de status no alvo do momento."""
+  effect=self.statuses.apply('foe',kind,self.t,duration)
+  if self.net:self.net.hunt.inflict(self,effect)
+  return effect
+ def take_hit(self):
+  """O golpe do selvagem alcança o parceiro."""
+  if instinct.land(self) and self.effects:self.hitstop=0.04
+  if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
+   self.whiteout_age=0.0
+   self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
  def roll_damage(self,move):
   """Dano do golpe do parceiro contra o alvo do momento."""
   from vale.gameplay.tactics import compute_damage,move_category
@@ -567,7 +587,7 @@ class Game:
    self.hitstop=0.055 if self.effects else 0.0
   st_info=move_status_chance(move.name)
   if st_info and self.hp>0 and self.roll.random()<st_info[1]:
-   eff=self.statuses.apply('foe',st_info[0],self.t)
+   eff=self.inflict(st_info[0])
    self.popup(self.foe+V(-66,-self.wild.rig.tag-6),STATUS_META[eff.kind][0],eff.color,15,1.1)
  def foe_strike(self):
   """Resolve o golpe do selvagem no instante do impacto."""
@@ -580,7 +600,7 @@ class Game:
   elif self.field.consume_blind():pass
   elif self.statuses.has('foe','confusion',self.t) and self.roll.random()<0.30:
    target=contracts.encounter(self)
-   self.hp=max(0,self.hp-10)
+   self.wound(10)
    self.popup(self.foe+V(0,-self.wild.rig.tag-52),'CONFUSO! -10','ffe070',17,1.0)
    if self.hp==0:
     self.down()
@@ -590,16 +610,13 @@ class Game:
    self.popup(self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
    self.audio('clinic2')
   else:
-   if instinct.land(self) and self.effects:self.hitstop=0.04
-   if self.life==0 and not any(party.stats(self,k)[1]>0 for k in party.roster(self)):
-    self.whiteout_age=0.0
-    self.msg('Equipe sem energia! Retornando ao Centro Pokémon...')
+   self.take_hit()
  def status_move(self):
   name=self.move.name
   status={'Poison Powder':'poison','Toxic Aura':'poison','Thunder Wave':'paralysis',
           'Sing':'sleep','Sleep Powder':'sleep','Hypnosis':'sleep','Psychokinesis Aura':'confusion'}
   if name in status:
-   effect=self.statuses.apply('foe',status[name],self.t)
+   effect=self.inflict(status[name])
    self.popup(self.foe-V(0,self.wild.rig.tag),effect.label,effect.color)
    if effect.kind=='sleep':
     self.asleep=self.wild;self.sleep_until=self.t+3.5
@@ -622,6 +639,7 @@ class Game:
   self.active=True;self.attack=index;self.hit=self.t
   if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
   self.audio(move.sound)
+  if self.net:self.net.hunt.use(self,move,self.foe)
   if self.status_due:
    self.pending=self.damage=0;self.last_result=None
   elif move==HEAL:
@@ -804,7 +822,7 @@ class Game:
     self.msg('Chegue mais perto');return
    self.asleep=self.wild
    self.sleep_until=self.t+3.5
-   if self.tactical:self.statuses.apply('foe','sleep',self.t,3.5)
+   if self.tactical:self.inflict('sleep',3.5)
    self.counter=False;self.pulse=-10
    if self.herd.selected:
     self.herd.selected.casting=False;self.herd.selected.cast=-10
@@ -950,7 +968,6 @@ class Game:
   if self.pet.distance_to(self.foe)>310 or self.pos.distance_to(self.foe)>405:self.msg('Chegue mais perto');return
   if k==p.K_e and self.duel:self.msg('Não se captura o Pokémon de outro treinador.');return
   if k==p.K_e:
-   from vale.gameplay.capture import BALL_NAMES,catch_chance
    sp_name,_,cur_hp,max_hp,_,_=self.target_info()
    hp_pct=cur_hp*100/max(1,max_hp)
    ball=self.progress.selected_ball
@@ -960,6 +977,17 @@ class Game:
     ball=avail[0];self.progress.select_ball(ball)
    if ball!='masterball' and hp_pct>30:
     self.msg(f'Reduza a vida de {sp_name.capitalize()} para 30% ou menos');return
+   if self.net and self.net.hunt.ask(self,ball):return
+   self.throw(ball)
+   return
+  if self.t-self.hit<self.move.duration:return
+  self.cast_move=None
+  index=k-p.K_1
+  self.start_move(self.primary if not index else MOVES[index],index)
+ def throw(self,ball):
+   from vale.gameplay.capture import BALL_NAMES,catch_chance
+   _,_,cur_hp,max_hp,_,_=self.target_info()
+   hp_pct=cur_hp*100/max(1,max_hp)
    idx=self.progress.ball_indices()[ball]
    self.bag=False;self.progress.pack[idx]-=1;self.progress.save()
    use_berry=bool(self.berry_buff)
@@ -970,11 +998,6 @@ class Game:
    self.hero.look(self.foe-self.pos)
    self.audio('toss')
    if ball!='pokeball':self.msg(f'{BALL_NAMES[ball]}!')
-   return
-  if self.t-self.hit<self.move.duration:return
-  self.cast_move=None
-  index=k-p.K_1
-  self.start_move(self.primary if not index else MOVES[index],index)
  def step(self,dt,d):
   self.veil=max(0.,self.veil-dt)
   if self.net:
@@ -1087,6 +1110,7 @@ class Game:
    if self.attempt.advance(dt,self.audio):
     success=self.attempt.success
     self.attempt=None
+    if self.net:self.net.hunt.free(self,success)
     if success:
      sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
      uid,dest=self.progress.add_captured(
@@ -1164,6 +1188,7 @@ class Game:
   foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
   if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)) or foe_frozen or foe_stunned:
    self.wild.walking=False
+  elif self.net and self.net.hunt.shadowed(self):self.net.hunt.shadow(self)
   elif not self.herd.selected:
    self.ai.step(self,dt,walkable)
   if self.foe_sound and self.t-self.pulse>=self.foe_delay:
@@ -1196,7 +1221,7 @@ class Game:
      if self.tactical:
       self.pending=instinct.soften(self,self.pending)
       if self.last_result:self.last_result=replace(self.last_result,amount=self.pending)
-     self.hp=max(0,self.hp-self.pending);self.last_hits=1
+     self.wound(self.pending);self.last_hits=1
      defeated=int(self.hp==0)
      if self.tactical and self.last_result is not None:self.show_hit(self.last_result,self.move)
      if self.spawns.selected is not None:
@@ -1226,7 +1251,7 @@ class Game:
     col='ff7e4a' if kind=='burn' else 'c86eff'
     if key not in ('foe','pet'):mob.tick(self,key,kind,dmg)
     elif key=='foe':
-     self.hp=max(0,self.hp-dmg)
+     self.wound(dmg)
      self.popup(self.foe+V(-66,-self.wild.rig.tag-6),f'-{dmg} {kind.upper()}',col,15,0.85)
      if self.hp==0:
       self.down()
@@ -1250,6 +1275,7 @@ class Game:
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
     self.auto_shots.append(AutoShot(src,dst,self.t,0.24,col,res.amount,res))
     self.auto_ready=self.t+1.75
+    if self.net:self.net.hunt.use(self,None,dst)
   if self.auto_shots:
    remaining_shots=[]
    for shot in self.auto_shots:
@@ -1258,7 +1284,7 @@ class Game:
      if self.hp and not self.caught and self.active:
       target=contracts.encounter(self)
       shot.dmg=instinct.soften(self,shot.dmg,True)
-      self.hp=max(0,self.hp-shot.dmg)
+      self.wound(shot.dmg)
       self.popup(self.foe+V(62,-self.wild.rig.tag+4),str(shot.dmg),'ffe259' if shot.result.crit else shot.color,20 if shot.result.crit else 15,0.65)
       if self.hp==0:
        self.down()

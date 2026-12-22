@@ -29,7 +29,7 @@ class Pair(Recorder):
         self.frame.fill('#141518')
         for i, im in enumerate(screens):
             self.frame.blit(im, (0, 60 + 676 * i))
-            design.chip(self.frame, 550, 80 + 676 * i, 'Tela de ' + NAMES[i], design.GOLD)
+            design.chip(self.frame, 795, 80 + 676 * i, 'Tela de ' + NAMES[i], design.GOLD)
         design.label(self.frame, 550, 29, caption, 25, design.PAPER, title=True)
         self.pipe.stdin.write(p.image.tobytes(self.frame, 'RGB'))
         deck = music.deck

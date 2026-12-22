@@ -46,6 +46,7 @@ def render(s,g,h,b,f):
  ram=pulse(counter-(.25 if own else max(0,g.foe_impact-.4)),.5)
  hurt=pulse(t-g.pulse-g.foe_impact,.37) if own or g.foe_move.power else 0
  if g.dodge_invuln>g.pulse+g.foe_impact:hurt=0
+ if g.net and g.net.hunt.shadowed(g) and not g.spawns.selected.landed:hurt=0  # o golpe era para o parceiro de outro jogador
  facing=-1 if b.x>f.x else 1
  axis=(f-b).normalize() if f!=b else V(1,0)
  human,_=g.hero.pose(t,order=pulse(g.attempt.age,.5) if g.attempt else pulse(age,.83))
@@ -236,6 +237,7 @@ def render(s,g,h,b,f):
    status_vfx.draw(s,eff.kind,pos_sc,ht,t)
   if g.active and getattr(g,'move',None) is not None and g.move.power<0 and 0<=age<1.1:
    status_vfx.draw(s,'heal_buff',b,g.companion.rig.tag,age)
+ if g.net:g.net.fights(g,s)
  if g.swapping:
   party.flash(s,g,h,b)
   return

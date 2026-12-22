@@ -231,6 +231,10 @@ def field(g, s):
             if not any(r.collidepoint(head) for r in panels):
                 nameplate(s, head, q.name)
             said.append((head - V(0, 8), q.text, net.t - q.said))
+        if q.pet and q.state['a'] and not q.state['m'] and (g.t - q.busy < 5 or q.state['h'] < 100):
+            by = q.pet_pos - g.cam
+            if near.collidepoint(by) and not any(r.collidepoint(by - V(0, q.pet.rig.tag)) for r in panels):
+                ux.tag(s, by, q.pet.rig.tag, q.form.capitalize(), q.state['h'] / 100)
     if not g.hidden:
         head = g.pos - g.cam - V(0, crown(g.field.mode, g.hero))
         nameplate(s, head, net.name, True)

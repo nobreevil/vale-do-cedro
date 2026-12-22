@@ -10,6 +10,8 @@ from pygame import Vector2 as V
 from vale.actors import looks
 from vale.engine.motion import Motion
 from vale.engine.sky import SKIES
+from vale.net.folk import Folk
+from vale.net.hunt import Hunt, stage
 from vale.net.protocol import PLAIN, clean_look, clean_name, clean_state, clean_text, number
 from vale.ui.chat import Chat
 
@@ -36,7 +38,7 @@ def outline(g):
                 f=int(g.hero.facing) % 8, g=int(g.companion.facing) % 8,
                 w=int(bool(g.hero.walking)), u=int(bool(g.companion.walking)),
                 r=place(g), k=g.progress.form, l=int(g.progress.level), s=int(bool(inst.shiny)),
-                a=int(g.life > 0), m=g.field.mode or '')
+                a=int(g.life > 0), h=min(100, -(-100 * int(g.life) // max(1, g.progress.max_hp))), m=g.field.mode or '')
 
 
 class Peer:
@@ -52,6 +54,19 @@ class Peer:
         self.state = None
         self.pos, self.pet_pos = V(), V()
         self.text, self.said = '', -99.
+        self.move, self.aim, self.at = None, V(), -99.      # último golpe do parceiro
+        self.shots, self.busy = [], -99.
+        self.ports = []
+
+    def use(self, move, aim, now):
+        """Golpe do parceiro. `move` None é o disparo automático."""
+        self.busy = now
+        if move:
+            self.move, self.aim, self.at = move, aim, now
+            if self.pet and aim != self.pet_pos:
+                self.pet.look(aim - self.pet_pos)
+        elif self.pet:
+            self.shots.append((self.pet_pos - V(0, self.pet.rig.tag * .55), aim, now))
 
     def push(self, state, now):
         old = self.samples[-1] if self.samples else None
@@ -105,6 +120,8 @@ class Online:
         self.people = {}        # id -> (nome, aparência) de todos no mundo
         self.peers = {}         # id -> Peer de quem está por perto
         self.chat = Chat(self)
+        self.hunt = Hunt(self)
+        self.folk = Folk(self)
         self.text, self.said = '', -99.
         self.synced = False
         self.was = 'on'
@@ -123,6 +140,7 @@ class Online:
         """Liga este mundo ao jogo de quem entrou."""
         g.net = self
         g.wear(self.look)
+        self.hunt.start(g)
 
     def close(self):
         self.link.close()
@@ -143,6 +161,8 @@ class Online:
     # ----- o que chega ------------------------------------------------------
     def receive(self, msg):
         kind = msg['t']
+        if self.hunt.receive(msg):
+            return
         if kind == 'welcome':
             self.id, self.peers, self.people = msg.get('id'), {}, {}
             for row in self.rows(msg.get('who')):
@@ -183,6 +203,9 @@ class Online:
                 who = self if uid == self.id else self.peers.get(uid) if type(uid) is int else None
                 if who:
                     who.text, who.said = text, self.t
+        elif kind == 'folk':
+            if self.hunt.g:
+                self.folk.receive(self.hunt.g, msg)
         elif kind == 'sky':
             self.clock(msg)
         elif kind == 'note':
@@ -223,6 +246,8 @@ class Online:
         self.weather(g, dt)
         for peer in self.peers.values():
             peer.step(self.t, dt)
+        self.hunt.tick(g, dt)
+        self.folk.tick(g, dt)
         self.chat.step(dt)
         self.wait -= dt
         if self.on and self.wait <= 0:
@@ -256,11 +281,50 @@ class Online:
     def visible(self, room=''):
         return [q for q in self.peers.values() if q.state and q.room == room]
 
+    @staticmethod
+    def posed(g, q):
+        """Parceiro do vizinho, na pose do golpe em curso."""
+        from vale.gameplay.combat import fade, pulse
+        age, move = g.t - q.at, q.move
+        if move is None or not 0 <= age < move.duration or move.power < 0:
+            return q.pet.pose(g.t)
+        brace = fade(age, 0, move.release) * (1 - fade(age, move.impact + move.sustain - .12, move.duration))
+        if q.form == 'stantler':
+            return q.pet.pose(g.t, ram=brace)
+        return q.pet.pose(g.t, kick=pulse(age - move.release, .31) * 1.35, brace=brace)
+
+    @staticmethod
+    def lunge(g, q):
+        from vale.engine import foe_fx
+        return foe_fx.lunge(stage(g, q, q.move, q.aim, q.at)) if q.move else V()
+
+    def fights(self, g, s):
+        """Golpes dos parceiros vizinhos, por cima da cena."""
+        from vale.engine import foe_fx, status_vfx
+        from vale.engine.forest import dot
+        area = s.get_rect().inflate(500, 500)
+        for q in self.visible():
+            q.shots = [shot for shot in q.shots if g.t - shot[2] < .24]
+            at = q.pet_pos - g.cam
+            if not q.pet or not q.state['a'] or q.state['m'] or not area.collidepoint(at):
+                continue
+            for a, b, born in q.shots:
+                pt = a.lerp(b, (g.t - born) / .24) - g.cam
+                dot(s, 'ffe6a0', pt.x, pt.y, 5)
+                dot(s, 'ffffff', pt.x, pt.y, 2)
+            age = g.t - q.at
+            if q.move and 0 <= age < q.move.duration + .2:
+                if q.move.power < 0:
+                    if age < 1.1:
+                        status_vfx.draw(s, 'heal_buff', at, q.pet.rig.tag, age)
+                else:
+                    foe_fx.draw(s, stage(g, q, q.move, q.aim, q.at), at, q.ports)
+
     def images(self, g, s):
         """Peças dos vizinhos para render.draw_group, na mesma ordem de profundidade."""
         from vale.engine import field_fx, shiny
         from vale.gameplay.field import Field
-        out, area = [], s.get_rect().inflate(340, 340)
+        out, area = self.hunt.images(g, s), s.get_rect().inflate(340, 340)
         for q in self.visible():
             at, by, st = q.pos - g.cam, q.pet_pos - g.cam, q.state
             if not area.collidepoint(at):
@@ -274,6 +338,7 @@ class Online:
                 continue
             out.append((at, human, q.hero))
             if q.pet and st['a']:
-                im = q.pet.pose(g.t)[0]
+                im, q.ports = self.posed(g, q)
+                by = by + self.lunge(g, q)
                 out.append((by, shiny.recolor_shiny(im, q.form) if st['s'] else im, q.pet))
         return out

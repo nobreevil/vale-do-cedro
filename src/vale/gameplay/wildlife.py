@@ -53,7 +53,7 @@ class Wildlife:
                 if q.distance_to(self.home)<3:
                     self.state='Patrulha'
                     self.trail=[self.home.copy()]
-                    g.hp=g.target_info()[3]
+                    if not (g.net and g.net.hunt.target(g)):g.hp=g.target_info()[3]  # online o servidor devolve a vida
                     g.wait=t+1.5
                     g.waypoint=0
                 return

@@ -7,7 +7,7 @@ from math import isfinite
 import re
 import unicodedata
 
-VERSION = 3
+VERSION = 4
 PORT = 7531
 MAX_LINE = 4096         # maior linha aceita de um jogador
 MAX_REPLY = 1 << 18     # maior linha aceita do servidor
@@ -69,7 +69,7 @@ def clean_state(raw):
     """O que os outros veem de um jogador. None se algum campo não fizer sentido.
 
     p posição, q parceiro, f e g direção de cada um, w e u andando, r sala,
-    k espécie, l nível, s shiny, a parceiro de pé, m montaria.
+    k espécie, l nível, s shiny, a parceiro de pé, h vida dele em %, m montaria.
     """
     if not isinstance(raw, dict):
         return None
@@ -83,7 +83,9 @@ def clean_state(raw):
         return None
     if type(raw.get('l')) is not int or not 1 <= raw['l'] <= 100 or raw.get('m') not in MODES:
         return None
-    return dict(p=[round(v, 1) for v in raw['p']], q=[round(v, 1) for v in raw['q']], f=raw['f'], g=raw['g'],
+    if type(raw.get('h')) is not int or not 0 <= raw['h'] <= 100:
+        return None
+    return dict(h=raw['h'], p=[round(v, 1) for v in raw['p']], q=[round(v, 1) for v in raw['q']], f=raw['f'], g=raw['g'],
                 r=raw['r'], k=raw['k'], l=raw['l'], m=raw['m'], **{k: int(bool(raw.get(k))) for k in 'wusa'})
 
 
@@ -96,3 +98,13 @@ def address(text, port=PORT):
             return None
         port = int(tail)
     return (host, port) if re.fullmatch(r'[A-Za-z0-9.-]{1,253}', host) else None
+
+
+def clean_folk(rows, talk):
+    """Forma de um aviso sobre os moradores, conferida no servidor e em quem recebe."""
+    return (isinstance(rows, list) and len(rows) <= 60
+            and all(isinstance(q, list) and len(q) == 5 and type(q[0]) is int and 0 <= q[0] < 60
+                    and number(q[1], -1e6, 1e6) and number(q[2], -1e6, 1e6)
+                    and type(q[3]) is int and 0 <= q[3] < 8 and number(q[4], 0, 60) for q in rows)
+            and (talk is None or isinstance(talk, list) and len(talk) == 2 and number(talk[0], 0, 60)
+                 and type(talk[1]) is int and 0 <= talk[1] < 10**6))

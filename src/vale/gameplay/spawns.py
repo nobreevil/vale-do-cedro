@@ -29,6 +29,11 @@ class WildSpawn:
         self.struck = -10
         self.dance = None       # lugar na roda do Monte Lua, ver world/moon.py
         self.away = False
+        # Mundo online (vale.net.hunt): número na lista do servidor e quem conduz.
+        self.net, self.gen, self.remote = None, 0, False
+        self.flags = self.held = 0
+        self.samples, self.debt = [], []
+        self.truth, self.mine, self.asked, self.landed = 0, -99., -9., False
         self.spawn(rng, now=0.0)
 
     def spawn(self, rng: Random, now: float = 0.0):
@@ -141,6 +146,8 @@ class SpawnManager:
         if getattr(sp, "fished", False) or getattr(sp, "is_boss", False) or getattr(sp, "trainer", None):
             self.spawns.remove(sp)
         else:
+            if g.net and g.net.hunt.shared(sp):
+                return          # o servidor decide a volta
             sp.respawn_at = g.t + sp.respawn_delay
             if g.progress.starter:
                 g.progress.respawns[sp.id] = time() + sp.respawn_delay
@@ -221,7 +228,7 @@ class SpawnManager:
             spos = g.foe if sp is self.selected else sp.pos
             out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
-                        'selected': sp is self.selected, 'aggro': sp.aggro, 'engaged': sp.engaged,
+                        'selected': sp is self.selected, 'aggro': sp.aggro, 'engaged': sp.engaged or bool(sp.remote and sp.flags & 2),
                         'boss': bool(getattr(sp, 'is_boss', False))})
         from vale.world.east import inside
         out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or (e['selected'] and g.active))]
@@ -263,6 +270,9 @@ class SpawnManager:
                 if sp.respawn_at is not None and now >= sp.respawn_at:
                     g.progress.respawns.pop(sp.id, None)
                     sp.spawn(self.rng, now)
+                continue
+            if sp.remote:
+                g.net.hunt.follow(g, sp, dt)
                 continue
             if sp is self.selected:
                 # Active spawn is driven by g.ai in game.py; sync back hp/pos

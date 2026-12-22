@@ -295,12 +295,18 @@ def occupied(g, q):
     )
 
 
+def closest(g, pos):
+    """Jogador mais perto. No mundo online o morador também atende os vizinhos."""
+    people = [g.pos] + ([q.pos for q in g.net.visible()] if g.net else [])
+    return min(people, key=pos.distance_squared_to)
+
+
 def step_residents(g, dt):
     if getattr(g, "chat_left", 0) > 0 and region(g.pos) != g.chat_city:
         g.chat_left = 0
     if getattr(g, "chat_left", 0) > 0:
         g.chat_left = max(0, g.chat_left - dt)
-        if any(g.pos.distance_to(g.residents[k][1]) < 102 for k in g.chat_pair):
+        if any(closest(g, g.residents[k][1]).distance_to(g.residents[k][1]) < 102 for k in g.chat_pair):
             g.chat_left = 0
     for key, (actor, pos) in getattr(g, "residents", {}).items():
         focus = g.pos - pos
@@ -313,6 +319,7 @@ def step_residents(g, dt):
         destination, rest = ROUNDS[key]
         index, wait = g.rounds[key]
         actor.walking = False
+        focus = closest(g, pos) - pos
         if focus.length() < 102:
             actor.look(focus)
         elif g.chat_left > 0 and key in g.chat_pair:
@@ -353,7 +360,8 @@ def step_residents(g, dt):
         if pair and all(
             g.rounds[k][0] == 0
             and g.rounds[k][1] > 0
-            and 102 <= g.residents[k][1].distance_to(g.pos) < 900
+            and g.residents[k][1].distance_to(g.pos) < 900
+            and 102 <= g.residents[k][1].distance_to(closest(g, g.residents[k][1]))
             for k in pair
         ):
             g.chat_left = life.TALK
@@ -366,7 +374,7 @@ def step_residents(g, dt):
     if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
         return
     actor = g.route_guide
-    focus = g.pos - g.guide_pos
+    focus = closest(g, g.guide_pos) - g.guide_pos
     actor.walking = False
     if focus.length() < 105:
         actor.look(focus)

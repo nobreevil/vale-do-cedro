@@ -120,6 +120,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. As poses são as do pacote, uma por direção, para toda skin dele. O Pokémon cria a prancha na margem e só volta ao desembarcar. O teleporte usa a pose e o efeito do pacote, nos tempos do guia. A altura muda pouco e a largura menos ainda.
 - Como verificar. Executar `tests/test_outfits.py` e comparar com `previews/acoes.mp4`.
 
+### Mundo compartilhado, aguardando avaliação
+
+- Em 22/12/2026 o usuário autorizou o mundo compartilhado. Todos veem e enfrentam os mesmos selvagens, com uma vida só, XP e itens para todos que ajudaram e captura de um único jogador. Moradores ficam no mesmo lugar para todos.
+- Falta a conta com progresso no servidor, que depende de decisão do usuário.
+- Como verificar. Executar `tests/test_shared.py` e `tests/test_online.py` e assistir a `previews/mundo-compartilhado.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

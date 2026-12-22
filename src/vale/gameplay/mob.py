@@ -186,6 +186,8 @@ def spread(g, allowed):
         return
     fixed = [g.foe] if g.active and g.hp else []
     for i, sp in enumerate(group):
+        if sp.remote:       # outro jogador conduz
+            continue
         for q in fixed + [other.pos for other in group[:i]]:
             gap = sp.pos - q
             size = gap.length()
@@ -268,7 +270,7 @@ def strike(g, sp, move):
     with lens(g, sp):
         res = g.roll_damage(move)
         res = replace(res, amount=instinct.soften(g, res.amount))
-        g.hp = max(0, g.hp - res.amount)
+        g.wound(res.amount)
         sp.struck = g.t
         g.show_hit(res, move)
         if g.hp:
@@ -284,7 +286,7 @@ def afflict(g, move):
     for sp in victims(g, move):
         enter(g, sp)
         with lens(g, sp):
-            effect = g.statuses.apply('foe', INFLICTS[move.name], g.t)
+            effect = g.inflict(INFLICTS[move.name])
             g.popup(g.foe - V(0, g.wild.rig.tag), effect.label, effect.color)
 
 
@@ -294,7 +296,7 @@ def tick(g, sp, kind, damage):
     if not sp.alive or not sp.engaged:
         return
     with lens(g, sp):
-        g.hp = max(0, g.hp - damage)
+        g.wound(damage)
         g.popup(g.foe + V(-66, -g.wild.rig.tag - 6), f'-{damage}', 'ff7e4a' if kind == 'burn' else 'c86eff', 15, .85)
         if not g.hp:
             target = contracts.encounter(g)

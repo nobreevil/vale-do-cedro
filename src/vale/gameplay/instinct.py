@@ -72,6 +72,11 @@ def options(g, dist):
     return found
 
 
+def size_of(move):
+    """Raio do aviso no chão."""
+    return 92 if move.large else 66 if move in CONTACT else 74
+
+
 def launch(g, dist):
     if g.duel and g.duel.special(g):
         return True
@@ -91,8 +96,9 @@ def launch(g, dist):
     g.next = g.t + g.ai.profile.cadence
     if move.name not in SELF_MOVES:
         from vale.gameplay.tactics import Telegraph
-        size = 92 if move.large else 66 if move in CONTACT else 74
-        g.telegraphs.append(Telegraph(g.pet.copy(), size, g.t, g.t + g.foe_impact, move.name, color(move)))
+        g.telegraphs.append(Telegraph(g.pet.copy(), size_of(move), g.t, g.t + g.foe_impact, move.name, color(move)))
+    if g.net:
+        g.net.hunt.cast(g)
     return True
 
 
@@ -104,8 +110,7 @@ def brace(g):
         g.ai.guard_until = g.t + 4
         g.popup(head, 'DEFESA!', 'd6e2ee', 17, 1.)
     elif name == 'Soft-Boiled':
-        gain = min(g.target_max_hp - g.hp, round(.2 * g.target_max_hp))
-        g.hp += gain
+        gain = g.mend(round(.2 * g.target_max_hp))
         g.popup(head, f'+{gain} HP', '78ffaa', 18)
     else:
         g.popup(head, 'NADA ACONTECEU', 'b9c7d4', 15, 1.)
@@ -162,7 +167,7 @@ def land(g):
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
     if move.name == 'Absorb':
-        g.hp = min(g.target_max_hp, g.hp + damage // 2)
+        g.mend(damage // 2)
     if damage:
         big = res.crit or res.effectiveness > 1
         g.popup(head + V(-78 if big else -66, 2), f'-{damage}', 'ff5e7c' if big else 'ff82c8', 30 if big else 22)
@@ -196,6 +201,9 @@ def provoke(g, spawns):
             continue
         dist = min(sp.pos.distance_to(g.pos), sp.pos.distance_to(g.pet))
         if dist < sp.ai.profile.notice and inside(sp.pos) == inside(g.pos):
+            if sp.remote:
+                g.net.hunt.claim(sp)
+                continue
             near.append((dist, sp))
     if near and g.ai.state not in ('Alerta', 'Retorno'):
         sp = min(near, key=lambda e: e[0])[1]

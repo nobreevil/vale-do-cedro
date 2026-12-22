@@ -10,7 +10,8 @@ def begin(g):
  if g.area!='hall' or g.menu!='talk' or abs(g.local.x-548)>104 or g.local.y>408:return
  if g.life and g.hp and not g.caught and (g.active or g.pending or g.herd.selected):
   g.msg('Afaste-se do combate antes de entrar');return
- if not needed(g) and g.hp and not g.caught:g.menu='healthy';return
+ shared=g.net and g.net.hunt.ready
+ if not needed(g) and (g.hp or shared) and not g.caught:g.menu='healthy';return
  g.menu=None
  g.patients={key:party.Motion(party.RIGS[party.stats(g,key)[0].form],1,seed=19+i) for i,key in enumerate(party.roster(g))}
  g.care=0;g.hero.walking=g.companion.walking=False
@@ -25,7 +26,8 @@ def advance(g,dt):
   if old<chime_at<=g.care:g.audio('clinic'+str(i%3))
  if old<3.25<=g.care:
   g.audio('clinic_ok')
-  ended=not g.life or not g.hp or g.caught
+  # No mundo online os selvagens são de todos: a cura não os recomeça.
+  ended=(not g.life or not g.hp or g.caught) and not (g.net and g.net.hunt.ready)
   g.restore_encounter=ended
   g.life=g.progress.max_hp
   for key in team:
