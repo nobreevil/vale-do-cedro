@@ -23,6 +23,13 @@ def mob_left(g):
     return bool(mob.fighting(g))
 
 
+def mates(g,q):
+    """Posição dos outros selvagens da mesma luta."""
+    from vale.gameplay import mob
+    spots=[sp.pos for sp in mob.fighting(g) if sp.pos is not q]
+    return [o for o in spots if 1<o.distance_to(q)<130]
+
+
 class Wildlife:
     def __init__(self,home,profile=Territory()):
         self.home=home.copy()
@@ -33,6 +40,8 @@ class Wildlife:
         self.guard_until=0
         self.trail=[home.copy()]
         self.roam=None
+        self.dash=self.turned=0     # fim da arrancada de fuga e da parada para encarar
+        self.side=1 if int(home.x+home.y)%2 else -1
 
     def step(self,g,dt,allowed):
         actor,q,t,c=g.wild,g.foe,g.t,self.profile
@@ -104,7 +113,45 @@ class Wildlife:
         scared=0<c.flee_health and g.hp/g.target_max_hp<=c.flee_health
         # No combate contínuo o selvagem só para enquanto prepara o próprio golpe.
         locked=g.counter if flow.on(g) else t-g.pulse<g.foe_duration or g.pending or t-g.hit<g.move.impact+.36
-        if scared:
+        fluid=flow.on(g) and not g.duel
+        others=mates(g,q) if fluid else ()
+        def pace():
+            # Passos em volta do alvo, com pausas curtas. Sem espaço, vira para o outro lado.
+            if (t*.6+self.home.x*.013+self.home.y*.007)%1>.62:return
+            arm=q-target
+            if arm.length()<60:arm=(arm or V(1,0)).normalize()*70
+            for turn,far in ((24,0),(-24,0),(20,45),(-20,45),(8,-35),(-8,-35)):
+                dest=target+arm.rotate(turn*self.side)*(1+far/arm.length())
+                step=q+(dest-q).normalize()*10
+                # Um companheiro no caminho empurraria de volta.
+                if any(step.distance_to(o)<min(64,q.distance_to(o)) for o in others):continue
+                if self.home.distance_to(dest)<c.radius+60 and move(dest,.85):
+                    if turn<0:self.side=-self.side
+                    return
+            move(self.home,.85)
+        if scared and fluid:
+            # Foge em arrancadas. Sem saída ou já longe, encara, luta e tenta de novo.
+            self.state='Fuga'
+            if t>=self.turned and t>=self.dash:self.dash=t+2
+            if not locked:
+                ran=False
+                if t<self.dash and dist<c.escape:
+                    away=(q-target).normalize() if dist else V(1,0)
+                    for a in (0,30,-30,60,-60,90,-90):
+                        d=away.rotate(a*self.side)
+                        if self.home.distance_to(q+d*8)<=c.radius and allowed(q+d*8) and move(q+d*8,1.65):
+                            ran=True
+                            break
+                if not ran:
+                    if t<self.dash or t>=self.turned:self.dash,self.turned=t,t+2.6
+                    if dist>c.hold+1:move(target,1.45,c.hold)
+                    else:pace()
+            if not actor.walking:actor.look(g.prey-q)
+            if t<self.turned and t>=g.next:
+                actor.look(g.prey-q)
+                launch(g,q.distance_to(g.prey))
+            jab(g,q.distance_to(g.prey))
+        elif scared:
             self.state='Fuga'
             if not locked and dist<c.escape:
                 away=(q-target).normalize() if dist else V(1,0)
@@ -119,14 +166,9 @@ class Wildlife:
                 if flow.on(g):jab(g,q.distance_to(g.prey))
         else:
             self.state='Perseguição' if dist>c.hold+1 else 'Defesa'
-            if not locked and dist>c.hold and (q.distance_to(self.home)<c.radius+chase or target.distance_to(self.home)<c.radius+chase):
+            if not locked and dist>c.hold+(3 if fluid else 0) and (q.distance_to(self.home)<c.radius+chase or target.distance_to(self.home)<c.radius+chase):
                 move(target,1.45,c.hold)
-            elif not locked and flow.on(g) and not g.duel and 60<dist<=c.hold+1:
-                # Em posição, dá uns passos em volta do alvo em vez de ficar plantado.
-                beat=t*.36+self.home.x*.013+self.home.y*.007
-                if beat%1<.3:
-                    dest=target+(q-target).rotate(24 if int(beat)%2 else -24)
-                    if self.home.distance_to(dest)<c.radius+60:move(dest,.85)
+            elif not locked and fluid:pace()
             if not actor.walking:actor.look(g.prey-q)
             if g.tactical:
                 if t>=g.next:launch(g,q.distance_to(g.prey))

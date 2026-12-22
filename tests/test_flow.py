@@ -111,6 +111,32 @@ far_off = g.pet.distance_to(g.foe)
 run(g, 2)
 assert far_off > flow.CLOSE and g.pet.distance_to(g.foe) < flow.CLOSE and g.pet.distance_to(g.pos) <= flow.TETHER + 20
 
+# Em luta, nenhum selvagem fica plantado: nem ferido, nem acuado, nem em grupo.
+for temper, share, count in (('arisco', .2, 1), ('arisco', .2, 3), ('arisco', .9, 1), ('territorial', .9, 1),
+                             ('territorial', .2, 3), ('agressivo', .5, 1)):
+    g, pack = fresh('squirtle', 20, count, 20)
+    g.auto_attack = False
+    for sp in pack:
+        sp.ai.profile = instinct.territory(temper)
+        sp.max_hp, sp.hp = 200, round(200 * share)
+        sp.engaged = sp is not g.spawns.selected
+    g.ai.profile = instinct.territory(temper)
+    g.next = g.foe_jab = 0
+    g.hp = g.spawns.selected.hp
+    g.active = True
+    last, still, worst = {}, {}, 0
+    for _ in range(20 * 30):
+        g.life = g.progress.max_hp
+        g.step(1 / 30, V())
+        for sp in pack:
+            at = V(g.foe) if sp is g.spawns.selected else V(sp.pos)
+            busy = g.counter if sp is g.spawns.selected else sp.fight and sp.fight.get('counter')
+            moved = sp.id not in last or at.distance_to(last[sp.id]) > .05
+            still[sp.id] = 0 if moved or busy else still.get(sp.id, 0) + 1 / 30
+            worst = max(worst, still[sp.id])
+            last[sp.id] = at
+    assert g.active and worst <= 1.0, (temper, share, count, worst)
+
 # Kaio também leva o ataque básico, e mais fraco do que um golpe.
 assert peril.NICK < peril.LEAST
 print('Combate contínuo OK')
