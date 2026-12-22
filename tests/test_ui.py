@@ -17,9 +17,9 @@ if __name__=='__main__':
  g.draw();g.keydown(p.K_ESCAPE);g.keydown(p.K_ESCAPE);g.keydown(p.K_ESCAPE);assert g.options is None and not g.paused
  g.keydown(p.K_h);g.draw();click(ux.tray_rect('bag'));assert not g.bag
  g.click(g.pos-g.cam,3);assert g.goal==g.pos
- g.keydown(p.K_h);click(ux.tray_rect('moves'));assert g.bar_time>0 and g.hit<0;click(ux.move_rect(-1));assert g.support_ready>0
+ g.keydown(p.K_h);click(ux.move_rect(-1));assert g.support_ready>0
  # Poção pela barra e pela tecla Z.
- g.bar_time=2.;g.life=10;n=g.progress.pack[1];click(ux.action_rect(1));assert g.life>10 and g.progress.pack[1]==n-1
+ g.life=10;n=g.progress.pack[1];click(ux.action_rect(1));assert g.life>10 and g.progress.pack[1]==n-1
  g.life=10;g.keydown(p.K_z);assert g.progress.pack[1]==n-2
  # Nenhum painel do campo cobre outro.
  rects=ux.hud_rects(g);assert all(not a.colliderect(b) for i,a in enumerate(rects) for b in rects[i+1:])

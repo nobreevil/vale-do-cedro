@@ -1,0 +1,60 @@
+VIRIDIAN MODERNA - PEDIDOS PARA O GEMINI
+========================================
+
+COMO USAR
+1. Em CADA conversa nova, anexe a imagem "referencia-viridian.png" que mandei junto.
+2. Cole primeiro o texto REGRAS. Depois cole um pedido por vez (1 a 10).
+3. Se algum sair com texto errado, gente, chao ou sombra no desenho, peca: "refaca sem isso".
+4. Salve em PNG com o nome indicado, na maior qualidade, sem recortar nem reduzir.
+5. Junte tudo em um ZIP e me mande. Nao precisa tirar o fundo: eu tiro.
+
+O mais importante: os predios precisam parecer da MESMA cidade da imagem de referencia.
+
+
+--- REGRAS (cole primeiro) ---
+
+Vou te pedir desenhos para um RPG 2D visto de cima, no estilo da imagem anexada. Siga sempre:
+- Mesmo estilo da referencia: pixel art pintada, muito detalhada, contorno escuro fino, cores vivas.
+- Mesmo angulo da referencia: fachada de frente para a camera, vista um pouco de cima, com o telhado aparecendo. Nada de vista isometrica ou em diagonal.
+- Luz do dia vindo de cima e da esquerda.
+- Cidade moderna do mundo Pokemon: paredes claras, vidro, portas automaticas, telhas ou metal colorido, letreiros luminosos. Nada medieval: sem castelo, madeira rustica, palha, tochas, lampioes, brasoes ou bandeiras.
+- Fundo magenta liso (#FF00FF) em toda a volta. Sem chao, grama, calcada, sombra no chao, pessoas ou Pokemon.
+- Sem palavras escritas, a nao ser as que eu pedir. Use simbolos.
+- O objeto inteiro dentro da imagem, com folga nas bordas, sem cortar nada.
+- Imagem quadrada, na maior resolucao possivel.
+
+
+--- 1. posto.png ---
+Um predio: posto da patrulha da cidade, dois andares. Paredes brancas com faixa azul-marinho, telhado azul-escuro, porta de vidro automatica no centro, janelas largas, antena no telhado, uma sirene azul discreta e um emblema de escudo com uma Pokebola acima da porta. Largura um pouco maior que a altura.
+
+--- 2. oficina.png ---
+Um predio: oficina que fabrica Pokebolas, um andar alto. Paredes cinza-claras com faixa vermelha, telhado metalico vermelho, porta de vidro no centro, um portao de garagem aberto a direita mostrando uma maquina com esteira e Pokebolas, exaustor no telhado e uma grande Pokebola iluminada sobre a porta.
+
+--- 3. dojo.png ---
+Um predio: ginasio de treino de Pokemon do tipo planta, largo e baixo. Paredes brancas com detalhes verdes, telhado verde curvo e moderno, entrada larga de vidro no centro, duas janelas altas mostrando um tatame, bambus em vasos e um simbolo de folha iluminado sobre a porta.
+
+--- 4. mel.png ---
+Um predio: loja de mel e frutas, pequena e alegre. Paredes creme, telhado amarelo-mel, toldo listrado amarelo e branco, porta de vidro no centro, vitrine com potes de mel e frutas, caixas de abelha modernas e coloridas ao lado e um simbolo de favo com uma abelha sobre a porta.
+
+--- 5. hotel.png ---
+Um predio: hotel de viajantes, tres andares, estreito e alto. Paredes creme e azul-petroleo, varandas com vidro, telhado plano com plantas, porta de vidro automatica no centro com marquise, janelas com luz quente e um simbolo de cama iluminado na fachada.
+
+--- 6. estufa.png ---
+Um predio: floricultura e creche de Pokemon. A esquerda, uma casa branca com telhado verde e porta de vidro no centro da imagem. A direita, uma estufa grande de vidro com estrutura branca, cheia de plantas e flores. Um simbolo de ovo com uma folha sobre a porta.
+
+--- 7. rua.png ---
+Uma folha com 12 objetos de rua separados, em 4 colunas e 3 linhas, com bastante espaco entre eles, todos de frente e do mesmo estilo:
+linha 1: poste de luz moderno com lampada LED branca; poste duplo de LED; banco de praca de metal e madeira; lixeira de reciclagem com duas cores.
+linha 2: painel digital de avisos em pe com tela azul; placa de direcao verde de metal com setas e sem texto; maquina de bebidas azul com uma Pokebola; bicicletario com duas bicicletas.
+linha 3: jardineira de concreto com flores; cerca baixa de metal branco, reta, vista de frente; cerca viva baixa e retangular; pilar baixo com uma Pokebola luminosa no topo.
+
+--- 8. arvores.png ---
+Uma folha com 8 arvores separadas, em 4 colunas e 2 linhas, com bastante espaco entre elas. Arvores de cidade e de campo com copa COMPACTA e tronco visivel, mais altas do que largas, nenhuma copa espalhada:
+linha 1: arvore redonda verde-clara; arvore redonda verde-escura; arvore fina em forma de coluna; cerejeira rosa pequena.
+linha 2: pinheiro estreito; arvore jovem com estaca; arbusto redondo; arbusto com flores brancas.
+
+--- 9. calcada.png ---
+Uma textura quadrada vista exatamente de cima, sem perspectiva, para repetir lado a lado sem emenda aparente: calcada moderna de placas claras cinza-creme, quadradas e regulares, juntas finas, desgaste leve e quase nada de contraste. Sem fundo magenta, a textura enche a imagem toda.
+
+--- 10. praca.png ---
+Um piso circular decorado visto de cima, em forma de oval deitado (altura = 70% da largura): praca com uma Pokebola gigante feita de pedra clara, vermelha e cinza-escura, com anel de luz azul na borda. Fundo magenta em volta.

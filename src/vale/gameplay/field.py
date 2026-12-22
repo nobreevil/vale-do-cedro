@@ -370,9 +370,6 @@ class Field:
                 or self.menu
                 or self.aim
                 or self.g.hidden
-                or self.g.active
-                or self.g.target_locked
-                or self.g.bar_time > 0
             )
             and button == 1
             and pg.Rect(486, 556, 128, 24).collidepoint(q)

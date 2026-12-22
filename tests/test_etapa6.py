@@ -37,11 +37,9 @@ def run(root):
     g.keydown(p.K_ESCAPE)
     g.keydown(p.K_v)
     assert g.auto_attack and Settings(cfg.path).auto_attack
-    assert not ux.battle_rows(g)
-    g.keydown(p.K_b)
     initial = ux.battle_rows(g)
     g.keydown(p.K_b)
-    assert initial and not ux.battle_rows(g)
+    assert initial and not ux.battle_rows(g) and not Settings(cfg.path).panel_battle
     g.click(V(ux.battle_button(g).center), 1)
     assert ux.battle_rows(g)
     for k in ("stantler", "squirtle", "wartortle", "stantler"):

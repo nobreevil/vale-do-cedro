@@ -23,6 +23,7 @@ INKS = dict(say=PAPER, mine=PAPER, note=MUTED, group='a9ecb4', whisper='dcc0ff',
 class Chat:
     def __init__(self, net):
         self.net = net
+        self.count = 0          # mensagens recebidas, para o aviso de não lidas
         self.lines = []         # (nome, texto, tipo, instante)
         self.grouped = False    # fala só com o grupo
         self.clanned = False    # ou só com o clã
@@ -39,6 +40,7 @@ class Chat:
 
     def add(self, name, text, kind='say'):
         if text:
+            self.count += 1
             self.lines = (self.lines + [(name, text, kind, self.t)])[-KEEP:]
 
     def private(self, name, text, mine=False):
@@ -126,7 +128,7 @@ class Chat:
     def draw(self, g, s, base=None, high=None):
         from vale.ui import interface as ux
         if base is None:
-            base = 570 if not g.room and ux.expanded(g) else BASE
+            base = BASE if g.room else 570
         high = self.top(g) if high is None else high
         rows = self.rows()
         room = max(1, (base - 34 - high) // ROW)

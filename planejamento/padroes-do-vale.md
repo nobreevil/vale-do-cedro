@@ -154,6 +154,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Hunts cheias com retorno rápido, corpo no chão e Pokébola sem parar a luta, ordens ao parceiro e golpes de área maiores, no jogo sozinho e no mundo online. Substitui a captura do alvo vivo com 30% de vida e a chance de Shiny de 1 em 1500, que passa a 1 em 3000 porque há mais retornos.
 - Como verificar. Executar `tests/test_bodies.py`, `tests/test_mob.py` e `tests/test_shared.py` e comparar com `previews/caca.mp4`.
 
+### Painéis sempre à vista, aguardando avaliação
+
+- Em 22/12/2026 o usuário autorizou o pacote "Visual e tela", com painéis de MMO sempre visíveis e uma cidade de amostra menos medieval. A amostra será Viridian, com desenhos que o usuário faz no Gemini a partir de `planejamento/pedidos/viridian-gemini.txt`.
+- Alcance. Equipe, batalha, mochila, golpes, menu, registro e conversa no campo. Substitui a preferência por campo livre. A linguagem visual aprovada da interface não muda.
+- Como verificar. Executar `tests/test_dock.py` e `tests/test_interface.py` e comparar com `previews/paineis.mp4`.
+
 ### Combate contínuo, aguardando avaliação
 
 - Pedido em 22/12/2026: "o combate parece muito como se fosse de turno [...] eu queria que fosse mais ou menos igual no pxg ou melhor, onde os pokemons podem soltar varias skills ao mesmo tempo, e dar ataque basico tambem quando nao usar nenhuma skill, claro tudo de uma forma muito equilibrada e balanceada".

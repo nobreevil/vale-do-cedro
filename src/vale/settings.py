@@ -15,6 +15,9 @@ DEFAULTS = {
     'fullscreen': False,
     'show_fps': False,
     'crisp': True,       # quadro em 1650 x 990; desligado, 1100 x 660
+    'panel_battle': True, # painéis fixos do campo, abertos ou só o título
+    'panel_bag': True,
+    'panel_log': True,
     'always_run': False, # corre sem segurar a tecla; segurar passa a andar
 }
 

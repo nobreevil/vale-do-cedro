@@ -46,7 +46,7 @@ def power(item, element, category):
 # ----- na mochila do jogador ----------------------------------------------------
 def owned(progress):
     """[(identificador, quantidade)] dos itens equipáveis na mochila."""
-    return [(k, progress.pack[i]) for k, i in slots().items() if progress.pack[i]]
+    return [(k, progress.pack[i]) for k, i in slots().items() if i < len(progress.pack) and progress.pack[i]]
 
 
 def equip(progress, uid, item):

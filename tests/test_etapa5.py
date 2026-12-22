@@ -82,7 +82,6 @@ def test_title_screen():
 
 def test_battle_list_and_lock():
     g = Game(tactical=True, settings=Settings(None))
-    g.keydown(p.K_b)
     g.wait = 100
     g.herd.depart = 100
     # Add a second target only to this battle-list fixture.
@@ -111,7 +110,7 @@ def test_battle_list_and_lock():
 
     # HUD rects cover party bar, battle list, hotbar and top target bar
     rects = ux.hud_rects(g)
-    assert len(rects) == 4
+    assert len(rects) == 7
 
 
 def test_pause_options_and_pokedex():

@@ -11,7 +11,7 @@ from vale import controls
 from vale.engine import corpse, faint
 from vale.engine.stage import FRAME, WORLD, Stage, give, raw, stretch
 from vale.engine.faint import Fallen
-from vale.ui import atlas
+from vale.ui import atlas, dock
 from vale.ui import tutorial as tutor_ui
 from vale.ui import chat, people, realm, trade
 from vale.ui import versus as versus_ui
@@ -254,7 +254,7 @@ class Game:
   self.settings=settings or Settings(None)
   self.options=None;self.fps=0.0;self.target_locked=False
   self.progress=progress or Growth()
-  self.dex=None;self.hidden=False;self.folded=True;self.bar_time=0.;self.menu_age=0.;self.last_overlay=None;self.hover_time=0.
+  self.dex=None;self.hidden=False;self.folded=not self.settings.panel_battle;self.journal=dock.Journal();self.menu_age=0.;self.last_overlay=None
   self.stream=sectors.Stream();self.observers=sectors.Observers()
   self.room=None
   village.init(self)
@@ -547,7 +547,7 @@ class Game:
    self.hidden=self.bag=False
    ux.dex_select(self,tuple(ux.DEX).index(self.progress.form));return
   if self.area:self.action(k);return
-  if k in KEYS:self.bar_time=1.4;self.cast(KEYS.index(k))
+  if k in KEYS:self.cast(KEYS.index(k))
   else:self.action(k)
  def cast(self,index):
   if self.field.busy:return
@@ -625,7 +625,8 @@ class Game:
  def down(self):
   """Selvagem ou Pokémon de líder derrotado: guarda a queda e encerra o encontro."""
   if not self.legacy:
-   name,_,_,_,shiny,_=self.target_info()
+   name,lv,_,_,shiny,_=self.target_info()
+   self.journal.add(f"{name.capitalize()}{' Shiny' if shiny else ''} Nv. {lv} derrotado",'fall')
    im,_=self.wild.pose(self.t,shock=.6)
    if shiny:
     from vale.engine.shiny import recolor_shiny
@@ -828,6 +829,8 @@ class Game:
   self.learned=[MOVES[i].name for i in sorted(self.progress.skills-skills)]
   if self.book_mode:self.learned=[s.name for s in self.book if self.progress.level>=s.level and s.name not in known]
   self.reward=self.t;self.award=amount
+  self.journal.add(f'+{amount} XP para {self.progress.name()}','up')
+  if self.progress.level>self.old_level:self.journal.add(f'{self.progress.name()} chegou ao nível {self.progress.level}','up')
   self.evolving=old!=self.progress.form
   self.audio('xp')
   if self.progress.level>self.old_level:
@@ -959,7 +962,7 @@ class Game:
   if visible and not self.bag and ux.COMPASS.collidepoint(q):
    if button==1 and vale.here(self.pos) and self.tactical and not self.active:self.keydown(p.K_m)
    return
-  if visible and ux.expanded(self) and self.tactical and not self.bag and button==1:
+  if visible and (self.active or self.target_locked) and self.tactical and not self.bag and button==1:
    if ux.DODGE.collidepoint(q):self.action(p.K_SPACE);return
    if ux.AUTO.collidepoint(q):self.action(p.K_v);return
   if visible and not self.bag and button==1:
@@ -976,20 +979,20 @@ class Game:
   if self.bag and ux.BAG.collidepoint(q):
    if button==1:ux.bag_click(self,q)
    return
-  if visible and not self.bag and not ux.expanded(self):
+  if visible and not self.bag:
+   if dock.click(self,q,button):return
    for name,*_ in ux.TRAY:
     if ux.tray_rect(name).collidepoint(q):
      if button!=1:return
-     if name=='moves':self.bar_time=2.;self.audio("open")
-     else:self.keydown(ux.TRAY_KEYS[name])
+     self.keydown(ux.TRAY_KEYS[name])
      return
-  if visible and not self.bag and ux.expanded(self) and mega.stone(self) and ux.MEGA.collidepoint(q):self.action(p.K_LCTRL);return
-  if visible and not self.bag and ux.BAR_Y-4<=q.y<656 and ux.BAR_X<=q.x<ux.action_rect(4).right and ux.expanded(self):
+  if visible and not self.bag and mega.stone(self) and ux.MEGA.collidepoint(q):self.action(p.K_LCTRL);return
+  if visible and not self.bag and ux.BAR_Y-4<=q.y<656 and ux.BAR_X<=q.x<ux.action_rect(2).right:
    if button!=1:return
    if ux.move_rect(-1).collidepoint(q):self.action(p.K_g);return
    for i in range(len(self.book)):
     if ux.move_rect(i).collidepoint(q):self.cast(i);return
-   for i,k in enumerate((p.K_e,p.K_z,p.K_f,p.K_i,p.K_ESCAPE)):
+   for i,k in enumerate((p.K_e,p.K_z,p.K_f)):
     if ux.action_rect(i).collidepoint(q):self.action(k);return
    return
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
@@ -1065,6 +1068,7 @@ class Game:
    self.cast(index if self.progress.level>=self.book[index].level else 0)
   else:self.action(p.K_1)
  def msg(self,s):
+  self.journal.tell(s)
   self.note=s;self.expire=self.t+(4 if len(s)>42 else 1.6)
  def action(self,k):
   if self.versus and not self.paused and self.versus.blocks(self,k):return
@@ -1141,7 +1145,7 @@ class Game:
    if i<len(team):party.choose(self,team[i])
    else:self.msg(f'Slot F{i+1} vazio   •   Capture mais Pokémon')
    return
-  if k==p.K_b and not self.legacy:self.folded=not self.folded;self.audio('dismiss' if self.folded else 'open');return
+  if k==p.K_b and not self.legacy:self.folded=not self.folded;self.settings.set('panel_battle',not self.folded);self.audio('dismiss' if self.folded else 'open');return
   if k==p.K_t and not self.legacy:
    self.spawns.cycle_target(self);return
   if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
@@ -1253,8 +1257,6 @@ class Game:
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
   self.last_overlay=overlay
-  self.hover_time=self.hover_time+dt if self.cursor.y>=ux.BAR_Y and ux.BAR_X<=self.cursor.x<=ux.action_rect(4).right and not p.Rect(350,596,400,64).collidepoint(self.cursor) and not self.bag and not self.paused else 0.
-  self.bar_time=.45 if self.hover_time>.24 or (self.bar_time>0 and self.cursor.y>=ux.BAR_Y-4 and ux.BAR_X<=self.cursor.x<=ux.action_rect(4).right) else max(0,self.bar_time-dt)
   if self.dex is not None:
    self.dex_time+=dt;self.specimen.react(dt)
    if not live:return
@@ -1651,7 +1653,7 @@ class Game:
   if show_hud and self.tactical:
    tutor_ui.draw(self,ui)
    if not(self.hidden or self.bag or self.paused or self.board or self.dex is not None or self.field.menu):atlas.field(self,ui)
-  if show_hud and self.net and (self.net.chat.typing or not (self.hidden or self.window())):self.net.chat.draw(self,ui)
+  if show_hud and self.net and self.net.chat.typing:self.net.chat.draw(self,ui)
   if show_hud and self.book_mode and not (self.hidden or self.bag or self.paused or self.attempt or self.dex is not None or self.growing is not None):ux.field_panel(self,ui)
   if self.growing is not None and self.growing>=0:
    a=self.growing

@@ -211,10 +211,6 @@ def partybar(g, s):
         chip(s, 88, max(r.bottom for _, r in team_rects(g)) + 16, f"Nova troca em {g.swap_ready-g.t:.1f} s")
 
 
-def expanded(g):
-    return bool(g.active or g.target_locked or g.bar_time > 0)
-
-
 def hover_actor(g, pt, actor):
     return actor.rig.contains(pt, g.pointer)
 
@@ -282,11 +278,11 @@ def compass(g, s):
 
 # ----- barra de golpes ------------------------------------------------------
 SLOT = 46
-BAR_X = 175
+BAR_X = 205
 BAR_Y = 602
 DODGE = p.Rect(BAR_X, 576, 130, 22)
-AUTO = p.Rect(BAR_X + 560, 576, 190, 22)
-ACTIONS = ("catch", "potion", "follow", "bag", "menu")
+AUTO = p.Rect(BAR_X + 500, 576, 190, 22)
+ACTIONS = ("catch", "potion", "follow")
 
 
 def move_rect(index):
@@ -298,15 +294,18 @@ def action_rect(index):
     return p.Rect(BAR_X + 11 * 48 + 20 + index * 48, BAR_Y, SLOT, SLOT)
 
 
-TRAY = (("moves", "claw", "1 – 0", "Golpes"), ("bag", "bag", "I", "Mochila"), ("dex", "pokedex", "Tab", "Pokédex"),
+TRAY = (("bag", "bag", "I", "Mochila"), ("dex", "pokedex", "Tab", "Pokédex"),
         ("map", "map", "M", "Mapa"), ("goals", "goals", "J", "Objetivos"), ("jobs", "jobs", "L", "Contratos"),
-        ("field", "boot", "X", "Exploração"), ("menu", "gear", "Esc", "Menu"))
-TRAY_KEYS = dict(bag=p.K_i, dex=p.K_TAB, map=p.K_m, goals=p.K_j, jobs=p.K_l, field=p.K_x, menu=p.K_ESCAPE)
+        ("field", "boot", "X", "Exploração"), ("sheet", "cap", "Y", "Ficha"), ("menu", "gear", "Esc", "Menu"))
+TRAY_KEYS = dict(bag=p.K_i, dex=p.K_TAB, map=p.K_m, goals=p.K_j, jobs=p.K_l, field=p.K_x, sheet=p.K_y, menu=p.K_ESCAPE)
+
+
+TRAY_BOX = p.Rect(936, 568, 150, 78)
 
 
 def tray_rect(name):
     i = next(i for i, q in enumerate(TRAY) if q[0] == name)
-    return p.Rect(550 - len(TRAY) * 24 + 48 * i, BAR_Y, SLOT, SLOT)
+    return p.Rect(TRAY_BOX.x + 4 + 36 * (i % 4), TRAY_BOX.y + 4 + 36 * (i // 4), 34, 34)
 
 
 def corner(s, r, txt, c=PAPER):
@@ -315,17 +314,22 @@ def corner(s, r, txt, c=PAPER):
 
 
 def tray(g, s):
-    """Atalhos da exploração. Dão lugar aos golpes durante a luta."""
-    box(s, 550 - len(TRAY) * 24 - 5, BAR_Y - 5, len(TRAY) * 48 + 8, SLOT + 10, 170)
+    """Atalhos das janelas, no canto de baixo."""
+    box(s, *TRAY_BOX, 200)
+    tip = None
     for name, icon, k, title in TRAY:
         r = tray_rect(name)
         over = r.collidepoint(g.cursor)
         if over:
             card(s, *r, "ffffff", 0, 34)
-        symbol(s, icon, r.centerx, r.centery + 4, 30)
-        corner(s, r, controls.localize(k + "    ").strip() if len(k) == 1 else k, GOLD if over else SOFT)
+        symbol(s, icon, r.centerx + 1, r.centery + 3, 24)
+        k = controls.localize(k + "    ").strip() if len(k) == 1 else k
+        label(s, r.x + 2, r.y + 6, k, 11, GOLD if over else SOFT, "midleft", True)
         if over:
-            chip(s, r.centerx, r.y - 20, title)
+            tip = r, title
+    if tip:
+        w = width(tip[1], 13) + 16
+        chip(s, TRAY_BOX.x - 6 - w // 2, tip[0].centery, tip[1])
 
 
 def versus(g):
@@ -465,8 +469,6 @@ def hotbar(g, s, icon):
                   else f"Chance ×{rate:g}. Derrote o selvagem e lance no corpo.".replace(".", ",", rate % 1 > 0)),
         "potion": ("Poção", f"Usos {g.progress.pack[economy.POTION_IDX]}", "Recupera a vida do parceiro em campo."),
         "follow": ("Chamar ou parar", "Ordem", "O parceiro fica onde está, ou volta a seguir Kaio. Botão direito manda ele ir até um ponto."),
-        "bag": ("Mochila", "Itens e pedras", "Use itens e escolha a Pokébola."),
-        "menu": ("Menu", "Pausa o jogo", "Ficha, mapa, objetivos e configurações."),
     }
     for i, name in enumerate(ACTIONS):
         r = action_rect(i)
@@ -483,8 +485,8 @@ def hotbar(g, s, icon):
             n = g.progress.pack[economy.POTION_IDX]
             label(s, r.right - 4, r.bottom - 9, n, 13, PAPER if n else RED, "midright", True)
         else:
-            symbol(s, {"follow": "cap", "bag": "bag", "menu": "gear"}[name], cx, cy, 28)
-        corner(s, r, "Esc" if name == "menu" else controls.of(name))
+            symbol(s, "cap", cx, cy, 28)
+        corner(s, r, controls.of(name))
         if over:
             p.draw.rect(s, C(GOLD), r, 2)
             title, facts, info = about[name]
@@ -504,7 +506,7 @@ def hotbar(g, s, icon):
 
 
 # ----- lista de batalha -----------------------------------------------------
-BL_X, BL_Y, BL_W, BL_PITCH = 936, 188, 150, 36
+BL_X, BL_Y, BL_W, BL_PITCH = 936, 188, 150, 31
 BATTLE_TOGGLE = p.Rect(BL_X, BL_Y, BL_W, 24)
 
 
@@ -526,7 +528,10 @@ def battle_list(g, s):
     if getattr(g, "legacy", False):
         return
     rows = battle_rows(g)
-    box(s, BL_X, BL_Y, BL_W, 24 + BL_PITCH * len(rows), 200)
+    empty = not g.folded and not rows
+    box(s, BL_X, BL_Y, BL_W, 24 + BL_PITCH * len(rows) + 26 * empty, 200)
+    if empty:
+        label(s, BL_X + 8, BL_Y + 35, "Ninguém por perto", 13, MUTED, "midleft")
     if BATTLE_TOGGLE.collidepoint(g.cursor):
         card(s, *BATTLE_TOGGLE, "ffffff", 0, 26)
     label(s, BL_X + 8, BL_Y + 12, "Batalha", 13, SOFT, "midleft", True)
@@ -539,18 +544,16 @@ def battle_list(g, s):
             s.fill(C(RED), (r.x + 1, r.y, 2, r.h))
         elif r.collidepoint(g.cursor):
             card(s, r.x + 1, r.y, r.w - 2, r.h, "ffffff", 0, 26)
-        s.blit(portrait(e["species"], 28, bool(e["shiny"])), (r.x + 7, r.y + 4))
+        s.blit(portrait(e["species"], 26, bool(e["shiny"])), (r.x + 7, r.y + 2))
         name = e["species"].capitalize()
         c = "ff8f86" if boss else "ffe680" if e["shiny"] else PAPER
-        label(s, r.x + 41, r.y + 12, name, fit(name, 82, 14, False), c, "midleft", boss)
-        label(s, r.right - 7, r.y + 12, e["level"], 12, GOLD, "midright")
+        label(s, r.x + 41, r.y + 10, name, fit(name, 82, 14, False), c, "midleft", boss)
+        label(s, r.right - 7, r.y + 10, e["level"], 12, GOLD, "midright")
         k = e["hp"] / max(1, e["max_hp"])
         busy = e.get("engaged") or locked
-        meter(s, r.x + 41, r.y + 23, r.w - (64 if e["aggro"] or busy else 48), 6, k, RED if busy else tint(k))
+        meter(s, r.x + 41, r.y + 20, r.w - (64 if e["aggro"] or busy else 48), 6, k, RED if busy else tint(k))
         if busy or e["aggro"]:
-            gem(s, r.right - 12, r.y + 26, 4, RED if busy else "ffb347")
-    if rows and not g.active:
-        caption(s, BL_X + BL_W // 2, rows[-1][0].bottom + 13, "T    Trocar alvo", 13, SOFT)
+            gem(s, r.right - 12, r.y + 23, 4, RED if busy else "ffb347")
 
 
 def hud_rects(g):
@@ -559,14 +562,18 @@ def hud_rects(g):
     from vale.ui import people
     out = [r for _, r in people.rects(g)] + [
         p.Rect(14, 14, 196, max((r.bottom for _, r in team_rects(g)), default=14) - 14),
-        p.Rect(930, 8, 164, 210 + BL_PITCH * rows),
-        p.Rect(BAR_X - 62, 572, 846, 88) if expanded(g) else p.Rect(340, 572, 420, 88),
+        p.Rect(930, 8, 164, 206 + BL_PITCH * rows),
+        p.Rect(BAR_X - 62, 572, action_rect(2).right + 6 - (BAR_X - 62), 88),
         p.Rect(405, 8, 290, 76),
     ]
     if people.visible(g):
         out.append(people.PROMPT)
+    from vale.ui import dock
     if g.bag:
         out.append(BAG)
+    else:
+        out += dock.rects(g)
+        out.append(TRAY_BOX)
     from vale.ui import tutorial
     if g.tactical and tutorial.visible(g) and tutorial.tutorial.lines(g):
         out.append(tutorial.RECT)
@@ -963,16 +970,17 @@ def world(g, s, icon):
         banner(g, s)
     tip = None
     if not g.attempt and not g.bag:
-        if expanded(g):
-            tip = hotbar(g, s, icon)
+        from vale.ui import dock
+        dock.draw(g, s)
+        tray(g, s)
+        tip = hotbar(g, s, icon)
+        if engaged or locked:
             if g.tactical and not tip:
                 left = max(0., g.dodge_ready - g.t)
                 caption(s, DODGE.x + 2, DODGE.centery, f"{controls.of('dodge')}    Esquivar" if left <= 0 else f"Esquiva em {left:.1f} s", 14,
                         PAPER if left <= 0 else MUTED, "midleft")
                 caption(s, AUTO.right, AUTO.centery, f"{controls.of('auto')}    Auto-ataque " + ("ligado" if g.auto_attack else "desligado"), 14,
                         PAPER if g.auto_attack else MUTED, "midright")
-        else:
-            tray(g, s)
     if g.attempt:
         a = g.attempt
         box(s, 402, 522, 296, 48, 225)

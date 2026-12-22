@@ -7,8 +7,8 @@ from pygame import Vector2 as V
 from vale.gameplay import tutorial
 from vale.ui.design import GOLD, INK, JADE, MUTED, PAPER, SOFT, box, caption, chip, label
 
-RECT = pg.Rect(14, 392, 396, 112)
-SKIP = pg.Rect(262, 474, 144, 26)
+RECT = pg.Rect(14, 322, 396, 112)
+SKIP = pg.Rect(262, 404, 144, 26)
 
 
 @lru_cache(1)

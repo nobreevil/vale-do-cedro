@@ -3,7 +3,7 @@ import _bootstrap  # noqa: F401
 import pygame as p
 from pygame import Vector2 as V
 from vale.game import Game, Growth, get_ui
-from vale.ui import atlas, box, design, dex, goals, hub, jobs, options, shop, summary
+from vale.ui import atlas, box, design, dex, goals, hub, jobs, options, shop, summary, dock, tutorial
 from vale.ui import interface as ux
 from vale.world import vale
 
@@ -23,8 +23,12 @@ vale.start(g)
 g.progress.lesson = None
 
 # Alvos de clique visíveis e separados em cada tela.
-apart([ux.move_rect(i) for i in range(-1, 10)] + [ux.action_rect(i) for i in range(5)] + [ux.DODGE, ux.AUTO], 'golpes')
+apart([ux.move_rect(i) for i in range(-1, 10)] + [ux.action_rect(i) for i in range(3)] + [ux.DODGE, ux.AUTO], 'golpes')
 apart([ux.tray_rect(q[0]) for q in ux.TRAY], 'atalhos')
+apart([dock.BAG, dock.LOG, ux.TRAY_BOX, ux.COMPASS, p.Rect(ux.BL_X, ux.BL_Y, ux.BL_W, 24 + 5 * ux.BL_PITCH), tutorial.RECT, ux.DODGE, ux.AUTO]
+      + [ux.move_rect(i) for i in range(-1, 10)] + [ux.action_rect(i) for i in range(3)], 'painéis do campo')
+apart([dock.cell(i) for i in range(16)] + [dock.head(dock.BAG)], 'mochila rápida')
+assert all(dock.BAG.contains(dock.cell(i)) for i in range(16)) and all(ux.TRAY_BOX.contains(ux.tray_rect(q[0])) for q in ux.TRAY)
 apart([r for _, r in ux.bag_ball_rects() + ux.bag_item_rects() + ux.bag_bait_rects() + ux.bag_tab_rects()] + [ux.bag_shop_rect(), ux.BAG_CLOSE], 'mochila')
 apart([r for _, r in ux.bag_stone_rects()], 'pedras')
 apart([hub.row(i) for i in range(len(hub.ROWS))], 'pausa')
