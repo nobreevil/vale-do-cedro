@@ -153,6 +153,9 @@ def draw(g, s):
         q = screen(g.trip.goal)
         pg.draw.polygon(s, '#' + INK, [q + V(0, 3), q + V(-9, -15), q + V(9, -15)])
         pg.draw.polygon(s, '#' + GOLD, [q, q + V(-6, -13), q + V(6, -13)])
+    if g.net:
+        from vale.ui.realm import pin
+        pin(g, s)
     for m in g.net.ties.mates.values() if g.net else ():
         if m.uid and m.pos and not m.room and vale.here(m.pos):
             q = screen(m.pos)

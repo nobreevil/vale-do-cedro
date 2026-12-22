@@ -113,7 +113,7 @@ def draw_boss_aura(surface, pt: V, height: float, t: float):
     surface.blit(ring_s, ring_s.get_rect(center=(round(pt.x), round(pt.y))))
     # Floating golden 3-point crown
     cx = round(pt.x)
-    cy = round(pt.y - height - 18 + 3 * sin(t * 4.4))
+    cy = round(pt.y - height - 42 + 3 * sin(t * 4.4))
     pts = [
         (cx - 12, cy + 7),
         (cx - 13, cy - 4),

@@ -7,7 +7,7 @@ from math import isfinite
 import re
 import unicodedata
 
-VERSION = 8
+VERSION = 9
 PORT = 7531
 MAX_LINE = 4096         # maior linha aceita de um jogador
 MAX_SAVE = 1 << 18      # maior progresso aceito de um jogador

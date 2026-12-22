@@ -725,12 +725,13 @@ def bag_click(g, q):
 # ----- campo ----------------------------------------------------------------
 def foe_box(g, s, engaged):
     name, level, hp, top, shiny, _ = g.target_info()
-    boss = bool(hasattr(g, "spawns") and g.spawns.selected is not None and getattr(g.spawns.selected, "is_boss", False))
+    titan = bool(getattr(g.spawns.selected, "titan", False)) if hasattr(g, "spawns") else False
+    boss = titan or bool(hasattr(g, "spawns") and g.spawns.selected is not None and getattr(g.spawns.selected, "is_boss", False))
     box(s, 405, 14, 290, 48, 205)
     if boss:
         p.draw.rect(s, C(RED), (405, 14, 290, 48), 2)
     s.blit(portrait(name, 40, bool(shiny)), (409, 18))
-    title = ("Alfa " if boss else "") + name.capitalize()
+    title = ("Chefe " if titan else "Alfa " if boss else "") + name.capitalize()
     label(s, 458, 27, title, fit(title, 160, 16), "ff8f86" if boss else "ffe680" if shiny else PAPER, "midleft", True)
     label(s, 687, 27, f"Nv. {level}", 14, GOLD, "midright", True)
     k = hp / max(1, top)
@@ -805,7 +806,7 @@ def message(g, engaged, locked):
     if line and line.phase == "waiting":
         from vale.gameplay.fishing import BAITS
         return f"Pescando com isca {BAITS.get(line.active_bait, BAITS['simple'])['short'].lower()}. Aguarde o !"
-    if hp * 100 <= top * 30 and not g.duel:
+    if hp * 100 <= top * 30 and not g.duel and not getattr(g.spawns.selected, "titan", False):
         return f"E    Capturar {name.capitalize()}"
     if line and not g.legacy and not g.active:
         from vale.gameplay.fishing import nearest_water

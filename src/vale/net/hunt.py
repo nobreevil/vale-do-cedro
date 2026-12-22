@@ -49,12 +49,19 @@ class Hunt:
         self.casts = []         # golpes de selvagens conduzidos por outros, até o impacto
 
     def start(self, g):
+        from vale.gameplay.spawns import WildSpawn
         self.g = g
         known = {sp.id: sp for sp in g.spawns.spawns}
         self.all = []
         for i, q in enumerate(table()):
             sp = known.get(q['id'])
-            if sp is None:
+            if sp is None and q.get('event'):
+                x, y = q['home']
+                sp = WildSpawn(dict(id=q['id'], species=q['species'], level_range=q['levels'], temper='territorial' if q['event'] == 'boss' else 'agressivo',
+                                    route=[(x, y), (x + 48, y + 20), (x - 48, y + 20)]), 300 + i, BLUR)
+                sp.titan, sp.alive = q['event'] == 'boss', False
+                g.spawns.spawns.append(sp)
+            elif sp is None:
                 sp = primary(g)
                 g.spawns.spawns.append(sp)
             sp.net = i
@@ -171,10 +178,10 @@ class Hunt:
 
     def adopt(self, row):
         """Um indivíduo como o servidor o descreve."""
-        if not (isinstance(row, list) and len(row) == 10):
+        if not (isinstance(row, list) and len(row) == 11):
             return
-        i, gen, alive, level, shiny, ivs, nature, hp, x, y = row
-        if not (whole(i, gen, alive, level, shiny, hp) and 0 <= i < len(self.all) and 1 <= level <= 100 and hp >= 0
+        i, gen, alive, level, shiny, ivs, nature, hp, x, y, top = row
+        if not (whole(i, gen, alive, level, shiny, hp, top) and 0 <= i < len(self.all) and 1 <= level <= 100 and hp >= 0 and 0 < top <= 10 ** 6
                 and isinstance(ivs, list) and len(ivs) == len(STAT_KEYS) and whole(*ivs) and all(0 <= v <= 31 for v in ivs)
                 and nature in NATURE_NAMES and number(x, -1e6, 1e6) and number(y, -1e6, 1e6)):
             return
@@ -183,7 +190,7 @@ class Hunt:
         sp.spawn(BLUR, g.t)
         sp.traits = dict(level=level, ivs=dict(zip(STAT_KEYS, ivs)), nature=nature, shiny=bool(shiny))
         sp.level, sp.shiny = level, bool(shiny)
-        sp.max_hp = 60 + 3 * level
+        sp.max_hp = top
         sp.hp = sp.truth = max(1, min(sp.max_hp, hp))
         sp.pos.update(x, y)
         sp.gen, sp.alive, sp.remote, sp.away = gen, bool(alive), True, False

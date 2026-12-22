@@ -7,7 +7,7 @@ from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, SOFT, badge,
 
 ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
         ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j),
-        ('people', 'cap', 'Jogadores', p.K_r), ('look', 'cap', 'Aparência', None), ('secret', 'gear', 'Trocar senha', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
+        ('people', 'cap', 'Jogadores', p.K_r), ('world', 'map', 'Mundo online', p.K_F7), ('look', 'cap', 'Aparência', None), ('secret', 'gear', 'Trocar senha', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
         ('keys', 'claw', 'Teclas e controle', None))
 
 
@@ -15,11 +15,11 @@ def items(g):
     """Dentro do Centro antigo só valem as opções que não abrem telas do campo."""
     if g.area:
         return [q for q in ROWS if q[0] in ('back', 'options', 'keys')]
-    return [q for q in ROWS if (g.net or q[0] not in ('people', 'secret')) and not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
+    return [q for q in ROWS if (g.net or q[0] not in ('people', 'secret', 'world')) and not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
 
 
 def row(i):
-    return p.Rect(58 - i * 4, 112 + 40 * i, 330, 38)
+    return p.Rect(58 - round(i * 3.7), 108 + 37 * i, 330, 35)
 
 
 def choose(g, i):
@@ -87,7 +87,7 @@ def pause(g, s):
             symbol(s, icon, r.x + 32, r.centery, 28)
         label(s, r.x + 60, r.centery - 1, text, 24, INK if on else PAPER, 'midleft', True, True)
         if k:
-            name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()
+            name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab', p.K_F7: 'F7'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()
             label(s, r.right - 14, r.centery, name, 16, '7a5608' if on else MUTED, 'midright', True)
     # Cartão do treinador
     x, w = 520, 540

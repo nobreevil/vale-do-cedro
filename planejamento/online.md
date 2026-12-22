@@ -71,6 +71,20 @@ Moradores (`net/folk.py`): quem está por perto há mais tempo diz onde cada um 
 - Ninguém perde nem ganha nada: vida, recargas, itens e experiência voltam como estavam. Itens não são usados no duelo.
 - Quem está por perto assiste, com o placar no alto da tela.
 
+## Mundo vivo
+
+Tudo na janela **F7**, também no menu (Esc), em Mundo online.
+
+- **Eventos.** Um chefe ou uma invasão a cada 20 minutos, alternados, enquanto há alguém no Vale. O primeiro vem 5 minutos depois da primeira entrada. Um aviso aparece 45 segundos antes e Enter marca o caminho. Chefes: Snorlax (Rota 1), Onix (Pewter) e Nidoking (Rota 3), com mais vida quanto mais gente. Invasões: Rattata (Rota 1), Beedrill (Floresta de Viridian) e Spearow (Rota 3). Quem ajudou recebe moedas, Great Balls e Poções, e os três primeiros ganham mais. No chefe, quem tirou pelo menos 2% da vida recebe mesmo que a equipe caia antes do fim ou a pessoa saia do jogo.
+- **Missões.** Três por dia, escolhidas pelo nível do jogador, e um prêmio por receber as três. Sete dias seguidos rendem uma pedra. O dia vira à meia-noite do computador do servidor.
+- **Conquistas.** Vinte, com moedas. Algumas dão um título, que aparece acima do nome.
+- **Ranking.** Equipe, Pokédex, duelos, chefes, vitórias da semana e clãs. Vencer a mesma pessoa conta até 3 vezes por dia.
+- **Clã.** Fundar custa 3000 moedas. Líder, oficiais e membros, recado, sigla colorida e conversa própria (Tab na conversa). O convite está em Jogadores, B. Doações, missões e eventos dão pontos. Cada nível soma 1% de experiência e 2 vagas, até o nível 10. O que foi doado não volta.
+- **Mercado.** Pokémon e itens por moedas, até 8 anúncios por pessoa, por 3 dias. O que é anunciado fica com o servidor. A venda vale com o dono fora, e o pagamento, menos 5%, espera em Entregas.
+- Comandos de quem cuida do servidor: `/evento chefe`, `/evento invasao` e `/desfazercla SIGLA`.
+- Arquivos em `mundo-online/`: `_vale.mercado.json`, `_vale.clas.json`, `_vale.placar.json` e um `.feitos.json` por conta.
+- Limite: os números de equipe e Pokédex vêm do progresso que o jogo envia, conferido só pelo ganho no tempo.
+
 ## Convivência
 
 - Na janela **R**, B abre bloquear, silenciar e denunciar. A aba Bloqueados desfaz um bloqueio.

@@ -5,6 +5,7 @@ import pygame as pg
 from pygame import Vector2 as V
 
 from vale import controls
+from vale.net.clans import COLORS
 from vale.net.protocol import TEXT_MAX
 from vale.ui.design import (GOLD, HAIR, INK, JADE, MUTED, PAPER, SOFT, blank, box, caption, card, clip, fit, label, width, wrap)
 
@@ -15,7 +16,7 @@ FADE = 9.               # segundos até a mensagem sumir com o chat fechado
 SHOWN, OPEN = 4, 9      # linhas com o chat fechado e aberto
 ROW = 20
 SIZE = 15
-INKS = dict(say=PAPER, mine=PAPER, note=MUTED, group='a9ecb4', whisper='dcc0ff')
+INKS = dict(say=PAPER, mine=PAPER, note=MUTED, group='a9ecb4', whisper='dcc0ff', clan='ffcf8f')
 
 
 class Chat:
@@ -23,6 +24,7 @@ class Chat:
         self.net = net
         self.lines = []         # (nome, texto, tipo, instante)
         self.grouped = False    # fala só com o grupo
+        self.clanned = False    # ou só com o clã
         self.to = ''            # ou só com este amigo
         self.last = ''          # último amigo de conversa privada
         self.text = None        # mensagem em edição, ou None
@@ -45,20 +47,20 @@ class Chat:
     def channels(self):
         """Com quem dá para falar: '' é todo o Vale."""
         ties = self.net.ties
-        return [''] + ['grupo'] * ties.grouped + [n for n in dict.fromkeys((self.to, self.last)) if n in ties.friends]
+        return [''] + ['grupo'] * ties.grouped + ['clã'] * bool(self.net.realm.clan) + [n for n in dict.fromkeys((self.to, self.last)) if n in ties.friends]
 
     @property
     def channel(self):
-        return self.to or ('grupo' if self.grouped and self.net.ties.grouped else '')
+        return self.to or ('grupo' if self.grouped and self.net.ties.grouped else 'clã' if self.clanned and self.net.realm.clan else '')
 
     def turn(self):
         names = self.channels()
         now = names[(names.index(self.channel) + 1) % len(names)] if self.channel in names else ''
-        self.grouped, self.to = now == 'grupo', '' if now == 'grupo' else now
+        self.grouped, self.clanned, self.to = now == 'grupo', now == 'clã', '' if now in ('grupo', 'clã') else now
 
     def write(self, g, name):
         """Abre a conversa privada com um amigo."""
-        self.to, self.grouped = name, False
+        self.to, self.grouped, self.clanned = name, False, False
         self.open(g)
 
     def open(self, g=None):
@@ -75,7 +77,7 @@ class Chat:
                 if self.to:
                     self.net.whisper(self.to, text)
                 else:
-                    self.net.say(text, self.grouped)
+                    self.net.say(text, self.channel == 'grupo', self.channel == 'clã')
                 self.sent = (self.sent + [text])[-20:]
         elif k == pg.K_TAB:
             self.turn()
@@ -133,9 +135,9 @@ class Chat:
             if rows:
                 box(s, X, y - 8, W, ROW * len(rows) + 10, 214)
             field = pg.Rect(X, base - 30, W, 30)
-            ink = {'': GOLD, 'grupo': INKS['group']}.get(self.channel, INKS['whisper'])
+            ink = {'': GOLD, 'grupo': INKS['group'], 'clã': INKS['clan']}.get(self.channel, INKS['whisper'])
             card(s, *field, INK, 0, 240, ink)
-            side = 'Tab    ' + ({'': 'Todos', 'grupo': 'Grupo'}.get(self.channel) or f'Só {self.to}') if len(self.channels()) > 1 else ''
+            side = 'Tab    ' + ({'': 'Todos', 'grupo': 'Grupo', 'clã': 'Clã'}.get(self.channel) or f'Só {self.to}') if len(self.channels()) > 1 else ''
             used = width(side, 13) + 34 if side else 24
             text = self.text + ('|' if self.t % 1 < .55 else '')
             if self.text:
@@ -144,7 +146,7 @@ class Chat:
                 label(s, X + 10, field.centery - 1, text, 16, PAPER, 'midleft')
             else:
                 label(s, X + 10, field.centery - 1, text, 16, PAPER, 'midleft')
-                label(s, X + 18, field.centery - 1, {'': 'Fale com todos no Vale', 'grupo': 'Fale com o grupo'}.get(self.channel) or 'Mensagem privada', 15, MUTED, 'midleft')
+                label(s, X + 18, field.centery - 1, {'': 'Fale com todos no Vale', 'grupo': 'Fale com o grupo', 'clã': 'Fale com o clã'}.get(self.channel) or 'Mensagem privada', 15, MUTED, 'midleft')
             if side:
                 caption(s, X + W - 10, field.centery - 1, side, 13, ink, 'midright')
             for i, row in enumerate(rows):
@@ -213,11 +215,18 @@ def fold(head, text):
 
 
 # ----- sobre os jogadores ----------------------------------------------------
-def nameplate(s, at, name, own=False, sub='', mate=False):
+def nameplate(s, at, name, own=False, mate=False, mark=('', 0, '')):
+    """`mark` traz a sigla do clã, a cor dela e o título."""
     x, y = round(at.x), round(at.y)
-    label(s, x, y, name, 15, GOLD if own else JADE if mate else PAPER, 'center', True)
-    if sub:
-        label(s, x, y + 14, sub, 12, SOFT)
+    tag, color, title = mark
+    if title:
+        label(s, x, y, title, 12, SOFT)
+        y -= 14
+    side = width(f'[{tag}] ', 15, True) if tag else 0
+    x -= (side + width(name, 15, True)) // 2
+    if tag:
+        label(s, x, y, f'[{tag}]', 15, COLORS[color], 'midleft', True)
+    label(s, x + side, y, name, 15, GOLD if own else JADE if mate else PAPER, 'midleft', True)
 
 
 def talk(s, said, panels=()):
@@ -267,7 +276,7 @@ def field(g, s):
         if near.collidepoint(at):
             head = at - V(0, crown(q.state['m'], q.hero))
             if not any(r.collidepoint(head) for r in panels):
-                nameplate(s, head, q.name, mate=q.name in net.ties.mates)
+                nameplate(s, head, q.name, mate=q.name in net.ties.mates, mark=net.realm.mark(q.id))
             said.append((head - V(0, 8), q.text, net.t - q.said))
         if q.pet and q.state['a'] and not q.state['m'] and (g.t - q.busy < 5 or q.state['h'] < 100):
             by = q.pet_pos - g.cam
@@ -275,7 +284,7 @@ def field(g, s):
                 ux.tag(s, by, q.pet.rig.tag, q.form.capitalize(), q.state['h'] / 100)
     if not g.hidden:
         head = g.pos - g.cam - V(0, crown(g.field.mode, g.hero))
-        nameplate(s, head, net.name, True)
+        nameplate(s, head, net.name, True, mark=net.realm.mark(net.id))
         said.append((head - V(0, 8), net.text, net.t - net.said))
     talk(s, said, panels)
 
@@ -290,6 +299,6 @@ def indoors(g, s, people):
     said = []
     for at, q in people:
         who, head = q or g.net, V(at) - V(0, 150)
-        nameplate(s, head, who.name, q is None)
+        nameplate(s, head, who.name, q is None, mark=g.net.realm.mark(who.id))
         said.append((head - V(0, 8), who.text, g.net.t - who.said))
     talk(s, said)

@@ -72,6 +72,7 @@ class Server:
         """Grava quem mudou desde a última vez."""
         for _, _, seat in self.seats.values():
             seat.flush()
+        self.world.feats.keep()
 
     def sender(self, writer):
         def send(msg):
@@ -111,12 +112,14 @@ class Server:
             me = self.world.join(name, look, send, admin, proof=proof, mark=seat.mark, e=seat.epoch, me=None if mark else seat.data)
             me.seat, seat.auth = seat, auth
             if mark:            # trocas que o jogo perdeu com a queda
-                for epoch, give, get in seat.log:
+                for epoch, give, get, *text in seat.log:
                     if epoch > mark[2]:
-                        send(dict(t='traded', e=epoch, give=give, get=get))
+                        send(dict(t='traded', e=epoch, give=give, get=get, w=text[0] if text else ''))
             else:
                 seat.log = []
             self.seats[key] = me, writer, seat
+            self.world.feats.hello(me)
+            self.world.market.count(me)
             self.log(f'{name} entrou. Jogadores: {len(self.world.players)}')
             await self.listen(me, reader, seat)
         except Refused as e:

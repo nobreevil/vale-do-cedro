@@ -151,13 +151,16 @@ def option(g, i):
     elif i == 2:
         ties.more = 'report'
         g.audio('tick')
+    elif i == 3 and len(choices(g)) > 3:
+        ties.invite(g, q[0], 'clan')
+        ties.more = ''
 
 
 def choices(g):
     q, ties = chosen(g), g.net.ties
     if ties.more == 'report':
         return WHY
-    return ('Desbloquear' if q[2] in ties.blocks else 'Bloquear', 'Voltar a ouvir' if q[2] in g.net.muted else 'Silenciar', 'Denunciar')
+    return ('Desbloquear' if q[2] in ties.blocks else 'Bloquear', 'Voltar a ouvir' if q[2] in g.net.muted else 'Silenciar', 'Denunciar') + (('Chamar para o clã',) if q[0] and g.net.realm.officer and q[2] not in ties.blocks else ())
 
 
 def option_rect(i):
@@ -302,7 +305,7 @@ def extra(g, s):
     if ties.more == 'menu':
         for i, text in enumerate(('Bloquear corta falas, mensagens, convites e a amizade.', 'Silenciar esconde as falas só para você.',
                                   'A denúncia chega a quem cuida do servidor.')):
-            label(s, 550, 376 + 24 * i, text, 14, SOFT)
+            label(s, 550, 422 + 24 * i, text, 14, SOFT)
     button(s, g, *BACK, 'Esc    Voltar')
 
 

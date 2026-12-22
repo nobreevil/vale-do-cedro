@@ -166,7 +166,7 @@ def render(s,g,h,b,f):
     if sp.shiny:
      sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
      shiny_auras.append((pt,sp.actor.rig.tag))
-    if getattr(sp,'is_boss',False):
+    if getattr(sp,'is_boss',False) or getattr(sp,'titan',False):
      boss_auras.append((pt,sp.actor.rig.tag))
     images.append((pt,sp_im,actor))
  if visible:
@@ -176,7 +176,7 @@ def render(s,g,h,b,f):
    target=shiny_fx.recolor_shiny(target,sp_name)
    if not g.attempt:
     shiny_auras.append((f,g.wild.rig.tag))
-  if hasattr(g,'spawns') and g.spawns.selected is not None and getattr(g.spawns.selected,'is_boss',False) and not g.attempt:
+  if hasattr(g,'spawns') and g.spawns.selected is not None and (getattr(g.spawns.selected,'is_boss',False) or getattr(g.spawns.selected,'titan',False)) and not g.attempt:
    boss_auras.append((f,g.wild.rig.tag))
   if g.attempt:
    pose=g.attempt.absorb(target,g.wild.rig.anchor)

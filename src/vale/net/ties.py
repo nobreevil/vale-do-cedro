@@ -5,7 +5,7 @@ from vale.gameplay import party
 from vale.net import social
 from vale.net.protocol import clean_text, number, clean_name
 
-ASKED = dict(group='chamou você para o grupo', trade='quer trocar com você', friend='quer ser seu amigo', duel='desafiou você para um duelo')
+ASKED = dict(group='chamou você para o grupo', trade='quer trocar com você', friend='quer ser seu amigo', duel='desafiou você para um duelo', clan='chamou você para o clã')
 PAUSE = 1.5             # depois de uma mudança na oferta, tempo para ler antes de confirmar
 SHOW = 6.               # resultado da troca na tela
 
@@ -94,7 +94,7 @@ class Ties:
         return ''
 
     def invite(self, g, uid, kind):
-        why = self.busy(g) if kind != 'group' else ''
+        why = self.busy(g) if kind not in ('group', 'clan') else ''
         if why:
             g.audio('dismiss')
             self.net.chat.add('', why, 'note')
@@ -111,7 +111,7 @@ class Ties:
 
     def answer(self, g, ask, yes):
         uid, kind, _ = ask
-        if yes and kind != 'group' and (why := self.busy(g)):
+        if yes and kind not in ('group', 'clan') and (why := self.busy(g)):
             g.audio('dismiss')
             self.net.chat.add('', why, 'note')
             return
@@ -218,7 +218,7 @@ class Ties:
     @staticmethod
     def shut(g):
         """Fecha o que estiver aberto: a troca ocupa a tela."""
-        g.net.ties.panel = None
+        g.net.ties.panel = g.net.realm.panel = g.net.realm.form = None
         g.shop = g.atlas = g.goals = g.summary = g.dex = g.options = g.wardrobe = None
         g.board = g.bag = g.paused = False
         g.menu = None
@@ -244,6 +244,10 @@ class Ties:
             g.summary = None
         g.freeing = None
         g.audio('won')
+        text = clean_text(msg.get('w'))
+        if text:
+            self.net.chat.add('', text, 'note')
+            return
         name = self.deal.name if self.deal else ''
         self.net.chat.add('', f'Troca concluída com {name}.' if name else 'A troca foi concluída enquanto você estava sem conexão.', 'note')
         if self.deal:

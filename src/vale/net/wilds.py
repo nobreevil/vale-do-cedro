@@ -12,6 +12,7 @@ import json
 from vale.catalog import get_catalog
 from vale.gameplay import rules
 from vale.gameplay.pokemon import STAT_KEYS, roll_wild_traits
+from vale.net import events
 from vale.net.protocol import WORD, number
 from vale.net.referee import gap
 from vale.paths import data_path
@@ -82,7 +83,7 @@ class Wild:
     def birth(self):
         q = self.traits
         return [self.i, self.gen, int(self.alive), q['level'], int(q['shiny']), [q['ivs'][k] for k in STAT_KEYS],
-                q['nature'], self.hp, self.x, self.y]
+                q['nature'], self.hp, self.x, self.y, self.top]
 
 
 class Wilds:
@@ -93,7 +94,9 @@ class Wilds:
         self.shy = 0.
         self.wait = 0.
         for w in self.all:
-            self.born(w, not w.spec.get('night'))
+            self.born(w, not w.spec.get('night') and not w.spec.get('event'))
+            if w.spec.get('event'):
+                w.back = float('inf')       # só aparece quando events.py chama
 
     # ----- vida e morte -----------------------------------------------------
     def born(self, w, alive=True):
@@ -113,11 +116,23 @@ class Wilds:
 
     def fall(self, w, ball=0):
         """Derrotado ou capturado. Quem ajudou de verdade e está por perto leva o prêmio."""
-        by = [ball] if ball else [k for k, d in w.threat.items() if d >= SHARE * w.top and self.near(self.world.players.get(k), w)]
-        shares = [] if ball else self.world.social.shares(w, by)
+        by = [ball] if ball else [k for k, d in w.threat.items() if d >= (SHARE if w.spec.get('event') != 'boss' else events.SHARE) * w.top and self.near(self.world.players.get(k), w)]
+        shares = [] if ball else self.shares(w, by)
         w.alive, w.back = False, self.world.t + w.spec['respawn']
         w.own = w.held = w.flags = w.hp = 0
         self.world.tell(dict(t='fell', i=w.i, gen=w.gen, by=by, ball=ball, group=shares))
+        if w.spec.get('event'):
+            self.world.events.fell(w, by, ball)
+        self.world.feats.fell(w, by, ball)
+
+    def shares(self, w, by):
+        """% da experiência de cada um: a parte do grupo e o nível do clã."""
+        out = dict(self.world.social.shares(w, by))
+        for uid in {*out, *by}:
+            more = self.world.clans.bonus(self.world.players[uid]) if uid in self.world.players else 0
+            if more:
+                out[uid] = out.get(uid, 100) + more
+        return [[uid, n] for uid, n in out.items()]
 
     def hello(self, me):
         me.send(dict(t='wilds', w=[w.birth() for w in self.all]))
@@ -262,6 +277,8 @@ class Wilds:
         w.struck = self.world.t
         mine = w.threat[me.id] = w.threat.get(me.id, 0) + n
         self.reply(w, me, key, n, e, c)
+        if w.spec.get('event') == 'boss':
+            self.world.events.hit(me, w, n)
         if not w.hp:
             return self.fall(w)
         if w.own != me.id and (not w.flags & FIGHT or mine > 1.25 * w.threat.get(w.own, 0) + 10):
@@ -296,7 +313,8 @@ class Wilds:
             return False
         if fresh and w.own == me.id and self.world.t - w.cure < 4:
             w.cure = -9.
-            w.hp = min(w.top, w.hp + min(n, w.top // 4))
+            most = w.top // (50 if w.spec.get('event') == 'boss' else 4)    # um chefe não recupera a luta inteira
+            w.hp = min(w.top, w.hp + min(n, most))
             w.touch()
         return True
 
@@ -346,6 +364,8 @@ class Wilds:
             return False
         if not fresh:
             why = 'Ele não está mais aqui.'
+        elif w.spec.get('event') == 'boss':
+            why = 'Chefes do mundo não podem ser capturados.'
         elif w.held:
             why = 'Outro treinador lançou a Pokébola antes.' if w.held != me.id else 'Aguarde a Pokébola.'
         elif not self.near(me, w, REACH):
@@ -416,8 +436,10 @@ class Wilds:
                     gone.append([w.i, w.gen])
                 if w.alive and not w.held:
                     self.assign(w)
-                    if w.hp < w.top and not w.flags & FIGHT and t - w.struck > CALM:
+                    if w.hp < w.top and not w.flags & FIGHT and t - w.struck > (CALM if w.spec.get('event') != 'boss' else 40):
                         w.hp, w.threat, w.status = w.top, {}, None
+                        if w.spec.get('event') == 'boss':
+                            self.world.events.reset(w)
                         w.touch()
             if fresh:
                 world.tell(dict(t='born', w=[w.birth() for w in fresh]))

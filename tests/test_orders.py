@@ -85,7 +85,7 @@ assert c.id in w.players and 'só para quem cuida' in got('Beto', 'note')[-1]['t
 say(a, '/nada')
 assert 'desconhecido' in got('Ana', 'note')[-1]['text']
 say(a, '/ajuda')
-assert '/clima' in got('Ana', 'note')[-1]['text']
+assert any('/clima' in m['text'] for m in got('Ana', 'note')[-len(orders.HELP):])
 say(a, '/denuncias')
 assert 'Beto' in got('Ana', 'note')[-1]['text']
 say(a, '/hora 21'), say(a, '/clima tempestade'), say(a, '/hora 99'), say(a, '/clima neve')

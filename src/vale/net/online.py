@@ -12,6 +12,7 @@ from vale.engine.motion import Motion
 from vale.engine.sky import SKIES
 from vale.net.folk import Folk
 from vale.net.hunt import Hunt, stage
+from vale.net.realm import Realm
 from vale.net.ties import Ties
 from vale.net.protocol import PLAIN, clean_look, clean_name, clean_state, clean_text, number
 from vale.ui.chat import Chat
@@ -124,6 +125,7 @@ class Online:
         self.hunt = Hunt(self)
         self.folk = Folk(self)
         self.ties = Ties(self)
+        self.realm = Realm(self)
         self.rings = {}         # duelos por perto: (id, id) -> placar
         self.secret = None      # janela de troca de senha (ui/secret.py)
         self.muted = set()      # nomes que este jogador não quer ouvir
@@ -175,11 +177,11 @@ class Online:
         elif text:
             self.chat.add('', 'Sem conexão. A mensagem não foi enviada.', 'note')
 
-    def say(self, text, group=False):
+    def say(self, text, group=False, clan=False):
         text = clean_text(text)
         if text:
             if self.on:
-                self.link.send(dict(t='say', text=text, g=int(group)))
+                self.link.send(dict(t='say', text=text, g=int(group), c=int(clan)))
             else:
                 self.chat.add('', 'Sem conexão. A mensagem não foi enviada.', 'note')
 
@@ -188,7 +190,7 @@ class Online:
         kind = msg['t']
         if self.hunt.g and self.ties.receive(self.hunt.g, msg):
             return
-        if self.hunt.receive(msg):
+        if self.hunt.receive(msg) or self.realm.receive(msg):
             return
         if kind == 'welcome':
             self.id, self.peers, self.people = msg.get('id'), {}, {}
@@ -208,6 +210,7 @@ class Online:
             if type(uid) is int and uid in self.people:
                 self.chat.add('', f'{self.people.pop(uid)[0]} saiu.', 'note')
                 self.peers.pop(uid, None)
+                self.realm.tags.pop(uid, None)
         elif kind == 'look':
             uid, look = msg.get('id'), clean_look(msg.get('look'))
             if type(uid) is int and uid in self.people and look:
@@ -229,7 +232,7 @@ class Online:
         elif kind == 'say':
             name, text, uid = clean_name(msg.get('name')), clean_text(msg.get('text')), msg.get('id')
             if name and text and name not in self.muted:
-                self.chat.add(name, text, 'group' if msg.get('g') else 'mine' if uid == self.id else 'say')
+                self.chat.add(name, text, 'group' if msg.get('g') else 'clan' if msg.get('c') else 'mine' if uid == self.id else 'say')
                 who = self if uid == self.id else self.peers.get(uid) if type(uid) is int else None
                 if who:
                     who.text, who.said = text, self.t
@@ -346,6 +349,7 @@ class Online:
         self.hunt.tick(g, dt)
         self.folk.tick(g, dt)
         self.ties.tick(g)
+        self.realm.tick(g)
         self.chat.step(dt)
         self.wait -= dt
         if self.on and self.wait <= 0:

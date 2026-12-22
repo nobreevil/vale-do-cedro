@@ -1,0 +1,8 @@
+[
+  {"id": "chefe_r1", "event": "boss", "species": "snorlax", "levels": [14, 16], "cell": [49, 18], "stone": "punch_stone"},
+  {"id": "chefe_pewter", "event": "boss", "species": "onix", "levels": [18, 20], "cell": [24, -60], "stone": "rock_stone"},
+  {"id": "chefe_r3", "event": "boss", "species": "nidoking", "levels": [20, 22], "cell": [36, -68], "stone": "moon_stone"},
+  {"id": "invasao_r1", "event": "swarm", "species": "rattata", "levels": [5, 8], "cell": [40, 0], "size": 5},
+  {"id": "invasao_floresta", "event": "swarm", "species": "beedrill", "levels": [11, 14], "cell": [27, -35], "size": 5},
+  {"id": "invasao_r3", "event": "swarm", "species": "spearow", "levels": [13, 16], "cell": [30, -56], "size": 5}
+]

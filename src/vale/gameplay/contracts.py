@@ -149,7 +149,7 @@ def encounter(g):
         species,
         level,
         shiny,
-        bool(getattr(sp, "is_boss", False)),
+        bool(getattr(sp, "is_boss", False) or getattr(sp, "titan", False)),
         getattr(sp, "boss_stone", None),
         g.foe.copy(),
     )
@@ -206,7 +206,7 @@ def victory(g, target, count=1, share=1., helped=True):
     elif is_boss:
         g.audio("won")
         g.msg(
-            f"Alfa {species.capitalize()} derrotado!   +{xp_gain} XP   •   Loot triplicado!"
+            f"{'Chefe' if g.net and boss_stone is None else 'Alfa'} {species.capitalize()} derrotado!   +{xp_gain} XP   •   Loot triplicado!"
         )
     elif changed:
         n = journal.counts[journal.active]

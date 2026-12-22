@@ -31,6 +31,22 @@ def rows():
         if area and area.cave:
             q['cave'] = True
         out.append(q)
+    return out + events(vale)
+
+
+def events(vale):
+    """Vagas dos chefes e das invasões de data/events.json, no chão livre fora da trilha."""
+    world, out = vale.world(), []
+    for q in json.loads((ROOT / 'data' / 'events.json').read_text(encoding='utf-8')):
+        x, y = q['cell']
+        spots = [vale.point(x + dx, y + dy) for dx, dy in ((0, 0), (2, 1), (-2, 1), (1, -2), (-1, -2), (3, -1), (-3, -1), (0, 2), (2, 3), (-2, 3), (4, 0), (-4, 0), (0, -3), (4, 2), (-4, 2))]
+        good = [p for p in spots if world.free(p) and world.material(p) not in (1, 2) and not vale.area(p)][:q.get('size', 1)]
+        assert len(good) == q.get('size', 1), q['id']
+        for i, p in enumerate(good):
+            row = dict(id=q['id'] + (f'#{i}' if i else ''), species=q['species'], levels=q['levels'], respawn=9999, home=[round(p.x, 1), round(p.y, 1)], event=q['event'])
+            if 'stone' in q:
+                row['stone'] = q['stone']
+            out.append(row)
     return out
 
 

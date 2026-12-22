@@ -14,7 +14,7 @@ WHY = ('Ofensas ou ameaças', 'Mensagens repetidas', 'Nome impróprio', 'Trapaç
 REPORTS, SPAN = 3, 600.     # denúncias por pessoa neste tempo
 LINES = 8                   # falas públicas guardadas junto com uma denúncia
 HELP = ('/avisar TEXTO', '/expulsar NOME', '/silenciar NOME MINUTOS', '/banir NOME DIAS', '/desbanir NOME', '/denuncias', '/hora 21',
-        '/clima ' + ' | '.join(NEXT))
+        '/clima ' + ' | '.join(NEXT), '/evento chefe | invasao', '/desfazercla SIGLA')
 FOREVER = 36500
 
 
@@ -160,6 +160,7 @@ class Orders:
         until = time.time() + 86400 * days
         if not self.mark(name, ban=round(until)):
             return 'O servidor não guarda contas agora.'
+        self.world.feats.erase(name)
         p = self.world.named(name)
         if p:
             self.world.expel(p, barred(until))
@@ -168,6 +169,16 @@ class Orders:
     def do_desbanir(self, me, rest):
         name = self.someone(rest)
         return f'{name} pode entrar de novo.' if name and self.mark(name, ban=0) else 'Não encontrei esse jogador.'
+
+    def do_evento(self, me, rest):
+        kind = {'chefe': 'boss', 'invasao': 'swarm', 'invasão': 'swarm'}.get(rest.casefold())
+        if not kind:
+            return 'Use /evento chefe ou /evento invasao.'
+        return 'Evento marcado.' if self.world.events.call(kind) else 'Já há um evento em curso.'
+
+    def do_desfazercla(self, me, rest):
+        clan = self.world.clans.erase(rest)
+        return f"O clã {clan['name']} foi desfeito." if clan else 'Não encontrei um clã com essa sigla.'
 
     def do_denuncias(self, me, rest):
         rows = self.last()

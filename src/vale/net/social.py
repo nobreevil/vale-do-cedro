@@ -147,6 +147,8 @@ class Social:
         if kind == 'duel':
             why = self.world.arena.fit(me) or self.world.arena.fit(other)
             return why or ('' if self.beside(me, other, CLOSE) else f'Chegue mais perto de {other.name} para duelar.')
+        if kind == 'clan':
+            return self.world.clans.fit(me, other)
         if kind == 'group':
             mine, theirs = self.group(me), self.group(other)
             if theirs:
@@ -164,7 +166,7 @@ class Social:
 
     def on_ask(self, me, msg):
         kind, uid = msg.get('kind'), msg.get('to')
-        if kind not in ('group', 'trade', 'duel') or type(uid) is not int:
+        if kind not in ('group', 'trade', 'duel', 'clan') or type(uid) is not int:
             return False
         other = self.world.players.get(uid)
         if other is None or other is me:
@@ -182,7 +184,7 @@ class Social:
 
     def on_answer(self, me, msg):
         kind, uid = msg.get('kind'), msg.get('to')
-        if kind not in ('group', 'trade', 'duel') or type(uid) is not int:
+        if kind not in ('group', 'trade', 'duel', 'clan') or type(uid) is not int:
             return False
         until, other = self.asks.pop((uid, me.id, kind), 0), self.world.players.get(uid)
         if until <= self.world.t or other is None:
@@ -200,6 +202,8 @@ class Social:
                 self.groups.append(group)
             group.names.append(me.name)
             self.show(group)
+        elif kind == 'clan':
+            self.world.clans.enter(other, me)
         elif kind == 'duel':
             self.world.arena.start(other, me)
         else:
@@ -290,6 +294,7 @@ class Social:
         for me, give, get in plan:
             me.seat.flush()
             me.send(dict(t='traded', e=me.seat.epoch, give=give, get=get))
+            self.world.feats.count(me.name, 'trade')
 
     # ----- passagem do tempo --------------------------------------------------------------
     def tick(self, dt):

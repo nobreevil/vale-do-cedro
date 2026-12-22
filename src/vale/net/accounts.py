@@ -129,7 +129,7 @@ class Seat:
         self.data, self.mark, self.at = raw.get('data'), raw.get('mark'), raw.get('at', time.time())
         self.first, self.since = self.data, self.at     # ponto de partida para conferir os ganhos
         self.epoch = raw.get('epoch', 0)        # quantas trocas este personagem já fez
-        self.log = raw.get('log', [])           # trocas que o jogo ainda não confirmou: [número, deu, recebeu]
+        self.log = raw.get('log', [])           # trocas que o jogo ainda não confirmou: [número, deu, recebeu, aviso]
         self.dirty = False
         self.thrown = {}        # Pokébolas lançadas desde o último progresso guardado
 
@@ -142,11 +142,11 @@ class Seat:
         self.thrown[ball] = used + 1
         return True
 
-    def trade(self, give, get):
+    def trade(self, give, get, text=''):
         """Aplica uma troca. Um progresso de antes dela deixa de valer."""
         self.data, self.first = swap(self.data, give, get), swap(self.first, give, get)
         self.epoch += 1
-        self.log.append([self.epoch, give, get])
+        self.log.append([self.epoch, give, get, text])
         self.dirty = True
 
     def put(self, data, mark, epoch=0):

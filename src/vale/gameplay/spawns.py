@@ -29,6 +29,7 @@ class WildSpawn:
         self.struck = -10
         self.dance = None       # lugar na roda do Monte Lua, ver world/moon.py
         self.away = False
+        self.titan = False      # chefe do mundo online, ver net/events.py
         # Mundo online (vale.net.hunt): número na lista do servidor e quem conduz.
         self.net, self.gen, self.remote = None, 0, False
         self.flags = self.held = 0

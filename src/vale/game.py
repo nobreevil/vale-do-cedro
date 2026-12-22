@@ -12,7 +12,7 @@ from vale.engine import faint
 from vale.engine.faint import Fallen
 from vale.ui import atlas
 from vale.ui import tutorial as tutor_ui
-from vale.ui import chat, people, trade
+from vale.ui import chat, people, realm, trade
 from vale.ui import versus as versus_ui
 from vale.gameplay.progress import Growth
 from vale.gameplay.skills import *
@@ -390,7 +390,7 @@ class Game:
   return RUN if self.sprint and not self.active and not self.duel else 1
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.ties.panel is not None))
+  return bool(self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
@@ -414,7 +414,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.ties.panel is not None))
+  return bool(self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -423,12 +423,15 @@ class Game:
  def type(self,text):
   """Texto digitado, só quando a ficha está pedindo um apelido."""
   if self.net and self.net.secret:self.net.secret.type(text)
+  elif self.net and self.net.realm.panel is not None:self.net.realm.type(text)
   elif self.net and self.net.chat.typing:self.net.chat.type(text)
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
   if self.net and self.net.ties.deal:trade.key(self,k);return
   if self.net and self.net.secret:self.net.secret.key(self,k);return
+  if self.net and self.net.realm.panel is not None:realm.key(self,k);return
   if self.net and self.net.ties.panel is not None:people.key(self,k);return
+  if k==p.K_F7 and self.net and not self.window() and not self.attempt:realm.show(self);return
   if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
   if k==p.K_o and self.talk():return
@@ -756,6 +759,9 @@ class Game:
    if self.net.secret:
     if button==1:self.net.secret.click(self,q)
     return
+   if self.net.realm.panel is not None:
+    if button==1:realm.click(self,q)
+    return
    if ties.panel is not None:
     if button==1:people.click(self,q)
     return
@@ -1008,6 +1014,7 @@ class Game:
   if self.pet.distance_to(self.foe)>310 or self.pos.distance_to(self.foe)>405:self.msg('Chegue mais perto');return
   if k==p.K_e and self.duel:self.msg('Não se captura o Pokémon de outro treinador.');return
   if k==p.K_e:
+   if getattr(self.spawns.selected,'titan',False):self.msg('Chefes do mundo não podem ser capturados');return
    sp_name,_,cur_hp,max_hp,_,_=self.target_info()
    hp_pct=cur_hp*100/max(1,max_hp)
    ball=self.progress.selected_ball
@@ -1393,7 +1400,7 @@ class Game:
   label=b.copy()
   if abs(b.x-f.x)<106 and abs(b.y-self.companion.rig.tag-f.y+self.wild.rig.tag)<34:
    label.x=f.x+(-106 if b.x<=f.x else 106)
-  if self.net:chat.field(self,ui)
+  if self.net:chat.field(self,ui);realm.banner(self,ui)
   elif not self.field.busy and not self.hidden and ux.hover_actor(self,h,self.hero):tag(h,self.hero.rig.tag,'Kaio',1)
   if not self.field.busy and not self.hidden and (self.active or ux.hover_actor(self,b,self.companion)):tag(label,self.companion.rig.tag,self.progress.instance().nickname or next(k.capitalize() for k,r in RIGS.items() if r is self.companion.rig),self.life/self.progress.max_hp)
   for actor,q,mbr in self.herd.visible():
@@ -1474,6 +1481,7 @@ class Game:
   """Janelas entre jogadores. Devolve True quando uma delas ocupa a tela."""
   if self.net and self.net.ties.deal:trade.draw(self,ui);return True
   if self.net and self.net.secret:self.net.secret.draw(self,ui);return True
+  if self.net and self.net.realm.panel is not None:realm.draw(self,ui);return True
   if self.net and self.net.ties.panel is not None:people.draw(self,ui);return True
  def overlays(self,ui,show_hud=True):
   if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return

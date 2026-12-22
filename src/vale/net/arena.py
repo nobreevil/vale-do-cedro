@@ -115,6 +115,8 @@ class Arena:
         if m not in self.matches:
             return
         self.matches.remove(m)
+        if win:
+            self.world.feats.won(win.me, m.other(win).me)
         for s in m.sides():
             s.me.send(dict(t='vs', k='end', win=win.me.id if win else 0, why=why))
         names = m.a.me.name, m.b.me.name

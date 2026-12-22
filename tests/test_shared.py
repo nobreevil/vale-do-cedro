@@ -90,7 +90,7 @@ def blow(me, key, after=.5, **more):
 assert send(a, 'hit', m='water_gun') and got('Ana', 'hurt')[-1]['n'] == 0, 'acerto sem golpe'
 wild.hp = 999
 one = blow(a, 'water_gun', .7)
-assert 5 < one < 90 and wild.hp == 999 - one and got('Beto', 'hurt')[-1]['n'] == one, one
+assert 5 < one < (135 if got('Ana', 'hurt')[-1]['c'] else 90) and wild.hp == 999 - one and got('Beto', 'hurt')[-1]['n'] == one, one
 send(a, 'hit', m='water_gun')
 assert got('Ana', 'hurt')[-1]['n'] == 0, 'um golpe não acerta duas vezes'
 assert blow(a, 'water_gun') == 0, 'ainda recarregando'

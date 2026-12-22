@@ -9,7 +9,7 @@ from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
 from vale.net.protocol import clean_folk, clean_look, clean_state, clean_text
-from vale.net import arena, friends, orders, social
+from vale.net import arena, clans, events, feats, friends, market, orders, social
 from vale.net.referee import LEASH, Hands, Steps, gap
 from vale.net.wilds import KINDS, Wilds
 
@@ -54,6 +54,10 @@ class World:
         self.friends = friends.Friends(self)
         self.orders = orders.Orders(self)
         self.arena = arena.Arena(self)
+        self.clans = clans.Clans(self)
+        self.market = market.Market(self)
+        self.feats = feats.Feats(self)
+        self.events = events.Events(self)
 
     # ----- entrada e saída ----------------------------------------------
     def named(self, name):
@@ -70,6 +74,8 @@ class World:
         self.social.hello(me)
         self.friends.hello(me)
         self.orders.hello(me)
+        self.clans.hello(me)
+        self.events.hello(me)
         return me
 
     def leave(self, me):
@@ -77,6 +83,8 @@ class World:
             self.tell(dict(t='leave', id=me.id))
             self.arena.leave(me)
             self.social.leave(me)
+            self.clans.leave(me)
+            self.feats.leave(me)
             self.friends.leave(me)
 
     def expel(self, me, why):
@@ -129,6 +137,14 @@ class World:
                     if not self.friends.barred(p, me):
                         p.send(dict(t='say', id=me.id, name=me.name, text=text, g=1))
                 return True
+            if msg.get('c'):
+                clan = self.clans.of(me.name)
+                if not clan:
+                    me.send(dict(t='note', text='Você não está em um clã.'))
+                for p in self.clans.online(clan) if clan else ():
+                    if not self.friends.barred(p, me):
+                        p.send(dict(t='say', id=me.id, name=me.name, text=text, c=1))
+                return True
             self.orders.heard.append((me.name, text))
             for p in list(self.players.values()):
                 if not self.friends.barred(p, me):
@@ -149,6 +165,8 @@ class World:
             return self.social.receive(me, msg)
         elif kind in friends.KINDS:
             return self.friends.receive(me, msg)
+        elif kind in ('clan', 'market', 'feat'):
+            return getattr(self, dict(clan='clans', market='market', feat='feats')[kind]).receive(me, msg)
         elif kind in arena.KINDS:
             return self.arena.receive(me, msg)
         elif kind in KINDS:
@@ -179,6 +197,9 @@ class World:
         self.arena.tick(dt)
         self.social.tick(dt)
         self.friends.tick(dt)
+        self.events.tick(dt)
+        self.market.tick(dt)
+        self.feats.tick(dt)
 
     def near(self, me, other):
         a, b = me.state, other.state
