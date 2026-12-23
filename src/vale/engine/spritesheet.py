@@ -14,35 +14,55 @@ from vale.catalog import get_catalog
 VIEW_ORDER = ("front", "down", "side", "up", "back")
 
 
+def _grade_world(image):
+    """Harmonia leve de paleta com o cenário (calor solar + leve dessaturação) em cache."""
+    import numpy as np
+    out = image.copy()
+    arr = pg.surfarray.pixels3d(out).astype(np.float32)
+    alpha = pg.surfarray.pixels_alpha(out)
+    mask = alpha > 40
+    if np.any(mask):
+        desat, warm = 0.06, 0.07
+        gray = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+        for ch in range(3):
+            arr[:, :, ch] = np.where(mask, arr[:, :, ch] * (1.0 - desat) + gray * desat, arr[:, :, ch])
+        arr[:, :, 0] = np.where(mask, np.clip(arr[:, :, 0] * (1.0 + warm * 0.45) + 3.0 * warm, 0, 255), arr[:, :, 0])
+        arr[:, :, 1] = np.where(mask, np.clip(arr[:, :, 1] * (1.0 + warm * 0.18) + 1.5 * warm, 0, 255), arr[:, :, 1])
+        arr[:, :, 2] = np.where(mask, np.clip(arr[:, :, 2] * (1.0 - warm * 0.45), 0, 255), arr[:, :, 2])
+        pg.surfarray.pixels3d(out)[:] = np.clip(arr, 0, 255).astype(np.uint8)
+    del arr, alpha
+    return out
+
+
 def _lit(image, k):
-    """Luz do alto à esquerda na borda e base assentada no chão, sem mudar a silhueta."""
-    out, box = image.copy(), image.get_bounding_rect()
+    """Luz do alto à esquerda na borda, harmonia de paleta e base assentada no chão."""
+    out = _grade_world(image)
+    box = out.get_bounding_rect()
     if not box:
         return out
     n = max(1, round(k))
-    body = pg.mask.from_surface(image, 125)
+    body = pg.mask.from_surface(out, 125)
     rim = body.copy()
     rim.erase(body, (n, n))
-    tone = pg.Surface(image.get_size())
-    tone.blit(rim.to_surface(setcolor=(34, 30, 20), unsetcolor=(0, 0, 0)), (0, 0))
+    tone = pg.Surface(out.get_size())
+    tone.blit(rim.to_surface(setcolor=(28, 25, 16), unsetcolor=(0, 0, 0)), (0, 0))
     low = body.copy()
     low.erase(body, (-n, -n))
     out.blit(tone, (0, 0), special_flags=pg.BLEND_RGB_ADD)
-    out.blit(low.to_surface(setcolor=(216, 212, 226), unsetcolor=(255, 255, 255)), (0, 0), special_flags=pg.BLEND_RGB_MULT)
-    foot = max(2, round(box.h * .3))
+    out.blit(low.to_surface(setcolor=(224, 220, 232), unsetcolor=(255, 255, 255)), (0, 0), special_flags=pg.BLEND_RGB_MULT)
+    foot = max(2, round(box.h * .24))
     for y in range(foot):
-        c = (y + 1) / foot
-        out.fill((round(255 - 48 * c), round(255 - 38 * c), round(255 - 58 * c)), (box.x, box.bottom - foot + y, box.w, 1), pg.BLEND_RGB_MULT)
+        c = ((y + 1) / foot) ** 1.3
+        out.fill((round(255 - 46 * c), round(255 - 40 * c), round(255 - 42 * c)), (box.x, box.bottom - foot + y, box.w, 1), pg.BLEND_RGB_MULT)
     return out
 
 
 def _field_outline(image, k=1):
-    """Contorno fino na cor escurecida do próprio desenho, por baixo dele."""
+    """Contorno escuro firme estilo PXG (1 px nítido) casando com o Kaio e o cenário."""
     image = _lit(image, k)
-    edge = pg.mask.from_surface(image, 125).to_surface(setsurface=image, unsetcolor=(0, 0, 0, 0))
-    edge.fill((74, 66, 88, 225), special_flags=pg.BLEND_RGBA_MULT)
+    edge = pg.mask.from_surface(image, 120).to_surface(setcolor=(22, 19, 26, 255), unsetcolor=(0, 0, 0, 0))
     result = pg.Surface(image.get_size(), pg.SRCALPHA)
-    n = max(1, round(.8 * k))
+    n = max(1, round(k))
     for delta in ((-n, 0), (n, 0), (0, -n), (0, n)):
         result.blit(edge, delta)
     result.blit(image, (0, 0))
@@ -97,13 +117,17 @@ def load_spritesheet(actor_id: str) -> tuple:
         rgba = pg.Surface(sheet.get_size(), pg.SRCALPHA, 32)
         rgba.blit(sheet, (0, 0))
         sheet = rgba
+    cat = get_catalog()
+    is_mon = actor_id in cat.species or actor_id in cat.megas
     cw, ch = meta["cell_size"]
     frames = {}
     if meta.get("layout") == "cardinal":
         views, columns = meta["views"], meta["columns"]
         if sheet.get_size() != (cw * len(columns), ch * len(views)):
             raise ValueError(f"Folha de sprites inválida para {actor_id}")
-        hd = detail.atlas(d / "sheet.png", sheet.get_size())
+        # Pokémon usam a folha pixel-art original (nearest-neighbor + contorno PXG 1px),
+        # sem borrão waifu2x; humanos/NPCs mantêm detail.atlas.
+        hd = None if is_mon else detail.atlas(d / "sheet.png", sheet.get_size())
         if hd:
             sheet, ratio = hd
         else:
@@ -121,11 +145,12 @@ def load_spritesheet(actor_id: str) -> tuple:
                 bottom = meta.get("bottoms", [ch] * len(views))[y]
                 baseline = meta["anchor"] - (9 if meta.get("hovering") else 0)
 
-                def cut(k, src=src, dx=dx, dy=dy, bottom=bottom, factor=factor, baseline=baseline):
-                    """O mesmo quadro com k pontos por unidade, sempre a partir do desenho maior."""
+                def cut(k, src=src, dx=dx, dy=dy, bottom=bottom, factor=factor, baseline=baseline, crisp=is_mon):
+                    """O mesmo quadro com k pontos por unidade, nítido (pixel-art) para Pokémon."""
                     width, height = round(cw * factor), round(ch * factor)
                     size = round((width + 24) * k), round((meta["anchor"] + 12) * k)
-                    image = pg.transform.smoothscale(src, (round(width * k), round(height * k)))
+                    scaler = pg.transform.scale if crisp else pg.transform.smoothscale
+                    image = scaler(src, (round(width * k), round(height * k)))
                     canvas = pg.Surface(size, pg.SRCALPHA)
                     canvas.blit(image, (round((12 + round(dx * factor)) * k),
                                         round((baseline - round((bottom - dy) * height / ch)) * k)))
@@ -134,14 +159,23 @@ def load_spritesheet(actor_id: str) -> tuple:
                 frames[view][name] = give(cut(1), cut)
         return meta, frames
     rows = meta["rows"]
-    hd = detail.atlas(d / "sheet.png", sheet.get_size())
+    hd = None if is_mon else detail.atlas(d / "sheet.png", sheet.get_size())
     for col, view in enumerate(meta.get("views", VIEW_ORDER)):
         frames[view] = {}
         for r_idx, row_name in enumerate(rows):
             rect = pg.Rect(col * cw, r_idx * ch, cw, ch)
             frame = sheet.subsurface(rect)
-            frame = pg.transform.smoothscale_by(frame, meta["factor"]) if "factor" in meta else frame.copy()
-            if hd:
+            if "factor" in meta:
+                nw, nh = max(1, round(cw * meta["factor"])), max(1, round(ch * meta["factor"]))
+                frame = pg.transform.scale(frame, (nw, nh)) if is_mon else pg.transform.smoothscale(frame, (nw, nh))
+            else:
+                frame = frame.copy()
+            if is_mon:
+                frame = _field_outline(frame, 1)
+                def _cut_mon(k, raw=sheet.subsurface(rect), sz=frame.get_size()):
+                    return _field_outline(pg.transform.scale(raw, (round(sz[0] * k), round(sz[1] * k))), k)
+                give(frame, _cut_mon)
+            elif hd:
                 big, ratio = hd
                 cell = big.subsurface((rect.x * ratio, rect.y * ratio, cw * ratio, ch * ratio))
                 give(frame, lambda k, cell=cell, size=frame.get_size(): pg.transform.smoothscale(
