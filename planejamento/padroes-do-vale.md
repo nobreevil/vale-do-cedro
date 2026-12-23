@@ -234,6 +234,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Rotas 4, 5, 6, 24 e 25, as duas cidades com interiores próprios, Caverna de Diglett, porto e S.S. Anne, ginásios de Misty e Surge, três treinadores, onze hunts, a história dos fósseis, da água e dos selos da Silph, dois temas musicais e o mapa em duas folhas.
 - Como verificar. Executar `tests/test_leste.py`, `tests/test_vale.py` e `tests/test_trainers.py`, e comparar com `previews/cerulean-e-vermilion.mp4`.
 
+### Cenário vivo, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Pode"), como tarefa que não depende de desenhos do usuário.
+- Alcance. Vento em rajadas nas copas, no capim e nas folhas em todas as áreas abertas, bandos de pássaros que levantam voo quando alguém chega perto, gaivotas na costa, borboletas de dia e neblina das 5 às 9 h. O véu de neblina do clima também mudou e não tem mais emenda.
+- Como verificar. Executar `tests/test_alive.py` e `tests/test_pallet_life.py` e comparar com `previews/cenario-vivo.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

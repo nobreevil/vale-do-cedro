@@ -9,7 +9,7 @@ from random import Random
 import pygame as p
 from pygame import Vector2 as V
 from vale.gameplay.combat import light
-from vale.engine.stage import along
+from vale.engine import alive
 
 LAMP = 88
 LIGHTHOUSE = 267
@@ -289,19 +289,12 @@ def rustle(g, art, foot):
         if near > 0:
             sway = sin(g.t * 15 + foot.x + g.cam.x) * .6 if motion.walking else 0
             push += near * ((1 if gap.x >= 0 else -1) + sway)
-    if abs(push) < .06:
+    k = alive.wind(g, foot.x + g.cam.x) if alive.outdoors(g) else 0
+    push += k * (.62 + .2 * sin(g.t * 5 + foot.x + g.cam.x))
+    push = round(push * 8) if abs(push) > .9 else 2 * round(push * 4)
+    if not push:
         return art, 0
-    reach = 9
-    w, h = art.get_size()
-
-    def change(im, k):
-        bent = p.Surface((round((w + 2 * reach) * k), round(h * k)), p.SRCALPHA)
-        for row in range(0, im.height, 3):
-            lean = max(-reach, min(reach, push * 8 * (1 - row / im.height)))
-            bent.blit(im, (round((reach + lean) * k), row), (0, row, im.width, 3))
-        return bent
-
-    return along(change(art, 1), art, change), reach
+    return alive.lean(art, push, 9), 9
 
 
 def footing(pos):

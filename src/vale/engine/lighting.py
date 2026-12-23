@@ -193,23 +193,29 @@ class Lighting:
   """Estica o mapa de luz e o ar enquanto os personagens são desenhados. Depois daqui nenhuma luz entra no mapa."""
   from vale.world import pallet_life,vale
   air=_air(self.map.get_size());air.fill(self.fog)
-  sunny=self.fx and vale.here(self.g.pos) and vale.region(self.g.pos) in pallet_life.OUTDOORS and pallet_life.sunlight(air,self.g)
+  sunny=self.fx and vale.here(self.g.pos) and not vale.area(self.g.pos) and vale.region(self.g.pos)!='Floresta de Viridian' and pallet_life.sunlight(air,self.g)
   ahead=getattr(s,'early',lambda im,name:im)
   self.early=ahead(self.map,'luz') if self.lit else None,ahead(air,'ar') if sunny else None
 
  def apply(self,s):
+  from vale.world import vale
   if self.early is None:self.begin(s)
   veil,air=self.early
   if veil:stage.wash(s,veil,p.BLEND_RGB_MULT)
   else:s.fill(self.base,special_flags=p.BLEND_RGB_MULT)
   if air:stage.wash(s,air,p.BLEND_RGB_ADD)
   elif any(self.fog):s.fill(self.fog,special_flags=p.BLEND_RGB_ADD)
-  if self.fx and self.sunset>.01:
+  rise=self.g.flocks.mist*(1-self.cover) if vale.here(self.g.pos) else 0
+  if self.fx and max(self.sunset,rise)>.01:
+   # À tarde os raios vêm da direita. De manhã, da esquerda, mais claros.
+   way,tone,force=(1,(255,164,63),self.sunset) if self.sunset>rise else (-1,(255,220,150),1.9*rise)
    rays=blank(s.get_width()//4,s.get_height()//4)
    for i in range(24):
     x=(i*119+sin(i+self.t*.33)*4-self.cam.x*.25)%450-60
     w=3+(i*17)%28
-    p.draw.polygon(rays,(255,164,63,int((10+i%5*4)*self.sunset)),[(x,0),(x+w,0),(x-119+w*1.9,165),(x-119,165)])
+    far=rays.get_height()
+    if way<0:x-=60
+    p.draw.polygon(rays,(*tone,int((10+i%5*4)*force)),[(x,0),(x+w,0),(x-119*way+w*1.9,far),(x-119*way,far)])
    stage.wash(s,p.transform.box_blur(rays,5))
   for q in self.lamps:
    lamp=q-V(0,71)

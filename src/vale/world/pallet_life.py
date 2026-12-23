@@ -1,6 +1,7 @@
 """Animações das cidades do Vale. Posições fixas no mundo, tempo da simulação."""
 
 from functools import lru_cache
+from itertools import groupby
 from math import sin, cos, pi
 import pygame as pg
 from pygame import Vector2 as V
@@ -19,7 +20,6 @@ TALK = 5.4
 CAST = 6.0
 
 
-@lru_cache(256)
 def bent(tree, bend):
     if not bend:
         return tree
@@ -28,9 +28,10 @@ def bent(tree, bend):
         w, h = im.get_size()
         pad = round(6 * k)
         out = pg.Surface((round((w / k + 12) * k), h), pg.SRCALPHA)
-        for y in range(h):
-            x = round(bend * k * (1 - y / h) ** 2)
-            out.blit(im, (pad + x, y), (0, y, w, 1))
+        # Linhas vizinhas com o mesmo desvio vão numa faixa só.
+        for x, group in groupby(range(h), lambda y: round(bend * k * (1 - y / h) ** 2)):
+            rows = list(group)
+            out.blit(im, (pad + x, rows[0]), (0, rows[0], w, len(rows)))
         return out
 
     return along(change(tree, 1), tree, change)
@@ -45,10 +46,15 @@ def breeze(t, seed):
 
 
 def foliage(g, tree, idx, foot):
+    from vale.engine import alive
     seed = (foot.x + g.cam.x) * 0.013 + (foot.y + g.cam.y) * 0.005
     t = g.t
+    if g.vale_dense and int(seed * 97) % 2:      # na mata fechada, metade das copas basta para o vento aparecer
+        return tree
     if idx in (72, 74, 75, 149, 250, 251, 253, 282, 291, 292, 311, 312, 331, 332):
-        for n in range(2):
+        # Na mata fechada só uma árvore em três solta folhas, e uma de cada vez.
+        dense = g.vale_dense
+        for n in range(2 if not dense else int(seed * 53) % 3 == 0):
             phase = (t * 0.21 + seed * 0.74 + n * 0.48) % 1
             if phase > 0.79:
                 continue
@@ -57,7 +63,6 @@ def foliage(g, tree, idx, foot):
                 11 * drop + seed
             )
             y = tree.height * (-0.75 + 0.74 * drop)
-            leaf = pg.Surface((16, 12), pg.SRCALPHA)
             color = ("#b7bb46", "#e6b953", "#86ad31")[int(abs(seed * 17 + n)) % 3]
             if idx == 292:
                 color = ("#f3c22c", "#ffe064", "#d99a1c")[n % 3]
@@ -65,13 +70,13 @@ def foliage(g, tree, idx, foot):
                 color = ("#cf5426", "#f39b32", "#f8c058")[n % 3]
             elif idx == 253:
                 color = ("#f7b7c8", "#fbd3dc", "#ee93ad")[n % 3]
-            pg.draw.ellipse(leaf, "#545d27", (2, 4, 11, 5))
-            pg.draw.ellipse(leaf, color, (2, 3, 10, 4))
-            pg.draw.line(leaf, "#ffe28a", (4, 5), (8, 4))
-            leaf = pg.transform.rotate(leaf, 48 * sin(14 * drop + seed))
-            leaf.set_alpha(round(255 * min(1, drop * 8, (1 - drop) * 6)))
-            g.vale_props.append((leaf, foot + V(x, y) - V(8, 6), foot.y + 1))
-    return bent(tree, round(breeze(t, seed) * 2) / 2)
+            leaf = alive.leaf(color, int(24 + 5 * sin(14 * drop + seed) + n * 7) % 24, round(5 * min(1, drop * 8, (1 - drop) * 6)))
+            g.vale_props.append((leaf, foot + V(x, y) - V(7, 7), foot.y + 1))
+    k = alive.wind(g, foot.x + g.cam.x)
+    if g.vale_dense:                    # copas vizinhas da mata balançam juntas e em passos maiores
+        return alive.swing(g, tree, round(breeze(t, seed) * .45 + 2.4 * k), bent, 1)
+    bend = breeze(t, seed) * (.62 + .3 * k) + 2.6 * k
+    return alive.swing(g, tree, max(-6, min(6, round(bend * 2) / 2)), bent)
 
 
 @lru_cache(100)

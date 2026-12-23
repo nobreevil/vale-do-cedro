@@ -30,6 +30,7 @@ from vale.engine import music
 from vale.engine.lighting import DAY_SECONDS,LAMPS,mix_forest
 from vale.engine.atmosphere import draw_butterfly, woodland
 from vale.engine.behavior import butterfly
+from vale.engine import alive
 from vale.engine.motion import Motion
 from vale.actors import looks
 from vale.engine.render import *
@@ -312,7 +313,7 @@ class Game:
   self.board=False;self.board_page=0
   self.primary_respawn_at=None
   self.spawns=SpawnManager([] if legacy else east.cave_specs()+_MAP_TRAIL['extra_spawns']+east.waterfall_specs()+east.MAPS["woodlands"]["extra_spawns"],self.roll)
-  self.weather=Weather();self.damage=0
+  self.weather=Weather();self.flocks=alive.Flocks();self.damage=0
   self.impact_position=None;self.wave_center=V();self.last_hits=0
   self.pending=0;self.counter=False
   self.hour=11.0;self.day_seconds=DAY_SECONDS
@@ -1320,6 +1321,7 @@ class Game:
   else:
    self._cam_pos=self._cam_target()
   self.weather.step(dt,self.audio,self.cam)
+  self.flocks.step(self,dt)
   if not live or not self.net.on:self.hour=(self.hour+24*dt/self.day_seconds)%24
   self.wet=[item for item in self.wet if self.t-item[1]<4.5]
   self.popups=[pp for pp in self.popups if self.t-pp.born<pp.duration]
@@ -1605,7 +1607,7 @@ class Game:
   if vale.here(self.pos):duel_ui.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   corpse.draw(ui,self,cam)
-  if not east.roofed(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
+  if not east.roofed(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6),self.flocks.mist if self.effects else 0)
   if not self.hidden:peril.bar(self,ui,h-V(0,self.hero.rig.tag+4))
   b+=lunge(self,age)
   label=b.copy()

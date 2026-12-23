@@ -1,6 +1,6 @@
 from vale.gameplay import flow, party, peril
 from vale.engine import mega_fx
-from vale.engine import body, faint, field_fx, foe_fx, nightlife, strikes
+from vale.engine import alive, body, faint, field_fx, foe_fx, nightlife, strikes
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
 from vale.gameplay.skills import *
@@ -237,7 +237,7 @@ def render(s,g,h,b,f):
  s=lift(s)
  scene.apply(s)
  nightlife.windows(s,scene,g,drawn)
- if g.effects:nightlife.fireflies(s,scene,g)
+ if g.effects:nightlife.fireflies(s,scene,g);alive.air(s,scene,g)
  if g.effects:
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)

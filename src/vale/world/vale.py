@@ -9,7 +9,7 @@ import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
 from vale.world import areas, contact, depths, east_rooms, leste, moon, route3, travelers, water
-from vale.engine import detail, nightlife
+from vale.engine import alive, detail, nightlife
 from vale.engine.stage import along, give, shrink, sketch
 from vale.paths import ASSETS_DIR, MAPS_DIR, DATA_DIR
 
@@ -1268,7 +1268,8 @@ class Valley:
         for i in range(ox // 1024, (ox + s.width) // 1024 + 1):
             for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
-        g.pallet_fx = region(g.pos) in life.OUTDOORS and g.effects
+        g.pallet_fx = not inner and g.effects
+        g.vale_dense = region(g.pos) == "Floresta de Viridian"
         water.draw(s, g, cam, bool(inner and inner.key))
         if inner is areas.LUA:
             moon.paint(g, s, cam)
@@ -1310,6 +1311,8 @@ class Valley:
                         self.place(g, s, tree[0], tree[1], tree[2] - cam)
                 for idx, w, pos in self.props.get((i, j), ()):
                     self.place(g, s, idx, w, pos - cam)
+        if g.pallet_fx:
+            alive.place(g, s)
 
     def thicket(self, i, j):
         """Árvore da mata fechada numa casa fora das rotas: (peça, largura, pé) ou None. Fica guardada."""

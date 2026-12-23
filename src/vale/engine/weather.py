@@ -96,14 +96,16 @@ class Weather:
   ov.fill((0,0,0,0))
   return ov
 
- def draw(self,s,cam,effects,night):
+ def draw(self,s,cam,effects,night,dawn=0):
   t=self.t
   sw,sh=s.get_size()
-  if self.fog>.01:
+  if self.fog>.01 or dawn>.01:
+   # A neblina da manhã é mais rala e dourada do que a do clima fechado.
+   gold=dawn*(1-self.fog)>self.fog
    haze=blank(sw//4+1,sh//4+1)
    for j in range(2):
-    cloud=mist(j)
-    cloud.set_alpha(int(162*self.fog*(1-.46*night)))
+    cloud=mist(j,gold)
+    cloud.set_alpha(int(162*max(self.fog,.85*dawn)*(1-.46*night)))
     x=int((-cam.x*(.6+j*.2)+t*(19+j*13))/4)%cloud.get_width()
     y=int(-cam.y*.8/4)%cloud.get_height()
     for u in (x-cloud.get_width(),x):
@@ -166,15 +168,20 @@ def _pond_base(i,r,wb):
   p.draw.line(pool,(186,223,236,167),(u,v),(u+10,v))
  return pool
 
-@lru_cache(2)
-def mist(seed):
- gen=Random(seed)
- layer=blank(1600,1100)
- for i in range(100):
-  w=gen.randrange(60,240);h=gen.randrange(25,70)
-  x=gen.randrange(1600);y=gen.randrange(1100)
-  tone=(194,213,227,gen.randrange(65,165))
-  for x1 in [x-1600,x,x+1600]:
-   for y1 in [y-1100,y,y+1100]:p.draw.ellipse(layer,tone,(x1-w,y1-h,w*2,h*2))
- # Névoa é macia: guardada em 1/4 do tamanho e emendada nos quatro lados.
- return p.transform.smoothscale(p.transform.box_blur(p.transform.box_blur(layer,30),25),(400,275))
+@lru_cache(4)
+def mist(seed,gold=False):
+ """Véu de névoa em 1/4 do tamanho. Soma de ondas inteiras: macio e sem emenda ao repetir nos quatro lados."""
+ import numpy as np
+ w,h=400,275
+ gen=np.random.default_rng(seed+5)
+ x=np.arange(w)[:,None]/w;y=np.arange(h)[None]/h
+ veil=np.zeros((w,h))
+ for i in range(46):
+  u,v=gen.integers(-4,5),gen.integers(0,7)
+  if u or v:veil+=np.sin(2*np.pi*(u*x+v*y+gen.random()))/(1+.45*np.hypot(u,v*.7))
+ veil=(veil-veil.min())/np.ptp(veil)
+ k=np.clip((veil-.2)/.62,0,1);k=k*k*(3-2*k)
+ layer=blank(w,h)
+ layer.fill((255,240,216) if gold else (194,213,227))
+ p.surfarray.pixels_alpha(layer)[:]=(150*k).astype('uint8')
+ return layer

@@ -66,7 +66,12 @@ for i in range(-63, -54):
 grass = vale.sprite(79, 40)
 bent, reach = nightlife.rustle(g, grass, g.pos - g.cam + V(12, 4))
 assert reach and p.mask.from_surface(bent).count() and bent.height == grass.height
-assert nightlife.rustle(g, grass, g.pos - g.cam + V(200, 0)) == (grass, 0)
+wind, far = nightlife.alive.wind, g.pos - g.cam + V(200, 0)
+nightlife.alive.wind = lambda *_: 0
+assert nightlife.rustle(g, grass, far) == (grass, 0)
+nightlife.alive.wind = lambda *_: 1             # a rajada inclina também a planta longe de Kaio
+assert nightlife.rustle(g, grass, far)[1]
+nightlife.alive.wind = wind
 assert nightlife.footing(vale.point(16, 15)) == 'stone' and nightlife.footing(V()) is None
 
 # A transição escurece a troca de cena, termina sozinha e respeita F8.
