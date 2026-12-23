@@ -231,3 +231,9 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 ## Mega Evolução, aguardando avaliação
 
 Desenhos do usuário sem redesenho, pouco maiores que a espécie, com os passos do pacote dele e o corpo do mesmo tamanho em todos os quadros. Dura 30 s em luta, com espera de 90 s, e a vida não muda. Vale para as 13 formas, no jogo sozinho, no mundo online e nos duelos. Verificar com `tests/test_mega.py`.
+
+## Caminhada do Kaio com duas pernas, aguardando avaliação
+
+- Rejeitado em 23/12/2026: "o personagem quando anda parece que tem 4 pernas ta muito estranho". De perfil, cada perna era uma cópia do par inteiro.
+- Alcance. Kaio em todas as cores e tamanhos. Cada perna leva um tênis só, o joelho dobra na passagem e o braço é o do próprio desenho. Skins e moradores foram conferidos e já tinham duas pernas.
+- Como verificar. Executar `tests/test_gait.py` e comparar com `previews/caminhada-do-kaio.mp4`.

@@ -6,7 +6,7 @@ tamanho dos pés são os mesmos parado e andando.
 """
 
 from functools import lru_cache
-from math import cos, sin, tau
+from math import cos, pi, sin, tau
 import pygame as pg
 from vale.engine.stage import Canvas, along, like
 
@@ -24,46 +24,83 @@ INK = "#101426"
 HANDS = {
     "front": ((0, 34), (53, 80)),
     "down": ((0, 38), (57, 80)),
-    "side": ((0, 36),),
+    "side": ((0, 44),),
     "up": ((0, 32), (53, 80)),
     "back": ((0, 29), (51, 80)),
 }
 HAND_END = 62
 
 
+# Braço de perfil: manga fixa no ombro, antebraço e luva balançam a partir do cotovelo.
+ELBOW, WRIST = 45, 59
+FOREARM = ((33, 47, 7, 9), (33, 56, 10, 5))
+# No perfil o desenho parado mostra os dois tênis. Estas áreas são da perna de trás.
+FAR_LEG = ((48, HIP - 4, 32, 12), (47, 65, 33, 3), (45, 67, 35, 3), (46, 70, 34, 2), (49, 72, 31, 2), (50, 74, 30, 14))
+# Sobras da outra perna presas ao pé esquerdo nas costas em diagonal.
+SCRAPS = {"up": ((41, 60, 1, 9), (39, 74, 3, 14))}
+
+
 @lru_cache(16)
 def pieces(base, view):
-    """Desenho parado separado em pernas e corpo."""
-    legs, body = base.copy(), base.copy()
+    """Desenho parado separado em pernas, corpo e, de perfil, antebraço."""
+    legs, body, arm = base.copy(), base.copy(), None
     wide, tall = base.get_size()
     body.fill((0, 0, 0, 0), (0, HIP + 1, wide, tall))
     for x0, x1 in HANDS[view]:
         at = (x0, HIP - 4, x1 - x0, HAND_END - HIP + 4)
         if view != "side":
             body.blit(base, at, at)
+        # A calça continua por trás da mão, espelhada das linhas logo abaixo.
         legs.fill((0, 0, 0, 0), at)
-    if view == "side":          # tira o braço parado, que aqui é desenhado em movimento
-        legs.fill("#1c3048", (37, HIP, 6, 4))
-        legs.fill(INK, (36, HIP, 1, 4))
-        body.fill((0, 0, 0, 0), (33, 55, 3, 6))
-        body.fill("#1b3952", (36, 44, 7, 12))
-        body.fill("#23567c", (41, 46, 2, 9))
-        body.fill(INK, (35, 45, 1, 12))
-        body.fill(INK, (35, 56, 8, 2))
-    return legs, body
+        for y in range(HIP - 4, HAND_END):
+            legs.blit(base, (x0, y), (x0, min(2 * HAND_END - y, 67), x1 - x0, 1))
+    if view == "side":
+        # Uma perna só, com o contorno refeito onde ela encostava na outra.
+        for at in FAR_LEG:
+            legs.fill((0, 0, 0, 0), at)
+        for at in ((47, HIP - 4, 1, 12), (46, 65, 1, 2), (45, 67, 1, 3), (46, 70, 1, 2), (48, 72, 1, 2)):
+            legs.fill(INK, at)
+        arm = like(base)
+        for at in FOREARM:
+            arm.blit(base, at, at)
+        # Jaqueta que aparece quando o braço sai da frente.
+        body.fill(INK, (33, 47, 1, 11))
+        body.fill("#1b3952", (34, 47, 6, 10))
+        body.fill(INK, (34, 56, 9, 2))
+    if view == "up":
+        left = like(base)
+        left.blit(legs, (0, 0), (0, 0, VIEWS[view][0], tall))
+        for at in SCRAPS[view]:
+            left.fill((0, 0, 0, 0), at)
+        left.fill(INK, (41, 69, 1, 4))
+        legs.fill((0, 0, 0, 0), (0, 0, VIEWS[view][0], tall))
+        legs.blit(left, (0, 0))
+    return legs, body, arm
 
 
-def leg(base, x0, x1, reach, lift, dark):
-    """Uma perna do desenho, inclinada até `reach` pixels e erguida `lift` pixels no pé."""
+def bend(base, top, x0, x1, shift, lift=0, dark=False):
+    """Um membro do desenho dobrado: `shift(y)` diz quanto cada linha avança."""
     out = like(base)
-    tall = base.get_height()
-    for y in range(HIP - 4, tall):
-        k = max(0, min(1, (y - HIP) / (ANKLE - HIP)))
-        # Perna de apoio esticada até o chão: a linha dupla cobre o vão entre as linhas.
-        out.blit(base, (x0 + round(reach * k), y - round(lift * k)), (x0, y, x1 - x0, 2 if lift < 0 else 1))
+    # Trabalha nos pontos da imagem: na versão nítida a borda não fica em degraus.
+    k = getattr(base, "k", 1)
+    src, dst = getattr(base, "real", base), getattr(out, "real", out)
+    # Perna de apoio esticada até o chão: a linha dupla cobre o vão entre as linhas.
+    thick = 2 if lift < 0 else 1
+    left, wide = round(x0 * k), round(x1 * k) - round(x0 * k)
+    for y in range(round(top * k), src.get_height()):
+        raised = lift * max(0, min(1, (y / k - HIP) / (ANKLE - HIP)))
+        dst.blit(src, (left + round(shift(y / k) * k), y - round(raised * k)), (left, y, wide, thick))
     if dark:
         out.fill((178, 184, 200, 255), special_flags=pg.BLEND_RGBA_MULT)
     return out
+
+
+def leg(base, x0, x1, reach, lift, dark, knee=0, root=0):
+    """Uma perna inclinada até `reach`, com o joelho `knee` à frente e o pé erguido `lift`."""
+    def shift(y):
+        k = max(0, min(1, (y - HIP) / (ANKLE - HIP)))
+        return root + reach * k + knee * sin(pi * k)
+    return bend(base, HIP - 4, x0, x1, shift, lift, dark)
 
 
 def walk(base, view, phase):
@@ -80,16 +117,16 @@ def stride(base, view, phase):
     out = like(base)
     rise = round(1.4 * sin(angle) ** 2)
     wide = base.get_width()
-    legs, body = pieces(base, view)
+    legs, body, forearm = pieces(base, view)
     sole = legs.get_bounding_rect().bottom
     limbs = []
     for i in (-near, near):
         step = i * cos(angle)
         swing = max(0, -i * sin(angle))
-        reach = side * step * (9 if split is None else 7)
+        reach = side * step * 7
         lift = 3.4 * swing + (1 - side) * max(0, -step) * 0.8
         x0, x1 = (0, wide) if split is None else ((split, wide) if i > 0 else (0, split))
-        pose = [x0, x1, reach, lift, bool(i != near and side)]
+        pose = [x0, x1, reach, lift, bool(i != near and side), side * swing * 2, 0 if split else 1 if i == near else 4]
         limbs.append([leg(legs, *pose), pose])
     # Um pé está sempre no chão: o mais baixo estica até a sola, sem o corpo saltar.
     low = max(limbs, key=lambda q: q[0].get_bounding_rect().bottom)
@@ -101,24 +138,8 @@ def stride(base, view, phase):
     for limb, _ in limbs:
         out.blit(limb, (0, 0))
     out.blit(body, (0, -rise))
-    if view == "side":
-        arm(out, angle, rise)
+    if forearm:
+        swing = -4.5 * cos(angle)
+        reach = lambda y: swing * max(0, min(1, (y - ELBOW) / (WRIST - ELBOW)))
+        out.blit(bend(forearm, ELBOW, 0, wide, reach), (0, -rise))
     return out
-
-
-def arm(out, angle, rise):
-    """Braço de perfil, com a manga, o antebraço e a luva do desenho parado."""
-    swing = cos(angle)
-    shoulder = pg.Vector2(39, 43 - rise)
-    elbow = shoulder + (round(3 * swing), 4)
-    wrist = elbow + (round(6 * swing), 8 - round(2 * max(0, swing)))
-    for w, c in ((8, INK), (6, "#d98a55"), (4, "#ffbc78")):
-        pg.draw.line(out, c, elbow, wrist, w)
-    for w, c in ((10, INK), (7, "#23567c"), (4, "#3a7ba4")):
-        pg.draw.line(out, c, shoulder, elbow, w)
-        pg.draw.circle(out, c, elbow, w // 2 - 1)
-    hand = wrist + (round(swing), 1)
-    pg.draw.circle(out, INK, hand, 4)
-    pg.draw.circle(out, "#2b3c52", hand, 3)
-    pg.draw.line(out, "#5c7389", hand + (-1, -2), hand + (0, -2))
-    pg.draw.line(out, "#ffbc78", hand + (-1, 2), hand + (1, 2))
