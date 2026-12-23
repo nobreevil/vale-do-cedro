@@ -4,7 +4,8 @@ from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.gameplay import bodies, breeding, flow, gear, mega, mob, peril, prize, records, rise, rules
-from vale.ui import career as career_ui, evolve, focus, goals, nursery, osk, summary, trophy
+from vale.ui import career as career_ui, evolve, focus, goals, nursery, osk, summary, tale, trophy
+from vale.gameplay import stories
 from vale.gameplay import career
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
@@ -292,7 +293,7 @@ class Game:
   self.pet_immune=0;self.calm_until=0
   self.net=None;self.look=tuple(self.settings.net['look']);self.wardrobe=None  # mundo online (vale.net.online.Online), ou None
   self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
-  self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
+  self.tale=None;self.friend=None;self.extras={};self.story_next=0.;self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.fallen=[];self.bodies=[];self.tossed=-9.;self.pet_down=None;self.rebound=None
@@ -448,14 +449,14 @@ class Game:
   return (self.pos,) if self.exposed else (self.pet,self.pos)
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.crib or self.birth or self.evolution or self.trophy or self.wardrobe is not None or self.career is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.tale or self.crib or self.birth or self.evolution or self.trophy or self.wardrobe is not None or self.career is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.career is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
  def front(self):
   """Qual janela está na frente. Quando muda, o controle recomeça no botão principal."""
   n=self.net
-  flags=(self.crib,self.birth,self.evolution,self.trophy,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.career,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
+  flags=(self.tale and (self.tale.at,self.tale.deciding,self.tale.prize),self.crib,self.birth,self.evolution,self.trophy,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.career,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
   return (self.room,self.area,self.menu,self.trial,*(q is not None and q is not False for q in flags),*((n.ties.deal is not None,n.secret is not None,n.realm.panel,n.realm.form is not None,n.ties.panel,n.ties.more) if n else ()))
  def write(self,text):
   """Letra do teclado da tela, pelo mesmo caminho do teclado de verdade."""
@@ -500,7 +501,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.crib or self.birth or self.evolution or self.trophy or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.tale or self.crib or self.birth or self.evolution or self.trophy or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -513,6 +514,7 @@ class Game:
   elif self.net and self.net.chat.typing:self.net.chat.type(text)
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
+  if self.tale and not (self.net and (self.net.ties.deal or self.net.secret)):tale.key(self,k);return
   if self.birth:nursery.birth_key(self,k);return
   if self.evolution:evolve.key(self,k);return
   if self.trophy:trophy.key(self,k);return
@@ -944,6 +946,9 @@ class Game:
   if self.summary is not None:
    if button==1:summary.click(self,q)
    return
+  if self.tale:
+   if button==1:tale.click(self,q)
+   return
   if self.birth:
    if button==1:nursery.birth_click(self,q)
    return
@@ -1284,6 +1289,13 @@ class Game:
   if self.wardrobe is not None:
    self.wardrobe.step(dt)
    if not live:return
+  if self.tale:
+   self.tale.age+=dt
+   if not live:
+    self.clock+=dt;self.menu_age+=dt
+    if not self.room:stories.tick(self,dt)
+    return
+   self.calm_until=max(self.calm_until,self.t+1)
   if self.room and (live or self.shop is None):pallet.room_step(self,dt,d);return
   if live:
    if self.shop is not None or self.trial:self.clock+=dt
@@ -1426,7 +1438,7 @@ class Game:
   if self.t<self.roll_until:d=self.roll_way
   self.hero.move(self.pos,d,dt*self.pace(),permit)
   if self.hero.walking and self.pace()>1 or self.pos.distance_to(self.pet)>210:self.chasing=True
-  if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt)
+  if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt);stories.tick(self,dt)
   contracts.patrol(self)
   pallet.observe(self,dt)
   if village.threshold(self.pos):
@@ -1592,6 +1604,7 @@ class Game:
    if self.summary is not None:summary.draw(self,ui)
    if self.shop is not None:self.shop.draw(ui,icon,self.cursor)
    if self.crib:nursery.draw(self,ui)
+   if self.tale:tale.draw(self,ui)
    if not self.crib:tutor_ui.draw(self,ui)
    self.meeting(ui)
    if osk.on():osk.draw(ui)
@@ -1636,7 +1649,7 @@ class Game:
   gym_ui.field(self,ui)
   if vale.here(self.pos) and vale.region(self.pos) in vale.life.OUTDOORS:
    vale.life.street(self,ui)
-  if vale.here(self.pos):duel_ui.marks(self,ui)
+  if vale.here(self.pos):duel_ui.marks(self,ui);tale.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   corpse.draw(ui,self,cam)
   if not east.roofed(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6),self.flocks.mist if self.effects else 0)
@@ -1685,7 +1698,7 @@ class Game:
     u=(t-self.utility_at+j/12)%1
     star(ui,b+V(57*cos(j*3),-140*u),8*sin(m.pi*u),'99edff')
   # Tactical floating combat popups (numbers, CRÍTICO!, SUPER EFETIVO!, ESQUIVOU!, status)
-  for pp in sorted(self.popups,key=lambda q:q.size):
+  for pp in () if self.tale else sorted(self.popups,key=lambda q:q.size):
    pt=pp.pos-cam-V(0,pp.lift(t));size=pp.scale(t)
    text(pt.x,pt.y-(size-pp.size)/2,pp.text,pp.color,size,alpha=pp.alpha(t))
   scene=ui;ui=stage.panels()
@@ -1731,8 +1744,8 @@ class Game:
  def doorway(self):
   """Aviso do Enter para o lugar mais perto, ou None."""
   site=pallet.near(self)
-  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None):
-   return "Enter    "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1])
+  if site and self.expire<=self.t and not (self.tale or self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None):
+   return "Enter    "+(vale.title(site,self) if vale.here(self.pos) else pallet.SITES[site][1])
  def notices(self):
   """Lugar dos avisos do rodapé que estão na tela, para as falas dos moradores desviarem."""
   if self.hidden:return []
@@ -1742,6 +1755,7 @@ class Game:
   if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return
   if not show_hud:return
   if self.meeting(ui):return
+  if self.tale:tale.draw(self,ui);return
   if self.birth:nursery.birth_draw(self,ui);return
   if self.evolution:evolve.draw(self,ui);return
   if self.trophy:trophy.draw(self,ui);return

@@ -8,6 +8,7 @@ from vale.actors.actors import *
 from vale.engine.atmosphere import shade,glimmer
 from vale.world.depth import load_map_props
 from vale.world import travelers,water as surface
+from vale.gameplay import stories
 from vale.engine.stage import along,at as fine,give
 def envelope(t,length):
  return sin(m.pi*t/length) if 0<t<length else 0
@@ -166,6 +167,9 @@ def render(s,g,h,b,f):
    cast=pallet_life.rod_angle(pallet_life.fishing(g)) if key=="angler" else 0
    images.append((pt,actor.pose(t,attention=actor.behavior.face.notice,cast=cast,work=pallet_life.work_pose(g,key))[0],actor))
  if getattr(g,'residents',None):images.extend(travelers.images(g,s,t))
+ for pos,actor in stories.visible(g) if getattr(g,'extras',None) is not None and hasattr(g,'residents') else ():
+  pt=pos-g.cam
+  if s.get_rect().inflate(160,220).collidepoint(pt):images.append((pt,actor.pose(t)[0],actor))
  if hasattr(g,'route_guide'):
   pt=g.guide_pos-g.cam
   if s.get_rect().inflate(100,160).collidepoint(pt):

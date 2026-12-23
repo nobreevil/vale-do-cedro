@@ -12,7 +12,7 @@ from pygame import Vector2 as V
 
 from vale import controls
 from vale.game import Game, ensure_display
-from vale.gameplay import gear, prize
+from vale.gameplay import gear, prize, stories
 from vale.gameplay.progress import Growth
 from vale.settings import Settings
 from vale.ui import career, atlas, focus, goals, interface as ux, nursery, osk, summary, trophy
@@ -92,7 +92,18 @@ def shiny(g):
     g.trophy.age = trophy.OPEN + 1
 
 
+def tale(g):
+    stories.show(g, stories.BY_KEY['encomenda'])
+    g.keydown(p.K_RETURN)
+
+
+def tales(g):
+    goals.show(g)
+    g.keydown(p.K_TAB)
+
+
 WINDOWS = dict(
+    historia=tale, historias=tales,
     mochila=lambda g: setattr(g, 'bag', True), equipar=lambda g: (setattr(g, 'bag', True), setattr(g, 'bag_tab', 2)),
     pausa=lambda g: setattr(g, 'paused', True), contratos=lambda g: setattr(g, 'board', True), objetivos=goals.show, mapa=atlas.show,
     loja=lambda g: g.open_shop(), ficha=summary.show, escolher_item=sheet, creche=crib, pc=pc,

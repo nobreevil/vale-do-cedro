@@ -258,6 +258,14 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Todas as salas do Vale. Atendentes que andam e arrumam prateleiras, visitantes que entram e saem, Pokémon da casa com carinho, janelas que seguem hora e chuva, telas, peixes e monitores em movimento. O Centro Pokémon deixou o estilo de taverna e segue o padrão das cidades modernas.
 - Como verificar. Executar `tests/test_indoors.py` e `tests/test_room_scale.py` e comparar com `previews/interiores-vivos.mp4`.
 
+## Missões com história
+
+Situação: aguardando avaliação do usuário.
+
+- **Autorizado em:** "Pode começar pelas missões com história".
+- **Alcance:** seis histórias, uma em cada cidade ou acampamento (Pallet, Viridian, Pewter, Sopé, Cerulean e Vermilion), com pistas, entregas, escolhas que mudam falas e prêmio, um Pokémon que segue Kaio e mudanças que ficam no mundo. Aba Histórias nos objetivos, sinal dourado sobre quem tem algo a dizer e seta até a etapa atual.
+- **Como verificar:** `tests/test_stories.py` joga cada história com todas as escolhas, recarregando o progresso no meio. Prévia em `previews/historias.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

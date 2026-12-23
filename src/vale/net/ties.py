@@ -219,7 +219,7 @@ class Ties:
     def shut(g):
         """Fecha o que estiver aberto: a troca ocupa a tela."""
         g.net.ties.panel = g.net.realm.panel = g.net.realm.form = None
-        g.shop = g.atlas = g.goals = g.summary = g.dex = g.options = g.wardrobe = None
+        g.tale = g.shop = g.atlas = g.goals = g.summary = g.dex = g.options = g.wardrobe = None
         g.board = g.bag = g.paused = False
         g.menu = None
         g.field.menu = False

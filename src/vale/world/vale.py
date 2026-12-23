@@ -1311,6 +1311,8 @@ class Valley:
                         self.place(g, s, tree[0], tree[1], tree[2] - cam)
                 for idx, w, pos in self.props.get((i, j), ()):
                     self.place(g, s, idx, w, pos - cam)
+        from vale.ui import tale
+        tale.paint(g, cam, s.get_rect())
         if g.pallet_fx:
             alive.place(g, s)
 
@@ -1491,6 +1493,9 @@ def reception():
 def near(g):
     if g.active or g.field.busy or g.attempt or g.duel:
         return None
+    from vale.gameplay import stories
+    if q := stories.at_spot(g):
+        return "conto_" + q.key
     for k in BUILDINGS:
         if door(k).distance_to(g.pos) < 90:
             return k
@@ -1515,9 +1520,13 @@ def near(g):
             return k
 
 
-def title(key):
+def title(key, g=None):
     from vale.world.pallet import SITES
 
+    if key.startswith("conto_"):
+        from vale.gameplay import stories
+        q = stories.BY_KEY[key[6:]]
+        return stories.step_of(g, q).label if g else q.title
     if key in travelers.LINES:
         return f"Conversar com {travelers.LINES[key].split(':')[0]}"
     if key in SPECIAL:
@@ -1536,9 +1545,13 @@ def terminal(g, page):
 
 
 def interact(g, key):
-    from vale.gameplay import duel
+    from vale.gameplay import duel, stories
 
-    if key in ("cave_in", "cave_out"):
+    if key.startswith("conto_"):
+        stories.show(g, stories.BY_KEY[key[6:]])
+    elif key in stories.CAST and stories.talk(g, key):
+        pass
+    elif key in ("cave_in", "cave_out"):
         g.fishing.cancel()
         arrive(g, point(81, 21) if key == "cave_in" else point(57, 10))
         g.msg(region(g.pos))

@@ -261,6 +261,8 @@ def draw(g, s):
         tab(s, r, half_.name, half_ is now, r.collidepoint(g.cursor))
     rule(s, 588, 124, 390)
     here = current(g)
+    from vale.gameplay import stories
+    told = {q.city for q, _ in stories.current(g) if not stories.begun(g, q)}
     for i, (name, *_) in enumerate(PLACES):
         if side(i) is not now:
             continue
@@ -268,7 +270,7 @@ def draw(g, s):
         on = i == g.atlas
         hot(s, r, on, r.collidepoint(g.cursor))
         label(s, r.x + 14, r.centery, name, 15, PAPER, 'midleft', on)
-        note = 'Você está aqui' if i == here else 'Destino' if g.trip and g.trip.name == name else ''
+        note = 'Você está aqui' if i == here else 'Destino' if g.trip and g.trip.name == name else 'História' if name in told else ''
         label(s, r.right - 12, r.centery, note, 14, JADE if i == here else GOLD, 'midright')
     y = line(len(members(now))).y + 8
     rule(s, 588, y - 6, 390)
@@ -356,7 +358,7 @@ class Route:
         """Ponto mais adiante do caminho que Kaio alcança andando reto."""
         inner = vale.area(pos)
         if inner is not self.inner:
-            return way_out(inner).ahead(pos)
+            return way_out(inner).ahead(pos) if inner else self.goal
         if pos.distance_to(self.goal) < 330 and straight(pos, self.goal):
             return self.goal
         path = self.trail(pos)[:9]
@@ -402,11 +404,16 @@ def follow(g):
 
 
 def step(g):
+    # Desmaio ou viagem tiram Kaio da gruta sem passar pela porta: o caminho recomeça de onde ele está.
+    if g.trip and g.trip.inner and vale.area(g.pos) is None:
+        follow(g)
     if g.trip and not g.room and g.pos.distance_to(g.trip.goal) < 100:
+        from vale.gameplay import stories
         if relay(g):
             return
-        g.msg(f'Você chegou   •   {g.trip.name}')
-        g.audio('accept')
+        if g.trip.name not in {q.title for q in stories.STORIES}:     # na história, o sinal já mostra quem é
+            g.msg(f'Você chegou   •   {g.trip.name}')
+            g.audio('accept')
         g.trip = None
 
 

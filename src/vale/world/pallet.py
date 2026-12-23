@@ -6,7 +6,8 @@ from vale.world import contact, vale, shore, viridian, cities, pewter, east_room
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
-from vale.ui import design as ui, nursery
+from vale.ui import design as ui, nursery, tale
+from vale.gameplay import stories
 
 SITES = {
     "lab": ((-1155, -396), "Laboratório do Professor Carvalho"),
@@ -168,6 +169,8 @@ def room_key(g, k):
         leave(g)
     elif k == pg.K_RETURN and indoors.interact(g):
         pass
+    elif k == pg.K_RETURN and indoors.at_counter(g) and (q := stories.at_room(g)):
+        stories.show(g, q)
     elif (
         g.room == "lab" and k == pg.K_t and g.indoor.y <= 530 and g.room_note == SURVEY
     ):
@@ -336,6 +339,8 @@ def room_draw(g, s):
         from vale.ui.chat import indoors as talk
         talk(g, s, [(at, q) for at, _, q in people])
     indoors.front(g, s)
+    if (q := stories.at_room(g)) and not g.tale and (c := indoors.scene(g)).keeper:
+        tale.sign(s, V(c.keeper.pos.x * ROOM_SCALE, 104), g.clock, not stories.begun(g, q))
     label = (
         "Sair"
         if g.indoor.y > 530
@@ -357,8 +362,10 @@ def room_draw(g, s):
         )
     if g.room in shore.PLACES and g.indoor.y <= 530:
         label = "Conversar • " + shore.PLACES[g.room][2]
-    if g.crib:
+    if g.crib or g.tale:
         return
+    if indoors.at_counter(g) and stories.at_room(g):
+        label = "Conversar"
     label = indoors.prompt(g) or label
     hint = "Enter    " + label + "   •   Esc    Voltar à rua"
     if label == "Aproxime-se do balcão":

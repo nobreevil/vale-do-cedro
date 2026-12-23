@@ -223,6 +223,8 @@ def victory(g, target, count=1, share=1., helped=True):
     g.earn(xp_gain)
     if helped:
         career.learn(g, 'criador', count)
+        from vale.gameplay import stories
+        stories.victory(g, species, count)
     if helped and hasattr(g, "loot"):
         for _ in range(max(1, int(count))):
             drop = economy.roll_loot(site, level, g.t, shiny=foe_shiny, rng=g.roll)
