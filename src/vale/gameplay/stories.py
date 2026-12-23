@@ -131,7 +131,7 @@ STORIES = (
                 who='scout', escort='caterpie')),
         (Prize(400, (('silver_powder', 1),), flag='calma'), Prize(400, ((5, 5),))),
         dict(scout={'calma': 'Agora, quando ele se assusta, eu sento e espero. Funciona sempre!', '': 'O Caterpie não sai mais do meu lado. Nem eu do dele!'}),
-        guest=('caterpie', (43.2, -12.55), False)),
+        guest=('caterpie', (45.6, -13.6), False)),
     Story(
         'amostra', 'A amostra que sumiu', 'Pewter', 'geologist', 'Lívia, a pesquisadora do museu de Pewter, precisa de um detetive.', 'Nv. 12 em diante', (
             ask('geologist', 'Fale com Lívia em Pewter.',

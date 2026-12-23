@@ -7,7 +7,7 @@ from pygame import Vector2 as V
 
 from vale.gameplay import stories
 from vale.ui import interface as ux
-from vale.ui.design import GOLD, INK, MUTED, PAPER, C, button, card, fit, label, paragraph, shade
+from vale.ui.design import GOLD, INK, MUTED, PAPER, C, button, fit, label, shade
 from vale.ui.duel import figure
 
 NEXT = ux.YES

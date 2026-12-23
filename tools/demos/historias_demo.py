@@ -86,8 +86,9 @@ def main():
         upto(g, 'cancao', 3)
         a = 'Algumas só acontecem à noite'
         place(rec, g, (34.6, 125.6), 21.)
-        rec.walk(g, a, (33.9, 126.4), (33.2, 126.7))
+        rec.walk(g, a, (33.9, 126.2), (33.8, 127.4), (33.3, 127.5))
         talk(rec, g, a, (1,), 3)
+        g.message, g.trip = '', None
         rec.run(g, 'O Lapras do cais volta todas as noites', 3)
 
         a = 'Tudo fica anotado em Objetivos, na aba Histórias'
