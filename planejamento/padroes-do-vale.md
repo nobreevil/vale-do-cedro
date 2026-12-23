@@ -252,6 +252,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Todas as espécies. Nível novo com luz, som, cartão de ganhos e golpe novo aceso na barra, sem parar a luta. Evolução por nível ou pedra em cena de tela cheia depois da luta. Substitui a pausa de 4,3 s que congelava o jogo no meio do combate.
 - Como verificar. Executar `tests/test_rise.py` e `tests/test_growth.py` e comparar com `previews/nivel-e-evolucao.mp4`.
 
+### Interiores vivos, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Pode"), como tarefa que não depende de desenhos do usuário.
+- Alcance. Todas as salas do Vale. Atendentes que andam e arrumam prateleiras, visitantes que entram e saem, Pokémon da casa com carinho, janelas que seguem hora e chuva, telas, peixes e monitores em movimento. O Centro Pokémon deixou o estilo de taverna e segue o padrão das cidades modernas.
+- Como verificar. Executar `tests/test_indoors.py` e `tests/test_room_scale.py` e comparar com `previews/interiores-vivos.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

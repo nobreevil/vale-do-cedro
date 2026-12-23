@@ -7,6 +7,7 @@ Rode: python tools/world/rooms.py [nome ...]
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
+import json
 import sys
 
 import numpy as np
@@ -14,8 +15,6 @@ import pygame as pg
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from vale.actors.actors import RIGS
-from vale.engine.motion import Motion
 from vale.game import ensure_display
 from vale.paths import MAPS_DIR
 from vale.world.contact import PAD, footing
@@ -844,11 +843,6 @@ def tank(s, x, y):
     pg.draw.rect(s, "#e2cd9a", (w.x, w.bottom - 5, w.w, 5))
     for u, h in ((10, 17), (15, 12), (66, 20), (72, 13)):
         pg.draw.line(s, "#2f8a56", (w.x + u, w.bottom - 4), (w.x + u + 2, w.bottom - h), 3)
-    for u, v, c, d in ((26, 12, "#f0803a", 1), (48, 22, "#e6505a", -1), (58, 9, "#f2c84a", 1), (34, 27, "#f0803a", -1)):
-        q = V(w.x + u, w.y + v)
-        pg.draw.polygon(s, shade(c, -.2), [q - V(4 * d, 0), q - V(9 * d, 4), q - V(9 * d, -4)])
-        pg.draw.ellipse(s, c, (q.x - 6, q.y - 3, 12, 7))
-        pg.draw.circle(s, INK, q + V(3 * d, -1), 1)
     pg.draw.line(s, "#e8fbff", (w.x + 4, w.y + 18), (w.x + 18, w.y + 3), 2)
 
 
@@ -1000,7 +994,6 @@ def console(s, x, y):
         pg.draw.rect(s, "#39424d", (q.centerx - 4, q.bottom, 8, 7))
         pg.draw.rect(s, INK, q.inflate(4, 4), border_radius=4)
         pg.draw.rect(s, "#10303e", q, border_radius=2)
-        pg.draw.lines(s, c, False, [(q.x + 3 + k * 3, q.centery + 8 * sin(k * (.9 - .3 * i)) * (.4 + .05 * k)) for k in range(12)], 2)
         pg.draw.line(s, "#ffffff", (q.x + 3, q.y + 9), (q.x + 9, q.y + 3))
     for i in range(10):
         pg.draw.rect(s, "#5b6876", (x - 34 + i * 7, y - 28, 5, 3))
@@ -1122,7 +1115,24 @@ def trophies(s, x, y):
     pg.draw.rect(s, "#7b4329", (r.x, y - 11, 76, 10))
 
 
-DRAW = dict(bomba=pump, console=console, capsula=capsule, bicicleta=bike, gelo=fishstand, flores=bouquets, malas=luggage, trofeus=trophies, saco=bag, pesos=weights, colmeia=hive, mesa=tasting, manequim=dummy, arara=rail, bateria=battery, vitrine=showcase, aquario=tank, varas=rods, bloco=slab)
+def healer(s, x, y):
+    """Máquina de recuperar a equipe, sobre o balcão. As seis covas ficam em HEAL_SPOTS de `indoors.py`."""
+    r = pg.Rect(x - 34, y - 34, 68, 34)
+    pg.draw.rect(s, INK, r.inflate(4, 4), border_radius=6)
+    pg.draw.rect(s, "#d5dde2", r, border_radius=5)
+    pg.draw.rect(s, "#aebbc4", (r.x, r.bottom - 11, 68, 11), border_bottom_left_radius=5, border_bottom_right_radius=5)
+    pg.draw.line(s, "#ffffff", (r.x + 4, r.y + 1), (r.right - 5, r.y + 1), 2)
+    pg.draw.rect(s, INK, (r.x + 4, r.y + 4, 60, 20), border_radius=4)
+    pg.draw.rect(s, "#1d4656", (r.x + 5, r.y + 5, 58, 18), border_radius=3)
+    for i in range(6):
+        pg.draw.circle(s, "#0e2630", (r.x + 13 + i % 3 * 21, r.y + 10 + i // 3 * 8), 4)
+        pg.draw.circle(s, "#3a8091", (r.x + 13 + i % 3 * 21, r.y + 10 + i // 3 * 8), 4, 1)
+    pg.draw.rect(s, "#d8433c", (r.x + 6, r.bottom - 8, 20, 4), border_radius=2)
+    for i, c in enumerate(("#74e08a", "#7fe3ff", "#ffd05a")):
+        pg.draw.circle(s, c, (r.right - 26 + i * 8, r.bottom - 6), 2)
+
+
+DRAW = dict(cura=healer, bomba=pump, console=console, capsula=capsule, bicicleta=bike, gelo=fishstand, flores=bouquets, malas=luggage, trofeus=trophies, saco=bag, pesos=weights, colmeia=hive, mesa=tasting, manequim=dummy, arara=rail, bateria=battery, vitrine=showcase, aquario=tank, varas=rods, bloco=slab)
 WALL = dict(leme=helm, oceano=ocean, partidas=departures, retrato=picture, vigia=porthole, dino=dinosaur, tela=screen, chaves=keys, janela=window, quadro=board, mapa=chart, farol=lens, rede=net, roda=gear, avisos=notices, lareira=hearth, forno=oven, ervas=herbs)
 
 
@@ -1147,40 +1157,16 @@ def piece(s, i, x, y, w, flip=False):
     stand(s, im, x, y)
 
 
-def dye(im, hue):
-    """Outra roupa para a mesma anatomia. Pele, cabelo e couro ficam como estão."""
-    im = im.copy()
-    for y in range(im.get_height()):
-        for x in range(im.get_width()):
-            c = im.get_at((x, y))
-            h, l, v, a = c.hsva
-            if hue and a and l > 22 and 52 < h < 325:
-                c.hsva = (h + hue) % 360, l, v, a
-                im.set_at((x, y), c)
-    return im
-
-
-def keeper(s, who, hue=0, foot=145):
-    if isinstance(who, int):
-        im = pg.image.load(MAPS_DIR / "vale" / f"{who}.png").convert_alpha()
-        im = im.subsurface(im.get_bounding_rect())
-        im = pg.transform.smoothscale(im, (round(im.get_width() * 76 / im.get_height()), 76))
-        s.blit(im, im.get_rect(midbottom=(W // 2, foot)))
-        return
-    a = Motion(RIGS[who], seed=4)
-    a.look(pg.Vector2(0, 1))
-    for _ in range(60):
-        a.look(pg.Vector2(0, 1))
-        a.react(1 / 30)
-    im = dye(a.pose(0)[0], hue)
-    s.blit(im, (W // 2 - im.get_width() // 2, foot - a.rig.anchor))
-
-
 WOOD, HONEY, DARK = (150, 92, 54), (172, 112, 66), (118, 72, 46)
 CREAM, SAGE, BLUE, ROSE = (226, 201, 158), (168, 180, 138), (140, 170, 180), (214, 168, 146)
 # parede (tipo, cor, lambri), piso (tipo, cor), balcão (madeira, pano), tapete (cor, símbolo),
 # atendente, parede: (peça, x...), estantes: (x, pé, largura, linhas, conteúdo), móveis: (índice, x, pé, largura)
 ROOMS = {
+    # Centro Pokémon de todas as cidades do Vale: branco e vermelho, com a máquina no balcão e o PC ao lado.
+    "vr_care": dict(wall=("liso", (244, 240, 236), (206, 82, 84)), floor=("ladrilho", (214, 218, 222)), desk=("#f3f1ee", "#d8433c"), rug=None, mat="#c8453e", modern=True,
+                    who=1, hang=[("janela", 36, "mata", 40), ("tela", 93, "coracao"), ("tela", 457, "coracao"), ("janela", 514, "mata", 40)], sign="CENTRO POKÉMON",
+                    shelves=[(128, 116, 58, 4, "potes", "#c3ccd3")], draw=[("cura", 340, 128)],
+                    city=[(240, 452, 182, 52), (244, 104, 172, 60)], items=[(126, 62, 232, 104), (126, 62, 322, 104), (129, 506, 176, 44), (125, 492, 236, 80), (126, 488, 324, 104)]),
     # Pallet moderna, no padrão de Viridian: mesmas casas, com luz branca, letreiro e os móveis de cada ofício.
     "vale_home": dict(wall=("liso", (240, 232, 216), (176, 128, 92)), floor=("madeira", (196, 150, 104)), desk=None, rug=None, mat="#b0463c", modern=True,
                       who=None, hang=[("janela", 150, "mar", 92), ("janela", 392, "mar", 92), ("mapa", 275, 18, 78, 50)],
@@ -1369,7 +1355,6 @@ def build(key):
         if y < 130:
             shelf(s, x, y + 12, w, rows, kind, *wood)
     if q["desk"]:
-        keeper(s, q["who"], q.get("hue", 0))
         counter(s, q["desk"][0], q["desk"][1], modern=modern)
     if q.get("bread"):
         for x in (178, 212, 316, 350):
@@ -1420,8 +1405,56 @@ def build(key):
     return pg.transform.scale(s, (W * 2, H * 2))
 
 
+def panes(x, w=50, h=52, y=20):
+    """Os quatro vidros de uma janela, sem a moldura."""
+    a, b = x - w // 2, y + h // 2 - 1
+    return [[a, y, w // 2 - 1, h // 2 - 1], [a + w // 2 + 2, y, w - w // 2 - 2, h // 2 - 1],
+            [a, b + 3, w // 2 - 1, y + h - b - 3], [a + w // 2 + 2, b + 3, w - w // 2 - 2, y + h - b - 3]]
+
+
+def table(key):
+    """O que o jogo precisa para dar vida à sala: atendente, vidros, telas, tanques e móveis no chão."""
+    q, live, solid = ROOMS[key], [], []
+    for name, x, *rest in q["hang"]:
+        if name == "janela":
+            live.append(["vidro", panes(x, *(rest[1:] or (50,)))])
+        elif name == "tela":
+            y, w, h = (*rest[1:], *(24, 52, 42)[len(rest) - 1:])
+            live.append(["tela", [x - w // 2, y, w, h], GLASS[rest[0]][1]])
+        elif name == "vigia":
+            live.append(["vigia", [x, 52, 25]])
+        elif name == "oceano":
+            live.append(["mar", [x - 75, 22, 150, 80]])
+        elif name == "partidas":
+            live.append(["partidas", [x - 52, 22, 104, 54]])
+    for name, x, y, *_ in q.get("draw", ()):
+        if name == "aquario":
+            live.append(["peixes", [x - 41, y - 65, 82, 35]])
+        elif name == "console":
+            live.append(["ondas", [x - 42, y - 68, 40, 30], [x + 2, y - 68, 40, 30]])
+        wide = dict(malas=52, bomba=62, console=98, aquario=90, bicicleta=100, gelo=100, trofeus=84, bateria=44, saco=34, colmeia=44, manequim=36).get(name, 80)
+        if y > 170:
+            solid.append([x - wide // 2, y - 16, wide, 16])
+    for i, x, y, w, *_ in [*q["items"], *q.get("city", ())]:
+        if y > 170:
+            solid.append([x - w // 2, y - 18, w, 18])
+        im = pg.image.load(MAPS_DIR / "vale" / ("." if i < 200 else "viridian" if i < 260 else "cidades") / f"{i}.png")
+        h = w * im.get_height() / im.get_width()
+        spot = lambda u, v: [round(x - w / 2 + w * u), round(y - h + h * v)]
+        if i == 121:
+            live.append(["bolhas", [*spot(.74, .24), round(w * .17), round(h * .52)]])
+        elif i == 120:
+            live.append(["luzes", spot(.2, .25), spot(.5, .25), spot(.8, .25)])
+        elif i == 125:
+            live.append(["tv", spot(.52, .3)])
+        elif i == 240:
+            live.append(["tela", [*spot(.21, .24), round(w * .58), round(h * .5)], "#9ff0ff"])
+    return dict(who=q["who"] if q["desk"] else None, hue=q.get("hue", 0), live=live, solid=solid)
+
+
 def main():
     ensure_display()
+    (ROOT / "data/rooms.json").write_text(json.dumps({k: table(k) for k in ROOMS}, ensure_ascii=False, separators=(",", ":")).replace('},"', '},\n"') + "\n", encoding="utf8")
     for key in sys.argv[1:] or ROOMS:
         pg.image.save(build(key), str(MAPS_DIR / "pallet" / f"{key}.png"))
         print(key)

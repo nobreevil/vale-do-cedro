@@ -472,7 +472,21 @@ EAST = dict(
     vera=("geologist", dict(top=(92, 116, 196), hair=(214, 128, 74)), 73, 18, 48),
     capitao=("angler", dict(top=(52, 74, 128), head=(238, 240, 244)), 74, 14, 40),
 )
+# Visitantes das salas: roupas de cidade sobre as mesmas anatomias.
+VISITORS = dict(
+    ines=("gardener", dict(top=(92, 142, 206), hair=(96, 62, 52)), 72, 18, 46),
+    joca=("scout", dict(top=(72, 150, 140), head=(222, 176, 72)), 66, 22, 50),
+    teresa=("geologist", dict(top=(176, 92, 118), hair=(176, 172, 178)), 73, 16, 42),
+    rui=("angler", dict(top=(120, 146, 96), head=(92, 104, 122)), 74, 16, 44),
+    nara=("gardener", dict(top=(206, 120, 160), hair=(48, 44, 62)), 72, 19, 48),
+    davi=("angler", dict(top=(74, 104, 170), head=(196, 84, 70)), 74, 17, 46),
+    sonia=("geologist", dict(top=(216, 164, 70), hair=(112, 70, 50)), 73, 18, 46),
+    caio=("scout", dict(top=(150, 96, 178), head=(84, 98, 150)), 66, 22, 52),
+    bia=("gardener", dict(top=(112, 178, 112), hair=(224, 172, 96)), 72, 20, 50),
+    otavio=("guide", dict(top=(128, 146, 176)), 70, 15, 38),
+)
 OUTFITS = {
+    **{k: (q[0], dress(q[0], **q[1]), True) for k, q in VISITORS.items()},
     **{k: (q[0], dress(q[0], **q[1]), True) for k, q in EAST.items()},
     "duda": ("gardener", florist, True),
     "breno": ("angler", sailor, True),
@@ -506,5 +520,5 @@ def resident_rigs():
         )
         for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48), nico=(66, 24, 60),
                                                   lara=(72, 17, 50), tadeu=(76, 16, 44), ivo=(74, 18, 46), dalia=(73, 18, 48),
-                                                  duda=(72, 18, 74), breno=(74, 16, 72), celia=(73, 17, 78), otto=(66, 22, 80), nilo=(76, 16, 70), **{k: q[2:] for k, q in EAST.items()}).items()
+                                                  duda=(72, 18, 74), breno=(74, 16, 72), celia=(73, 17, 78), otto=(66, 22, 80), nilo=(76, 16, 70), **{k: q[2:] for k, q in {**EAST, **VISITORS}.items()}).items()
     }

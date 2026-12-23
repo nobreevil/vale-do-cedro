@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from math import sin
-from vale.world import contact, vale, shore, viridian, cities, pewter, east_rooms
+from vale.world import contact, vale, shore, viridian, cities, pewter, east_rooms, indoors
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -166,6 +166,8 @@ def room_key(g, k):
         return
     if k == pg.K_ESCAPE:
         leave(g)
+    elif k == pg.K_RETURN and indoors.interact(g):
+        pass
     elif (
         g.room == "lab" and k == pg.K_t and g.indoor.y <= 530 and g.room_note == SURVEY
     ):
@@ -233,6 +235,7 @@ def room_is(g, name):
 
 def room_step(g, dt, d):
     g.clock += dt
+    indoors.step(g, dt)
     if room_is(g, "vr_garden"):
         nursery.room_step(g, dt)
     if g.menu == "depot" or g.crib or g.birth:
@@ -311,6 +314,7 @@ def room_draw(g, s):
         image = interior(room)
     s.blit(image, (0, 0))
     fire(g, s, room)
+    indoors.back(g, s)
     if vale.here(g.pos) and room == "vr_shop":
         vale.life.merchant(g, s)
     if room == "vr_garden":
@@ -319,16 +323,19 @@ def room_draw(g, s):
     if g.net:
         from vale.net.online import place
         people += [(q.pos, q.hero, q) for q in g.net.visible(place(g))]
-        people.sort(key=lambda q: q[0].y)
     from vale.actors import looks
-    for at, hero, q in people:
+    for at, hero, q in sorted(people + [(at, draw, None) for at, draw in indoors.cast(g)], key=lambda v: v[0].y):
+        if callable(hero):
+            hero(s)
+            continue
         im, foot = looks.big(hero, q.look if q else g.look, g.clock, ROOM_SCALE)
         x, y = round(at.x), round(at.y)
         s.blit(_room_shadow(), (x - 42, y - 13))
         s.blit(im, (x - im.width // 2, y - foot))
     if g.net:
-        from vale.ui.chat import indoors
-        indoors(g, s, [(at, q) for at, _, q in people])
+        from vale.ui.chat import indoors as talk
+        talk(g, s, [(at, q) for at, _, q in people])
+    indoors.front(g, s)
     label = (
         "Sair"
         if g.indoor.y > 530
@@ -352,6 +359,7 @@ def room_draw(g, s):
         label = "Conversar • " + shore.PLACES[g.room][2]
     if g.crib:
         return
+    label = indoors.prompt(g) or label
     hint = "Enter    " + label + "   •   Esc    Voltar à rua"
     if label == "Aproxime-se do balcão":
         hint = label + "   •   Esc    Voltar à rua"

@@ -1483,15 +1483,9 @@ def shadow(w):
 
 @lru_cache(1)
 def reception():
-    """Staff stand behind the existing counter. Keep the runner clear to the door."""
-    scene = pg.transform.smoothscale(
-        pg.image.load(MAPS_DIR / "interno.png").convert(), (1236, 824)
-    )
-    room = scene.subsurface((68, 12, 1100, 660)).copy()
-    nurse = sprite(1, 85)
-    rect = nurse.get_rect(midbottom=(550, 291))
-    room.blit(nurse, rect, (0, 0, rect.width, 253 - rect.top))
-    return room
+    """O Centro Pokémon de todas as cidades do Vale. Quem atende é desenhado por `indoors`."""
+    from vale.world.pallet import interior
+    return interior("vr_care")
 
 
 def near(g):

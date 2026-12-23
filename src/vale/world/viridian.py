@@ -158,6 +158,7 @@ def serve(g, k):
                 profile, _, ready = party.stats(g, key)
                 g.reserve[key] = (profile.max_hp, ready)
         g.audio("clinic_ok")
+        g.healed_at, g.healed = g.clock, len(party.roster(g))
         if g.room == "r3_care" and "r3_camp" not in flags:
             flags.add("r3_camp")
             pr.save()

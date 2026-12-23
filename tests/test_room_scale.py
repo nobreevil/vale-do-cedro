@@ -12,7 +12,7 @@ def check():
     g.indoor = V(550, 448)
     bg = p.Surface((1100, 660))
     screen = bg.copy()
-    with patch.object(pallet, "interior", return_value=bg):
+    with patch.object(pallet, "interior", return_value=bg), patch.object(pallet.indoors, "back"):
         for direction in (V(0, -1), V(1, 0), V(0, 1), V(-1, 0)):
             g.hero.look(direction)
             pose = g.hero.pose(g.clock)[0]
