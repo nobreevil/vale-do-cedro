@@ -1,0 +1,93 @@
+CERULEAN, CASA DO BILL E VERMILION - PEDIDOS PARA O GEMINI
+==========================================================
+
+COMO USAR
+1. Em CADA conversa nova, anexe a imagem "referencia-cidades.png" (sao os seus predios de Viridian).
+2. Cole primeiro o texto REGRAS. Depois cole um pedido por vez (1 a 14).
+3. Os pedidos 2, 3, 4, 9, 10 e 11 tem DOIS predios na mesma imagem, lado a lado. Confira se eles nao se encostam.
+4. Se sair com texto errado, gente, chao ou sombra, peca: "refaca sem isso".
+5. Salve em PNG com o nome indicado, na maior qualidade, sem recortar nem reduzir.
+6. Junte tudo em um ZIP e me mande. Nao precisa tirar o fundo: eu tiro.
+
+Pode mandar em partes: 1 a 7 fecham Cerulean e a casa do Bill, 8 a 14 fecham Vermilion.
+Centro Pokemon, Mart, calcada, postes, bancos, paineis, maquinas, cercas e a maioria das arvores eu reaproveito.
+
+
+--- REGRAS (cole primeiro) ---
+
+Vou te pedir desenhos para um RPG 2D visto de cima, no estilo da imagem anexada. Siga sempre:
+- Mesmo estilo da referencia: pixel art pintada, muito detalhada, contorno escuro fino, cores vivas.
+- Mesmo angulo da referencia: fachada de frente para a camera, vista um pouco de cima, com o telhado aparecendo. Nada de vista isometrica ou em diagonal.
+- Luz do dia vindo de cima e da esquerda.
+- Mundo Pokemon moderno: paredes claras, vidro, telhas ou metal colorido, letreiros luminosos. Nada medieval: sem castelo, madeira rustica, palha, tochas, lampioes, brasoes ou bandeiras.
+- Fundo magenta liso (#FF00FF) em toda a volta. Sem chao, grama, calcada, sombra no chao, pessoas ou Pokemon. Nada de rosa ou roxo forte nos vidros.
+- Sem palavras escritas. Use simbolos.
+- Cada objeto inteiro dentro da imagem, com folga nas bordas, sem cortar nada.
+- Quando eu pedir dois predios, desenhe os dois lado a lado, do mesmo tamanho, apoiados na mesma linha, com um vao largo de magenta entre eles.
+- Imagem quadrada, na maior resolucao possivel.
+
+
+===== CERULEAN: cidade da agua, branca, azul-clara e turquesa, com canais e piscinas =====
+
+--- 1. ginasio_cerulean.png ---
+Um predio sozinho: ginasio Pokemon do tipo agua, grande, como um centro aquatico moderno. Paredes brancas com azulejos azul-claros, cobertura de vidro azul curva em forma de onda, entrada larga de vidro no centro com poucos degraus, duas quedas d'agua finas nas laterais da fachada e um grande emblema luminoso de gota com uma Pokebola sobre a porta.
+
+--- 2. bicicletas_flores.png ---
+Dois predios separados.
+Esquerda: loja de bicicletas, um andar alto. Paredes brancas com faixa turquesa, telhado metalico turquesa, porta de vidro no centro, vitrine com duas bicicletas coloridas, uma bicicleta parada na frente e um simbolo de bicicleta luminoso sobre a porta.
+Direita: floricultura, um andar. Paredes creme, telhado azul-claro de telhas, toldo listrado turquesa e branco, porta de vidro no centro, muitos vasos de flores na frente e um simbolo de flor luminoso sobre a porta.
+
+--- 3. casas_cerulean.png ---
+Dois predios separados.
+Esquerda: casa de familia de dois andares, paredes brancas, telhado azul-royal de telhas, porta amarela no centro, varandinha com vasos e uma caixa de correio azul na frente.
+Direita: predio de apartamentos estreito de tres andares, paredes azul-claras, varandas de vidro com plantas, telhado plano com jardim, porta de vidro no centro.
+
+--- 4. aquario_estacao.png ---
+Dois predios separados.
+Esquerda: aquario da cidade, dois andares. Paredes brancas, fachada com um enorme vidro curvo mostrando agua, corais e plantas aquaticas, sem peixes nem Pokemon, porta de vidro no centro e um simbolo de onda luminoso sobre a porta.
+Direita: estacao de tratamento de agua, um andar alto. Paredes brancas com faixa azul, telhado metalico azul, dois tanques redondos de metal com tubos na lateral, uma roda d'agua moderna de metal girando na outra lateral, porta de vidro no centro e um simbolo de gota luminoso.
+
+--- 5. casa_bill.png ---
+Um predio sozinho: casa do inventor Bill, no alto de um cabo a beira-mar, dois andares. Paredes brancas, telhado verde-azulado, cupula de observatorio com telescopio, antena parabolica grande, paineis solares, cabos arrumados na parede, porta de vidro no centro com uma luz azul em cima e uma maquina redonda de teletransporte com vidro ao lado da casa.
+
+--- 6. cerulean_pecas.png ---
+Uma folha com 8 objetos separados, em 4 colunas e 2 linhas, com bastante espaco entre eles, todos de frente e do mesmo estilo:
+linha 1: chafariz alto de Cerulean, branco e turquesa, com tres pratos de agua; salgueiro-chorao com copa verde-azulada e tronco visivel; arvore redonda com flores azul-claras e tronco visivel; arbusto redondo com flores brancas.
+linha 2: bicicletario de metal com tres bicicletas; pedalinho em forma de Lapras vazio, visto de lado; vaso moderno branco com planta de folhas largas; luminaria baixa redonda turquesa acesa.
+
+--- 7. ponte_praca_cerulean.png ---
+Dois objetos bem separados, um em cima e outro embaixo.
+Em cima: um trecho reto e comprido de ponte moderna visto de cima, na horizontal, com piso de tabuas claras lisas, guarda-corpo branco com detalhes dourados nos dois lados e as pontas retas, para eu emendar varios iguais.
+Embaixo: um piso circular decorado visto de cima, em forma de oval deitado (altura = 70% da largura): praca de pedra branca e azul com o desenho de uma onda dentro de uma Pokebola e um anel de luz turquesa na borda.
+
+
+===== VERMILION: cidade do porto, laranja, creme e azul-marinho, com luzes amarelas =====
+
+--- 8. ginasio_vermilion.png ---
+Um predio sozinho: ginasio Pokemon do tipo eletrico, grande, como uma usina moderna. Paredes cinza-escuras com faixas amarelas, telhado metalico azul-marinho, duas bobinas eletricas altas com luz amarela nos cantos, tubos de vidro com raios nas laterais, entrada larga de vidro no centro e um grande emblema luminoso de raio com uma Pokebola sobre a porta.
+
+--- 9. clube_mercado.png ---
+Dois predios separados.
+Esquerda: clube dos fas de Pokemon, dois andares, elegante. Paredes creme, telhado vermelho-coral, varanda com guarda-corpo dourado, porta dupla de vidro no centro, trofeus aparecendo nas janelas e um simbolo de coracao com Pokebola luminoso sobre a porta.
+Direita: mercado de peixe do porto, um andar. Paredes brancas com azulejos azuis, telhado laranja, toldo listrado laranja e branco, porta de vidro no centro, balcoes com gelo e caixas na frente e um simbolo de peixe luminoso sobre a porta.
+
+--- 10. casas_vermilion.png ---
+Dois predios separados.
+Esquerda: casa de marinheiro de dois andares, paredes creme, telhado laranja de telhas, porta azul-marinho no centro, janelas redondas no andar de cima e uma boia salva-vidas na parede.
+Direita: hotel do porto de tres andares, paredes brancas, telhado azul-marinho, varandas, marquise de vidro na entrada, porta de vidro no centro e um simbolo de cama luminoso na fachada.
+
+--- 11. terminal_navio_diglett.png ---
+Dois predios separados.
+Esquerda: terminal de passageiros do porto, largo, um andar alto. Paredes brancas com faixa azul-marinho, muito vidro, telhado metalico curvo laranja, porta de vidro no centro, painel digital de horarios e um simbolo de navio luminoso sobre a porta.
+Direita: centro de visitantes de uma caverna, um andar pequeno, encostado em rochas marrons. Paredes claras, telhado marrom, porta de vidro no centro, capacetes e lanternas na vitrine e um simbolo de montanha luminoso sobre a porta.
+
+--- 12. navio.png ---
+Um objeto sozinho, na horizontal, ocupando quase toda a largura: navio de cruzeiro moderno e luxuoso visto de lado e um pouco de cima, casco branco com faixa azul-marinho e linha dourada, tres conveses com janelas acesas, duas chamines vermelhas com uma Pokebola, piscina no convés de cima e uma escada de embarque no centro. O navio inteiro, da proa a popa, sem agua.
+
+--- 13. vermilion_pecas.png ---
+Uma folha com 8 objetos separados, em 4 colunas e 2 linhas, com bastante espaco entre eles, todos de frente e do mesmo estilo:
+linha 1: guindaste de porto amarelo, inteiro; palmeira fina e alta com copa compacta; arvore redonda com flores alaranjadas e tronco visivel; arbusto redondo verde-escuro bem aparado.
+linha 2: dois conteineres empilhados, um azul e um laranja; ancora grande de metal sobre pedestal moderno; caixa de transformador eletrico cinza com simbolo de raio; poste de amarracao de navio com corda enrolada.
+
+--- 14. praca_vermilion.png ---
+Um piso circular decorado visto de cima, em forma de oval deitado (altura = 70% da largura): praca de pedra creme e azul-marinho com uma rosa dos ventos e uma Pokebola no centro e um anel de luz amarela na borda. Fundo magenta em volta.

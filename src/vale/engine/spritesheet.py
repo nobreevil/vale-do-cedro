@@ -61,7 +61,7 @@ def _metadata(actor_id):
         # Pouco maior que a espécie, na escala da folha própria.
         field = get_catalog().species[get_catalog().megas[actor_id]["base"]]["field"]
         tall = field["height"] * field["factor"]
-        tall *= 1.25 if tall < 120 else 1.1
+        tall *= 1.25
         meta["factor"] = min(tall / meta["box"][1], 214 / meta["box"][0])
         lift = 14 + (9 if meta["hovering"] else 0)
         meta["tall"] = round(meta["box"][1] * meta["factor"]) + lift       # parado, para o nome

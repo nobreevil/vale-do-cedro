@@ -36,5 +36,13 @@ for base, middle, final in (
     ("bulbasaur", "ivysaur", "venusaur"),
 ):
     assert height(base) < height("trainer") < height(middle) < height(final)
-for big in ("charizard", "venusaur", "onix", "gyarados"):
-    assert height(big) > 2 * height("trainer"), big
+# O usuário achou o Blastoise gigantesco. Só Onix e Gyarados passam de duas vezes a altura de Kaio.
+hero = height("trainer")
+giants = [sid for sid, sp in get_catalog().species.items() if sp["size_class"] == "gigante"]
+assert sorted(giants) == ["gyarados", "onix"], giants
+for sid in get_catalog().species:
+    assert sid in giants or height(sid) <= 1.95 * hero, (sid, height(sid) / hero)
+assert 1.2 * hero < height("blastoise") < 1.5 * hero, height("blastoise") / hero
+assert height("blastoise") <= 1.1 * height("golduck")
+for mega in get_catalog().megas:
+    assert mega == "mega_gyarados" or height(mega) <= 2.2 * hero, (mega, height(mega) / hero)

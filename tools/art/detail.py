@@ -202,7 +202,7 @@ def build():
         if sid not in species or sid == "stantler":
             continue
         span = species[sid]["field"]["span"]
-        scale = 3 if span >= 144 or (ride and src.parent.name == "fly") else 2
+        scale = 3 if span >= 108 or (ride and src.parent.name == "fly") else 2
         bake(src, scale)
         index[src.relative_to(ASSETS).as_posix()] = hashlib.sha256(
             src.read_bytes()

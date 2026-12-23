@@ -113,7 +113,7 @@ def render(s,g,h,b,f):
     p.draw.ellipse(ghost,(102,246,255,round(125*k)),(4,4,36,16))
     s.blit(ghost,(round(sc.x-22),round(sc.y-16)))
  # Preserve the trainer's position when a tall companion walks in front.
- if not g.field.busy and b.y>h.y and g.companion.rig.tag>125:
+ if not g.field.busy and b.y>h.y and g.companion.rig.tag>90:
   head=h-V(0,g.hero.rig.tag*.65)
   x,y=round(head.x-b.x+turtle.get_width()/2),round(head.y-b.y+g.companion.rig.anchor)
   if turtle.get_rect().collidepoint(x,y) and turtle.get_at((x,y)).a>100:

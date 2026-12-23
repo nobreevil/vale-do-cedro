@@ -94,8 +94,8 @@ def get_catalog() -> Catalog:
         span = metrics["span"]
         factor = span / max(metrics["width"],metrics["height"])
         w,h = (round(metrics[key]*factor) for key in ("width","height"))
-        sp["size_class"] = ("pequeno" if span<60 else "médio" if span<100 else
-                            "grande" if span<160 else "gigante")
+        sp["size_class"] = ("pequeno" if span<60 else "médio" if span<90 else
+                            "grande" if span<135 else "gigante")
         sp["field"] = dict(metrics, factor=factor)
         footprint = min(w,round(h*1.45))
         sp["rig"].update(shadow=[max(10,round(footprint*.37)),max(4,round(footprint*.105))],

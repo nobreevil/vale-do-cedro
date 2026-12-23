@@ -103,6 +103,8 @@ def extent(sid):
 
 def pose(mode, sid, row, col):
     size = round(extent(sid) * {"Fly": 1.21, "Ride": 1.08, "Surf": 1.0}[mode])
+    if extent(sid) > 90:        # quem carrega gente nunca fica apertado sob o treinador
+        size = max(size, {"Fly": 138, "Ride": 120}.get(mode, 0))
     im = scaled(mode, sid, 3 * row + col, size)
     if mode == "Fly":
         x, beats, front, back = FLIGHT[sid]

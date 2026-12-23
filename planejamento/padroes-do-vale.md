@@ -210,6 +210,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Quatro andares ligados ao Monte Lua (níveis 22 a 100), doze contratos, nível, vocação e ofício do treinador, viajantes nas estradas e terminais nas cidades. As cidades novas vêm no pacote seguinte, com desenhos do usuário.
 - Como verificar. Executar `tests/test_depths.py` e `tests/test_career.py` e comparar com `previews/progresso-e-mundo.mp4`.
 
+### Escala dos Pokémon, aguardando avaliação
+
+- Pedido em 23/12/2026: "o blastoise ta gigantesco, muito maior que os outros pokemons".
+- Alcance. As 151 espécies, as Megas e as montarias. Os pequenos não mudaram. Os grandes foram reduzidos na mesma curva, e só Onix e Gyarados continuam gigantes. Substitui a escala em que Charizard e Venusaur passavam de duas vezes a altura de Kaio.
+- Como verificar. Executar `tests/test_field_sizes.py` e comparar com `previews/escala-pokemon.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.
