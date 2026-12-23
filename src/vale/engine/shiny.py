@@ -7,7 +7,7 @@ from vale.engine.stage import along, sharp
 from vale.gameplay.combat import star, dot
 
 # Cor Shiny de cada espécie, parte por parte: `de-até:para,saturação,brilho`, em graus de matiz.
-# `g` pinta o que é cinza. O que não aparece aqui, os brancos e o contorno ficam como são.
+# Um quarto número é a saturação mínima, para a chama mudar sem levar o corpo claro junto. `g` pinta o que é cinza. O que não aparece aqui, os brancos e o contorno ficam como são.
 COLORS = {}
 for _line in """
 bulbasaur 80-215:92,.9,1.1
@@ -86,8 +86,8 @@ tentacruel 160-260:290,.7,1.1 320-20:112,1,1
 geodude 0-65:45,2.2,1.12 g:44,.4,1.1
 graveler 0-65:45,2.4,1.12 g:44,.42,1.1
 golem 0-65:45,2.4,1.12 g:43,.5,1.15
-ponyta 340-46:212,1.05,1.1
-rapidash 340-46:225,.3,1.05
+ponyta 340-60:212,1.05,1.1,.52
+rapidash 340-60:225,.3,1.05,.52
 slowpoke 310-20:290,.9,1.05
 slowbro 310-10:286,.9,1.05
 magnemite 180-250:44,2.2,1.15 g:44,.42,1.1
@@ -238,7 +238,7 @@ def _recolor(surf: p.Surface, species_id: str, framed: bool = False) -> p.Surfac
     if framed:
         seen &= ~_backdrop(h, s, v)
     h2, s2, v2, deg = h.copy(), s.copy(), v.copy(), h * 360.0
-    for span, hue, sat, light in COLORS.get(species_id, ()):
+    for span, hue, sat, light, *least in COLORS.get(species_id, ()):
         if span is None:
             part = seen & (s < 0.15)
             h2[part], s2[part] = hue / 360.0, sat
@@ -246,7 +246,7 @@ def _recolor(surf: p.Surface, species_id: str, framed: bool = False) -> p.Surfac
             lo, hi = span
             wide = (hi - lo) % 360 or 360
             off = (deg - lo) % 360
-            part = seen & (s >= (0.15 if wide < 360 else 0.02)) & (off <= wide)
+            part = seen & (s >= (least[0] if least else 0.15 if wide < 360 else 0.02)) & (off <= wide)
             h2[part] = ((hue + (off[part] - wide / 2) * 0.25) % 360) / 360.0
             s2[part] = np.clip(s[part] * sat, 0.0, 1.0)
         v2[part] = np.clip(v[part] * light, 0.0, 1.0)

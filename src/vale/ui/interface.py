@@ -607,9 +607,8 @@ def hud_rects(g):
     else:
         out += dock.rects(g)
         out.append(TRAY_BOX)
-    from vale.ui import evolve, tutorial
-    if r := evolve.card_rect(g):
-        out.append(r)
+    from vale.ui import evolve, trophy, tutorial
+    out += [r for r in (evolve.card_rect(g), trophy.card_rect(g)) if r]
     if g.tactical and tutorial.visible(g) and tutorial.tutorial.lines(g):
         out.append(tutorial.RECT)
     return out
@@ -1046,8 +1045,9 @@ def world(g, s, icon):
             toast(s, text, 640 if g.bag else 547)
     if g.bag:
         bag(g, s)
-    from vale.ui import evolve
+    from vale.ui import evolve, trophy
     evolve.card_draw(g, s)
+    trophy.card_draw(g, s)
 
 
 # ----- Centro Pokémon da simulação antiga -----------------------------------

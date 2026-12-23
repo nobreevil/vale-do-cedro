@@ -1,4 +1,4 @@
-from vale.gameplay import flow, party, peril
+from vale.gameplay import flow, party, peril, prize
 from vale.engine import mega_fx, rise_fx
 from vale.engine import alive, body, faint, field_fx, foe_fx, nightlife, strikes
 from vale.engine.lighting import Lighting
@@ -67,6 +67,7 @@ def render(s,g,h,b,f):
   back,when=g.rebound
   b+=back*(1-fade(t,when,when+.3))
   if back.length()>12:lean=lean+body.hop(t-when)
+ if 0<=t-g.joy<2*prize.HOP and not firing and not g.pet_down:lean=lean+body.hop((t-g.joy)%prize.HOP,prize.HOP)
  if g.companion.rig is RIGS['stantler']:
   turtle,muzzles=body.pose(g.companion,t,lean,ram=brace,shock=hurt)
  else:

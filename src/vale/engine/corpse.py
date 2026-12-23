@@ -11,6 +11,7 @@ from vale.gameplay.capture import BALL_COLORS, RADIUS, WORLD_SIZE, world_frame
 from vale.gameplay.combat import C, fade, unit
 
 WIN, MISS = (84, 255, 158), (255, 92, 78)
+GOLD, PALE = (255, 206, 84), (255, 244, 205)
 
 
 def draw(s, g, cam):
@@ -65,12 +66,14 @@ def ball(s, g, b, foot, cam):
         im = world_frame(q.ball, 2, WORLD_SIZE, q.src.x > b.pos.x)
         s.blit(im, im.get_rect(center=end))
         return
-    fall = unit((age - shut) / .12) ** 2
+    fall = unit((age - shut) / bodies.LAND) ** 2
     at = end.lerp(foot - V(0, RADIUS), fall)
-    beat, side = age - shut - .12, 0.
-    if 0 <= beat < bodies.ROCK * q.rocks:
-        n = int(beat / bodies.ROCK)
-        side = (-1) ** n * sin(pi * (beat / bodies.ROCK - n)) ** 2
+    beat, side = age - shut - bodies.LAND, 0.
+    if 0 <= beat < q.beat * q.rocks:
+        n = int(beat / q.beat)
+        k = beat - n * q.beat
+        side = (-1) ** n * sin(pi * k / bodies.ROCK) ** 2 if k < bodies.ROCK else 0.
+        hush(s, q, foot, at, n, k)
     e = age - q.result
     tilt = round(side * 32 / 4) * 4
     if e >= 0 and not q.won:                # abre e solta
@@ -87,14 +90,66 @@ def ball(s, g, b, foot, cam):
         return
     im = p.transform.rotate(world_frame(q.ball, 0, WORLD_SIZE), -tilt)
     if e >= 0:
+        if q.tier and g.effects:
+            feast(s, foot, e, q.tier)
         k = unit(e / .6)
         strikes.glow(s, at, 34, WIN, .9 * (1 - k * .6))
         strikes.ring(s, foot, 14 + 34 * k, WIN, 3 * (1 - k))
         for i in range(6):
             a = i * pi / 3 + .4
             strikes.glow(s, at + V(cos(a) * 34 * k, sin(a) * 18 * k - 26 * k), 7 * (1 - k) + 2, (255, 226, 120), 1 - k)
-        out = fade(e, bodies.SHOW - .25, bodies.SHOW)
+        out = fade(e, q.show - .25, q.show)
         if out:
             im = im.copy()
             im.set_alpha(round(255 * (1 - out)))
     s.blit(im, im.get_rect(center=at + V(side * 5, 0)))
+    if e >= 0:
+        pips(s, q, foot, 3, e, WIN)
+
+
+def hush(s, q, foot, at, n, k):
+    """Entre um balanço e outro: a luz do botão pulsa e, nos raros, um anel se fecha em volta."""
+    pips(s, q, foot, n + (k > bodies.ROCK * .5), 0, GOLD)
+    wait = unit((k - bodies.ROCK) / max(.01, q.beat - bodies.ROCK))
+    if 0 < wait < 1:
+        strikes.glow(s, at, 9 + 9 * q.tier + 5 * n * sin(pi * wait), (255, 96, 84), .45 + .4 * sin(pi * wait))
+        if q.tier:
+            strikes.ring(s, foot, 16 + (34 + 10 * q.tier) * (1 - wait), GOLD, 2.4 * sin(pi * wait))
+
+
+def pips(s, q, foot, lit, e, tone):
+    """Três luzes sobre a Pokébola: uma por balanço. Na captura ficam verdes e somem."""
+    fades = 1 - unit((e - .45) / .3)
+    if fades <= .05:
+        return
+    for i in range(3):
+        x, y = foot.x + (i - 1) * 11, foot.y - 40
+        p.draw.circle(s, (24, 26, 30), (x, y), 4 * fades)
+        if i < lit:
+            strikes.glow(s, V(x, y), 8 * fades, tone, .7)
+            p.draw.circle(s, tone, (x, y), 2.8 * fades)
+        else:
+            p.draw.circle(s, (104, 110, 120), (x, y), 2.2 * fades)
+
+
+def feast(s, foot, e, tier):
+    """Raro e Shiny: coluna de luz, ondas e brilhos que sobem e caem em volta."""
+    from vale.engine import rise_fx
+    from vale.ui.trophy import gleam
+    level = round(8 * unit(e / .1) * (1 - fade(e, .5 + .3 * tier, 1. + .5 * tier)))
+    if level:
+        im = rise_fx.beam(44 + 26 * tier, 130 + 50 * tier, level)
+        s.blit(im, im.get_rect(midbottom=(round(foot.x), round(foot.y + 6))))
+    for i in range(1 + tier):
+        k = unit((e - .16 * i) / .7)
+        if 0 < k < 1:
+            strikes.ring(s, foot, 14 + (46 + 24 * tier) * k, GOLD, 4 * (1 - k))
+    span = .9 + .5 * tier
+    for i in range(12 * tier + 4):
+        k = unit((e - .03 * (i % 5)) / (span * (.7 + .3 * (i * .618 % 1))))
+        if not 0 < k < 1:
+            continue
+        a = i * 2.4
+        far = (34 + 62 * (i * .37 % 1)) * (.7 + .3 * tier)
+        gleam(s, foot.x + cos(a) * far * (1 - (1 - k) ** 2), foot.y - 14 - (60 + 26 * tier) * sin(pi * k * .8) * (.5 + .5 * (i * .73 % 1)) + 20 * sin(a) * k,
+              (5 + 4 * tier * (i * .53 % 1)) * sin(pi * k) + 1)

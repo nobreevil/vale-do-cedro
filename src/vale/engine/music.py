@@ -13,7 +13,7 @@ LEVEL = dict(cerulean=.46, porto=.42, cedros=.51, cidade=.44, gruta=.5, lua=.48,
 BATTLES = ('batalha', 'treinador')
 TOWNS = {**dict.fromkeys(('Pallet', 'Viridian', 'Pewter'), 'cidade'), 'Cerulean': 'cerulean', 'Vermilion': 'porto', 'Porto de Vermilion': 'porto'}
 HOLD = 2.6        # segundos sem inimigos antes de a música do lugar voltar
-JINGLES = ('won', 'evolve', 'level', 'evo_rise', 'evo_done', 'catch', 'clinic_ok', 'dance')
+JINGLES = ('won', 'evolve', 'level', 'evo_rise', 'evo_done', 'won_rare', 'won_shiny', 'catch', 'clinic_ok', 'dance')
 PAVED = ('ce_aqua', 'ce_water', 'ce_bike', 'bill', 've_diglett', 've_fish', 've_ferry', 'vr_forge', 'pw_museum', 'pw_mason', 'lab', 'mill', 'baker', 'archive', 'beacon', 'wharf', 'herbs')   # interiores com piso de pedra ou ladrilho
 STRIDE = .34      # volume dos passos em relação aos efeitos
 

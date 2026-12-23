@@ -222,6 +222,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Quatro andares ligados ao Monte Lua (níveis 22 a 100), doze contratos, nível, vocação e ofício do treinador, viajantes nas estradas e terminais nas cidades. As cidades novas vêm no pacote seguinte, com desenhos do usuário.
 - Como verificar. Executar `tests/test_depths.py` e `tests/test_career.py` e comparar com `previews/progresso-e-mundo.mp4`.
 
+### Captura com suspense e festa, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Pode"): mais suspense nos balanços e comemoração própria para raro e Shiny.
+- Alcance. Todo lance no corpo, no jogo sozinho e no mundo online. Raros e Shiny balançam mais devagar. Raro tem luz dourada, vinheta e cartão, e Shiny tem também uma cena depois da luta. As chances de captura não mudaram. Corrige as manchas da Ponyta e da Rapidash Shiny.
+- Como verificar. Executar `tests/test_prize.py` e comparar com `previews/captura.mp4`.
+
 ### Escala dos Pokémon, aguardando avaliação
 
 - Pedido em 23/12/2026: "o blastoise ta gigantesco, muito maior que os outros pokemons".

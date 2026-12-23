@@ -12,10 +12,10 @@ from pygame import Vector2 as V
 
 from vale import controls
 from vale.game import Game, ensure_display
-from vale.gameplay import gear
+from vale.gameplay import gear, prize
 from vale.gameplay.progress import Growth
 from vale.settings import Settings
-from vale.ui import career, atlas, focus, goals, interface as ux, nursery, osk, summary
+from vale.ui import career, atlas, focus, goals, interface as ux, nursery, osk, summary, trophy
 from vale.ui.options import OptionsMenu
 from vale.ui.title import TitleScreen
 from vale.ui.wardrobe import Wardrobe
@@ -86,13 +86,19 @@ def sheet(g):
     g.keydown(p.K_i)
 
 
+def shiny(g):
+    uid, _ = g.progress.add_captured('ponyta', 20, shiny=True)
+    trophy.show(g, prize.Prize(uid, 'ponyta', 20, 2, True, 'Equipe, F2', g.t))
+    g.trophy.age = trophy.OPEN + 1
+
+
 WINDOWS = dict(
     mochila=lambda g: setattr(g, 'bag', True), equipar=lambda g: (setattr(g, 'bag', True), setattr(g, 'bag_tab', 2)),
     pausa=lambda g: setattr(g, 'paused', True), contratos=lambda g: setattr(g, 'board', True), objetivos=goals.show, mapa=atlas.show,
     loja=lambda g: g.open_shop(), ficha=summary.show, escolher_item=sheet, creche=crib, pc=pc,
     carreira=career.show, pokedex=lambda g: ux.dex_select(g, 6), ginasio=lambda g: setattr(g, 'trial', 'offer'),
     opcoes=lambda g: setattr(g, 'options', OptionsMenu(Settings(None))), aparencia=lambda g: setattr(g, 'wardrobe', Wardrobe((0, 2) + (0,) * 8)),
-    exploracao=lambda g: setattr(g.field, 'menu', True))
+    exploracao=lambda g: setattr(g.field, 'menu', True), shiny=shiny)
 for name, show in WINDOWS.items():
     g = journey()
     show(g)

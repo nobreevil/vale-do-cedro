@@ -123,7 +123,7 @@ body.busy = 0
 w.rng.random = lambda: 0.
 send('ball', m='pokeball')
 assert seat.lucky == 1 and not w.wilds.bodies and not any('Shiny' in q.get('text', '') for q in heard)
-for _ in range(40):
+for _ in range(60):             # o suspense do Shiny dura mais de 5 s
     w.tick(.1)
 assert any('capturou' in q.get('text', '') for q in heard), 'todos ficam sabendo quando a Pokébola fecha'
 

@@ -11,14 +11,12 @@ from dataclasses import dataclass
 from pygame import Vector2 as V
 
 from vale.engine import faint
-from vale.gameplay import capture, career, rules
+from vale.gameplay import capture, career, prize, rules
 from vale.gameplay.combat import fade
 
 REACH = 420         # até onde Kaio lança
 NEAR = 330          # distância em que o botão já indica o corpo
-FLY, SUCK = .36, .34            # voo da Pokébola e sucção do corpo
-ROCK = .34                      # duração de cada balanço
-SHOW = .75                      # resultado na tela
+FLY, SUCK, LAND, ROCK = rules.BALL_FLY, rules.BALL_SUCK, rules.BALL_LAND, rules.BALL_ROCK       # voo, sucção, queda e balanço
 
 
 @dataclass
@@ -28,6 +26,7 @@ class Throw:
     src: V
     won: bool
     mine: bool = True
+    tier: int = 0
     told: int = 0
 
     @property
@@ -36,7 +35,16 @@ class Throw:
 
     @property
     def result(self):
-        return FLY + SUCK + .12 + ROCK * self.rocks
+        return FLY + SUCK + LAND + self.beat * self.rocks
+
+    @property
+    def beat(self):
+        """Um balanço e a espera depois dele. Na espera ninguém sabe ainda se virá outro."""
+        return ROCK + rules.BALL_REST[self.tier]
+
+    @property
+    def show(self):
+        return rules.BALL_SHOW[self.tier if self.won else 0]
 
 
 @dataclass
@@ -93,6 +101,15 @@ def pick(g, pt):
     return min(near, key=lambda b: b.pos.distance_to(pt), default=None)
 
 
+def watched(g):
+    """Fora da luta a câmera pende para a Pokébola que Kaio lançou, para ela não ficar atrás de um painel."""
+    own = [b for b in g.bodies if b.throw and b.throw.mine]
+    if not own:
+        return None
+    b = max(own, key=lambda b: (b.throw.tier, b.throw.born))
+    return (b.pos - g.pos) * .6 * fade(g.t - b.throw.born, 0, .6)
+
+
 def odds(g, body, ball, berry=False):
     from vale.gameplay import tutorial
     chance = rules.body_chance(ball, body.species, berry, body.status, body.shiny, career.skill(g.progress.journal, 'rastreador'))
@@ -134,7 +151,7 @@ def launch(g, body, ball, won):
     pr.save()
     g.berry_buff = False
     g.bag = False
-    body.throw = Throw(ball, g.t, g.pos + V(26 if body.pos.x > g.pos.x else -26, -49), won)
+    body.throw = Throw(ball, g.t, g.pos + V(26 if body.pos.x > g.pos.x else -26, -49), won, tier=rules.prize_tier(body.species, body.shiny))
     g.tossed = g.t
     g.hero.look(body.pos - g.pos)
     g.audio('toss')
@@ -142,7 +159,7 @@ def launch(g, body, ball, won):
 
 def foreign(g, body, src, ball, won):
     """Pokébola de outro treinador no mundo online."""
-    body.throw = Throw(ball, g.t, src, won, False)
+    body.throw = Throw(ball, g.t, src, won, False, rules.prize_tier(body.species, body.shiny))
 
 
 def step(g):
@@ -154,17 +171,19 @@ def step(g):
             continue
         b.fall.tone = capture.BALL_COLORS[q.ball][0]
         b.fall.drawn = fade(g.t - q.born, FLY, FLY + SUCK) - (0 if q.won else fade(g.t - q.born, q.result, q.result + .3))
-        b.fall.stay = max(b.fall.stay, g.t - b.fall.born + 1.2)     # não some no meio do lance
+        b.fall.stay = max(b.fall.stay, g.t - b.fall.born + 1.2 + q.show)     # não some no meio do lance
         age = g.t - q.born
         near = b.pos.distance_to(g.pos) < 620
-        beats = [(FLY, 'beam')] + [(FLY + SUCK + .12 + ROCK * i, 'rock') for i in range(q.rocks)] + [(q.result, 'won' if q.won else 'lost')]
+        beats = [(FLY, 'beam')] + [(FLY + SUCK + LAND + q.beat * i + late, key) for i in range(q.rocks)
+                                   for late, key in ((0, 'rock'), (ROCK, f'hush{min(i, 2)}'))[:2 if q.tier else 1]]
+        beats.append((q.result, ('won', 'won_rare', 'won_rare')[q.tier] if q.won else 'lost'))
         while q.told < len(beats) and age >= beats[q.told][0]:
             if near:
                 g.audio(beats[q.told][1])
             q.told += 1
             if q.told == len(beats):
                 settle(g, b)
-        if age >= q.result + SHOW:
+        if age >= q.result + q.show:
             b.throw = None
             if q.won or b.balls <= 0:
                 b.fall.stay = 0 if q.won else g.t - b.fall.born - .78
@@ -188,10 +207,11 @@ def settle(g, b):
             g.msg(f'O {name} Shiny resistiu. Mais {b.balls} ' + ('tentativas' if b.balls > 1 else 'tentativa'))
         return
     from vale.world import east
+    new = b.species not in g.progress.caught
     uid, dest = g.progress.add_captured(b.species, b.level, ivs=b.traits['ivs'], nature=b.traits['nature'], shiny=b.shiny, rng=g.roll,
                                         location=east.region(g))
     g.catch_chain += 1
-    g.popup(b.pos - V(0, 52), 'CAPTURADO!', '8dffb4', 19, 1.2)
+    prize.award(g, b, uid, dest, new, q.tier)
     g.earn(round(75 * capture.chain_bonuses(g.catch_chain)['xp_mult']))
     more = f'   •   Série ×{g.catch_chain}!' if g.catch_chain >= 2 else ''
     where = f'entrou na equipe (F{len(g.progress.party_uids)})' if dest == 'party' else f'foi para {dest}'

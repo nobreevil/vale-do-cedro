@@ -312,8 +312,24 @@ SHINY_CATCH = .08           # a chance normal vale só esta parte
 SHINY_REST = .1             # vida que ele recupera ao escapar da Pokébola, só nos roteiros antigos
 SHINY_BALLS = 5             # Pokébolas que o corpo de um Shiny aceita. Os outros aceitam uma
 BODY_TIME, BODY_SHINY = 22., 45.    # quanto o corpo fica no chão
-BALL_TIME = 2.6             # voo, balanços e resultado
 BODY_OWNER = 8.             # online: só quem ajudou lança durante este tempo
+
+
+# Tempos do lance, iguais no jogo e no servidor. Quanto mais raro, maior o suspense entre os balanços.
+BALL_FLY, BALL_SUCK, BALL_LAND, BALL_ROCK = .36, .34, .12, .34
+BALL_REST, BALL_SHOW = (.14, .34, .56), (.75, 1.1, 1.7)
+RARE_RATE = 45              # taxa oficial de captura que já conta como rara
+
+
+def prize_tier(species, shiny=False):
+    """Peso da captura: 0 comum, 1 raro, 2 Shiny."""
+    return 2 if shiny else int(get_catalog().species[species].get('catch_rate', 120) <= RARE_RATE)
+
+
+def ball_time(species, shiny, won):
+    """Do lance até o fim do resultado."""
+    tier = prize_tier(species, shiny)
+    return BALL_FLY + BALL_SUCK + BALL_LAND + (BALL_ROCK + BALL_REST[tier]) * (3 if won else 2) + (BALL_SHOW[tier] if won else BALL_SHOW[0])
 
 
 def body_chance(ball, species, berry=False, status=None, shiny=False, skill=1.):

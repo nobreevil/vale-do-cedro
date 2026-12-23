@@ -402,7 +402,7 @@ class Wilds:
             won = self.world.rng.random() < rules.body_chance(ball, species, msg.get('b') is True, body.kind, rare,
                                                                       career.skill(me.hands.journal, 'rastreador'))
             body.balls -= 1
-            body.busy = t + rules.BALL_TIME
+            body.busy = t + rules.ball_time(species, rare, won)
             if won:
                 me.hands.fresh[species] = body.traits['level']
                 self.world.feats.fell(w, [me.id], me.id)
