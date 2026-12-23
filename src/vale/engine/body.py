@@ -5,7 +5,7 @@ passo aparece, quanto o corpo abaixa, inclina e sai do chão. Não guarda estado
 câmera lenta e mundo online funcionam sozinhos. Nunca muda dano, alcance ou o
 instante do impacto. Vale para toda espécie, sem cadastro.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from math import asin, cos, degrees, pi, radians, sin
 
@@ -26,6 +26,9 @@ LOW = ('Skull Bash', 'Zen Headbutt', 'Megahorn', 'Take Down', 'Quick Attack')   
 TWIRL = {'Rapid Spin': 2, 'Aqua Tail': 1}                       # voltas do corpo
 
 
+READY, HIT, CAST, HURT = 1, 2, 3, 4     # colunas de actions.png
+
+
 @dataclass
 class Stance:
     squat: float = 0        # -1 esticado, 1 agachado
@@ -35,10 +38,11 @@ class Stance:
     gait: int = 0           # 1 a 4: passo desenhado; 0 deixa o repouso
     turn: int = 0           # oitavos de volta
     dust: float | None = None
+    act: int = 0            # pose de luta desenhada, para quem tem: READY, HIT, CAST ou HURT
 
     def __add__(self, o):
         return Stance(self.squat + o.squat, self.lean + o.lean, self.sway + o.sway, max(self.lift, o.lift),
-                      self.gait or o.gait, self.turn or o.turn, o.dust if self.dust is None else self.dust)
+                      self.gait or o.gait, self.turn or o.turn, o.dust if self.dust is None else self.dust, self.act or o.act)
 
 
 def reach(move, age, early=0):
@@ -76,36 +80,37 @@ def charge(move, age, far, hovering=False, early=0, warn=0):
         # Agacha e puxa o corpo para trás. No aviso longo, cisca o chão.
         k = unit((age + warn) / max(.05, min(.35, start + warn)))
         paw = 1 + 2 * (int((age + warn) / .13) % 2) if warn > .4 and not hovering else 1
-        return Stance(k, -14 * k, 2.5 * sin(age * 21) * k, 0, paw if k > .4 else 0)
+        return Stance(k, -14 * k, 2.5 * sin(age * 21) * k, 0, paw if k > .4 else 0, act=READY)
     low = move.name in LOW
     if age < move.impact:
         k = unit((age - start) / (move.impact - start))
         n = max(1, min(3, round(far / BOUND)))
         beat = k * n
+        act = HIT if beat > n - .85 else 0          # o último pulo já é o golpe
         up = sin(pi * (beat % 1))
         if hovering:
-            return Stance(-.3, 20 * unit(k * 3), 8 * sin(k * 7), 12 * sin(pi * k), 1 + int(age / .05) % 4, spun(move, age))
+            return Stance(-.3, 20 * unit(k * 3), 8 * sin(k * 7), 12 * sin(pi * k), 1 + int(age / .05) % 4, spun(move, age), act=act)
         if move.name in LEAP:
-            return Stance(-.5 + .3 * k, 16 * cos(pi * k), 0, LEAP[move.name] * sin(pi * k ** .8), 1 if k < .6 else 3, spun(move, age))
+            return Stance(-.5 + .3 * k, 16 * cos(pi * k), 0, LEAP[move.name] * sin(pi * k ** .8), 1 if k < .6 else 3, spun(move, age), act=act)
         # Estica no ar, encolhe ao tocar o chão, trocando as patas a cada pulo.
         side = 1 if int(beat) % 2 else -1
         return Stance(.7 - 1.5 * up, (26 if low else 21) - 9 * up, 9 * side * up, (6 if low else 14) * up,
-                      (1 if side < 0 else 3) if up > .45 else 2, spun(move, age), beat * pi)
+                      (1 if side < 0 else 3) if up > .45 else 2, spun(move, age), beat * pi, act)
     since = age - move.impact
     if since < HOLD:
         k = sin(pi * since / HOLD)
         if move.name in LEAP:
-            return Stance(1, 0, 0, 0, 2)
+            return Stance(1, 0, 0, 0, 2, act=HIT)
         if move.name == 'Bite':
-            return Stance(.3 + .4 * k, 12 + 14 * k, 9 * k, 0, 1)
-        return Stance(.25, 22 + 6 * k, 6 * k, 0, 3, spun(move, age))
+            return Stance(.3 + .4 * k, 12 + 14 * k, 9 * k, 0, 1, act=HIT)
+        return Stance(.25, 22 + 6 * k, 6 * k, 0, 3, spun(move, age), act=HIT)
     if since < HOLD + BACK:
         # Volta em um salto só, de frente para o alvo, e amortece a queda.
         k = (since - HOLD) / BACK
         air = sin(pi * unit(k / .8))
         land = pulse(k - .74, .3)
         return Stance(land - .5 * air, -16 * air, 0, (18 if far > 40 else 8) * air, 3 if .12 < k < .78 else 2, 0,
-                      1.4 if land > .5 else None)
+                      1.4 if land > .5 else None, HIT if k < .28 else 0)
     return Stance(.35 * (1 - unit((since - HOLD - BACK) / .1)))
 
 
@@ -121,12 +126,12 @@ def shoot(move, age, warn=0):
     """Golpe a distância: junta força, solta o corpo para a frente e sente o coice."""
     if age < move.release:
         k = unit((age + warn) / max(.05, min(.4, move.release + warn)))
-        return Stance(.75 * k, -10 * k, 1.6 * sin(age * 26) * k, 0, 1 if k > .5 else 0)
+        return Stance(.75 * k, -10 * k, 1.6 * sin(age * 26) * k, 0, 1 if k > .5 else 0, act=READY)
     end = move.impact + move.sustain
     if age < end + .22:
         snap = 1 - unit((age - move.release) / .14)
         out = 1 - fade(age, end, end + .22)
-        return Stance(.25 * out - .7 * snap, (8 + 11 * snap) * out, 1.4 * sin(age * 34) * out, 5 * pulse(age - move.release, .16), 3 if out > .3 else 0)
+        return Stance(.25 * out - .7 * snap, (8 + 11 * snap) * out, 1.4 * sin(age * 34) * out, 5 * pulse(age - move.release, .16), 3 if out > .3 else 0, act=CAST if out > .3 else 0)
     return Stance()
 
 
@@ -135,7 +140,7 @@ def jab(age):
     if not 0 <= age < .3:
         return Stance()
     k = pulse(age, .3)
-    return Stance(.6 * pulse(age - .18, .12) - .4 * k, 15 * k, 5 * k, 6 * k, 1 if k > .4 else 2)
+    return Stance(.6 * pulse(age - .18, .12) - .4 * k, 15 * k, 5 * k, 6 * k, 1 if k > .4 else 2, act=HIT if k > .4 else 0)
 
 
 def struck(age, flying=False):
@@ -143,7 +148,7 @@ def struck(age, flying=False):
     if not 0 <= age < .42:
         return Stance()
     k = (1 - age / .42) ** 1.4 * unit(age / .03)
-    return Stance(.7 * pulse(age - .16, .26), -17 * k, 7 * sin(age * 30) * k, 0 if flying else 7 * pulse(age, .2))
+    return Stance(.7 * pulse(age - .16, .26), -17 * k, 7 * sin(age * 30) * k, 0 if flying else 7 * pulse(age, .2), act=HURT if age < .3 else 0)
 
 
 def hop(age, length=.3):
@@ -172,7 +177,12 @@ def pose(actor, t, stance, **action):
         from copy import copy
         actor = copy(actor)
         actor.facing = (actor.facing + stance.turn) % 8
-    if stance.gait:
+    drawn = stance.act and getattr(actor.rig.draw, 'acts', False)
+    if drawn:
+        # O desenho já traz a postura: sobra só um pouco de balanço, para não parar.
+        action['act'] = stance.act
+        stance = replace(stance, lean=stance.lean * .35, sway=stance.sway * 1.6, squat=stance.squat * .45)
+    elif stance.gait:
         action['gait'] = stance.gait
     image, ports = actor.pose(t, **action)
     side = heading(actor)

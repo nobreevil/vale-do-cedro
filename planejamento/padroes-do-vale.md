@@ -160,6 +160,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Equipe, batalha, mochila, golpes, menu, registro e conversa no campo. Substitui a preferência por campo livre. A linguagem visual aprovada da interface não muda.
 - Como verificar. Executar `tests/test_dock.py` e `tests/test_interface.py` e comparar com `previews/paineis.mp4`.
 
+### Poses de luta dos iniciais, aguardando avaliação
+
+- Em 23/12/2026 o usuário escolheu fazer desenhos próprios de ataque e enviou os 12 dos iniciais.
+- Alcance. Preparar, golpe, soltar o poder e pancada em Pikachu, Charmander, Squirtle e Bulbasaur, como parceiros, selvagens e no mundo online.
+- Como verificar. Executar `tests/test_actions.py` e `tests/test_body.py` e comparar com `previews/ataques-iniciais.mp4`.
+
 ### Fluidez, tela limpa e moradores, aguardando avaliação
 
 - Em 23/12/2026 o usuário autorizou três das cinco melhorias propostas: jogo mais fluido, tela mais limpa e moradores mais naturais.

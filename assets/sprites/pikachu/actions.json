@@ -1,0 +1,1 @@
+{"cell": [112, 84], "sharp": 3, "floor": 78, "acts": ["ready", "hit", "cast", "hurt"], "views": ["south", "north", "west", "east"], "mouth": {"south": [0, -36], "north": [0, -40], "east": [10, -38], "west": [-10, -38]}}

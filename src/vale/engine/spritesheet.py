@@ -150,6 +150,39 @@ def load_spritesheet(actor_id: str) -> tuple:
     return meta, frames
 
 
+@lru_cache(None)
+def _actions(actor_id):
+    path = sprite_dir(actor_id) / "actions.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+@lru_cache(32)
+def load_actions(actor_id):
+    """Poses de luta desenhadas (preparar, golpe, soltar, pancada): quadros[vista][pose]."""
+    info, meta = _actions(actor_id), _metadata(actor_id)
+    sheet = pg.image.load(str(sprite_dir(actor_id) / "actions.png"))
+    if pg.display.get_surface() is not None:
+        sheet = sheet.convert_alpha()
+    cw, ch = info["cell"]
+    n, factor = info["sharp"], meta["factor"]
+    ground = meta["anchor"] - (9 if meta.get("hovering") else 0)
+    size = round(cw * factor) + 8, meta["anchor"] + 12
+    frames = {}
+    for y, view in enumerate(info["views"]):
+        for x, act in enumerate(info["acts"]):
+            src = sheet.subsurface((x * cw * n, y * ch * n, cw * n, ch * n))
+
+            def cut(k, src=src):
+                """Mesmo chão, altura e escala do desenho parado, num quadro mais largo."""
+                body = pg.transform.smoothscale(src, (round(cw * factor * k), round(ch * factor * k)))
+                canvas = pg.Surface((round(size[0] * k), round(size[1] * k)), pg.SRCALPHA)
+                canvas.blit(body, ((canvas.get_width() - body.get_width()) // 2, round((ground - info["floor"] * factor) * k)))
+                return _field_outline(canvas, k)
+
+            frames.setdefault(view, {})[act] = give(cut(1), cut)
+    return frames
+
+
 def _pick_frame_name(
     rows: list,
     phase: float,
@@ -291,6 +324,7 @@ def make_spritesheet_draw(actor_id: str):
     meta = _metadata(actor_id)
     step = meta.get("pixel_step", 2)
     cardinal = meta.get("layout") == "cardinal"
+    drawn = _actions(actor_id)
     hovering = meta.get("hovering", False)
     wings = hovering and winged(actor_id)
     rows = meta.get("rows", [])
@@ -311,6 +345,15 @@ def make_spritesheet_draw(actor_id: str):
         order = float(action.get("order", 0.0))
 
         gait = round(float(action.get("gait", 0)))
+        act = round(float(action.get("act", 0)))
+        if act and drawn:
+            name = drawn["acts"][act - 1]
+            flash = max(0.0, (max(hurt, shock) - 0.35) / 0.65)
+            image = _apply_crisp_offset(load_actions(actor_id)[view][name], 0, 0, step, flash=flash)
+            if name == "cast":
+                x, y = drawn["mouth"][view]
+                return image, [V(x * meta["factor"], y * meta["factor"])]
+            return image, [_contact_socket(image, meta["anchor"])]
 
         attack_val = max(brace, kick * 0.8, ram, order)
         hurt_val = max(hurt, shock)
@@ -375,6 +418,7 @@ def make_spritesheet_draw(actor_id: str):
             sockets = [pt + offset for pt in raw_sockets]
         return img, sockets
 
+    draw.acts = bool(drawn)
     return draw, meta
 
 

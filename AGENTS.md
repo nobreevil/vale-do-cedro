@@ -248,6 +248,9 @@ O usuário rejeitou as poses desenhadas por script e enviou o pacote `pack_anima
 ## Corpo em ação
 O usuário rejeitou o Pokémon avançando como imagem parada. `engine/body.py` dá pose a quem ataca ou apanha: agacha, corre aos pulos trocando as patas, bate com o corpo e volta em um salto. Vale para toda espécie, parceiro, selvagens e vizinhos no mundo online, sem cadastro. Golpe corpo a corpo novo já usa `charge`; se a forma for própria, entre em LEAP, LOW ou TWIRL. Golpe a distância usa `shoot`, ataque básico `jab` e pancada `struck`. `route` decide o caminho e chega ao alvo no instante do impacto, sem mudar dano, alcance ou aviso. Quem pula sobe por `body.entry`, e a sombra fica no chão. As pernas e o tronco dobram, a cabeça mantém o desenho. Não deslize um personagem sem trocar a pose. Valide com tests/test_body.py e grave tools/demos/investida_demo.py.
 
+### Poses de luta desenhadas
+Os quatro iniciais têm desenhos próprios do usuário em `assets/sprites/<id>/actions.png`: preparar, golpe, soltar o poder e pancada, em quatro direções. Saem de `python tools/art/bake_ataques.py PASTA`; não edite nem redesenhe. `Stance.act` escolhe a pose e `body.pose` reduz a inclinação por código, porque o desenho já traz a postura. Quem não tem a folha continua como antes, sem cadastro. Espécie nova entra na lista do script com SCALE (tamanho igual ao do desenho parado), MOUTH (saída do poder) e, se a cauda trocar de lado, FLIP. TONE iguala a cor quando ela vier diferente. O pedido para o Gemini segue `planejamento/pedidos/ataques-iniciais-gemini.txt`. Valide com tests/test_actions.py e grave tools/demos/ataques_demo.py.
+
 ## Selvagem ferido
 A fuga é em arrancadas. Encurralado, longe demais ou no limite do território, o selvagem encara, anda em volta e ataca. Fora de golpe, sono ou paralisia, ninguém em luta fica mais de 1 s parado. Valide com tests/test_flow.py.
 
