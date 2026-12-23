@@ -5,7 +5,6 @@ import pygame as p
 from pygame import Vector2 as V
 from vale.engine import nightlife
 from vale.game import Game, Growth, ensure_display
-from vale.paths import ASSETS_DIR
 from vale.world import vale
 
 ensure_display()
@@ -18,7 +17,7 @@ near = [(i, w, pos) for i, w, pos in props if vale.CITY.collidepoint((pos - vale
 assert len(near) > 90 and not [q for q in near if abs(q[0]) in OLD]
 for i in vale.MODERN:
     im = vale.sprite(i, 100)
-    raw = p.image.load(ASSETS_DIR / f'maps/vale/viridian/{i}.png').convert_alpha()
+    raw = vale.art(i)
     assert im.get_bounding_rect().h > 40
     # Sem borda nem vão rosa do fundo da folha.
     pink = sum(1 for x in range(0, raw.width, 2) for y in range(0, raw.height, 2) for c in [raw.get_at((x, y))]

@@ -14,7 +14,7 @@ BATTLES = ('batalha', 'treinador')
 TOWNS = ('Pallet', 'Viridian', 'Pewter')
 HOLD = 2.6        # segundos sem inimigos antes de a música do lugar voltar
 JINGLES = ('won', 'evolve', 'catch', 'clinic_ok', 'dance')
-PAVED = ('vr_forge', 'pw_museum', 'pw_mason')   # interiores com piso de pedra
+PAVED = ('vr_forge', 'pw_museum', 'pw_mason', 'lab', 'mill', 'baker', 'archive', 'beacon', 'wharf', 'herbs')   # interiores com piso de pedra ou ladrilho
 STRIDE = .34      # volume dos passos em relação aos efeitos
 
 

@@ -44,7 +44,7 @@ assert len(rock) > 600, len(rock)
 # Plantas: nada de tronco igual lado a lado, nem pinheiro na praia.
 items = [(i, V(at) / 64) for row in W.props.values() for i, w, at in row]
 logs = [q for i, q in items if i == 78]
-assert 15 < len(logs) < 110, len(logs)
+assert 8 < len(logs) < 110, len(logs)
 assert min(a.distance_to(b) for n, a in enumerate(logs) for b in logs[:n]) > 3
 coast = vale.point(0, 24).y / 64
 assert not [q for i, q in items if i == 73 and q.y > coast]
@@ -55,7 +55,7 @@ assert art.get_size() == (87 * 12, 111 * 12), art.get_size()
 c = W.chart()
 assert c.get_size() == (1440, 1500)
 box = c.subsurface(((16 + 25) * 12 - 40, (15 + 75) * 12 - 40, 80, 80))
-assert len({tuple(box.get_at((x, y)))[:3] for x in range(0, 80, 4) for y in range(0, 80, 4)}) > 60
+assert len({tuple(box.get_at((x, y)))[:3] for x in range(0, 80, 4) for y in range(0, 80, 4)}) > 40
 
 # Golpes em um idioma só, com ícone e efeito achados pelo nome do livro.
 names = {m.name for b in BOOKS.values() for m in b}

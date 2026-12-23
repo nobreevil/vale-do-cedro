@@ -65,7 +65,7 @@ def prompt(g):
         return "Entregar as mudas"
     return {
         "pw_museum": "Ouvir a curadora",
-        "pw_mason": "Conversar com o artesão",
+        "pw_mason": "Conversar com o minerador",
         "vr_forge": "Montar 1 Great Ball com 2 Pokébolas + 65 moedas",
         "vr_bees": "Trocar 1 fruta por 1 isca especial",
         "vr_care": "Curar equipe     •     P   PC e depósito",

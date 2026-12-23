@@ -17,22 +17,31 @@ ROOT = MAPS_DIR / "vale"
 ORIGIN = V(-16000, 5120)
 SIZE = 64
 WRECK = 201
-QUARTZ = 218
-MILL, TOWER, HERBS, COTTAGE = 202, 203, 204, 205
-# Fachadas do atlas do projeto. A última coluna indica o desvio da porta.
-FACADES = {
-    216: ("pewter", 1, 0),
-    217: ("pewter", 3, -0.11),
-}
-# Viridian moderna, desenhos em assets/maps/vale/viridian (tools/art/bake_viridian.py).
-MODERN = (*range(230, 248), *range(250, 259))
-SHIFT = {235: .19, 233: .055}      # distância da porta até o meio do desenho, em larguras
+QUARTZ = 218                       # cristais da gruta
+MILL, BOAT = 266, 284
+# Cidades modernas: desenhos em assets/maps/vale/viridian (tools/art/bake_viridian.py) até 258
+# e em assets/maps/vale/cidades (tools/art/bake_cidades.py) de 260 em diante.
+MODERN = (*range(230, 248), *range(250, 259), *range(260, 277), *range(280, 288), *range(290, 299))
+FLOOR = (258, 298)                 # praças desenhadas: só chão
+SHIFT = {235: .19, 233: .055, 260: .06, 266: .1, 270: .014, 271: .09, 275: .1, 276: .05}      # distância da porta até o meio do desenho, em larguras
 CITY = pg.Rect(27, -32, 35, 30)    # Viridian e a mata que encosta nela, em casas
+PALLET = pg.Rect(-40, -14, 68, 60)
+PEWTER = pg.Rect(-14, -84, 41, 41)
+CAMP = pg.Rect(39, -70, 13, 8)
 # Peça antiga: (peças novas, largura em relação à antiga). As árvores têm copa alta e tronco à mostra.
-SWAP = {88: ((236,), 1.05), 84: ((245,), 1.12), 87: ((240,), .62), 91: ((244,), 1.2), 76: ((256, 257), .85),
+URBAN = {88: ((236,), 1.05), 84: ((245,), 1.12), 87: ((240,), .62), 91: ((244,), 1.2), 86: ((241,), 1), 89: ((238,), 1)}
+SWAP = {**URBAN, 76: ((256, 257), .85),
         72: ((250, 251, 253), .66), 74: ((250, 253, 251), .66), 149: ((251, 250), .68), 73: ((254, 252), .9), 75: ((254,), .9), 78: ((256,), .8)}
+# Pallet tem pomar e palmeiras; Pewter, o outono da serra. O acampamento só troca a mobília.
+ORCHARD = {**URBAN, 76: ((283, 256), .85), 72: ((250, 282, 251), .66), 74: ((282, 250, 282), .66), 149: ((251, 282), .68),
+           73: ((251, 282), .95), 75: ((282,), .66), 78: ((283,), .8), 146: ((281,), .66)}
+AUTUMN = {**URBAN, 76: ((293, 256), .85), 72: ((291, 292), .68), 74: ((291,), .66), 149: ((291, 292), .68), 73: ((254, 292, 254), .92), 75: ((291,), .66),
+          78: ((293,), .8), 139: ((290,), .98)}
+ZONES = ((CITY, SWAP), (PALLET, ORCHARD), (PEWTER, AUTUMN), (CAMP, URBAN))
+THIN = (252, 292)                  # copas estreitas: metade da largura
 STREET = {236: (17, 14), 237: (19, 14), 238: (60, 20), 239: (44, 17), 240: (44, 16), 241: (18, 12), 242: (50, 19), 243: (72, 20),
-          244: (74, 22), 245: (84, 12), 246: (88, 22), 247: (22, 14)}     # largura e fundura que barram o passo
+          244: (74, 22), 245: (84, 12), 246: (88, 22), 247: (22, 14),
+          280: (124, 72), 285: (54, 20), 286: (78, 26), 287: (46, 22), 290: (92, 40), 294: (64, 26), 295: (66, 22), 296: (20, 12), 297: (124, 46)}     # largura e fundura que barram o passo
 CLIFF = 200  # Library sprite. Its scale is a percentage of the atlas span.
 
 
@@ -51,21 +60,21 @@ def here(pos):
 
 # Porta, fachada, largura. As coordenadas indicam o pé da fachada.
 BUILDINGS = {
-    "home": (9, 13, 104, 286),
+    "home": (9, 13, 260, 290),
     "care": (16, 11, 92, 340),
     "shop": (22, 13, 94, 298),
-    "lab": (21, 23, 96, 360),
-    "herbs": (5, 21, HERBS, 278),
-    "inn": (11, 23, 100, 279),
-    "tailor": (-4, 12, 104, 254),
-    "mill": (-11, 12, MILL, 259),
-    "baker": (-4, 21, COTTAGE, 256),
-    "school": (-11, 21, 96, 306),
-    "archive": (-18, 12, 102, 271),
-    "beacon": (-18, 26, TOWER, 260),
-    "net": (-10, 28, 100, 241),
-    "wharf": (-3, 28, 102, 245),
-    "guild": (5, 30, 104, 265),
+    "lab": (21, 23, 261, 360),
+    "herbs": (5, 21, 262, 310),
+    "inn": (11, 23, 263, 288),
+    "tailor": (-4, 12, 264, 306),
+    "mill": (-11, 12, MILL, 262),
+    "baker": (-4, 21, 265, 306),
+    "school": (-11, 21, 268, 332),
+    "archive": (-18, 12, 269, 306),
+    "beacon": (-18, 26, 267, 208),
+    "net": (-10, 28, 270, 296),
+    "wharf": (-3, 28, 271, 296),
+    "guild": (5, 30, 272, 340),
     "vr_guard": (39, -18, 230, 336),
     "vr_forge": (32, -18, 231, 344),
     "vr_dojo": (47, -18, 232, 330),
@@ -74,13 +83,13 @@ BUILDINGS = {
     "vr_care": (39, -9, 92, 342),
     "vr_shop": (47, -9, 94, 279),
     "vr_garden": (54, -9, 235, 334),
-    "pw_museum": (12, -65, 216, 373),
-    "pw_mason": (4, -65, 217, 282),
+    "pw_museum": (12, -65, 273, 410),
+    "pw_mason": (4, -65, 275, 330),
     "pw_care": (6, -56, 92, 318),
     "pw_shop": (18, -56, 94, 280),
-    "gym": (20, -65, 142, 354),
+    "gym": (20, -65, 274, 400),
     "r3_care": (43, -67, 92, 318),
-    "r3_shop": (48, -67, 115, 168),
+    "r3_shop": (48, -67, 276, 262),
 }
 HUNTS = dict(
     campina=(14, 27),
@@ -123,6 +132,44 @@ VIRIDIAN = [
     (35.75, -20.4, 251, 112), (50.7, -20.4, 250, 112), (28.6, -8.2, 253, 88), (57.9, -7, 253, 92), (50.55, -11.2, 255, 80),
     (40.9, -23.9, 252, 50), (45.1, -23.9, 252, 50),
 ]
+# Quintais de Pallet e largo de Pewter, sem mata sorteada por cima da mobília.
+VILLAGE, PLAZA = pg.Rect(-21, 10, 48, 21), pg.Rect(0, -67, 26, 15)
+PALLET_STREET = [
+    # Praça: chafariz, bancos, postes, painel e balizas na borda da pedra.
+    (16, 15.72, 280, 132),
+    (13.2, 13.75, 237, 84), (18.8, 13.75, 237, 84), (12.75, 17.75, 236, 46), (19.3, 17.75, 236, 46),
+    (20.25, 14.35, 240, 56), (24.75, 14.3, 244, 82), (5.35, 14.2, 240, 56), (25.3, 14.3, 236, 46),
+    (12.7, 11.35, 244, 82), (24.75, 13.15, 242, 56),
+    # Rua principal a oeste.
+    (-15.05, 14.55, 236, 46), (-7.5, 14.55, 236, 46), (0.1, 14.55, 236, 46), (4.4, 14.55, 236, 46),
+    (-14, 14.5, 238, 88), (-6.4, 14.5, 238, 88), (1.3, 14.5, 238, 88), (2.6, 14.5, 239, 52),
+    (-16.35, 14.4, 246, 92), (-12.75, 14.4, 244, 82), (-8.75, 14.4, 246, 92), (-5.2, 14.4, 244, 82), (-2.35, 14.4, 244, 82), (-1.1, 14.4, 246, 92),
+    (-1.0, 12.25, 243, 88), (-14.5, 12.6, 282, 122), (-7.55, 12.6, 250, 116), (1.1, 12.7, 282, 122), (3.6, 12.6, 253, 118),
+    # Segunda rua: escola, padaria e farmácia.
+    (-7.45, 21.6, 236, 46), (0.02, 21.6, 236, 46), (-7.45, 19.3, 251, 112), (-0.55, 18.9, 282, 100),
+    (-14.7, 19.2, 282, 118), (-6.75, 21.5, 239, 52), (14.0, 23.6, 236, 46), (24.6, 23.7, 236, 46), (24.2, 25.4, 241, 62),
+    (17.55, 23.5, 244, 82), (18.6, 26.2, 238, 88),
+    # Colmeias do pomar, com frutinhas em volta.
+    (2.45, 25.12, 287, 60), (3.4, 24.9, 287, 60), (4.35, 25.2, 283, 72), (2.9, 25.95, 283, 66),
+    # Orla: guarda-sóis, caixotes do porto e palmeiras.
+    (-12.7, 28.4, 236, 46), (-6.5, 28.5, 236, 46), (0.3, 28.15, 286, 70), (8.3, 30.4, 236, 46), (-5.4, 28.2, 286, 78),
+    (-8.4, 32.1, 285, 104), (-5.0, 32.35, 285, 104), (3.4, 32.75, 285, 104), (13.4, 32.2, 285, 104), (15.3, 32.0, 285, 104),
+    (8.62, 35.7, 286, 54),
+]
+PEWTER_STREET = [
+    (12, -58.75, 298, 340),
+    # Museu: estátuas, vitrines e balizas de luz em volta da praça.
+    (7.6, -60.6, 290, 100), (16.4, -60.6, 290, 100), (9.0, -64.25, 294, 66), (15.0, -64.25, 294, 66),
+    (9.1, -62.05, 296, 30), (14.9, -62.05, 296, 30), (9.1, -59.0, 296, 30), (14.9, -59.0, 296, 30),
+    (15.43, -57.75, 295, 66),
+    (7.95, -65.3, 292, 74), (16.35, -65.3, 292, 74), (0.9, -64.6, 291, 122), (24.4, -64.5, 291, 122),
+    (1.2, -61.2, 236, 46), (22.6, -61.2, 236, 46), (2.3, -61.2, 238, 88), (4.6, -61.2, 244, 82), (19.7, -61.2, 244, 82), (21.6, -61.2, 238, 88),
+    (17.0, -64.35, 247, 30), (23.1, -64.35, 247, 30), (6.95, -64.4, 240, 56),
+    # Rua de baixo: Centro, Mart e saída para a encosta.
+    (9.9, -55.6, 236, 46), (14.1, -55.6, 236, 46), (2.8, -55.6, 291, 118), (21.3, -55.4, 291, 118),
+    (8.95, -55.55, 239, 52), (15.0, -55.5, 242, 56), (3.6, -52.35, 246, 92), (21.6, -52.35, 246, 92), (10.05, -52.3, 241, 62),
+]
+CAMP_YARD = [(36.5, -65.45, 297, 150)]
 # Lugares em volta do ponto da hunt, do mais perto ao mais longe, sem alinhar uns com os outros.
 GROUP = sorted(((x + (y % 2) * .5, y) for x in range(-7, 8) for y in range(-6, 7) if 2 < x * x + 1.3 * y * y < 52),
                key=lambda q: (round((q[0] ** 2 + 1.3 * q[1] ** 2) / 7), (q[0] * 7 + q[1] * 13) % 5, q))
@@ -153,14 +200,14 @@ SPECIAL = dict(
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
-    well=(16, 15, "Poço da praça"),
+    well=(16, 15, "Chafariz da praça"),
     hive=(2, 25, "Colmeias"),
     wreck=(-14, 33.78, "Barco encalhado"),
     harbor=(9, 35, "Píer dos pescadores"),
 )
 TITLES = dict(
     care="Centro Pokémon de Pallet", shop="Poké Mart de Pallet", gym="Ginásio de Pewter",
-    r3_care="Centro Pokémon do sopé", r3_shop="Banca do mascate"
+    r3_care="Centro Pokémon do sopé", r3_shop="Trailer do mascate"
 )
 CITIES = [
     ("Pallet", "care", "shop"),
@@ -484,21 +531,27 @@ def start(g):
 
 def modern(i, w, x, y):
     """Troca a peça antiga pela da cidade nova, com variação fixa por lugar."""
-    if not CITY.collidepoint(x, y) or i not in SWAP:
+    swap = next((swap for box, swap in ZONES if box.collidepoint(x, y)), {})
+    if i not in swap:
         return i, w
-    kinds, k = SWAP[i]
+    kinds, k = swap[i]
     i = kinds[int(abs(x * 7.3 + y * 3.7)) % len(kinds)]
-    return i, round(w * k * (.5 if i == 252 else 1))
+    return i, round(w * k * (.5 if i in THIN else 1))
 
 
 def door_shift(i):
-    return FACADES[i][2] if i in FACADES else 0.15 if i == HERBS else SHIFT.get(i, 0)
+    return SHIFT.get(i, 0)
+
+
+def art(i, part=""):
+    """Desenho original de uma peça moderna, no dobro do tamanho de jogo."""
+    return pg.image.load(ROOT / ("viridian" if i < 260 else "cidades") / f"{i}{part}.png").convert_alpha()
 
 
 @lru_cache(None)
 def sprite(i, w):
     if i in MODERN:
-        a = pg.image.load(ROOT / "viridian" / f"{i}.png").convert_alpha()
+        a = art(i)
         return shrink(a, (w, round(w * a.height / a.width)))
     if i == QUARTZ:
         def crystals(stone):
@@ -510,32 +563,14 @@ def sprite(i, w):
                 pg.draw.line(stone, "#d9ffff", (x - 2, y - 3), (x, y - h))
 
         return sketch(sprite(80, w).get_size(), crystals)
-    if i in FACADES:
-        from vale.world.library import sheet
-
-        name, index, _ = FACADES[i]
-        size = 512
-        tile = sheet(name).subsurface((index % 3 * size, index // 3 * size, size, size))
-        body = pg.mask.from_surface(tile, 115).connected_component()
-        a = tile.subsurface(body.get_bounding_rects()[0])
-        size = (w, round(w * a.height / a.width))
-        return shrink(a, size)
-    if i in (TOWER, HERBS, COTTAGE):
-        from vale.world.library import sprite as art
-
-        a = art({TOWER: "tower", HERBS: "apothecary", COTTAGE: "cottage"}[i])
-        return shrink(a, (w, round(w * a.height / a.width)))
-    if i == MILL:
-        a = pg.image.load(ROOT / "moinho.png").convert_alpha()
-        return pg.transform.scale(a, (336, 315))
     if i == WRECK:
-        from vale.world.library import sprite as art
+        from vale.world.library import sprite as old
 
-        return art("wreck", w)
+        return old("wreck", w)
     if abs(i) == CLIFF:
-        from vale.world.library import sprite as art
+        from vale.world.library import sprite as old
 
-        return art("cliff", w, flip=i < 0)
+        return old("cliff", w, flip=i < 0)
     if i < 0:
         def turn(im, k):
             return pg.transform.flip(im, True, False)
@@ -864,7 +899,7 @@ class Valley:
         if 7 <= x <= 10 and 4 <= y <= 7:
             return
         pos = point(x, y)
-        if i != 144 and self.material(pos) == 3:
+        if i != BOAT and self.material(pos) == 3:
             return
         # Raiz não fica na água, e pedra ou tronco caído não fica em cima da trilha.
         if i in CROWNS and any(self.material(point(x + u, y + v)) == 3 for u in (-0.6, 0, 0.6) for v in (-0.3, 0.35)):
@@ -907,38 +942,16 @@ class Valley:
         add = self.add
         for key, (x, y, i, w) in BUILDINGS.items():
             offset = door_shift(i)
-            offset_cells = offset * w / SIZE
             add(x + offset * w / SIZE, y, i, w, round(w * 0.63), round(w * 0.93))
-            if key in ("care", "shop", "home", "lab") or i in MODERN or key in ("vr_care", "vr_shop"):
-                continue
-            add(x - w / 128 - 0.18, y, 88, 35, 13, 17)
-            if key in ("herbs", "inn", "baker"):
-                add(x + offset_cells + w / 128 + 0.42, y + 0.1, 91, 57, 18)
         # Pallet: clear sightlines along both streets, planted yards behind the curbs.
         for a in [
-            (15.43, -57.92, QUARTZ, 46, 23, 40),
-            (16, 15.52, 90, 124, 68, 97),
-            (2, 25, 76, 98, 43),
             (*SPECIAL["wreck"][:2], WRECK, 78, 88),
-            (8.45, 35.8, 145, 54, 21),
             (25.72, 17.83, 86, 60, 18, 17),
             (39, 14.75, 86, 60, 20, 18),
             (22, -37, 151, 157, 46),
-            (6, -61, 139, 100, 46),
-            (18, -61, 139, 100, 46),
-            (20.1, 14.4, 87, 76, 19),
-            (24.8, 13.3, 91, 69, 20),
-            (19.2, 23.14, 129, 48, 10),
-            (23.6, 24, 86, 59, 18, 19),
-            (6.8, 13.44, 87, 66, 18),
             (81.5, -16, 138, 435),
-            (12, -60.4, 138, 126),
         ]:
             add(*a)
-        for x in (13.54, 18.46):
-            for y in (14.14, 16.62):
-                add(x, y, 88, 37, 15, 17)
-                add(x, y + 0.15, 77, 45)
         for x in (26.77, 36.22):
             for y in (14.72, 17.37):
                 add(x, y, 88, 41, 18, 18)
@@ -948,12 +961,8 @@ class Valley:
                 add(x, y - 1.85, 134, 62)
         for x in (78, 84):
             add(x, -11, 139, 145, 55)
-        # Iluminar os cruzamentos sem ocupar o acesso aos prédios.
-        for x, y in [(8.52, -59.54), (15.48, -59.54)]:
-            add(x, y, 88, 41, 12, 18)
         # Fences use shared posts. Leave openings at the actual walking lines.
         for x, y, n in [
-            (5.2, 14, 3),
             (10.9, 14, 2),
             (23.63, 14.47, 3),
             (36.98, 14.57, 4),
@@ -961,8 +970,6 @@ class Valley:
             (5, 18.35, 3),
             (10.1, 18.14, 4),
             (18.63, 18.23, 4),
-            (-10, 14, 5),
-            (-17, 18, 4),
         ]:
             for k in range(n):
                 add(x + k * 0.83, y, 84, 63, 14, 56)
@@ -970,7 +977,7 @@ class Valley:
                     add(x + k * 0.83, y + 0.18, 77, 47)
         for x in (-19, -13, -6, 1, 6, 12, 17, 22):
             add(x, 32.5 + sin(x * 0.41), 146, r.randint(143, 196), 23, 30)
-        add(6.52, 35.79, 144, 152)
+        add(6.52, 35.79, BOAT, 160)
         # A wooded shoulder on the west, a broken outcrop on the east.
         # The mine mouth opens onto the last two metres of the dirt path.
         for item in [
@@ -1065,8 +1072,8 @@ class Valley:
                     [76, 77, 77][j % 3],
                     r.randint(39, 57),
                 )
-        for x, y, i, w in VIRIDIAN:
-            add(x, y, i, w, *(STREET[i][::-1] if i in STREET else (22, 30) if 250 <= i < 256 else ()))
+        for x, y, i, w in (*VIRIDIAN, *PALLET_STREET, *PEWTER_STREET, *CAMP_YARD):
+            add(x, y, i, w, *(STREET[i][::-1] if i in STREET else (22, 30) if i in CROWNS else ()))
         for item in route3.DECOR:
             add(*item)
         for item in moon.fixed():
@@ -1132,8 +1139,14 @@ class Valley:
                 continue
             east = x >= 27 and y < -51
             forest = -45 < y < -26
-            city = CITY.collidepoint(x, y)
-            if city and not y < -26:
+            city = CITY.collidepoint(x, y) or PALLET.collidepoint(x, y) or PEWTER.collidepoint(x, y)
+            if VILLAGE.collidepoint(x, y) or PLAZA.collidepoint(x, y):
+                # Quintais e jardins: flor e arbusto esparsos, com as árvores nos lugares marcados.
+                lot = r.random()
+                if lot < .26:
+                    self.add(x + r.uniform(-.3, .3), y + r.uniform(-.2, .2), 77 if lot < .2 else 76, r.randrange(37, 56) + 20 * (lot >= .2))
+                continue
+            if CITY.collidepoint(x, y) and not y < -26:
                 # Gramado urbano: canteiros já têm lugar certo, aqui só flor e capim esparsos.
                 if 29 <= x <= 58 and r.random() < .3:
                     self.add(x + r.uniform(-.3, .3), y + r.uniform(-.2, .2), 77, r.randrange(37, 56))
@@ -1156,9 +1169,12 @@ class Valley:
                     else:
                         self.add(x + r.uniform(-0.3, 0.3), y + r.uniform(-0.2, 0.3), i, w)
                 continue
-            if (edge or r.random() < (0.24 if city else 0.63 if forest else 0.175)) and not self.tiles[
-                x, y
-            ] == "#":
+            if edge and PEWTER.collidepoint(x, y):
+                # Borda da serra: copas separadas, sem uma coluna de árvores iguais.
+                if (x + y * 2) % 3:
+                    continue
+                x += r.uniform(-.35, .35)
+            if (edge or r.random() < (0.24 if city else 0.63 if forest else 0.175)) and not self.tiles.get((round(x), y)) == "#":
                 i = r.choice(
                     [81, 80, 73, 75]
                     if y < -44
@@ -1232,21 +1248,20 @@ class Valley:
                     # Mata fechada ao sul. Na rocha, só alguns pinheiros esparsos.
                     lone = kind == 5 and (i * 73 + j * 151) % 17 < 2
                     if kind == 0 or lone:
-                        idx = [73, 73, 75][(i + j) % 3] if lone else [72, 73, 149, 73][(i * 7 + j * 3) % 4]
+                        idx = 73 if lone else [72, 73, 149, 73][(i * 7 + j * 3) % 4]
                         w = (84 if lone else 124) + int(32 * sin(i + j))
-                        if not lone:
-                            idx, w = modern(idx, w, i, j)
+                        idx, w = modern(idx, w, i, j)
                         self.place(g, s, idx, w, point(i, j) - cam + V(18 * sin(i * 7 + j), 24 * sin(j * 5 + i)))
                 for idx, w, pos in self.props.get((i, j), ()):
                     self.place(g, s, idx, w, pos - cam)
 
     def place(self, g, s, i, w, foot):
-        if foot.x < -w or foot.x > s.width + w or foot.y < -40 or foot.y > s.height + 560:
+        if foot.x < -w or foot.x > s.width + w or foot.y < -40 or foot.y > s.height + 680:
             return
-        if i == 144:
-            mooring = point(8, 35.09375) - g.cam
+        if i == BOAT:
+            mooring = foot + point(8, 35.09375) - point(6.52, 35.79)
             foot += V(2 * sin(g.t * 1.4), 2.5 * sin(g.t * 2.1))
-            bow = foot + V(66, -76)
+            bow = foot + V(60, -66)            # argola da popa
             post = mooring - V(0, 15)
             for color, width in [("#563722", 4), ("#e9c684", 2)]:
                 pg.draw.lines(
@@ -1271,27 +1286,23 @@ class Valley:
             a, reach = nightlife.rustle(g, a, foot)
             rect = rect.move(-reach, 0)
         if i == MILL:
-            from vale.world.shore import rotor
-
-            def turn(im, k):
-                im = im.copy()
-                blades = pg.transform.rotozoom(rotor(), -g.t * 15, 0.73 * k)
-                im.blit(blades, blades.get_rect(center=(168 * k, 135 * k)))
-                return im
-
-            a = along(turn(a, 1), a, turn)
+            a, blades, hub = turbine()
+            nave = V(rect.topleft) + V(103.25, 147.5)
+            blades = spin(round(g.t * 13) % 360)
+            g.vale_props.append((blades, nave - V(blades.get_size()) / 2, foot.y - 4.9))
+            g.vale_props.append((hub, nave - V(20, 20), foot.y - 4.8))
         if abs(i) == 139:
             s.blit(pedestal(i, w), rect.move(-6, 0))
-        elif i not in (77, 79, 84, 138, 258):
+        elif i not in (77, 79, 84, 138, *FLOOR):
             if i in CROWNS:
                 shade = shadow(w)
                 s.blit(shade, shade.get_rect(center=foot - V(0, w * 0.05)))
-            elif i != 144:
+            elif i != BOAT:
                 spot = sprite(i, w).get_rect(midbottom=foot)
                 s.blit(grounded(i, w), (spot.x - contact.PAD, spot.y - contact.PAD))
         if i in BRAZIERS:
             a = brazier(i, w, contact.frame(g.t + foot.x % 7 if g.effects else 0))
-        if i in (77, 79, 138, 258):
+        if i in (77, 79, 138, *FLOOR):
             s.blit(a, rect)
         else:
             g.vale_props.append((a, V(rect.topleft), foot.y - 5))
@@ -1327,6 +1338,22 @@ class Valley:
 
 
 @lru_cache(1)
+def turbine():
+    """Torre, pás e cubo da turbina, recortados do mesmo desenho."""
+    return tuple(shrink(im, (im.width // 2, im.height // 2)) for im in (art(MILL, "-torre"), art(MILL, "-pas"), art(MILL, "-cubo")))
+
+
+@lru_cache(6)
+def spin(angle):
+    blades = turbine()[1]
+
+    def turn(im, k):
+        return pg.transform.rotozoom(im, -angle, 1)
+
+    return along(turn(blades, 1), blades, turn)
+
+
+@lru_cache(1)
 def world():
     return Valley()
 
@@ -1346,7 +1373,7 @@ def pedestal(index, width):
 
 
 # A copa faz a sombra redonda. As demais peças usam a própria base.
-CROWNS = {72, 73, 74, 75, 146, 149, 250, 251, 252, 253, 254, 255}
+CROWNS = {72, 73, 74, 75, 146, 149, 250, 251, 252, 253, 254, 255, 281, 282, 291, 292}
 BRAZIERS = {134: (.1, 0, .8, .37), 140: (.1, 0, .8, .2)}
 
 
@@ -1456,7 +1483,7 @@ def interact(g, key):
 
 
 DIALOG = {
-    "courier": "Levo os recados da praça. O cais fica ao sul, depois da guilda.",
+    "courier": "Levo os recados da praça. O cais fica ao sul, depois da central de expedições.",
     "gardener": "As borboletas voltam quando as flores se abrem. Veja o canteiro!",
     "geologist": "Levo as amostras ao museu. A entrada fica ao norte da praça.",
     "guide": "A rua a leste cruza o lago. Para o cais, siga ao sul.",

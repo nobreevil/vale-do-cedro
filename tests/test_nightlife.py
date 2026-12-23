@@ -14,13 +14,11 @@ vale.start(g)
 
 # Toda fachada tem partes acesas, e elas são só uma fração do prédio.
 for key, (_, _, i, w) in vale.BUILDINGS.items():
-    if key == 'r3_shop':        # banca de madeira, iluminada pelos postes
-        continue
     im, _ = nightlife.emission(i, w)
     art = vale.sprite(i, w)
     share = p.mask.from_surface(im, 50).count() / p.mask.from_surface(art, 100).count()
-    # As fachadas de Viridian são mais envidraçadas que as casas de pedra, e a estufa acende inteira.
-    assert .001 < share < (.5 if key == 'vr_garden' else .24 if i in vale.MODERN else .15), (key, share)
+    # As fachadas modernas são envidraçadas; a estufa e a frente do museu, quase inteiras.
+    assert .001 < share < (.5 if key in ('vr_garden', 'pw_museum') else .3 if i in vale.MODERN else .15), (key, share)
 
 
 def scene(hour, effects=True):
@@ -39,7 +37,7 @@ vale.arrive(g, vale.point(16, 12.4))
 for _ in range(60):
     g.step(1 / 30, V())
 scene(12)
-lamps = [foot for i, w, top, foot in g.vale_lights if i == nightlife.LAMP]
+lamps = [foot for i, w, top, foot in g.vale_lights if i in nightlife.LAMPS]
 assert len(lamps) >= 2
 night = scene(23)
 at = next(q for q in lamps if 120 < q.x < 850 and 100 < q.y < 520)

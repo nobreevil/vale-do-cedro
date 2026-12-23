@@ -13,10 +13,13 @@ from vale.world import moon, route3
 OUT = ROOT / "ground"
 # Radius and points in world cells. Junctions share endpoints with the door walks.
 PAVING = [
-    (1.23, (-18, 16), (10, 16), (16, 15), (21, 16), (27, 16)),
+    (1.23, (-18, 16), (27, 16)),
     (1.1, (16, 11), (16, 15), (16, 18)),
-    (0.85, (9, 13), (10, 16)),
-    (0.88, (22, 13), (21, 16)),
+    (0.85, (9, 13), (9, 16)),
+    (0.88, (22, 13), (22, 16)),
+    (1.02, (-15, 23), (8, 23)),
+    (0.62, (0.95, 16), (0.95, 23)),
+    (0.62, (8.08, 23), (8.08, 16)),
     (3.36, (16, 15), (16, 15)),
     (1.28, (43, -24), (43, -4)),
     (1.03, (31, -16), (55, -16)),
@@ -25,7 +28,7 @@ PAVING = [
     (1.45, (12, -64), (12, -52)),
     (1.08, (3, -63), (21, -63)),
     (1.08, (5, -54), (19, -54)),
-    (2.15, (12, -61), (12, -61)),
+    (3.0, (12, -60.7), (12, -60.7)),
 ]
 TRAILS = [
     (
@@ -40,10 +43,10 @@ TRAILS = [
         (9, 32),
         (9, 35),
     ),
-    (0.87, (-15, 23), (5, 23), (8, 21), (10, 16), (8, 9), (8, 5)),
+    (0.6, (6.2, 16), (6.2, 10.6), (8, 8.4), (8, 5)),
     (0.84, (16, 17), (15.5, 20), (16, 24), (14, 26), (9, 28), (9, 32)),
-    (0.75, (9, 21), (11, 24), (16, 24), (21, 25), (24, 24), (25, 18), (24, 16)),
-    (0.78, (-4, 16), (-2, 20), (-2, 28), (-3, 30)),
+    (0.75, (8, 23.4), (11, 24.2), (16, 24), (21, 25), (24, 24), (25, 18), (24, 16)),
+    (0.66, (0.95, 23), (0.95, 25), (1.5, 28.4), (0, 30.4)),
     (1.1, (23, 16), (57, 16), (57, 9)),
     (1.05, (43, 22), (43, 17), (43, 5), (42.6, 2), (43, -7)),
     (
@@ -68,7 +71,7 @@ for name, (x, y, _, _) in BUILDINGS.items():
     dest = 16 if y == 12 else 23 if y == 21 else y + 1.8
     if y < 0:
         dest = -6 if y == -9 else y + 2
-    (PAVING if y < 0 else TRAILS).append((0.77, (x, y - 0.4), (x, dest)))
+    (PAVING if y < 22 else TRAILS).append((0.77, (x, y - 0.4), (x, dest)))
 
 
 def distance(x, y, lines):
@@ -110,7 +113,7 @@ def palette(color, luma):
 
 
 def roundel(x, y, paving, grain, m):
-    """Praça de Pallet: pedras em leque ao redor do poço, com duas faixas de borda."""
+    """Praça de Pallet: pedras em leque ao redor do chafariz, com duas faixas de borda."""
     dx, dy = (x - 16) * 32, (y - 15) * 32
     r = np.hypot(dx, dy)
     ring = np.floor(r / 9)
@@ -125,10 +128,10 @@ def roundel(x, y, paving, grain, m):
     tone = tone + np.where(lit, 15, np.where(np.where(dy > 0, v >= 8, v < 2), -14, 0))
     band = (ring == 4) | (ring == 10)
     inner = ring < 4
-    stone = palette((196, 176, 141), tone)
-    stone[inner] = palette((205, 188, 156), tone)[inner]
-    stone[band] = palette((163, 128, 98), tone)[band]
-    stone[joint] = palette((131, 112, 85), tone * 0.35)[joint]
+    stone = palette((206, 201, 190), tone * .8)
+    stone[inner] = palette((214, 208, 196), tone * .8)[inner]
+    stone[band] = palette((112, 148, 170), tone * .8)[band]
+    stone[joint] = palette((142, 139, 133), tone * 0.35)[joint]
     disc = r < 99
     paving[disc] = stone[disc]
 
@@ -140,8 +143,8 @@ def tiles():
 
 
 def sidewalk(x, y, X, Y, field, mat, m, grain):
-    """Calçada de Viridian: lajotas claras com meio-fio, sem as beiradas gastas das vilas."""
-    d = distance(x, y, [q for q in PAVING if all(28 <= u <= 60 and -26 <= v <= -3 for u, v in q[1:])])
+    """Calçada das cidades: lajotas claras com meio-fio, sem as beiradas gastas das vilas."""
+    d = distance(x, y, PAVING)
     if d.min() > 1:
         return d
     lawn = (d < .16) & (d >= .07)
@@ -399,14 +402,14 @@ def bake(cx, cy):
     )
     paving = palette((191, 170, 134), light)
     paving[joint] = palette((136, 119, 91), light * 0.42)[joint]
-    roundel(x, y, paving, grain, m)
     layer((road < 0.13) & (path > 0), palette((114, 119, 55), tint))
     layer(road < 0.07, palette((118, 100, 71), tint * 0.62))
     layer(road < 0.035, palette((215, 189, 144), light))
     layer(road < 0, paving)
     mat[road < 0.06] = 2
-    if 2 < cx < 6 and 2 < cy < 6:
+    if cx < 6:
         sidewalk(x, y, X, Y, field, mat, m, grain)
+        roundel(x, y, field, grain, m)
     # River banks narrow at the crossing, then fan out into the southern bay.
     width = (
         3.65

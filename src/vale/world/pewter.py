@@ -18,7 +18,7 @@ DOORS = {
     "pw_care": (-1880, -8140, "Centro Pokémon de Pewter", 0, 384),
     "pw_shop": (-860, -8140, "Poké Mart de Pewter", 2, 384),
     "pw_museum": (-1370, -8720, "Museu de Ciências de Pewter", 1, 514),
-    "pw_mason": (-1970, -8720, "Oficina de cantaria", 3, 390),
+    "pw_mason": (-1970, -8720, "Oficina de mineração", 3, 390),
 }
 STREETS = [
     [(-1880, -8010), (-1370, -8010), (-860, -8010)],

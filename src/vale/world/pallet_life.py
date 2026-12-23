@@ -7,12 +7,12 @@ from pygame import Vector2 as V
 from vale.engine.stage import along, shrink
 from vale.ui import design as ui
 
-TREES = (72, 73, 74, 75, 149, 146, 250, 251, 252, 253, 254, 255)
-FACADES = (230, 231, 233)       # sirene, linha de montagem e colmeias
+TREES = (72, 73, 74, 75, 149, 146, 250, 251, 252, 253, 254, 255, 281, 282, 291, 292)
+FACADES = (230, 231, 233, 275, 280, 287)       # sirene, solda, colmeias, serra e chafariz
 CHIMNEYS = {
-    104: (0.70, 0.04),
-    100: (0.28, 0.08),
-    217: (0.252, 0.115),
+    260: (0.775, 0.125),
+    265: (0.275, 0.01),
+    275: (0.17, 0.0),
     231: (0.716, 0.05),
 }
 TALK = 5.4
@@ -47,7 +47,7 @@ def breeze(t, seed):
 def foliage(g, tree, idx, foot):
     seed = (foot.x + g.cam.x) * 0.013 + (foot.y + g.cam.y) * 0.005
     t = g.t
-    if idx in (72, 74, 75, 149, 250, 251, 253):
+    if idx in (72, 74, 75, 149, 250, 251, 253, 282, 291, 292):
         for n in range(2):
             phase = (t * 0.21 + seed * 0.74 + n * 0.48) % 1
             if phase > 0.79:
@@ -59,7 +59,9 @@ def foliage(g, tree, idx, foot):
             y = tree.height * (-0.75 + 0.74 * drop)
             leaf = pg.Surface((16, 12), pg.SRCALPHA)
             color = ("#b7bb46", "#e6b953", "#86ad31")[int(abs(seed * 17 + n)) % 3]
-            if idx == 75:
+            if idx == 292:
+                color = ("#f3c22c", "#ffe064", "#d99a1c")[n % 3]
+            elif idx in (75, 291):
                 color = ("#cf5426", "#f39b32", "#f8c058")[n % 3]
             elif idx == 253:
                 color = ("#f7b7c8", "#fbd3dc", "#ee93ad")[n % 3]
@@ -276,9 +278,28 @@ def facade(g, rect, idx):
             for j in range(6):
                 f = (t * 2.1 + j / 6) % 1
                 pg.draw.circle(layer, (255, 240, 170, round(255 * (1 - f))), spot + V(15 * sin(j * 2.4) * f, 16 * f * f - 9 * f), 1)
+    elif idx == 275:
+        # Serra da oficina: faísca curta sobre o bloco de pedra.
+        k = t % 3.4
+        if k < 1.1:
+            for j in range(6):
+                f = (t * 2.3 + j / 6) % 1
+                pg.draw.circle(layer, (255, 226, 150, round(255 * (1 - f))), at(.73, .72) + V((9 + 13 * f) * cos(j * 1.3), 14 * f * f - 11 * f), 1)
+    elif idx == 280:
+        # Água: gotas nos quatro fios e ondas na bacia.
+        for j in range(20):
+            f = (t * 1.25 + j * .37) % 1
+            x = (.26, .4, .6, .74)[j % 4]
+            q = at(x + .012 * sin(j * 5), .3 + .29 * f)
+            pg.draw.line(layer, (232, 250, 255, round(210 * (1 - .5 * f))), q, q + V(0, 4), 1)
+        for j in range(4):
+            f = (t * .7 + j * .25) % 1
+            r = pg.Rect(0, 0, 8 + 22 * f, 3 + 7 * f)
+            r.center = at((.2, .8, .38, .63)[j], (.63, .62, .72, .73)[j])
+            pg.draw.ellipse(layer, (226, 248, 255, round(170 * (1 - f))), r, 1)
     elif 6 < g.hour < 18 and g.weather.rain < 0.25:
-        for j in range(7):
-            hive = at(0.93, 0.84 if j % 2 else 0.92)
+        for j in range(7 if idx == 233 else 4):
+            hive = at(0.93, 0.84 if j % 2 else 0.92) if idx == 233 else at(.5, .62)
             a = t * (1.3 + 0.14 * j) + j * 3.2
             q = hive + V(22 * sin(a) + 8 * sin(2 * a), -12 + 15 * cos(a * 1.7))
             pg.draw.ellipse(layer, "#39241b", (q.x - 4, q.y - 2, 9, 6))

@@ -12,11 +12,14 @@ from vale.gameplay.combat import light
 from vale.engine.stage import along
 
 LAMP = 88
+LIGHTHOUSE = 267
 WARM = (255, 190, 92)
 COOL = (255, 236, 200)
 LAMPS = {LAMP: ((232, 148, 58), 178, (190, 104, 32), (225, 160, 70)), 236: ((196, 172, 132), 196, (120, 104, 78), (176, 160, 126)),
-         237: ((196, 172, 132), 236, (120, 104, 78), (176, 160, 126))}      # chão, alcance, halo e centro
-SMALL = {240: (70, 120, 140), 242: (80, 110, 140), 247: (120, 50, 40)}         # painel, máquina e baliza
+         237: ((196, 172, 132), 236, (120, 104, 78), (176, 160, 126)),
+         296: ((206, 134, 66), 128, (150, 88, 34), (210, 146, 74))}      # chão, alcance, halo e centro
+SMALL = {240: (70, 120, 140), 242: (80, 110, 140), 247: (120, 50, 40), 295: (40, 96, 120)}         # painel, máquina, baliza e cristais
+PLAZA = {298: (176, 100, 38)}        # praça com anel de luz no próprio piso
 # Regiões que acendem, em frações do desenho: x, y, largura, altura, modo.
 # amber e dim usam os vidros já amarelos, glass ilumina vidro apagado, neon o letreiro.
 GLOW = {
@@ -48,9 +51,24 @@ GLOW = {
     235: [(.06, .7, .1, .15, 'glass'), (.47, .7, .1, .15, 'glass'), (.24, .72, .14, .25, 'glass'), (.25, .56, .13, .12, 'neon'), (.6, .03, .4, .92, 'house')],
     236: [(0, 0, .64, .14, 'white')], 237: [(0, 0, .34, .14, 'white'), (.66, 0, .34, .14, 'white')],
     240: [(.12, .2, .76, .55, 'screen')], 242: [(.08, .2, .72, .4, 'screen')], 247: [(0, 0, 1, .5, 'neon')],
-    216: [(.28, .6, .06, .26, 'dim'), (.66, .6, .06, .26, 'dim'), (.42, .6, .16, .12, 'dim')],
-    217: [(.55, .42, .2, .15, 'amber'), (.84, .54, .08, .16, 'amber'), (.46, .66, .06, .13, 'amber'),
-          (.74, .66, .06, .13, 'amber')],
+    260: [(0.239, 0.449, 0.18, 0.132, 'glass'), (0.113, 0.705, 0.203, 0.132, 'glass'), (0.698, 0.687, 0.203, 0.123, 'glass'), (0.527, 0.705, 0.063, 0.088, 'dim')],
+    261: [(0.098, 0.528, 0.217, 0.114, 'glass'), (0.682, 0.528, 0.217, 0.114, 'glass'), (0.098, 0.785, 0.217, 0.114, 'glass'), (0.682, 0.785, 0.217, 0.114, 'glass'), (0.388, 0.809, 0.217, 0.171, 'glass'), (0.416, 0.508, 0.161, 0.187, 'neon')],
+    262: [(0.164, 0.688, 0.238, 0.166, 'lab'), (0.594, 0.688, 0.238, 0.166, 'lab'), (0.427, 0.715, 0.154, 0.221, 'glass'), (0.42, 0.344, 0.161, 0.19, 'neon')],
+    263: [(0.134, 0.424, 0.115, 0.101, 'glass'), (0.748, 0.424, 0.115, 0.101, 'glass'), (0.424, 0.348, 0.153, 0.215, 'glass'), (0.095, 0.715, 0.191, 0.158, 'glass'), (0.702, 0.715, 0.198, 0.158, 'glass'), (0.416, 0.722, 0.168, 0.209, 'glass'), (0.393, 0.304, 0.214, 0.108, 'neon')],
+    264: [(0.094, 0.622, 0.209, 0.26, 'lab'), (0.697, 0.622, 0.202, 0.26, 'lab'), (0.404, 0.728, 0.195, 0.244, 'glass'), (0.383, 0.419, 0.238, 0.163, 'neon')],
+    265: [(0.087, 0.712, 0.254, 0.185, 'lab'), (0.656, 0.712, 0.254, 0.185, 'lab'), (0.413, 0.727, 0.167, 0.238, 'glass'), (0.377, 0.442, 0.254, 0.146, 'neon')],
+    266: [(0.305, 0.928, 0.184, 0.069, 'glass')],
+    267: [(0.319, 0.126, 0.363, 0.083, 'lab'), (0.434, 0.368, 0.121, 0.058, 'glass'), (0.434, 0.548, 0.121, 0.058, 'glass'), (0.434, 0.73, 0.121, 0.058, 'glass'), (0.099, 0.879, 0.11, 0.058, 'glass'), (0.791, 0.879, 0.11, 0.058, 'glass'), (0.434, 0.906, 0.143, 0.068, 'glass')],
+    268: [(0.068, 0.525, 0.281, 0.135, 'glass'), (0.661, 0.525, 0.281, 0.135, 'glass'), (0.068, 0.767, 0.281, 0.143, 'glass'), (0.661, 0.767, 0.281, 0.143, 'glass'), (0.39, 0.821, 0.219, 0.161, 'glass'), (0.432, 0.399, 0.144, 0.323, 'neon')],
+    269: [(0.081, 0.363, 0.227, 0.239, 'glass'), (0.667, 0.363, 0.227, 0.239, 'glass'), (0.081, 0.687, 0.227, 0.229, 'glass'), (0.667, 0.687, 0.227, 0.229, 'glass'), (0.418, 0.353, 0.168, 0.219, 'glass'), (0.41, 0.801, 0.183, 0.169, 'glass'), (0.41, 0.562, 0.183, 0.159, 'neon')],
+    270: [(0.081, 0.613, 0.154, 0.157, 'glass'), (0.753, 0.613, 0.139, 0.157, 'glass'), (0.39, 0.641, 0.193, 0.212, 'glass'), (0.382, 0.355, 0.201, 0.166, 'neon')],
+    271: [(0.126, 0.655, 0.055, 0.094, 'amber'), (0.661, 0.655, 0.055, 0.094, 'amber'), (0.228, 0.757, 0.362, 0.213, 'lab')],
+    272: [(0.114, 0.539, 0.195, 0.086, 'glass'), (0.695, 0.539, 0.195, 0.086, 'glass'), (0.114, 0.772, 0.195, 0.086, 'glass'), (0.386, 0.786, 0.224, 0.156, 'glass'), (0.695, 0.759, 0.195, 0.115, 'screen'), (0.427, 0.529, 0.145, 0.16, 'neon')],
+    273: [(0.326, 0.012, 0.344, 0.304, 'dome'), (0.031, 0.418, 0.252, 0.193, 'glass'), (0.031, 0.688, 0.252, 0.174, 'glass'), (0.717, 0.418, 0.252, 0.193, 'glass'), (0.717, 0.688, 0.252, 0.174, 'glass'), (0.337, 0.466, 0.33, 0.217, 'lab'), (0.458, 0.669, 0.087, 0.101, 'neon'), (0.422, 0.775, 0.16, 0.13, 'glass')],
+    274: [(0.249, 0.579, 0.107, 0.049, 'glass'), (0.642, 0.579, 0.107, 0.049, 'glass'), (0.133, 0.569, 0.076, 0.044, 'glass'), (0.789, 0.569, 0.076, 0.044, 'glass'), (0.404, 0.732, 0.193, 0.148, 'glass'), (0.447, 0.446, 0.107, 0.158, 'neon'), (0.23, 0.007, 0.062, 0.079, 'white'), (0.71, 0.007, 0.062, 0.079, 'white'), (0.226, 0.303, 0.052, 0.069, 'white'), (0.72, 0.303, 0.052, 0.069, 'white')],
+    275: [(0.103, 0.46, 0.128, 0.076, 'glass'), (0.583, 0.46, 0.288, 0.076, 'glass'), (0.103, 0.735, 0.128, 0.133, 'glass'), (0.327, 0.749, 0.147, 0.227, 'glass'), (0.321, 0.431, 0.154, 0.199, 'neon'), (0.587, 0.664, 0.295, 0.294, 'lab')],
+    276: [(0.191, 0.453, 0.525, 0.27, 'lab'), (0.748, 0.385, 0.094, 0.189, 'glass'), (0.867, 0.419, 0.101, 0.149, 'glass')],
+    295: [(0, 0, 1, .72, 'neon')], 296: [(.1, .1, .8, .26, 'amber')], 298: [(0, 0, 1, 1, 'ring')],
     134: [(.15, 0, .7, .45, 'amber')],
     142: [(.04, .37, .92, .11, 'amber'), (.2, .57, .17, .12, 'amber'), (.63, .57, .17, .12, 'amber')],
 }
@@ -69,6 +87,9 @@ def lit(mode, c):
     elif mode == 'lamp':
         if top > 70 and b > r * .8:
             return WARM
+    elif mode == 'ring':
+        if r > 215 and r - b > 95 and g > 110:
+            return r, g, b
     elif mode == 'white':
         if top > 130:
             return COOL
@@ -83,7 +104,7 @@ def lit(mode, c):
             return min(255, r + 12), min(255, g + 16), min(255, b + 18)
     elif mode == 'dome':
         if top > 135 and b > r * 1.1:
-            return round(r * .9 + 60), min(255, g + 25), round(b * .8)
+            return min(255, round(r * .9 + 60)), min(255, g + 25), round(b * .8)
     elif b > r * 1.02 or mode == 'glass' and abs(r - b) < 14 and top < 150:
         k = .5 + .5 * min(1, top / 190)
         if mode == 'pale':
@@ -112,6 +133,8 @@ def emission(i, w):
 
 def register(g, i, w, rect, foot):
     if i in GLOW and hasattr(g, 'vale_lights'):
+        if i in PLAZA:              # quem pisa na praça fica na frente da luz do piso
+            foot = V(foot.x, rect.top)
         g.vale_lights.append((i, w, V(rect.topleft), V(foot)))
 
 
@@ -129,6 +152,8 @@ def pools(scene, g):
             tone, reach = LAMPS[i][:2]
             flicker = .95 + .05 * sin(g.t * 6 + (foot.x + g.cam.x) * .1) if i == LAMP else 1
             scene.add(foot - V(0, 22), reach, tone, k * flicker)
+        elif i in PLAZA:
+            scene.add(top + V(w * .5, w * .4), round(w * .72), PLAZA[i], k, casts=False)
         elif i in SMALL:
             scene.add(foot - V(0, 30), 84, SMALL[i], k, casts=False)
         else:
@@ -136,6 +161,20 @@ def pools(scene, g):
             at = top + off + V(im.width / 2, im.height * .7)
             scene.add(at, round(w * .62), (150, 101, 45), k, casts=False)
             scene.add(foot - V(0, 8), 118, (150, 96, 40), k, casts=False)
+
+
+@lru_cache(60)
+def beam(step):
+    """Facho do farol numa direção, visto de cima: mais curto para o fundo e para a frente."""
+    a = p.Surface((300, 130))
+    turn = V(1, 0).rotate(step * 6)
+    for n in range(14):
+        reach, wide = 148 * (1 - n * .055), 15 - n
+        tip = V(turn.x * reach, turn.y * reach * .42)
+        side = V(-turn.y, turn.x * .42)
+        c = 4 + n
+        p.draw.polygon(a, (c * 2, round(c * 1.7), c), [V(150, 65), V(150, 65) + tip + side * wide * 1.5, V(150, 65) + tip - side * wide * 1.5])
+    return p.transform.smoothscale(a, (900, 390))
 
 
 def windows(s, scene, g, drawn):
@@ -164,6 +203,12 @@ def windows(s, scene, g, drawn):
         im.set_alpha(round(235 * k))
         s.blit(im, rect)
         im.set_alpha(None)
+        if i == LIGHTHOUSE:
+            lens = top + V(w * .5, w * .43)
+            for a in (0, 180):
+                ray = beam(round(g.t * 26 + a) % 360 // 6)
+                s.blit(ray, lens - V(ray.get_size()) / 2, special_flags=p.BLEND_RGB_ADD)
+            light(s, lens, 70, (170, 140, 80), k * .8)
         if i in LAMPS:
             _, _, halo, core = LAMPS[i]
             for x in ((.5,) if i != 237 else (.13, .87)):

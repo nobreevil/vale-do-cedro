@@ -4,7 +4,6 @@ from functools import lru_cache
 from math import sin
 from vale.world import contact, vale, shore, viridian, cities, pewter
 import pygame as pg
-from vale.engine.stage import shrink
 from pygame import Vector2 as V
 from vale.paths import map_path
 from vale.ui import design as ui, nursery
@@ -12,9 +11,9 @@ from vale.ui import design as ui, nursery
 SITES = {
     "lab": ((-1155, -396), "Laboratório do Professor Carvalho"),
     "home": ((-1256, 129), "Casa de Kaio"),
-    "herbs": ((-430, -402), "Casa da boticária"),
+    "herbs": ((-430, -402), "Farmácia de Pallet"),
     "market": (cities.PALLET.market, "Poké Mart de Pallet • Comprar e vender"),
-    "well": ((-1016, 90), "Examinar o poço"),
+    "well": ((-1016, 90), "Examinar o chafariz"),
     "hive": ((-1390, 337), "Examinar as colmeias"),
     "wreck": ((-355, 470), "Inspecionar o barco"),
     "pier": ((-770, 677), "Cais de Pallet"),
@@ -76,12 +75,9 @@ def interior(room):
     return pg.image.load(map_path("pallet/" + room + ".png")).convert()
 
 
-@lru_cache(2)
 def pallet_room(room):
-    name = "cottage" if room == "home" else "lab"
-    return shrink(
-        pg.image.load(map_path(name + ".png")).convert(), (1100, 660)
-    )
+    """Casa de Kaio e laboratório do Vale. As salas de mesmo nome sem o prefixo são do mapa antigo."""
+    return interior("vale_" + room)
 
 
 def near(g):
@@ -134,7 +130,7 @@ def interact(g):
                 "north": "Rota 1 • Viridian ao norte. Atravesse a paliçada.",
                 "pier": "Rota 21 • Cinnabar ao sul. Travessia indisponível.",
                 "east": "Leste • Centro Pokémon e ponte para as hunts",
-                "well": "Uma abelha saiu do poço e voou para oeste.",
+                "well": "Uma abelha bebeu na borda do chafariz e voou para oeste.",
             }[key]
         )
     return True
@@ -153,7 +149,7 @@ SURVEY = (
 
 
 def counter_limit(room):
-    return 492 if room in ("pw_museum", "pw_mason") else 430
+    return 430
 
 
 def room_key(g, k):
@@ -247,11 +243,6 @@ def room_step(g, dt, d):
                 top = 403  # Keep a gap between Kaio and the staff behind the counter.
             elif g.room == "lab":
                 top = 405
-            elif g.room == "home":
-                return (
-                    84 < q.x < 1004 and 327 < q.y < 602
-                    or 492 < q.x < 608 and 540 < q.y < 656
-                )
         return (
             265 < q.x < 844 and top < q.y < 602 or 492 < q.x < 608 and 540 < q.y < 656
         )
@@ -281,15 +272,14 @@ def _room_shadow():
 
 # Fogo pintado de cada sala, em pixels da tela.
 FIRES = {
-    "home": (483, 150, 64, 34), "inn": (906, 160, 64, 34),
-    "baker": (870, 116, 84, 76),
+    "baker": (902, 116, 84, 76),
 }
 
 
 @lru_cache(80)
 def _flames(room, n):
     x, y, w, h = FIRES[room]
-    a = (pallet_room(room) if room == "home" else interior(room)).subsurface((x, y, w, h))
+    a = interior(room).subsurface((x, y, w, h))
     a = pg.transform.scale(a, (w // 2, h // 2)).convert()
     a = contact.sway(a, a.get_rect(), n / contact.FRAMES, 1.7)
     return pg.transform.scale(a, (w, h))
@@ -314,8 +304,7 @@ def room_draw(g, s):
     else:
         image = interior(room)
     s.blit(image, (0, 0))
-    if room != "home" or vale.here(g.pos):
-        fire(g, s, room)
+    fire(g, s, room)
     if vale.here(g.pos) and room == "vr_shop":
         vale.life.merchant(g, s)
     if room == "vr_garden":

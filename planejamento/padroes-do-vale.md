@@ -198,6 +198,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Todo selvagem em luta, inclusive ferido e encurralado, continua andando e atacando. Personagens, peças e chão do Vale têm o dobro de detalhe, com os mesmos desenhos. Todo golpe tem o efeito do próprio tipo. Nome só no alvo e ao passar o mouse, e nome de golpe fora de cima dos personagens. Substitui os números ao lado da etiqueta.
 - Como verificar. Executar `tests/test_flow.py`, `tests/test_stage.py` e `tests/test_strikes.py` e comparar com `previews/visual-hd.mp4`.
 
+### Pallet, Pewter e Acampamento modernos, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Muito melhor, pode sim"), com os 13 desenhos enviados pelo usuário.
+- Alcance. Fachadas, ruas, praças, orla, mobília, árvores, luzes e todos os interiores das duas cidades, e o trailer do Acampamento. Substitui a aparência de vila antiga e as salas de madeira escura.
+- Como verificar. Executar `tests/test_cidades.py`, `tests/test_vale.py` e `tests/test_nightlife.py`, e comparar com `previews/cidades-modernas.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

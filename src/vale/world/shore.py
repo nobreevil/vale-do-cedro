@@ -12,25 +12,25 @@ PLACES = {
     "inn": (
         182,
         -459,
-        "Pousada da praça",
+        "Pousada de Pallet",
         "O cais fica a oeste. Siga até o laboratório e vire ao sul na primeira travessa.",
     ),
     "tailor": (
         1180,
         -459,
-        "Casa da costureira",
+        "Ateliê de Pallet",
         "O guia de Pallet atende no lado esquerdo do Centro.",
     ),
     "mill": (
         -4060,
         -414,
-        "Moinho do poente",
-        "Quando o vento vem do mar, dá pra ouvir as pás lá da praça.",
+        "Usina de vento",
+        "Quando o vento vem do mar, esta turbina acende a vila inteira.",
     ),
     "baker": (
         -3510,
         -414,
-        "Padaria da vila",
+        "Padaria de Pallet",
         "O pão de hoje saiu cedo. Até os Pidgey vieram atrás das migalhas.",
     ),
     "school": (
@@ -54,7 +54,7 @@ PLACES = {
     "net": (
         -3580,
         111,
-        "Casa do pescador",
+        "Loja de pesca",
         "Encontrei uma caixa no barco encalhado a leste da casa de Kaio.",
     ),
     "wharf": (
@@ -66,7 +66,7 @@ PLACES = {
     "guild": (
         -2010,
         111,
-        "Casa das expedições",
+        "Central de expedições",
         "Use L na rua para escolher uma caçada ou fazer uma ronda.",
     ),
 }

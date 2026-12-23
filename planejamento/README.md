@@ -12,8 +12,8 @@ O jogo usa os nomes novos no guia, na seleção de inicial, nas áreas e em novo
 
 | Trecho | Caminho | Identidade medieval proposta |
 |---|---|---|
-| Pallet → Viridian | Rota 1 | O laboratório do Professor Carvalho reúne pergaminhos, instrumentos e Poké Bolas. Ao norte, paliçadas de madeira cercam Viridian. |
-| Viridian → Pewter | Rota 2 e Floresta de Viridian | Postos de guarda e lanternas de óleo conduzem ao museu de fósseis e às oficinas de cantaria. |
+| Pallet → Viridian | Rota 1 | O laboratório do Professor Carvalho reúne computadores, instrumentos e Poké Bolas. Viridian é uma cidade moderna, com calçadas e praça. |
+| Viridian → Pewter | Rota 2 e Floresta de Viridian | O posto da patrulha e a mata conduzem ao museu de fósseis e à oficina de mineração. |
 | Pewter → Cerulean | Rotas 3 e 4, Monte Lua | Galerias escavadas à mão e pedras da lua. A saída leste revela as piscinas do ginásio e os moinhos da cidade. |
 | Cerulean → Casa do Bill | Rotas 24 e 25 | Cruzar a Ponte Nugget e seguir o cabo. Bill organiza o depósito com registros e mensageiros. |
 | Cerulean → Vermilion | Rotas 5 e 6 | Cruzar Saffron ou seguir pela passagem subterrânea. O S.S. Anne é um veleiro de três conveses. |
@@ -61,9 +61,9 @@ Consulte o [guia de montagem](biblioteca.md) para combinar os objetos, gerar ter
 
 ## Etapa 1.6 · Pallet
 
-O bairro a oeste da praça reúne o laboratório, a casa de Kaio, a botica, a feira e o cais. O cruzamento separa a estrada de Viridian do caminho para o mar. A Rota 1 leva a Viridian sem transição. A Rota 21 ainda não é transitável. A trilha de caça existente continua acessível pela ponte ao sul do Centro. O bairro é temperado e seguro. A primeira faixa de Caterpie fica nos níveis 3–4 e Rattata nos níveis 5–6.
+O bairro a oeste da praça reúne o laboratório, a casa de Kaio, a farmácia, a feira e o cais. O cruzamento separa a estrada de Viridian do caminho para o mar. A Rota 1 leva a Viridian sem transição. A Rota 21 ainda não é transitável. A trilha de caça existente continua acessível pela ponte ao sul do Centro. O bairro é temperado e seguro. A primeira faixa de Caterpie fica nos níveis 3–4 e Rattata nos níveis 5–6.
 
-Execute `python tools/demos/kanto.py --pallet` para gravar o passeio em MP4 com perfil temporário. O teste `tests/test_pallet.py` percorre o trajeto e verifica a troca na botica, a observação de campo e as recompensas persistentes.
+Execute `python tools/demos/kanto.py --pallet` para gravar o passeio em MP4 com perfil temporário. O teste `tests/test_pallet.py` percorre o trajeto e verifica a troca na farmácia, a observação de campo e as recompensas persistentes.
 
 ## Etapa 1.6.1 · Estudos de direção artística
 

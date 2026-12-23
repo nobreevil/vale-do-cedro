@@ -4,7 +4,7 @@ Da clareira do arco, siga para nordeste e acompanhe a curva até o terreno rocho
 
 Na primeira rua de Pewter, o Centro fica à esquerda e o Poké Mart à direita. O Centro oferece cura e acesso ao depósito compartilhado com P. O mercado usa a mesma economia de Pallet e Viridian. Ambos reaproveitam os interiores dos serviços de Viridian.
 
-A rua central sobe até o Museu de Ciências. A oficina de cantaria fica a oeste do museu. Use Enter diante das portas e depois junto aos balcões. As conversas são opcionais. Esc retorna à rua. A saída leste, em frente ao ginásio, leva à [Rota 3](rota-3-monte-lua.md).
+A rua central sobe até o Museu de Ciências. A oficina de mineração fica a oeste do museu. Use Enter diante das portas e depois junto aos balcões. As conversas são opcionais. Esc retorna à rua. A saída leste, em frente ao ginásio, leva à [Rota 3](rota-3-monte-lua.md).
 
 ## Desafio de Brock
 
@@ -17,6 +17,6 @@ A primeira vitória entrega a Insígnia Pedra, 600 moedas, 3 Great Balls e 250 X
 ## Revisão
 
 - `src/vale/world/pewter.py` define portas, ruas e áreas de caça. O traçado usa a mesma máscara do restante da Rota 2.
-- `tools/world/highlands.py` compõe as encostas e os dois novos interiores. Para atualizar os interiores, execute `highlands.interiors(MAPS_DIR / "pallet")` com o diretório de ferramentas de mundo no caminho de importação. Para o exterior, reconstrua os [setores](setores.md).
+- `tools/world/highlands.py` compõe as encostas. Os interiores saem de `python tools/world/rooms.py pw_museum pw_mason`. Para o exterior, reconstrua os [setores](setores.md).
 - `src/vale/gameplay/gym.py` conduz o desafio e `src/vale/ui/gym.py` desenha convite, faixa, placar e insígnia. Valide com `tests/test_gym.py` e grave com `tools/demos/ginasio_demo.py`.
 - `tests/test_pewter.py` percorre a subida, visita os quatro balcões e volta ao arco. A gravação usa `python tools/demos/kanto.py --pewter`.

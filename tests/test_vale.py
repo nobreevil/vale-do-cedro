@@ -182,7 +182,7 @@ with TemporaryDirectory() as root:
     # Apenas barcos podem ter a base no lago.
     for row in vale.world().props.values():
         for index, _, pos in row:
-            if index != 144:
+            if index != vale.BOAT:
                 assert not water(pos), (index, vale.cell(pos))
 
     # O guia patrulha a estrada e conversa na posição atual, sem interação fantasma.
@@ -207,15 +207,15 @@ with TemporaryDirectory() as root:
             assert not g.field.free(vale.point(x, y)), (x, y)
     assert all(g.field.free(vale.point(57, y)) for y in range(10, 17))
 
-    # Um veleiro amarrado à estaca e um casco na areia, com usos distintos.
+    # Uma lancha amarrada ao píer e um casco na areia, com usos distintos.
     boats = [
         (index, pos)
         for row in vale.world().props.values()
         for index, _, pos in row
-        if index in (144, vale.WRECK)
+        if index in (vale.BOAT, vale.WRECK)
     ]
     assert len(boats) == 2
-    boat, wreck = dict(boats)[144], dict(boats)[vale.WRECK]
+    boat, wreck = dict(boats)[vale.BOAT], dict(boats)[vale.WRECK]
     assert water(boat) and boat.distance_to(vale.point(8, 35.1)) < 120
     assert not water(wreck) and water(wreck + V(0, 40))
     assert g.field.free(wreck - V(0, 92))

@@ -38,7 +38,7 @@ def feet(i, w, at):
 for key, (x, y, i, w) in vale.BUILDINGS.items():
     zone = {u: (v - w * .3, v - 1) for u, v in feet(i, w, vale.point(x, y))}
     for j, k, at in props:
-        if j in (i, 77, 79, 138) or at.distance_to(vale.point(x, y)) > w + 60:
+        if j in (i, 77, 79, *vale.FLOOR) or at.distance_to(vale.point(x, y)) > w + 60:
             continue
         mine = feet(j, k, at)
         inside = sum(u in zone and zone[u][0] < v < zone[u][1] for u, v in mine)
