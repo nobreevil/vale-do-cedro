@@ -107,6 +107,9 @@ def render(s,g,h,b,f):
     with flow.lens(g,q):mob.floor(s,g,g.move,(t-g.hit)/max(.05,g.move.impact),1-unit((t-g.hit-g.move.impact)/.3))
   if g.active and not g.attempt and 0<=age<move.impact+.3 and move.power>=0:mob.floor(s,g,move,age/max(.05,move.impact),1-unit((age-move.impact)/.3))
   elif visible and (g.active or g.target_locked) and g.preview:mob.floor(s,g,g.preview,0,.8)
+ if getattr(g,'dz',None) and g.dz.hazards:
+  from vale.gameplay.dungeon import draw_hazards
+  draw_hazards(s,g.dz,g.cam,t)
  if getattr(g,'dodge_trail',None):
   for pt_w,exp in g.dodge_trail:
    k=unit((exp-t)/0.38)
@@ -252,6 +255,9 @@ def render(s,g,h,b,f):
   if pet_boost>0:
    from vale.gameplay.boost import draw_boost_aura
    draw_boost_aura(s,b,g.companion.rig.tag,pet_boost,t)
+ if getattr(g,'reaction_fx',None):
+  from vale.gameplay.synergy import draw_fx as draw_synergy
+  draw_synergy(s,g,g.cam,t)
  if g.mega and g.effects and not g.field.busy and not g.swapping:mega_fx.sparks(s,b,g.mega.form,t,t-g.mega.start,g.companion.rig.shadow[0],g.companion.rig.tag)
  rise_fx.over(s,g,b)
  for pt,tag,when in comers:strikes.arrive(s,t,pt,tag,when)

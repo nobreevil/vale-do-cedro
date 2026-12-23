@@ -293,7 +293,7 @@ class Game:
   self.pet_immune=0;self.calm_until=0
   self.net=None;self.look=tuple(self.settings.net['look']);self.wardrobe=None  # mundo online (vale.net.online.Online), ou None
   self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
-  self.tale=None;self.friend=None;self.extras={};self.story_next=0.;self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
+  self.tale=None;self.friend=None;self.extras={};self.story_next=0.;self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.portal=None;self.dz=None;self.primers={};self.reaction_fx=[];self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.fallen=[];self.bodies=[];self.tossed=-9.;self.pet_down=None;self.rebound=None
@@ -502,7 +502,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.tale or self.crib or self.birth or self.evolution or self.trophy or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.tale or self.crib or self.birth or self.evolution or self.trophy or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.portal,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -525,7 +525,13 @@ class Game:
   if self.net and self.net.realm.panel is not None:realm.key(self,k);return
   if self.net and self.net.ties.panel is not None:people.key(self,k);return
   if k==p.K_F9 and not (self.legacy or self.window() or self.attempt or self.area or self.room or self.duel):career_ui.show(self);return
+  if k==p.K_F10 and not (self.legacy or self.window() or self.attempt or self.area or self.room or self.duel):
+   from vale.ui import portal as portal_ui
+   portal_ui.show(self);return
   if k==p.K_F7 and self.net and not self.window() and not self.attempt:realm.show(self);return
+  if self.portal is not None:
+   from vale.ui import portal as portal_ui
+   portal_ui.key(self,k);return
   if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
   if k==p.K_o and self.talk():return
@@ -693,11 +699,12 @@ class Game:
   has_st=bool(self.statuses.get('pet',self.t))
   torrent=(move.element=='water' and self.life*3<=self.progress.max_hp)
   intimidate=(df=='stantler' and move_category(move)=='physical')
+  vuln=1.5 if (self.dz and self.dz.boss_spawn is self.spawns.selected and self.t<self.dz.vulnerable_until) else 1.0
   return compute_damage(
    move.power,move.element,move_category(move),af,al,ast,df,dst,
    weather_rain=0 if east.roofed(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
    attacker_burned=burned,rng=self.roll,defender_level=dl,held=gear.both(self.progress.instance()),
-   boost=career.power(self.progress.journal,move.element),
+   boost=career.power(self.progress.journal,move.element)*vuln,
    attacker_hp_ratio=self.life/max(1,self.progress.max_hp),
    defender_hp_ratio=self.hp/max(1,self.target_max_hp),
    attacker_status=has_st,
@@ -717,6 +724,15 @@ class Game:
    self.popup(self.foe+V(0,-self.wild.rig.tag-(76 if res.crit else 52)),eff_lbl[0],eff_lbl[1],19 if strong else 15,1.15)
   if res.crit or res.effectiveness>=1.5 or res.amount>=30:
    self.hitstop=0.055 if self.effects else 0.0
+  if not sure and self.tactical and res.amount>0:
+   from vale.gameplay import synergy
+   rx=synergy.evaluate(self,move.element,res.amount,target_key='foe',target_pos=self.foe,target_spawn=self.spawns.selected,move_power=move.power)
+   if rx is not None:
+    if self.hp>0:
+     self.hp=max(0,self.hp-rx.bonus_dmg)
+     if self.spawns.selected is not None:self.spawns.selected.hp=self.hp
+    self.popup(self.foe+V(0,-self.wild.rig.tag-96),f'{rx.label} +{rx.bonus_dmg}',rx.color,21,1.35)
+    self.audio('won' if rx.kind in ('shatter','toxic') else 'lock')
   st_info=None if sure else move_status_chance(move.name)
   if st_info and self.hp>0 and self.roll.random()<st_info[1]:
    eff=self.inflict(st_info[0],by=move)
@@ -948,6 +964,10 @@ class Game:
    if button==1 and not self.hidden and not self.room and not self.window() and any(r.collidepoint(q) for _,r in people.rects(self)):people.show(self);return
   if self.wardrobe is not None:
    if button==1:self.wardrobe.click(q);self.fitting()
+   return
+  if self.portal is not None:
+   from vale.ui import portal as portal_ui
+   if button==1:portal_ui.click(self,q)
    return
   if self.summary is not None:
    if button==1:summary.click(self,q)
@@ -1362,6 +1382,9 @@ class Game:
   self.t+=dt
   peril.step(self,dt)
   self.fishing.step(self,self.t)
+  if self.dz is not None:
+   self.dz.step(self,self.t)
+   if self.dz.completed or self.dz.failed:self.dz=None
   if self.tactical:
    self._cam_pos=self._cam_pos.lerp(self._cam_target(),min(1.0,dt*9.5))
   else:
@@ -1774,6 +1797,12 @@ class Game:
   if self.atlas is not None:atlas.draw(self,ui);return
   if self.goals is not None:goals.draw(self,ui);return
   if self.career is not None:career_ui.draw(self,ui);return
+  if self.dz is not None:
+   from vale.ui import portal as portal_ui
+   portal_ui.draw_hud(self,ui)
+  if self.portal is not None:
+   from vale.ui import portal as portal_ui
+   portal_ui.draw(self,ui);return
   if self.summary is not None:summary.draw(self,ui);return
   if self.trial:gym_ui.draw(self,ui);return
   gym_ui.curtain(self,ui)
