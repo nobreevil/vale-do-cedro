@@ -78,6 +78,12 @@ def render(s,g,h,b,f):
   flash=pulse(g.growing-1.5,1.4)
   if flash:
    turtle=tinted(turtle,(int(255*flash),)*3)  # a pose fica em cache e não pode ser pintada
+ if g.effects and 0<=t-g.pet_struck<0.13:
+  from vale.engine import juice
+  turtle=juice.hit_flash(turtle,1-(t-g.pet_struck)/0.13)
+ if g.effects and g.active and not g.attempt and move in CONTACT and move.release*.6<=age<move.impact:
+  from vale.engine import juice
+  juice.spawn_afterimage(g,turtle,g.pet+lunge(g,age),g.companion.rig.anchor,move.element,t)
  if g.cheer and g.cheer.uid==g.progress.key and g.effects:turtle=rise_fx.glow(turtle,t-g.cheer.born)
  if g.swapping:turtle=party.returning(turtle,g.companion.rig.anchor,g.swap_age)
  visible=g.hp and not g.caught
@@ -85,6 +91,9 @@ def render(s,g,h,b,f):
  for q in g.flow:
   if q.cast_move==WAVE and g.active:strikes.sea(s,t,q.wave_center-g.cam,t-q.hit,WAVE_X,WAVE_Y)
  for pt,when in g.wet:puddle(s,pt-g.cam,t-when)
+ if getattr(g,'juice_decals',None):
+  from vale.engine import juice
+  juice.draw_decals(s,g,g.cam,t)
  if g.active and move==WAVE:strikes.sea(s,t,g.wave_center-g.cam,age,WAVE_X,WAVE_Y)
  if visible:
   f+=axis*(shock*18-ram*15)+V(0,-ram*5-shock*7)+foe_fx.lunge(g)
@@ -210,6 +219,9 @@ def render(s,g,h,b,f):
    target=shiny_fx.recolor_shiny(target,sp_name)
    if not g.attempt:
     shiny_auras.append((f,g.wild.rig.tag))
+  if g.effects and not g.attempt and 0<=t-getattr(g,'foe_struck',-10.)<0.13:
+   from vale.engine import juice
+   target=juice.hit_flash(target,1-(t-g.foe_struck)/0.13)
   if hasattr(g,'spawns') and g.spawns.selected is not None and (getattr(g.spawns.selected,'is_boss',False) or getattr(g.spawns.selected,'titan',False)) and not g.attempt:
    boss_auras.append((f,g.wild.rig.tag))
   if g.attempt:
@@ -243,6 +255,9 @@ def render(s,g,h,b,f):
    if ls:scene.add(pos_sc-V(0,ht*0.35),ls[0],ls[1],ls[2],casts=False)
  lamps=[q[3] for q in getattr(g,'vale_lights',()) if q[0] in nightlife.LAMPS]
  surface.reflect(s,g,images,props,lamps,scene.night)
+ if getattr(g,'juice_ghosts',None):
+  from vale.engine import juice
+  juice.draw_ghosts(s,g,g.cam,t)
  drawn=draw_group(s,images,scene,props,(human,turtle,*lying,*((target,) if visible and g.active else ())))
  s=lift(s)
  scene.apply(s)
@@ -258,6 +273,9 @@ def render(s,g,h,b,f):
  if getattr(g,'reaction_fx',None):
   from vale.gameplay.synergy import draw_fx as draw_synergy
   draw_synergy(s,g,g.cam,t)
+ if getattr(g,'juice_bursts',None):
+  from vale.engine import juice
+  juice.draw_bursts(s,g,g.cam,t)
  if g.mega and g.effects and not g.field.busy and not g.swapping:mega_fx.sparks(s,b,g.mega.form,t,t-g.mega.start,g.companion.rig.shadow[0],g.companion.rig.tag)
  rise_fx.over(s,g,b)
  for pt,tag,when in comers:strikes.arrive(s,t,pt,tag,when)

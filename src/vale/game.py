@@ -293,7 +293,7 @@ class Game:
   self.pet_immune=0;self.calm_until=0
   self.net=None;self.look=tuple(self.settings.net['look']);self.wardrobe=None  # mundo online (vale.net.online.Online), ou None
   self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
-  self.tale=None;self.friend=None;self.extras={};self.story_next=0.;self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.portal=None;self.dz=None;self.primers={};self.reaction_fx=[];self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
+  self.tale=None;self.friend=None;self.extras={};self.story_next=0.;self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.portal=None;self.dz=None;self.primers={};self.reaction_fx=[];self.juice_decals=[];self.juice_bursts=[];self.juice_ghosts=[];self.foe_struck=-10.;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.fallen=[];self.bodies=[];self.tossed=-9.;self.pet_down=None;self.rebound=None
@@ -724,6 +724,10 @@ class Game:
    self.popup(self.foe+V(0,-self.wild.rig.tag-(76 if res.crit else 52)),eff_lbl[0],eff_lbl[1],19 if strong else 15,1.15)
   if res.crit or res.effectiveness>=1.5 or res.amount>=30:
    self.hitstop=0.055 if self.effects else 0.0
+  self.foe_struck=self.t
+  if self.effects and res.amount>0:
+   from vale.engine import juice
+   juice.on_impact(self,self.foe,move.element,power=move.power,crit=res.crit,strong=strong)
   if not sure and self.tactical and res.amount>0:
    from vale.gameplay import synergy
    rx=synergy.evaluate(self,move.element,res.amount,target_key='foe',target_pos=self.foe,target_spawn=self.spawns.selected,move_power=move.power)
@@ -787,6 +791,9 @@ class Game:
   self.active=True;self.attack=index;self.hit=self.cast_at=self.t
   self.mark,self.where=self.spawns.selected,self.foe.copy()
   if move==WAVE:self.wave_center=self.foe.copy();self.last_hits=0
+  if self.effects and move.power>0:
+   from vale.engine import juice
+   juice.on_cast(self,self.pet,move.element)
   if not self.versus:self.audio(move.sound)
   if self.net:self.net.hunt.use(self,move,self.foe)
   if self.versus:self.versus.cast(self,move);return
