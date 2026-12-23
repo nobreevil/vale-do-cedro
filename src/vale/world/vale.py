@@ -195,8 +195,8 @@ SPECIAL = dict(
     miner=(14.65, -58, "Mineiro"),
     courier=(6.55, 14.9, "Aprendiz de Pallet"),
     angler=(9.53, 33, "Pescador"),
-    vendor=(48.9, -66.3, "Comprar com o mascate"),
-    climber=(52, -66.2, "Alpinista"),
+    vendor=(48.8, -66.3, "Comprar com o mascate"),
+    climber=(52.4, -66.2, "Alpinista"),
     nico=(41, -54.1, "Duelar com Nico"),
     lara=(44.3, -62.5, "Duelar com Lara"),
     tadeu=(36.6, -68, "Duelar com Tadeu"),
@@ -398,8 +398,8 @@ ROUNDS = {
     "courier": ((9, 14.9), 1.5),
     "angler": ((9.53, 34.44), 2.2),
     "leader": ((83.08, -26.35), 1.1),
-    "vendor": ((50.2, -66.3), 1.4),
-    "climber": ((50.7, -66.2), 1.2),
+    "vendor": ((50.08, -66.3), 1.4),
+    "climber": ((51.1, -66.2), 1.2),
     "nico": ((42.7, -54.1), 1.4),
     "lara": ((45.9, -62.5), 1.8),
     "tadeu": ((38.2, -68), 2.),
@@ -886,6 +886,7 @@ class Valley:
         self.block = defaultdict(list)
         self.rng = Random(704)
         self.mask = pg.image.load(ROOT / "ground" / "materials.png")
+        self.thickets = {}
         self.layout()
         for c, t in self.tiles.items():
             if not areas.at(c) and t not in ("#", "H"):
@@ -1304,20 +1305,29 @@ class Valley:
         for j in range(y - 1, y + 19):
             for i in range(x - 4, x + 23):
                 if (i, j) not in self.tiles and (i < 67 and j < 32 or i <= leste.EAST and j >= leste.TOP):
-                    kind = self.material(point(i, j))
-                    # Mata fechada ao sul. Na rocha, só alguns pinheiros esparsos.
-                    lone = kind == 5 and (i * 73 + j * 151) % 17 < 2
-                    if j >= leste.TOP and (kind == 0 or lone):
-                        if kind == 0 or i < 47:
-                            idx, w, dx, dy = leste.filler(i, j)
-                            self.place(g, s, idx if kind == 0 else 254, w if kind == 0 else 96, point(i, j) - cam + V(dx, dy))
-                    elif kind == 0 or lone:
-                        idx = 73 if lone else [72, 73, 149, 73][(i * 7 + j * 3) % 4]
-                        w = (84 if lone else 124) + int(32 * sin(i + j))
-                        idx, w = modern(idx, w, i, j)
-                        self.place(g, s, idx, w, point(i, j) - cam + V(18 * sin(i * 7 + j), 24 * sin(j * 5 + i)))
+                    tree = self.thicket(i, j)
+                    if tree:
+                        self.place(g, s, tree[0], tree[1], tree[2] - cam)
                 for idx, w, pos in self.props.get((i, j), ()):
                     self.place(g, s, idx, w, pos - cam)
+
+    def thicket(self, i, j):
+        """Árvore da mata fechada numa casa fora das rotas: (peça, largura, pé) ou None. Fica guardada."""
+        if (i, j) in self.thickets:
+            return self.thickets[i, j]
+        kind, out = self.material(point(i, j)), None
+        # Mata fechada ao sul. Na rocha, só alguns pinheiros esparsos.
+        lone = kind == 5 and (i * 73 + j * 151) % 17 < 2
+        if j >= leste.TOP and (kind == 0 or lone):
+            if kind == 0 or i < 47:
+                idx, w, dx, dy = leste.filler(i, j)
+                out = idx if kind == 0 else 254, w if kind == 0 else 96, point(i, j) + V(dx, dy)
+        elif kind == 0 or lone:
+            idx = 73 if lone else [72, 73, 149, 73][(i * 7 + j * 3) % 4]
+            idx, w = modern(idx, (84 if lone else 124) + int(32 * sin(i + j)), i, j)
+            out = idx, w, point(i, j) + V(18 * sin(i * 7 + j), 24 * sin(j * 5 + i))
+        self.thickets[i, j] = out
+        return out
 
     def place(self, g, s, i, w, foot):
         if foot.x < -w or foot.x > s.width + w or foot.y < -40 or foot.y > s.height + 680:

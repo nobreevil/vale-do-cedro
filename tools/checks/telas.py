@@ -82,7 +82,7 @@ def luta():
     g.target_locked = True
     g.cast(0)
     run(g, 22)
-    g.cursor = V(ux.move_rect(1).center)
+    g.cursor = V(ux.move_rect(1, ux.places(g)).center)
     return shot(g)
 
 

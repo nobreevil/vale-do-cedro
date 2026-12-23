@@ -160,6 +160,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Equipe, batalha, mochila, golpes, menu, registro e conversa no campo. Substitui a preferência por campo livre. A linguagem visual aprovada da interface não muda.
 - Como verificar. Executar `tests/test_dock.py` e `tests/test_interface.py` e comparar com `previews/paineis.mp4`.
 
+### Fluidez, tela limpa e moradores, aguardando avaliação
+
+- Em 23/12/2026 o usuário autorizou três das cinco melhorias propostas: jogo mais fluido, tela mais limpa e moradores mais naturais.
+- Alcance. Quadros abaixo de 16,7 ms ao andar. Registro recolhido quando não há novidade e barra só com os golpes de quem está em campo, o que ajusta os painéis sempre à vista. Moradores separados nos encontros, pernas inteiras no passo e falas fora dos painéis e avisos.
+- Como verificar. Executar `tests/test_smooth.py`, `tests/test_dock.py`, `tests/test_residents.py` e `tests/test_interface.py` e comparar com `previews/ruas-e-tela-limpa.mp4`.
+
 ### Viridian moderna · revisão d98bf45 aprovada ("Muito melhor")
 
 - Em 22/12/2026 o usuário enviou os desenhos da cidade de amostra. Seis prédios deixaram de ser medievais, e a rua ganhou calçada, praça com Pokébola, postes, painéis, máquinas, bancos e árvores mais finas.

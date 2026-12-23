@@ -314,10 +314,14 @@ def chip(s, x, y, txt, c=PAPER):
     caption(s, x, y - 1, txt, 13, c)
 
 
-def toast(s, txt, y=547):
+def toast_rect(txt, y=547):
     bits = re.split(r"\s{2,}•\s{2,}", str(txt))
     w = sum(width(q, 16) for q in bits) + 26 * len(bits) + 20
-    box(s, 550 - w // 2, y - 18, w, 36, 220)
+    return p.Rect(550 - w // 2, y - 18, w, 36)
+
+
+def toast(s, txt, y=547):
+    box(s, *toast_rect(txt, y), 220)
     caption(s, 550, y - 1, txt, 16)
 
 

@@ -332,7 +332,7 @@ class Game:
   self._cam_pos=self._cam_target()
   self.spawns.restore(self)
   self.world_state=self.observers.snapshot(self)
-  if self.progress.starter:self.msg("L   Contratos     •     J   Objetivos")
+  if self.progress.starter:self.msg("L    Contratos   •   J    Objetivos")
  def track(self):
   """Passo de Kaio que o parceiro persegue, ou None sem caminho livre."""
   steps=self.footsteps
@@ -972,8 +972,8 @@ class Game:
    if button==1 and vale.here(self.pos) and self.tactical and not self.active:self.keydown(p.K_m)
    return
   if visible and (self.active or self.target_locked) and self.tactical and not self.bag and button==1:
-   if ux.DODGE.collidepoint(q):self.action(p.K_SPACE);return
-   if ux.AUTO.collidepoint(q):self.action(p.K_v);return
+   if ux.dodge_rect(ux.places(self)).collidepoint(q):self.action(p.K_SPACE);return
+   if ux.auto_rect(ux.places(self)).collidepoint(q):self.action(p.K_v);return
   if visible and not self.bag and button==1:
    if ux.battle_button(self).collidepoint(q):self.action(p.K_b);return
    for r,entry in ux.battle_rows(self):
@@ -995,14 +995,15 @@ class Game:
      if button!=1:return
      self.keydown(ux.TRAY_KEYS[name])
      return
-  if visible and not self.bag and mega.stone(self) and ux.MEGA.collidepoint(q):self.action(p.K_LCTRL);return
-  if visible and not self.bag and ux.BAR_Y-4<=q.y<656 and ux.BAR_X<=q.x<ux.action_rect(2).right:
+  if visible and not self.bag and mega.stone(self) and ux.mega_rect(ux.places(self)).collidepoint(q):self.action(p.K_LCTRL);return
+  if visible and not self.bag and ux.BAR_Y-4<=q.y<656 and ux.move_rect(-1,ux.places(self)).x<=q.x<ux.action_rect(2,ux.places(self)).right:
    if button!=1:return
-   if ux.move_rect(-1).collidepoint(q):self.action(p.K_g);return
+   n=ux.places(self)
+   if ux.move_rect(-1,n).collidepoint(q):self.action(p.K_g);return
    for i in range(len(self.book)):
-    if ux.move_rect(i).collidepoint(q):self.cast(i);return
+    if ux.move_rect(i,n).collidepoint(q):self.cast(i);return
    for i,k in enumerate((p.K_e,p.K_z,p.K_f)):
-    if ux.action_rect(i).collidepoint(q):self.action(k);return
+    if ux.action_rect(i,n).collidepoint(q):self.action(k);return
    return
   if not self.book_mode and button==1 and 382<=q.x<774 and 599<=q.y<643:
    self.action(hot[int((q.x-382)//49)]);return
@@ -1240,6 +1241,7 @@ class Game:
   self.steps.tick(self)
   tutorial.tick(self,dt)
   records.tick(self,dt)
+  dock.tick(self,dt)
   gear.feed(self,dt)
   mega.tick(self)
   breeding.tick(self,dt)
@@ -1692,6 +1694,16 @@ class Game:
   if self.net and self.net.secret:self.net.secret.draw(self,ui);return True
   if self.net and self.net.realm.panel is not None:realm.draw(self,ui);return True
   if self.net and self.net.ties.panel is not None:people.draw(self,ui);return True
+ def doorway(self):
+  """Aviso do Enter para o lugar mais perto, ou None."""
+  site=pallet.near(self)
+  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None):
+   return "Enter    "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1])
+ def notices(self):
+  """Lugar dos avisos do rodapé que estão na tela, para as falas dos moradores desviarem."""
+  if self.hidden:return []
+  engaged=bool(self.active and self.hp)
+  return [ux.toast_rect(txt,y) for txt,y in ((self.doorway(),506),(ux.message(self,engaged,False),547)) if txt]
  def overlays(self,ui,show_hud=True):
   if self.wardrobe is not None:self.wardrobe.draw(ui,self.cursor);return
   if not show_hud:return
@@ -1700,9 +1712,7 @@ class Game:
   if self.crib:nursery.draw(self,ui);return
   versus_ui.draw(self,ui)
   people.prompt(self,ui)
-  site=pallet.near(self)
-  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None):
-   ux.toast(ui,"Enter    "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
+  if site:=self.doorway():ux.toast(ui,site,506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.atlas is not None:atlas.draw(self,ui);return

@@ -246,7 +246,7 @@ def compass(g, s):
     if not g.caught and g.hp:
         marks.append((g.foe, RED, False))
     if hasattr(g, "spawns"):
-        for _, pos, sp in g.spawns.visible(g):
+        for _, pos, sp in g.spawns.visible(g, 460):
             marks.append((pos, "ffe680" if sp.shiny else RED, False))
     if g.net:
         mates = g.net.ties.mates
@@ -280,18 +280,39 @@ def compass(g, s):
 SLOT = 46
 BAR_X = 205
 BAR_Y = 602
-DODGE = p.Rect(BAR_X, 576, 130, 22)
-AUTO = p.Rect(BAR_X + 500, 576, 190, 22)
+FEWEST = 3          # a barra não fica menor que isto
 ACTIONS = ("catch", "potion", "follow")
 
 
-def move_rect(index):
-    """Casa -1 é o suporte, 0 a 9 são os golpes."""
-    return p.Rect(BAR_X + (index + 1) * 48 + (8 if index >= 0 else 0), BAR_Y, SLOT, SLOT)
+def places(g):
+    """Quantas casas de golpe a barra tem: só as do Pokémon em campo."""
+    return max(FEWEST, min(10, len(g.book)))
 
 
-def action_rect(index):
-    return p.Rect(BAR_X + 11 * 48 + 20 + index * 48, BAR_Y, SLOT, SLOT)
+def bar_x(n=10):
+    """Começo da barra, que fica centrada com qualquer número de golpes."""
+    return BAR_X + (10 - n) * 24
+
+
+def move_rect(index, n=10):
+    """Casa -1 é o suporte, 0 a 9 são os golpes. `n` é o número de casas da barra."""
+    return p.Rect(bar_x(n) + (index + 1) * 48 + (8 if index >= 0 else 0), BAR_Y, SLOT, SLOT)
+
+
+def action_rect(index, n=10):
+    return p.Rect(bar_x(n) + (n + 1) * 48 + 20 + index * 48, BAR_Y, SLOT, SLOT)
+
+
+def mega_rect(n=10):
+    return p.Rect(bar_x(n) - 56, BAR_Y, SLOT, SLOT)
+
+
+def dodge_rect(n=10):
+    return p.Rect(bar_x(n), 576, 130, 22)
+
+
+def auto_rect(n=10):
+    return p.Rect(action_rect(2, n).right - 192, 576, 190, 22)
 
 
 TRAY = (("bag", "bag", "I", "Mochila"), ("dex", "pokedex", "Tab", "Pokédex"),
@@ -364,9 +385,6 @@ def support_skill(g):
     return "Protect", "normal", 20, "Reduz pela metade o dano recebido por 4 s."
 
 
-MEGA = p.Rect(BAR_X - 56, BAR_Y, SLOT, SLOT)
-
-
 def mega_button(g, s):
     """Casa da Mega Evolução. Só aparece para quem carrega a pedra certa."""
     from vale.gameplay import mega, rules
@@ -374,7 +392,7 @@ def mega_button(g, s):
     form = mega.stone(g)
     if not form:
         return
-    r = MEGA
+    r = mega_rect(places(g))
     box(s, *r, 200)
     im = gear_icon(g.progress.instance().held, 38)
     s.blit(im, im.get_rect(center=r.center))
@@ -408,15 +426,16 @@ def hotbar(g, s, icon):
     foe = versus(g)
     g.preview = None
     tip = None
-    for i in range(-1, 10):
-        r = move_rect(i)
+    n = places(g)
+    for i in range(-1, min(10, len(g.book))):
+        r = move_rect(i, n)
         box(s, *r, 200)
         locked, mult, skill = False, None, None
         if i < 0:
             name, elem, cd, info = support_skill(g)
             wait, facts = g.support_ready - g.t, f"Suporte     Recarga {cd} s"
             im = _art_of(name, elem, 42)
-        elif i < len(g.book):
+        else:
             skill = g.book[i]
             name, elem, cd, info = skill.name, skill.move.element, skill.cooldown, ""
             locked, wait = g.progress.level < skill.level, g.ready_in(skill)
@@ -425,9 +444,6 @@ def hotbar(g, s, icon):
             info = "Acerta vários alvos em área." if reach_of(skill.move) else "Acerta um alvo."
             im = art_of(skill, 42)
             mult = matchup(skill.move, foe) if foe and not locked else None
-        else:
-            corner(s, r, (i + 1) % 10, "6d727a")
-            continue
         over = r.collidepoint(g.cursor)
         if locked:
             im = p.transform.grayscale(im)
@@ -471,7 +487,7 @@ def hotbar(g, s, icon):
         "follow": ("Chamar ou parar", "Ordem", "O parceiro fica onde está, ou volta a seguir Kaio. Botão direito manda ele ir até um ponto."),
     }
     for i, name in enumerate(ACTIONS):
-        r = action_rect(i)
+        r = action_rect(i, n)
         over = r.collidepoint(g.cursor)
         box(s, *r, 200)
         cx, cy = r.centerx, r.centery + 2
@@ -482,8 +498,8 @@ def hotbar(g, s, icon):
             label(s, r.right - 4, r.bottom - 9, g.balls, 13, PAPER if g.balls else RED, "midright", True)
         elif name == "potion":
             icon(cx, cy, ICONS[economy.POTION_IDX])
-            n = g.progress.pack[economy.POTION_IDX]
-            label(s, r.right - 4, r.bottom - 9, n, 13, PAPER if n else RED, "midright", True)
+            left = g.progress.pack[economy.POTION_IDX]
+            label(s, r.right - 4, r.bottom - 9, left, 13, PAPER if left else RED, "midright", True)
         else:
             symbol(s, "cap", cx, cy, 28)
         corner(s, r, controls.of(name))
@@ -556,6 +572,13 @@ def battle_list(g, s):
             gem(s, r.right - 12, r.y + 23, 4, RED if busy else "ffb347")
 
 
+def bar_rect(g):
+    """Área da barra de golpes, com a casa da Mega e as linhas de Esquivar e Auto-ataque."""
+    n = places(g)
+    x = bar_x(n) - 62
+    return p.Rect(x, 572, action_rect(2, n).right + 6 - x, 88)
+
+
 def hud_rects(g):
     """Áreas ocupadas pelos painéis fixos, onde as etiquetas do mundo somem."""
     rows = 0 if g.bag else len(battle_rows(g))
@@ -563,9 +586,12 @@ def hud_rects(g):
     out = [r for _, r in people.rects(g)] + [
         p.Rect(14, 14, 196, max((r.bottom for _, r in team_rects(g)), default=14) - 14),
         p.Rect(930, 8, 164, 206 + BL_PITCH * rows),
-        p.Rect(BAR_X - 62, 572, action_rect(2).right + 6 - (BAR_X - 62), 88),
-        p.Rect(405, 8, 290, 76),
+        bar_rect(g),
     ]
+    # No alto só há painel com alvo travado, em duelo ou com o nome do lugar à vista.
+    hp = g.target_info()[2]
+    if g.duel or hp and (g.active or getattr(g, "target_locked", False)) or getattr(g, "region_until", 2.6) > g.t:
+        out.append(p.Rect(405, 8, 290, 76))
     if people.visible(g):
         out.append(people.PROMPT)
     from vale.ui import dock
@@ -987,9 +1013,10 @@ def world(g, s, icon):
         if engaged or locked:
             if g.tactical and not tip:
                 left = max(0., g.dodge_ready - g.t)
-                caption(s, DODGE.x + 2, DODGE.centery, f"{controls.of('dodge')}    Esquivar" if left <= 0 else f"Esquiva em {left:.1f} s", 14,
+                dodge, auto = dodge_rect(places(g)), auto_rect(places(g))
+                caption(s, dodge.x + 2, dodge.centery, f"{controls.of('dodge')}    Esquivar" if left <= 0 else f"Esquiva em {left:.1f} s", 14,
                         PAPER if left <= 0 else MUTED, "midleft")
-                caption(s, AUTO.right, AUTO.centery, f"{controls.of('auto')}    Auto-ataque " + ("ligado" if g.auto_attack else "desligado"), 14,
+                caption(s, auto.right, auto.centery, f"{controls.of('auto')}    Auto-ataque " + ("ligado" if g.auto_attack else "desligado"), 14,
                         PAPER if g.auto_attack else MUTED, "midright")
     if g.attempt:
         a = g.attempt

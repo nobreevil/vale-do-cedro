@@ -25,7 +25,7 @@ if __name__=='__main__':
     if frame%6==0:g.draw()
    old=g.hit
    g.keydown(KEYS[i]);assert g.hit==old
-   g.click(V(ux.move_rect(0 if i else 1).center),1);assert g.hit>old
+   g.click(V(ux.move_rect(0 if i else 1,ux.places(g)).center),1);assert g.hit>old
    print(form,i+1,s.name)
  with TemporaryDirectory() as d:
   path=Path(d)/'save.json'

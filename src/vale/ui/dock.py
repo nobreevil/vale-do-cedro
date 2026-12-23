@@ -1,6 +1,7 @@
 """Painéis fixos do campo: mochila rápida e registro com a conversa.
 
 Ficam sempre à vista, como em um MMO. O título recolhe cada um, e a escolha fica nas configurações.
+O registro só ocupa o campo quando há novidade: depois de um tempo sem nada, sobra o título.
 """
 import re
 
@@ -158,6 +159,8 @@ def toggle(g, name):
 LOG = pg.Rect(14, 444, 326, 126)
 ROW, ROWS = 19, 5
 KEEP = 80
+NEWS = 9.               # segundos à vista depois de uma novidade
+PEEK = 20.              # ou depois de abrir pelo título
 # Avisos que contam algo da jornada. Dicas e recusas ficam só no rodapé.
 WORTH = re.compile(r'Loot|entrou na equipe|foi para|escapou|resistiu|voltou|desmai|perde|Objetivo|nsígnia|\bovo|nasceu|evolu|ontrato.*(?:conclu|aceito|pronto)|receb|ganh|moedas|registro|ompr|end[ei]|aprend|\bXP\b')
 INKS = dict(note=SOFT, fall='ffb0a6', catch=JADE, loot=GOLD, up='ffe680')
@@ -169,10 +172,13 @@ class Journal:
         self.lines = []             # [texto, tipo, repetições]
         self.tab = 0                # 0 conversa, 1 registro (só no mundo online)
         self.read = 0               # mensagens da conversa já vistas
+        self.stay = NEWS            # segundos até encolher
+        self.size = 1.              # 1 aberto, 0 só o título
+        self.heard = 0              # mensagens da conversa que já abriram o painel
 
     def tell(self, text):
         """Aviso do rodapé que também entra no registro."""
-        if WORTH.search(str(text)):
+        if WORTH.search(str(text)) and not re.match(r'\S{1,9}\s{4}', str(text)):      # tecla e ação é dica
             self.add(text)
 
     def add(self, text, kind='note'):
@@ -183,14 +189,38 @@ class Journal:
             kind, text = 'loot', text[4:].lstrip(': ').capitalize()
         if kind == 'note' and re.search('entrou na equipe|foi para Box|capturad', text) and 'não podem' not in text:
             kind = 'catch'
+        self.stay = max(self.stay, NEWS)
         if self.lines and self.lines[-1][:2] == [text, kind]:
             self.lines[-1][2] += 1
             return
         self.lines = (self.lines + [[text, kind, 1]])[-KEEP:]
 
 
+def tick(g, dt):
+    """Conta o tempo sem novidade e abre ou encolhe o registro aos poucos."""
+    j = g.journal
+    j.stay = max(0., j.stay - dt)
+    if g.net and g.net.chat.count > j.heard:
+        j.heard = g.net.chat.count
+        if j.tab == 0:              # na outra aba, só o ponto de não lidas
+            j.stay = max(j.stay, NEWS)
+    if ready(g) and shown(g, 'log') and log_rect(g).collidepoint(g.cursor):
+        j.stay = max(j.stay, 1.)    # o mouse em cima segura o painel aberto
+    j.size = min(1., j.size + dt / .16) if j.stay else max(0., j.size - dt / .3)
+
+
+def height(g):
+    """Altura do registro aberto: só as linhas que existem, até cinco."""
+    rows = len(g.net.chat.rows() if g.net and current(g) == 0 else g.journal.lines)
+    return LOG.h - ROW * (ROWS - max(1, min(ROWS, rows)))
+
+
 def log_rect(g):
-    return LOG if shown(g, 'log') else pg.Rect(LOG.x, LOG.bottom - HEAD, LOG.w, HEAD)
+    size = g.journal.size if shown(g, 'log') else 0
+    if size:
+        h = round(HEAD + (height(g) - HEAD) * size * size * (3 - 2 * size))
+        return pg.Rect(LOG.x, LOG.bottom - h, LOG.w, h)
+    return pg.Rect(LOG.x, LOG.bottom - HEAD, LOG.w if g.net else 78, HEAD)
 
 
 def tabs(g):
@@ -208,7 +238,7 @@ def current(g):
 def log(g, s):
     r = log_rect(g)
     box(s, *r, 176)
-    now, open_ = current(g), shown(g, 'log')
+    now, open_ = current(g), r.h > HEAD
     chat = g.net.chat if g.net else None
     if chat and open_ and now == 0:
         g.journal.read = chat.count
@@ -226,23 +256,23 @@ def log(g, s):
         text = (f'{net.count} no Vale' if net.count > 1 else 'Só você no Vale') if net.on else 'Reconectando' if net.link.status != 'closed' else 'Fora do mundo online'
         label(s, r.right - 22, r.y + 12, text, 12, MUTED if net.on else 'ffb39c', 'midright')
         dot(s, '8fdc98' if net.on else 'e8564a', r.right - 11, r.y + 12, 4)
-    if not open_:
+    if r.h < height(g):               # abrindo ou encolhendo: as linhas esperam
         return
     y = r.y + HEAD + 3
     if now == 0:
         rows = chat.rows()[-ROWS:]
         for i, row in enumerate(rows):
-            chat.line(s, r.x + 10, y + ROW * (i + ROWS - len(rows)), row)
+            chat.line(s, r.x + 10, y + ROW * i, row)
         if not rows:
-            caption(s, r.x + 10, y + ROW * (ROWS - 1) + 10, f"{controls.of('chat')}    Conversar", 14, SOFT, 'midleft')
+            caption(s, r.x + 10, y + 10, f"{controls.of('chat')}    Conversar", 14, SOFT, 'midleft')
         return
     rows = g.journal.lines[-ROWS:]
     for i, (text, kind, n) in enumerate(rows):
         text += f'  ×{n}' if n > 1 else ''
         size = fit(text, r.w - 20, 14, False)
-        label(s, r.x + 10, y + ROW * (i + ROWS - len(rows)) + 9, clip(text, r.w - 20, size), size, INKS[kind], 'midleft')
+        label(s, r.x + 10, y + ROW * i + 9, clip(text, r.w - 20, size), size, INKS[kind], 'midleft')
     if not rows:
-        label(s, r.x + 10, y + ROW * (ROWS - 1) + 9, 'O que acontecer na jornada aparece aqui', 14, MUTED, 'midleft')
+        label(s, r.x + 10, y + 9, 'O que acontecer na jornada aparece aqui', 14, MUTED, 'midleft')
 
 
 def log_click(g, q, button):
@@ -250,10 +280,11 @@ def log_click(g, q, button):
         return
     for i, _, r in tabs(g):
         if r.collidepoint(q):
-            if shown(g, 'log') and i == current(g):
+            if log_rect(g).h > HEAD and i == current(g):
                 toggle(g, 'log')
             else:
                 g.journal.tab = i
+                g.journal.stay = PEEK
                 g.settings.set('panel_log', True)
                 g.audio('tick')
             return

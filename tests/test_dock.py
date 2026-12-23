@@ -40,7 +40,7 @@ with TemporaryDirectory() as tmp:
     # O painel segura o clique: nada acontece no campo atrás dele.
     g.goal = None
     click(dock.cell(15), 3)
-    click(dock.LOG, 3)
+    click(dock.log_rect(g), 3)
     assert g.goal is None
 
     # Recolher cada painel fica nas configurações.
@@ -59,6 +59,7 @@ with TemporaryDirectory() as tmp:
 
     # O registro conta o que aconteceu, soma repetidos e ignora dicas.
     g.msg('Siga a rua de pedra')
+    g.msg('L    Contratos   •   J    Objetivos')
     before = len(g.journal.lines)
     for _ in range(2):
         g.msg('Loot: +23 moedas')
@@ -70,4 +71,40 @@ with TemporaryDirectory() as tmp:
     assert len(g.journal.lines) == dock.KEEP
     g.growing = None
     g.draw()
+    # O painel tem a altura do que há para ler.
+    full, g.journal.lines = g.journal.lines, g.journal.lines[-2:]
+    assert dock.log_rect(g).h == dock.LOG.h - 3 * dock.ROW and dock.log_rect(g).bottom == dock.LOG.bottom
+    g.draw()
+    g.journal.lines = full
+
+    # Sem novidade o registro vira só o título. Volta com uma novidade, com o mouse e com um clique.
+    def wait(t):
+        for _ in range(round(t * 30)):
+            dock.tick(g, 1 / 30)
+    g.cursor = V(550, 300)
+    wait(dock.PEEK + 1)
+    small = dock.log_rect(g)
+    assert small.h == dock.HEAD and small.w < 90 and small.bottom == dock.LOG.bottom and cfg.panel_log
+    assert not dock.click(g, V(dock.LOG.center), 1)         # o campo volta a receber o clique
+    g.draw()
+    g.msg('Siga a rua de pedra')
+    wait(1)
+    assert dock.log_rect(g) == small                        # dica não abre
+    g.msg('Loot: +50 moedas')
+    wait(1)
+    assert dock.log_rect(g) == dock.LOG
+    g.draw()
+    g.cursor = V(dock.LOG.center)
+    wait(dock.NEWS + 5)
+    assert dock.log_rect(g) == dock.LOG
+    g.cursor = V(550, 300)
+    wait(3)
+    assert dock.log_rect(g) == small
+    click(dock.tabs(g)[0][2])
+    wait(dock.PEEK - 1)
+    assert dock.log_rect(g) == dock.LOG
+    click(dock.tabs(g)[0][2])                               # recolhido de vez: nem novidade abre
+    g.msg('Loot: +60 moedas')
+    wait(1)
+    assert dock.log_rect(g) == small and not cfg.panel_log
 print('Painéis OK')

@@ -127,14 +127,14 @@ def main():
         g._cam_pos = g._cam_target()
         g.expire = 0
         hold('Na luta, os atalhos dão lugar aos golpes', 1)
-        move(live, ux.move_rect(1).center, 'Descrição do golpe ao passar o mouse')
+        move(live, ux.move_rect(1, ux.places(g)).center, 'Descrição do golpe ao passar o mouse')
         hold('Descrição do golpe ao passar o mouse', 1.6)
         g.click(hand, 1)
         move(live, (700, 300), 'Alvo, equipe e lista de batalha sempre à vista')
         for i in (0, 2, 3, 1, 0):
             g.cast(i)
             hold('Alvo, equipe e lista de batalha sempre à vista', 1.25)
-        tap(ux.action_rect(1), 'Poção direto na barra ou com Z', 1.2)
+        tap(ux.action_rect(1, ux.places(g)), 'Poção direto na barra ou com Z', 1.2)
         for q in pack:
             q.hp = 0 if q is not g.spawns.selected else q.hp
         vale.arrive(g, vale.point(43, -8))

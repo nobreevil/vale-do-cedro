@@ -19,10 +19,10 @@ REST = 14.          # pausa em cada ponta, em segundos
 CATCH = 1.35        # pressa de quem ficou para trás
 GAP = 58            # distância do Pokémon que acompanha
 TRAVELERS = (       # aparência, Pokémon, pontas do caminho e adiantamento no relógio
-    ('duda', 'oddish', (13.5, 14.9), (42.2, -11.2), 0.),
+    ('duda', 'oddish', (14.4, 15.1), (42.2, -11.2), 0.),
     ('otto', 'rattata', (43.9, -10.2), (33.5, 15.4), 47.),
-    ('celia', 'vulpix', (43.3, -18.6), (13.2, -57.3), 20.),
-    ('nilo', 'sandshrew', (13.2, -57.3), (46.2, -64.2), 65.),
+    ('celia', 'vulpix', (43.3, -18.6), (12.4, -56.5), 20.),
+    ('nilo', 'sandshrew', (11, -59.6), (46.2, -64.2), 65.),
     ('breno', 'poliwag', (14.6, 19.2), (57.2, 16.2), 90.),
     ('vera', 'psyduck', (8.5, 67.2), (28, 103), 30.),
 )

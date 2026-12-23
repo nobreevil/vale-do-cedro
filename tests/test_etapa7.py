@@ -10,7 +10,7 @@ mix_forest(14)
 assert p.mixer.Channel(3).get_sound() == sound("cedros")
 # Os painéis ficam à vista fora da luta, e passar o mouse não lança golpe.
 assert ux.battle_rows(g)
-g.cursor = V(ux.move_rect(0).center)
+g.cursor = V(ux.move_rect(0, ux.places(g)).center)
 for _ in range(9):
     g.step(1 / 30, V())
     g.draw()

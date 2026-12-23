@@ -246,12 +246,12 @@ class SpawnManager:
                         'max_hp': mx, 'shiny': shiny, 'pos': pos, 'dist': pos.distance_to(g.pos),
                         'selected': self.selected is None, 'aggro': g.primary_spec['aggro'], 'boss': False})
         for sp in self.spawns:
-            if not sp.alive or g.duel and sp not in g.duel.foes:
-                continue
-            cur = g.hp if sp is self.selected else sp.hp
             spos = g.foe if sp is self.selected else sp.pos
             if sp is not self.selected and spos.distance_squared_to(g.pos) > radius ** 2:
                 continue            # longe: nem vale a pena olhar o lugar
+            if not sp.alive or g.duel and sp not in g.duel.foes:
+                continue
+            cur = g.hp if sp is self.selected else sp.hp
             out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
                         'selected': sp is self.selected, 'aggro': sp.aggro, 'engaged': sp.engaged or bool(sp.remote and sp.flags & 2),
@@ -395,7 +395,14 @@ class SpawnManager:
             sp.spawn(self.rng, g.t, 0)
         g.primary_respawn_at = None
 
-    def visible(self, g):
+    def visible(self, g, reach=None):
+        """Selvagens a desenhar. `reach` descarta quem está longe de Kaio: o mapa tem centenas."""
+        if reach:
+            x, y = g.pos
+            for one in self.visible(g):
+                if abs(one[1].x - x) < reach and abs(one[1].y - y) < reach:
+                    yield one
+            return
         # Locking a second target must not erase the first one from the clearing.
         if self.saved is not None:
             alive, pos, hp, level, maximum, shiny = self.primary_state(g)

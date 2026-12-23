@@ -121,30 +121,41 @@ def sunlight(air, g):
     return True
 
 
-def speech(s, point, txt, avoid=(), panels=()):
+def balloon(size, point, txt, avoid=(), panels=()):
+    """Onde cabe a fala: (retângulo, com bico) ou None. Desvia de quem está na cena e dos painéis."""
     x, y = map(round, point)
+    width, height = size
     w = ui.width(txt, 17) + 30
-    if not 0 < x < s.width or not 44 < y < s.height:
+    if not 0 < x < width or not 44 < y < height:
+        return None
+    walls = [pg.Rect(q) for q in panels] + [pg.Rect(round(q.x) - 24, round(q.y) - 74, 48, 76) for q in avoid]
+    half = w // 2
+    clamp = lambda c: max(half + 5, min(width - half - 5, c))
+    # Primeiro em cima da cabeça, depois escorregando para os lados com o bico ainda em quem fala.
+    side = max(0, half - 16)
+    for dy in (0, -22, -44, -66, -88):
+        for dx in (0, -side // 2, side // 2, -side, side):
+            r = pg.Rect(clamp(x + dx) - half, y - 41 + dy, w, 34)
+            if r.y > 2 and r.inflate(4, 8).collidelist(walls) == -1:
+                return r, r.x + 10 < x < r.right - 10 and dy > -60
+    # Sem lugar em cima, a fala fica ao lado do rosto, sem bico.
+    for c in (x - half - 28, x + half + 28):
+        r = pg.Rect(c - half, y + 8, w, 34)
+        if 4 < r.x and r.right < width - 4 and r.collidelist(walls) == -1:
+            return r, False
+    return None
+
+
+def speech(s, point, txt, avoid=(), panels=()):
+    spot = balloon((s.width, s.height), point, txt, avoid, panels)
+    if not spot:
         return
-    center = max(w // 2 + 5, min(s.width - w // 2 - 5, x))
-    if any(
-        pg.Rect(center - w // 2, y - 42, w, 41).colliderect(
-            pg.Rect(pt.x - 24, pt.y - 74, 48, 76)
-        )
-        for pt in avoid
-    ):
-        y -= 76
-        if y < 43:
-            return
-        pointer = False
-    else:
-        pointer = True
-    if pg.Rect(center - w // 2, y - 41, w, 41).collidelist(list(panels)) != -1:
-        return
-    ui.card(s, center - w // 2, y - 41, w, 34, ui.INK, alpha=225, stroke=ui.HAIR)
+    r, pointer = spot
+    x, y = map(round, point)
+    ui.card(s, *r, ui.INK, alpha=225, stroke=ui.HAIR)
     if pointer:
-        pg.draw.polygon(s, "#" + ui.INK, [(x - 6, y - 9), (x + 6, y - 9), (x, y)])
-    ui.label(s, center, y - 25, txt, 17)
+        pg.draw.polygon(s, "#" + ui.INK, [(x - 6, r.bottom - 2), (x + 6, r.bottom - 2), (x, y)])
+    ui.label(s, r.centerx, r.y + 16, txt, 17)
 
 
 def fishing(g):
@@ -383,8 +394,8 @@ def street(g, s):
             s,
             g.residents[who][1] - g.cam - V(0, 82),
             pair[g.chat_count % 2][0 if first else 1],
-            (g.pos - g.cam, g.pet - g.cam),
-            hud_rects(g),
+            (g.pos - g.cam, g.pet - g.cam, g.residents[g.chat_pair[1 if first else 0]][1] - g.cam),
+            g.panels_below(hud_rects(g) + g.notices()),
         )
 
 

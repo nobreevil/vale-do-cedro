@@ -88,6 +88,13 @@ def _bleed(image, k):
     return out
 
 
+def swift(image):
+    """No formato de pixel do quadro. Colar em outro formato custa várias vezes mais."""
+    if image.get_masks()[0] == 0xff0000 or image.get_bitsize() != 32 or not image.get_flags() & pg.SRCALPHA or not pg.display.get_surface():
+        return image
+    return image.convert_alpha()
+
+
 def at(image, k):
     """A imagem com k pontos por unidade."""
     if k == 1:
@@ -98,7 +105,7 @@ def at(image, k):
     done = twin.done.get(k)
     if done is None:
         if twin.make:
-            done = twin.done[k] = twin.make(k)
+            done = twin.done[k] = swift(twin.make(k))
         else:
             # Quem aparece uma vez só costuma ser refeito a cada quadro.
             if twin.seen < 0:

@@ -104,7 +104,7 @@ def main():
         water = next(i for i, s in enumerate(g.book) if s.move.element == 'water' and s.level <= 12)
         weak = next(i for i, s in enumerate(g.book) if s.move.element == 'normal' and s.level <= 12)
         for i, text in ((water, 'Seta verde: forte. Passe o mouse para ver o detalhe.'), (weak, 'Seta laranja: fraco.')):
-            g.cursor = V(ux.move_rect(i).center)
+            g.cursor = V(ux.move_rect(i, ux.places(g)).center)
             run(g, text, 3)
         g.cursor = V()
         strike(g, sp, weak, 'Golpe fraco: número pequeno', 1.8)

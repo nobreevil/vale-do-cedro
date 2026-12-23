@@ -2,11 +2,12 @@
 
 from functools import lru_cache, partial
 from math import sin, cos, pi, asin
+import numpy as np
 from pygame import Vector2 as V
 import pygame as pg
 from vale.engine import detail
 from vale.engine.motion import Rig, Temperament
-from vale.engine.stage import Canvas, raw, sketch
+from vale.engine.stage import Canvas, like, raw, sketch
 from vale.paths import MAPS_DIR
 
 # Altura, respiração, velocidade, início da perna, mão em cada vista.
@@ -109,9 +110,7 @@ def figure(s, key, phase, walking, view, breath, blink, action):
     row = tuple(PEOPLE).index(key)
     col = VIEWS.index(view)
     _, _, _, cut, hands = PEOPLE[key]
-    plain, fine = atlas(row >= 5)
-    art = Canvas(fine[0], fine[1]) if fine and isinstance(s, Canvas) else plain
-    art = art.subsurface((100 * col, 100 * (row % 5), 100, 100))
+    art = body(row, col, outfit and outfit[1], isinstance(s, Canvas))
     side = col == 2
     fx = (0, 0.7, 1, 0.7, 0)[col]
     fy = (1, 0.7, 0, -0.7, -1)[col]
@@ -126,29 +125,19 @@ def figure(s, key, phase, walking, view, breath, blink, action):
             lift = round(max(0, cos(a)) * 5)
             dx = round(travel * fx)
             dy = round(travel * fy * 0.36) - lift
-            if side:
-                left, right = [
-                    (46, 60),
-                    (42, 61),
-                    (40, 62),
-                    (41, 62),
-                    (46, 66),
-                    (44, 60),
-                    (42, 60),
-                ][row]
-            else:
-                left, right = (31, 50) if sign < 0 else (50, 70)
-            leg = art.subsurface((left, cut, right - left, 90 - cut)).copy()
+            limb = leg(row, col, sign, outfit and outfit[1], isinstance(s, Canvas))
             if side and sign < 0:
-                leg.fill((170, 170, 180, 255), special_flags=pg.BLEND_RGBA_MULT)
                 dy -= 1
             # A articulação acompanha o quadril, mantendo a sola firme no apoio.
-            for n in range(leg.height):
-                bend = min(1, (n + 1) / (leg.height * 0.69))
-                u = x + left + round(dx * bend)
-                v = y + cut + n + round((dy + bob) * bend)
-                s.blit(leg, (u, v), (0, n, leg.width, 2))
+            src, k = raw(limb)
+            dst, _ = raw(s)
+            tall = 90 - cut
+            for n in range(src.get_height()):
+                bend = min(1, (n / k + 1) / (tall * 0.69))
+                dst.blit(src, (round((x + dx * bend) * k), round((y + cut + (dy + bob) * bend) * k) + n), (0, n, src.get_width(), 2))
         s.blit(art, (x, y), (0, 0, 100, cut + 1))
+        if row == CAPED:
+            s.blit(hem(row, col, outfit and outfit[1], isinstance(s, Canvas)), (x, y + cut))
     else:
         s.blit(art, (x, y), (0, 0, 100, 79))
         s.blit(art, (x, 79), (0, 77, 100, 14))
@@ -204,18 +193,131 @@ def figure(s, key, phase, walking, view, breath, blink, action):
                 (x + ex - 2, y + eyes[-1] + 1),
                 (x + ex + 2, y + eyes[-1] + 1),
             )
-    if outfit:
-        outfit[1](s, y)
+
+
+@lru_cache(512)
+def body(row, col, dye, fine):
+    """Desenho de um morador numa vista, já com a roupa tingida. Fica guardado: andar não repinta nada."""
+    plain, sharp = atlas(row >= 5)
+    art = Canvas(*sharp[:2]) if fine and sharp else plain
+    art = art.subsurface((100 * col, 100 * (row % 5), 100, 100))
+    if not dye:
+        return art
+    sheet = like(art, (108, 100))       # a roupa é marcada com a folga de 8 que `figure` deixa à esquerda
+    sheet.blit(art, (8, 0))
+    dye(sheet, 0)
+    return sheet.subsurface((8, 0, 100, 100))
+
+
+PROFILE = ((46, 60), (42, 61), (40, 62), (41, 62), (46, 66), (44, 60), (42, 60))     # perna próxima, de lado
+
+
+@lru_cache(35)
+def seam(row, col):
+    """Coluna que separa as pernas em cada linha: segue o vão ou o contorno escuro, sem cortar o calçado."""
+    cut = tuple(PEOPLE.values())[row][3]
+    art = body(row, col, None, False)
+    lanes = range(42, 60)
+    price = [[(.5 * abs(x - 50) + (0 if art.get_at((x, y)).a < 90 else 3 + sum(art.get_at((x, y))[:3]) / 30)) for x in lanes] for y in range(cut, 90)]
+    best, back = price[-1][:], []
+    for line in price[-2::-1]:
+        step = [min(range(max(0, i - 1), min(len(best), i + 2)), key=lambda j: best[j]) for i in range(len(best))]
+        best = [v + best[j] for v, j in zip(line, step)]
+        back.append(step)
+    i = min(range(len(best)), key=best.__getitem__)
+    path = [i]
+    for step in reversed(back):
+        i = step[i]
+        path.append(i)
+    return tuple(lanes[i] for i in path)
+
+
+@lru_cache(512)
+def hem(row, col, dye, fine):
+    """Barra da capa abaixo do quadril. Faz parte do corpo, não das pernas."""
+    cut = tuple(PEOPLE.values())[row][3]
+    box_ = (0, cut, 100, 90 - cut)
+    im, _ = raw(body(row, col, None, fine).subsurface(box_))
+    rgb = pg.surfarray.pixels3d(im).astype(int)
+    solid = pg.surfarray.pixels_alpha(im) > 90
+    red = solid & (rgb[..., 0] > 96) & (rgb[..., 0] > rgb[..., 1] * 1.9)
+    # Só o pano que vem de cima. A bota também tem pontos avermelhados soltos.
+    im = pg.mask.Mask(red.shape)
+    for x, y in np.argwhere(red):
+        im.set_at((int(x), int(y)))
+    cloth = pg.mask.Mask(red.shape)
+    for part in im.connected_components(12):
+        if part.get_bounding_rects()[0].y < 2:
+            cloth.draw(part, (0, 0))
+    red = pg.surfarray.array_alpha(cloth.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))) > 0
+    near = red.copy()                 # o contorno escuro vai junto
+    for _ in range(red.shape[0] // 100):
+        near[1:] |= near[:-1].copy()
+        near[:-1] |= near[1:].copy()
+        near[:, 1:] |= near[:, :-1].copy()
+    keep = red | near & solid & (rgb.sum(axis=2) < 130)
+    out = body(row, col, dye, fine).subsurface(box_).copy()
+    alpha = pg.surfarray.pixels_alpha(raw(out)[0])
+    alpha[~keep] = 0
+    del alpha
+    return out
+
+
+CAPED = 4           # a única figura com capa até as botas
+
+
+@lru_cache(1024)
+def leg(row, col, sign, dye, fine):
+    """Uma perna do desenho, do quadril à sola, inteira e sem sobras da outra."""
+    cut = tuple(PEOPLE.values())[row][3]
+    tall = 90 - cut
+    out = body(row, col, dye, fine).subsurface((0, cut, 100, tall)).copy()
+    if row == CAPED:                  # a capa fica no corpo
+        seen = raw(hem(row, col, None, fine))[0]
+        cloth = (pg.surfarray.array_alpha(seen) > 0) & (pg.surfarray.array_red(seen) > 60)
+        im = raw(out)[0]
+        boot = (pg.surfarray.array_alpha(im) > 90) & ~cloth
+        # O cano da bota continua um pouco por baixo do pano, para não abrir vão quando o pé desce.
+        reach, under = round(7 * im.get_width() / 100), np.zeros_like(cloth)
+        for n in range(1, reach + 1):
+            under[:, :-n] |= boot[:, n:]
+        rgb = pg.surfarray.pixels3d(im)
+        rgb[cloth & under] = (46, 34, 40)
+        del rgb
+        alpha = pg.surfarray.pixels_alpha(im)
+        alpha[cloth & ~under] = 0
+        del alpha
+    if col == 2:
+        left, right = PROFILE[row]
+        out.fill((0, 0, 0, 0), (0, 0, left, tall))
+        out.fill((0, 0, 0, 0), (right, 0, 100 - right, tall))
+        if sign < 0:
+            out.fill((170, 170, 180, 255), special_flags=pg.BLEND_RGBA_MULT)
+        return out
+    out.fill((0, 0, 0, 0), (0, 0, 31, tall))
+    out.fill((0, 0, 0, 0), (70, 0, 30, tall))
+    for n, x in enumerate(seam(row, col)):
+        out.fill((0, 0, 0, 0), (x, n, 100 - x, 1) if sign < 0 else (0, n, x, 1))
+    # Sobram pontinhos do contorno da outra perna: fica só a peça maior.
+    im, _ = raw(out)
+    whole = pg.mask.from_surface(im, 40).connected_component()
+    im.blit(whole.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(255, 255, 255, 0)), (0, 0), special_flags=pg.BLEND_RGBA_MULT)
+    return out
 
 
 def recolor(s, box, wanted, dye):
+    """Troca a cor dos pontos escolhidos. Cada cor é calculada uma vez só."""
     s, k = raw(s)
     x0, y0, x1, y1 = (round(v * k) for v in box)
-    for iy in range(y0, y1):
-        for ix in range(x0, x1):
-            r, g, b, a = s.get_at((ix, iy))
-            if a and wanted(r, g, b):
-                s.set_at((ix, iy), (*(max(0, min(255, round(c))) for c in dye(r, g, b)), a))
+    area = s.subsurface(pg.Rect(x0, y0, x1 - x0, y1 - y0).clip(s.get_rect()))
+    rgb, solid = pg.surfarray.pixels3d(area), pg.surfarray.array_alpha(area) > 0
+    tones, where = np.unique(rgb[solid].astype(np.int32) @ (65536, 256, 1), return_inverse=True)
+    new = []
+    for tone in tones.tolist():
+        c = tone >> 16, tone >> 8 & 255, tone & 255
+        new.append([max(0, min(255, round(v))) for v in dye(*c)] if wanted(*c) else c)
+    if new:
+        rgb[solid] = np.array(new, np.uint8)[where]
 
 
 def apprentice(s, y):

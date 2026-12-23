@@ -23,10 +23,21 @@ vale.start(g)
 g.progress.lesson = None
 
 # Alvos de clique visíveis e separados em cada tela.
-apart([ux.move_rect(i) for i in range(-1, 10)] + [ux.action_rect(i) for i in range(3)] + [ux.DODGE, ux.AUTO], 'golpes')
+def bar(n):
+    """Todos os alvos da barra de um Pokémon com n golpes."""
+    return [ux.move_rect(i, n) for i in range(-1, n)] + [ux.action_rect(i, n) for i in range(3)] + [ux.dodge_rect(n), ux.auto_rect(n)]
+
+
+for n in range(ux.FEWEST, 11):
+    apart(bar(n) + [ux.mega_rect(n)], 'golpes')
+    ends = bar(n)
+    assert abs(ends[0].x + ends[-3].right - ux.move_rect(-1).x - ux.action_rect(2).right) <= 1, n     # sempre centrada
+# A barra mostra só os golpes do Pokémon em campo, e um clique onde não há casa não faz nada.
+assert ux.places(g) == len(g.book) == 4
+free = ux.move_rect(-1).center
+assert not any(r.collidepoint(free) for r in bar(4)) and not ux.bar_rect(g).collidepoint(free)
 apart([ux.tray_rect(q[0]) for q in ux.TRAY], 'atalhos')
-apart([dock.BAG, dock.LOG, ux.TRAY_BOX, ux.COMPASS, p.Rect(ux.BL_X, ux.BL_Y, ux.BL_W, 24 + 5 * ux.BL_PITCH), tutorial.RECT, ux.DODGE, ux.AUTO]
-      + [ux.move_rect(i) for i in range(-1, 10)] + [ux.action_rect(i) for i in range(3)], 'painéis do campo')
+apart([dock.BAG, dock.LOG, ux.TRAY_BOX, ux.COMPASS, p.Rect(ux.BL_X, ux.BL_Y, ux.BL_W, 24 + 5 * ux.BL_PITCH), tutorial.RECT] + bar(10), 'painéis do campo')
 apart([dock.cell(i) for i in range(16)] + [dock.head(dock.BAG)], 'mochila rápida')
 assert all(dock.BAG.contains(dock.cell(i)) for i in range(16)) and all(ux.TRAY_BOX.contains(ux.tray_rect(q[0])) for q in ux.TRAY)
 apart([r for _, r in ux.bag_ball_rects() + ux.bag_item_rects() + ux.bag_bait_rects() + ux.bag_tab_rects()] + [ux.bag_shop_rect(), ux.BAG_CLOSE], 'mochila')

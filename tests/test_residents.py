@@ -57,3 +57,31 @@ for index, width in [(139, 100), (139, 145), (139, 86), (-139, 86)]:
         bottom = max(y for y in range(stone.height) if stone.get_at((x, y)).a > 95)
         assert shade.get_at((x + 6, bottom + 1)).a >= 100
     assert not shade.get_at((width // 2 + 6, stone.height + 8)).a
+
+# Ninguém amontoado: quem se encontra fica frente a frente, e nem o outro morador nem o viajante passa por cima.
+from vale.world import travelers
+
+line = lambda a, b: [a.lerp(b, i / 40) for i in range(41)]
+post = lambda k: V(vale.point(*vale.SPECIAL[k][:2]))
+stop = lambda k: V(vale.point(*vale.ROUNDS[k][0]))
+walks = {k: line(post(k), stop(k)) for k in vale.ROUNDS}
+for city, (a, b) in vale.life.PAIRS.items():
+    assert 60 <= stop(a).distance_to(stop(b)) <= 110, city
+    assert min(u.distance_to(v) for u in walks[a] for v in walks[b]) >= 60, city
+for i in range(len(travelers.TRAVELERS)):
+    q = travelers.born(i)
+    steps = [p for u, v in zip(q.path, q.path[1:]) for p in line(u, v)]
+    for k, walk in walks.items():
+        assert min(u.distance_to(v) for u in steps for v in walk) >= 40, (q.key, k)
+
+# A fala desvia dos painéis, do aviso de Enter e de Kaio, sem sair da tela nem de perto de quem fala.
+panels = [p.Rect(10, 300, 250, 100), p.Rect(300, 360, 220, 30)]
+for x in range(20, 810, 30):
+    for y in range(60, 480, 20):
+        spot = vale.life.balloon((825, 495), V(x, y), "Achou algo na rocha?", (V(400, 250),), panels)
+        if spot:
+            r = spot[0]
+            assert p.Rect(0, 0, 825, 495).contains(r) and r.collidelist(panels) == -1
+            assert not r.colliderect(p.Rect(376, 176, 48, 76))
+            assert y - r.bottom < 100 and r.x - 110 < x < r.right + 110
+assert vale.life.balloon((825, 495), V(270, 380), "Achou algo na rocha?", (), panels)

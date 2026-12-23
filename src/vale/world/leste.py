@@ -79,10 +79,10 @@ SPECIAL = dict(
     ve_out=(112, 106.8, "Voltar a Vermilion"),
     misty=(112, 57.4, "Falar com Misty"),
     surge=(112, 89.4, "Falar com Lt. Surge"),
-    marta=(16.6, 67.3, "Jardineira de Cerulean"),
-    zeca=(19.0, 67.3, "Entregador de Cerulean"),
-    bento=(17.6, 116.4, "Marinheiro de Vermilion"),
-    rosa=(20.0, 116.4, "Moradora de Vermilion"),
+    marta=(15.4, 65.8, "Jardineira de Cerulean"),
+    zeca=(20.2, 65.8, "Entregador de Cerulean"),
+    bento=(16.4, 115.7, "Marinheiro de Vermilion"),
+    rosa=(21.2, 115.7, "Moradora de Vermilion"),
     helio=(86, -71.6, "Falar com Hélio"),
     guarda=(35.4, 95.2, "Falar com a guarda"),
     bruna=(59.4, 56.2, "Duelar com Bruna"),
@@ -92,7 +92,7 @@ SPECIAL = dict(
 )
 ROUNDS = dict(
     misty=((113.6, 57.4), 1.3), surge=((110.4, 89.4), 1.3),
-    marta=((18.0, 67.3), 1.4), zeca=((17.7, 67.3), 1.4), bento=((19.0, 116.4), 1.5), rosa=((18.7, 116.4), 1.5),
+    marta=((17.0, 65.8), 1.4), zeca=((18.5, 65.8), 1.4), bento=((18.0, 115.7), 1.5), rosa=((19.5, 115.7), 1.5),
     helio=((84.4, -71.6), 1.8), guarda=((35.4, 96.7), 2.4),
     bruna=((60.8, 56.2), 1.6), caue=((67.6, 57.0), 1.4), gil=((71.8, 63.6), 1.7),
 )

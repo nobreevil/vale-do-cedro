@@ -122,7 +122,7 @@ def main():
                     break
 
         g, pack = battle('bulbasaur', 'r1_campo', 14, 4, 11)
-        g.cursor = V(ux.move_rect(slot(g, 'Razor Leaf')).center)
+        g.cursor = V(ux.move_rect(slot(g, 'Razor Leaf'), ux.places(g)).center)
         run(g, 'Passe o mouse no golpe para ver a área que ele alcança.', 3.5)
         g.cursor = V()
         strike(g, pack[0], slot(g, 'Razor Leaf'), 'Um golpe em área acerta todos de uma vez.', 2.4)
