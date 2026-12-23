@@ -85,8 +85,8 @@ def main():
 
         upto(g, 'cancao', 3)
         a = 'Algumas só acontecem à noite'
-        place(rec, g, (29.6, 126.9), 21.)
-        rec.walk(g, a, (31.6, 127.2))
+        place(rec, g, (34.6, 125.6), 21.)
+        rec.walk(g, a, (33.9, 126.4), (33.2, 126.7))
         talk(rec, g, a, (1,), 3)
         rec.run(g, 'O Lapras do cais volta todas as noites', 3)
 
