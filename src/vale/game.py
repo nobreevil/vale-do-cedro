@@ -383,7 +383,8 @@ class Game:
  @property
  def book(self):
   if self.t<self.copy_until:return BOOKS[self.copy_form]
-  return BOOKS[self.progress.form]
+  from vale.gameplay.tms import effective_book
+  return effective_book(self.progress.instance(),self.progress.form)
  def primary_ai(self,pos):
   from vale.gameplay.wildlife import Territory
   return Wildlife(pos,Territory() if self.primary_spec['aggro'] else Territory(notice=0))
@@ -689,12 +690,17 @@ class Game:
   af,al,ast=self._tactical_stats(True)
   df,dl,dst=self._tactical_stats(False)
   burned=self.statuses.has('pet','burn',self.t)
+  has_st=bool(self.statuses.get('pet',self.t))
   torrent=(move.element=='water' and self.life*3<=self.progress.max_hp)
   intimidate=(df=='stantler' and move_category(move)=='physical')
   return compute_damage(
    move.power,move.element,move_category(move),af,al,ast,df,dst,
    weather_rain=0 if east.roofed(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
-   attacker_burned=burned,rng=self.roll,defender_level=dl,held=self.progress.instance().held,boost=career.power(self.progress.journal,move.element),
+   attacker_burned=burned,rng=self.roll,defender_level=dl,held=gear.both(self.progress.instance()),
+   boost=career.power(self.progress.journal,move.element),
+   attacker_hp_ratio=self.life/max(1,self.progress.max_hp),
+   defender_hp_ratio=self.hp/max(1,self.target_max_hp),
+   attacker_status=has_st,
   )
  def show_hit(self,res,move,sure=False):
   """Número, rótulos e efeito de status de um golpe que acertou o alvo do momento. `sure` é a resposta do servidor."""
@@ -836,7 +842,7 @@ class Game:
    career.grow(self,before)
   before=rise.snapshot(self)
   known={s.name for s in self.book if self.progress.level>=s.level}
-  amount=round(amount*gear.of(self.progress.instance().held,'xp'))
+  amount=round(amount*gear.of(gear.both(self.progress.instance()),'xp'))
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
   self.learned=[MOVES[i].name for i in sorted(self.progress.skills-skills)]
   if self.book_mode:self.learned=[s.name for s in self.book if self.progress.level>=s.level and s.name not in known]
@@ -1526,7 +1532,7 @@ class Game:
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
     elem=get_catalog().body(af)['types'][0]
-    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.roofed(self.pos) else self.weather.rain,rng=self.roll,held=self.progress.instance().held,boost=career.power(self.progress.journal,elem))
+    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.roofed(self.pos) else self.weather.rain,rng=self.roll,held=gear.both(self.progress.instance()),boost=career.power(self.progress.journal,elem))
     col=COLORS.get(elem,'ffe6a0')
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)

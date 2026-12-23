@@ -205,7 +205,7 @@ def collect_loot(g, drop: LootDrop) -> str:
     drop.collected = True
     parts = []
     if drop.coins:
-        found = round(drop.coins * gear.of(g.progress.instance().held, 'coins') * career.skill(g.progress.journal, 'coletor'))
+        found = round(drop.coins * gear.of(gear.both(g.progress.instance()), 'coins') * career.skill(g.progress.journal, 'coletor'))
         g.progress.pack[COIN_IDX] += found
         parts.append(f'+{found} moedas')
     names = get_catalog().item_names

@@ -130,18 +130,26 @@ def compute_damage(
     force_crit: bool | None = None,
     defender_level: int | None = None,
     wild: bool = False,
-    held: str | None = None,
-    foe_held: str | None = None,
+    held: str | tuple | None = None,
+    foe_held: str | tuple | None = None,
     boost: float = 1.0,
+    attacker_hp_ratio: float = 1.0,
+    defender_hp_ratio: float = 1.0,
+    attacker_status: bool = False,
 ) -> DamageResult:
-    """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits.
+    """Compute tactical Pokémon damage with 18-type chart, STAB, Abilities, Dual Held, level/IV/nature scaling and crits.
 
     `boost` é a vocação do treinador (career.power ou career.guard)."""
+    from vale.gameplay.abilities import ability_of
     body = get_catalog().body
     atk_types = body(attacker_form).get('types', ('normal',))
     def_types = body(defender_form).get('types', ('normal',))
+    atk_ab = ability_of(attacker_form).key
+    def_ab = ability_of(defender_form).key
 
     eff = type_multiplier(element, def_types)
+    if def_ab == 'levitate' and element == 'ground':
+        eff = 0.0
     if eff == 0.0:
         return DamageResult(0, 0.0, element in atk_types, False, element)
 
@@ -155,7 +163,8 @@ def compute_damage(
     stat_ratio = max(0.55, min(1.85, a_stat / max(1, d_stat)))
     level_scale = 0.72 + 0.012 * max(1, int(attacker_level))
     stab = bool(element and element != 'neutral' and element in atk_types)
-    crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < gear.of(held, 'crit', gear.CRIT))
+    crit_odds = gear.of(held, 'crit', gear.CRIT) + (0.08 if atk_ab == 'compound_eyes' else 0.0)
+    crit = bool(force_crit) if force_crit is not None else ((rng or Random()).random() < crit_odds)
 
     dmg = float(max(1, abs(power))) * stat_ratio * level_scale * eff
     if defender_level is not None:
@@ -167,14 +176,32 @@ def compute_damage(
             dmg *= 1.25
         elif element == 'fire':
             dmg *= 0.75
-    if torrent and element == 'water':
+    if (torrent or (atk_ab == 'torrent' and attacker_hp_ratio <= 0.34)) and element == 'water':
         dmg *= 1.5
-    if intimidate:
+    if atk_ab == 'blaze' and attacker_hp_ratio <= 0.34 and element == 'fire':
+        dmg *= 1.5
+    if atk_ab == 'overgrow' and attacker_hp_ratio <= 0.34 and element == 'grass':
+        dmg *= 1.5
+    if atk_ab == 'flash_fire' and element == 'fire':
+        dmg *= 1.15
+    if intimidate or (def_ab == 'intimidate' and category == 'physical'):
         dmg *= 0.8
-    if attacker_burned and category == 'physical':
+    if atk_ab == 'guts' and (attacker_burned or attacker_status) and category == 'physical':
+        dmg *= 1.3
+    elif attacker_burned and category == 'physical':
         dmg *= 0.75
+    if def_ab == 'thick_fat' and element in ('fire', 'ice'):
+        dmg *= 0.65
+    if def_ab == 'water_absorb' and element == 'water':
+        dmg *= 0.5
+    elif def_ab == 'volt_absorb' and element == 'electric':
+        dmg *= 0.5
+    elif def_ab == 'flash_fire' and element == 'fire':
+        dmg *= 0.5
+    if def_ab == 'sturdy' and defender_hp_ratio >= 0.80:
+        dmg *= 0.85
     if crit:
-        dmg *= 1.5
+        dmg *= 1.75 if atk_ab == 'sniper' else 1.5
     dmg *= gear.power(held, element, category) * gear.of(foe_held, 'guard') * boost
 
     return DamageResult(max(1, int(round(dmg))), eff, stab, crit, element)
@@ -246,7 +273,8 @@ class Fighter:
 
     def __init__(self, raw, cap=None):
         inst = PokemonInstance.from_dict(raw)
-        self.uid, self.shiny, self.held = inst.uid, inst.shiny, inst.held
+        self.uid, self.shiny = inst.uid, inst.shiny
+        self.held = gear.both(inst)
         self.real, _, _, self.form, _, top = inst.compute(lines())
         self.level = min(self.real, cap or self.real)
         self.top = top if self.level == self.real else inst.vitality(self.level)
@@ -261,7 +289,12 @@ class Fighter:
         self.stats = self.inst.stat_block(self.level, self.body)
 
     def knows(self, move, form=None, slack=0):
-        """(nível, alcance, recarga) se este Pokémon já tem o golpe."""
+        """(nível, alcance, recarga) se este Pokémon já tem o golpe (incluindo TMs ensinadas)."""
+        from vale.gameplay.tms import TM_BY_MOVE
+        if move in (self.inst.tms or {}).values():
+            tm = TM_BY_MOVE.get(move)
+            if tm:
+                return (1, tm.reach, tm.cooldown)
         q = book(form if form in later(self.form) else self.form).get(move)
         return q if q and q[0] <= self.real + slack else None
 
@@ -281,7 +314,7 @@ MEGA_REST = 90.             # espera depois que ela termina, a mesma para toda a
 
 def mega_for(held, form):
     """Forma Mega que esta pedra dá a esta espécie, ou None."""
-    mega = gear.effect(held).get('mega')
+    mega = gear.of(held, 'mega', None)
     return mega if mega and get_catalog().megas[mega]['base'] == form else None
 
 

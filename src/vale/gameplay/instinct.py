@@ -154,8 +154,10 @@ def prick(g, shot):
         return
     af, al, ast = g._tactical_stats(False)
     df, dl, dst = g._tactical_stats(True)
+    from vale.gameplay import gear
     res = compute_damage(rules.JAB_POWER, shot.element, 'special' if shot.element == 'water' else 'physical', af, al, ast, df, dst,
-                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False, foe_held=g.progress.instance().held,
+                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False, foe_held=gear.both(g.progress.instance()),
+                         defender_hp_ratio=g.life / max(1, g.progress.max_hp),
                          boost=career.guard(g.progress.journal, shot.element))
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
@@ -274,11 +276,13 @@ def land(g):
     df, dl, dst = g._tactical_stats(True)
     power = move.power if move == PSY else round(move.power * POWER)
     rain = 0 if g.sheltered else g.weather.rain
-    res = compute_damage(power, move.element, move_category(move), af, al, ast, df, dst,
+    from vale.gameplay import abilities, gear, mob
+    cat = move_category(move)
+    res = compute_damage(power, move.element, cat, af, al, ast, df, dst,
                          weather_rain=rain, attacker_burned=g.statuses.has('foe', 'burn', g.t), rng=g.roll,
-                         defender_level=dl, wild=True, foe_held=g.progress.instance().held,
+                         defender_level=dl, wild=True, foe_held=gear.both(g.progress.instance()),
+                         defender_hp_ratio=g.life / max(1, g.progress.max_hp),
                          boost=career.guard(g.progress.journal, move.element))
-    from vale.gameplay import mob
     damage = max(1, round(res.amount * mob.share(g) * (.5 if g.t < g.guard_until else 1))) if res.amount else 0
     g.life = max(0, g.life - damage)
     if damage:
@@ -296,7 +300,15 @@ def land(g):
         g.popup(head - V(0, 44), text, 'ff9a7a' if res.effectiveness > 1 else tint, 18 if res.effectiveness > 1 else 15, 1.05)
     chance = move_status_chance(move.name)
     if damage and chance and g.roll.random() < chance[1]:
-        afflict(g, chance[0])
+        if not (chance[0] == 'stun' and abilities.ability_of(df).key == 'inner_focus'):
+            afflict(g, chance[0])
+    # Contact retaliation Abilities (Static, Flame Body, Poison Point)
+    if damage and cat == 'physical' and g.hp > 0:
+        ret = abilities.contact_retaliation(df)
+        if ret and g.roll.random() < ret[1]:
+            eff = g.inflict(ret[0])
+            from vale.gameplay.tactics import STATUS_META
+            g.popup(g.foe + V(0, -g.wild.rig.tag - 22), f'{abilities.ability_of(df).name}! {STATUS_META[eff.kind][0]}', eff.color, 15, 1.15)
     return damage
 
 

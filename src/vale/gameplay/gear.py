@@ -24,8 +24,53 @@ def effect(item):
     return get_catalog().items[i]['effect'] if i is not None else {}
 
 
+_X_KEYS = frozenset(('power', 'crit', 'guard', 'mega'))
+
+
+def slot_of(item) -> str:
+    """Classifica um held em 'x' (combate/mega) ou 'y' (utilidade/suporte)."""
+    eff = effect(item)
+    return 'x' if any(k in eff for k in _X_KEYS) else 'y'
+
+
+def both(item_or_inst) -> tuple:
+    """Normaliza um item, par de itens ou PokemonInstance para uma tupla de itens equipados."""
+    if item_or_inst is None:
+        return ()
+    if isinstance(item_or_inst, str):
+        return (item_or_inst,) if item_or_inst else ()
+    if isinstance(item_or_inst, (tuple, list)):
+        return tuple(k for k in item_or_inst if k)
+    h1 = getattr(item_or_inst, 'held', None)
+    h2 = getattr(item_or_inst, 'held_y', None)
+    return tuple(k for k in (h1, h2) if k)
+
+
 def of(item, key, default=1.):
-    return effect(item).get(key, default)
+    items = both(item)
+    if not items:
+        return default
+    if len(items) == 1:
+        return effect(items[0]).get(key, default)
+    if key == 'crit':
+        return max(effect(k).get(key, default) for k in items)
+    if key == 'regen':
+        return sum(effect(k).get(key, 0.) for k in items)
+    if key == 'still':
+        return any(effect(k).get(key, False) for k in items)
+    if key in ('mega', 'breed'):
+        for k in items:
+            v = effect(k).get(key)
+            if v is not None:
+                return v
+        return default
+    out = 1.
+    found = False
+    for k in items:
+        if key in effect(k):
+            out *= effect(k)[key]
+            found = True
+    return out if found else default
 
 
 def name(item):
@@ -37,38 +82,61 @@ def about(item):
 
 
 def power(item, element, category):
-    """Quanto o item aumenta um golpe deste tipo."""
-    q = effect(item)
-    fits = q.get('element', element) == element and q.get('category', category) == category
-    return q.get('power', 1.) if fits else 1.
+    """Quanto o(s) item(ns) aumenta(m) um golpe deste tipo."""
+    mult = 1.
+    for k in both(item):
+        q = effect(k)
+        fits = q.get('element', element) == element and q.get('category', category) == category
+        if fits:
+            mult *= q.get('power', 1.)
+    return mult
 
 
 # ----- na mochila do jogador ----------------------------------------------------
-def owned(progress):
-    """[(identificador, quantidade)] dos itens equipáveis na mochila."""
-    return [(k, progress.pack[i]) for k, i in slots().items() if i < len(progress.pack) and progress.pack[i]]
+def owned(progress, slot: str | None = None):
+    """[(identificador, quantidade)] dos itens equipáveis na mochila (opcionalmente filtrados por slot 'x'|'y')."""
+    return [
+        (k, progress.pack[i])
+        for k, i in slots().items()
+        if i < len(progress.pack) and progress.pack[i] and (slot is None or slot_of(k) == slot)
+    ]
 
 
-def equip(progress, uid, item):
-    """Põe `item` no Pokémon, ou tira com None. O anterior volta para a mochila."""
+def equip_slot(progress, uid, item, slot: str = 'x'):
+    """Equipa `item` no slot 'x' (`held`) ou 'y' (`held_y`), ou tira com None."""
     inst = progress.instances.get(uid)
-    if inst is None or item == inst.held:
+    attr = 'held_y' if slot == 'y' else 'held'
+    other_attr = 'held' if slot == 'y' else 'held_y'
+    cur = getattr(inst, attr, None) if inst is not None else None
+    if inst is None or item == cur:
         return False, ''
-    if item is not None and (item not in slots() or progress.pack[slots()[item]] <= 0):
-        return False, 'Esse item não está na mochila.'
+    if item is not None:
+        if item not in slots() or progress.pack[slots()[item]] <= 0:
+            return False, 'Esse item não está na mochila.'
+        if slot == 'y' and slot_of(item) != 'y':
+            return False, f'{name(item)} vai no Slot X (combate).'
+        if getattr(inst, other_attr, None) == item:
+            return False, f'{progress.name(uid)} já usa {name(item)} no outro slot.'
     mega = of(item, 'mega', None)
     if mega and get_catalog().megas[mega]['base'] != progress.form_of(uid):
         return False, f"Só {get_catalog().megas[mega]['base'].capitalize()} usa a {name(item)}."
-    if inst.held:
-        progress.pack[slots()[inst.held]] += 1
+    if cur:
+        progress.pack[slots()[cur]] += 1
     if item:
         progress.pack[slots()[item]] -= 1
-    old, inst.held = inst.held, item
+    old = cur
+    setattr(inst, attr, item)
     if of(item, 'still', False) and not inst.evolved_form:
-        inst.evolved_form = progress.form_of(uid)       # fica nesta forma; sem a pedra, evolui ao subir de nível
+        inst.evolved_form = progress.form_of(uid)
     progress.refresh()
     progress.save()
-    return True, f'{progress.name(uid)} agora usa {name(item)}.' if item else f'{name(old)} voltou para a mochila.'
+    tag = ' (Slot Y)' if slot == 'y' else ''
+    return True, f'{progress.name(uid)} agora usa {name(item)}{tag}.' if item else f'{name(old)} voltou para a mochila.'
+
+
+def equip(progress, uid, item):
+    """Põe `item` no slot principal (`held`), ou tira com None. O anterior volta para a mochila."""
+    return equip_slot(progress, uid, item, 'x')
 
 
 def feed(g, dt):
@@ -76,7 +144,7 @@ def feed(g, dt):
     if g.t == getattr(g, 'fed_at', None) or g.versus or g.area:
         return
     g.fed_at = g.t
-    share = of(g.progress.instance().held, 'regen', 0.)
+    share = of(both(g.progress.instance()), 'regen', 0.)
     if not share or not 0 < g.life < g.progress.max_hp:
         g.hunger = 0.
         return

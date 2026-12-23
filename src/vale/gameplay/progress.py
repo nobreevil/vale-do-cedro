@@ -71,6 +71,7 @@ class Growth:
         self.fishing_xp: int = 0
         self.selected_bait: str = 'simple'
         self.baits: dict[str, int] = {'special': 2, 'supreme': 0}
+        self.tms: dict[str, int] = {}
         self.respawns = {}
         self.cleared = set()
         self.badges: list[str] = []
@@ -241,6 +242,10 @@ class Growth:
                 k: max(0, int(raw_baits.get(k, 0)))
                 for k in ('special', 'supreme')
             }
+        raw_tms = data.get('tms')
+        if isinstance(raw_tms, dict):
+            from vale.gameplay.tms import TMS
+            self.tms = {k: int(v) for k, v in raw_tms.items() if k in TMS and type(v) == int and v > 0}
 
     @property
     def captured(self) -> bool:
@@ -441,6 +446,7 @@ class Growth:
             'fishing_xp': int(self.fishing_xp),
             'selected_bait': self.selected_bait,
             'baits': {k: max(0, int(self.baits.get(k, 0))) for k in ('special', 'supreme')},
+            'tms': {k: int(v) for k, v in self.tms.items() if v > 0},
         }
 
     def save(self):
@@ -537,8 +543,9 @@ class Growth:
             return False, 'Guarde no PC antes de soltar.'
         if uid in breeding.pair(self):
             return False, 'Está na creche de Viridian.'
-        if held := self.instances.pop(uid).held:
-            self.pack[gear.slots()[held]] += 1
+        inst_popped = self.instances.pop(uid)
+        for held_id in gear.both(inst_popped):
+            self.pack[gear.slots()[held_id]] += 1
         self.stored.discard(uid)
         self.total.pop(uid, None)
         self.session.get('team', {}).pop(uid, None)
@@ -560,6 +567,16 @@ class Growth:
         if stone_id not in STONES or qty <= 0:
             return
         self.stones[stone_id] = self.stone_count(stone_id) + int(qty)
+        self.save()
+
+    def tm_count(self, tm_id: str) -> int:
+        return max(0, int(self.tms.get(tm_id, 0)))
+
+    def add_tm(self, tm_id: str, qty: int = 1):
+        from vale.gameplay.tms import TMS
+        if tm_id not in TMS or qty <= 0:
+            return
+        self.tms[tm_id] = self.tm_count(tm_id) + int(qty)
         self.save()
 
     def evolve_with_stone(self, stone_id: str, uid: str | None = None) -> tuple[bool, str, str]:
@@ -595,7 +612,7 @@ class Growth:
             inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
         self.total[self.key] = inst.xp_total
         self.refresh()
-        if (not inst.shiny) and not gear.of(inst.held, 'still', False) and self.level > before[1]:
+        if (not inst.shiny) and not gear.of(gear.both(inst), 'still', False) and self.level > before[1]:
             from vale.gameplay.evolution import resolve_level_form
             evolved = resolve_level_form(self.form, self.level)
             if evolved != self.form:

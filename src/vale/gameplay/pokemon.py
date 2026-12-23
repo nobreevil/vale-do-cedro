@@ -83,7 +83,10 @@ class PokemonInstance:
     captured_at: str = 'Pallet • Trilha'
     start_level: int | None = None
     evolved_form: str | None = None
-    held: str | None = None         # item equipado, ver gear.py
+    held: str | None = None         # item equipado (Slot X / principal), ver gear.py
+    held_y: str | None = None       # item utilitário (Slot Y), ver gear.py
+    boost: int = 0                  # Máquina de Boost (+0 a +50), ver boost.py
+    tms: dict[str, str] = field(default_factory=dict)   # slot_str -> move_id, ver tms.py
 
     @property
     def iv_avg(self) -> int:
@@ -118,7 +121,9 @@ class PokemonInstance:
 
     def vitality(self, level: int) -> int:
         """Vida máxima deste indivíduo. O IV 15 é neutro: cada ponto vale 0,5%."""
-        return round(self.top_hp(level) * (1 + .005 * (int(self.ivs.get('hp', 15)) - 15)) * gear.of(self.held, 'hp')
+        from vale.gameplay import boost as boost_mod
+        return round(self.top_hp(level) * (1 + .005 * (int(self.ivs.get('hp', 15)) - 15))
+                     * gear.of(gear.both(self), 'hp') * boost_mod.hp_mult(self.boost)
                      * (SHINY_POWER if self.shiny else 1))
 
     def tempo(self) -> float:
@@ -126,14 +131,17 @@ class PokemonInstance:
 
         A velocidade da espécie fica de fora, porque o ritmo dela já está nas recargas dos golpes.
         """
+        from vale.gameplay import boost as boost_mod
         mod = NATURES.get(self.nature) or ('', '')
         return ((1 - .005 * (int(self.ivs.get('speed', 15)) - 15)) * (.95 if mod[0] == 'speed' else 1.05 if mod[1] == 'speed' else 1)
-                * gear.of(self.held, 'haste'))
+                * gear.of(gear.both(self), 'haste') * boost_mod.tempo_mult(self.boost))
 
     def stat_block(self, level: int, form: str) -> dict[str, int]:
+        from vale.gameplay import boost as boost_mod
         base = get_catalog().body(form)['base_stats']
         mod = NATURES.get(self.nature)
         shiny_mult = SHINY_POWER if self.shiny else 1.0
+        b_mult = boost_mod.stat_mult(self.boost)
         out = {}
         for k in STAT_KEYS:
             iv = int(self.ivs.get(k, 15))
@@ -146,7 +154,7 @@ class PokemonInstance:
                         val = int(round(val * 1.1))
                     elif mod[1] == k:
                         val = int(round(val * 0.9))
-            out[k] = max(1, int(round(val * shiny_mult)))
+            out[k] = max(1, int(round(val * shiny_mult * b_mult)))
         return out
 
     def to_dict(self) -> dict:
@@ -166,10 +174,17 @@ class PokemonInstance:
             data['evolved_form'] = self.evolved_form
         if self.held:
             data['held'] = self.held
+        if self.held_y:
+            data['held_y'] = self.held_y
+        if self.boost > 0:
+            data['boost'] = int(self.boost)
+        if self.tms:
+            data['tms'] = dict(self.tms)
         return data
 
     @classmethod
     def from_dict(cls, data: dict) -> 'PokemonInstance':
+        from vale.gameplay import boost as boost_mod, tms as tms_mod
         raw_ivs = data.get('ivs') or {}
         ivs = {k: max(0, min(31, int(raw_ivs.get(k, 15)))) for k in STAT_KEYS}
         nature = data.get('nature', 'Dócil')
@@ -183,6 +198,17 @@ class PokemonInstance:
         evolved = data.get('evolved_form')
         if evolved is not None and evolved not in get_catalog().species:
             evolved = None
+        held = data.get('held') if data.get('held') in gear.slots() else None
+        raw_hy = data.get('held_y')
+        held_y = raw_hy if (raw_hy in gear.slots() and gear.slot_of(raw_hy) == 'y' and raw_hy != held) else None
+        raw_tms = data.get('tms')
+        clean_tms = {}
+        if isinstance(raw_tms, dict):
+            for sk, mv in raw_tms.items():
+                if isinstance(sk, str) and sk.isdigit() and 0 <= int(sk) < 10 and mv in tms_mod.TM_BY_MOVE:
+                    clean_tms[sk] = mv
+                    if len(clean_tms) >= tms_mod.MAX_CUSTOM_SLOTS:
+                        break
         return cls(
             uid=str(data['uid']),
             start_level=max(1, min(100, int(data['start_level']))) if data.get('start_level') else None,
@@ -195,5 +221,8 @@ class PokemonInstance:
             nickname=clean_name(data.get('nickname')),
             captured_at=str(data.get('captured_at', 'Pallet • Trilha')),
             evolved_form=evolved,
-            held=data.get('held') if data.get('held') in gear.slots() else None,
+            held=held,
+            held_y=held_y,
+            boost=boost_mod.clamp_boost(data.get('boost', 0)),
+            tms=clean_tms,
         )

@@ -248,6 +248,10 @@ def render(s,g,h,b,f):
  if g.effects:
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
+  pet_boost=int(getattr(g.progress.instance(),'boost',0))
+  if pet_boost>0:
+   from vale.gameplay.boost import draw_boost_aura
+   draw_boost_aura(s,b,g.companion.rig.tag,pet_boost,t)
  if g.mega and g.effects and not g.field.busy and not g.swapping:mega_fx.sparks(s,b,g.mega.form,t,t-g.mega.start,g.companion.rig.shadow[0],g.companion.rig.tag)
  rise_fx.over(s,g,b)
  for pt,tag,when in comers:strikes.arrive(s,t,pt,tag,when)

@@ -35,7 +35,15 @@ def counts(raw, many=60, top=MANY):
 
 
 def individual(q):
+    from vale.gameplay.boost import MAX_BOOST
+    from vale.gameplay.tms import MAX_CUSTOM_SLOTS, TM_BY_MOVE
     cat = get_catalog()
+    raw_tms = q.get('tms') if isinstance(q, dict) else None
+    tms_ok = (
+        raw_tms is None
+        or (isinstance(raw_tms, dict) and len(raw_tms) <= MAX_CUSTOM_SLOTS
+            and all(isinstance(k, str) and k.isdigit() and 0 <= int(k) < 10 and v in TM_BY_MOVE for k, v in raw_tms.items()))
+    )
     return (isinstance(q, dict) and isinstance(q.get('uid'), str) and 0 < len(q['uid']) <= 40
             and (q.get('line') in cat.partner_lines) and whole(q.get('xp_total'), 10 ** 6)
             and isinstance(q.get('ivs'), dict) and set(q['ivs']) == set(STAT_KEYS) and all(whole(v, 31) for v in q['ivs'].values())
@@ -45,7 +53,10 @@ def individual(q):
             and (q.get('nickname') is None or isinstance(q['nickname'], str) and len(q['nickname']) <= 12)
             and isinstance(q.get('captured_at'), str) and len(q['captured_at']) <= 80
             and (q.get('evolved_form') is None or isinstance(q['evolved_form'], str) and q['evolved_form'] in cat.species)
-            and (q.get('held') is None or isinstance(q['held'], str) and q['held'] in gear.slots()))
+            and (q.get('held') is None or isinstance(q['held'], str) and q['held'] in gear.slots())
+            and (q.get('held_y') is None or isinstance(q['held_y'], str) and q['held_y'] in gear.slots() and gear.slot_of(q['held_y']) == 'y')
+            and (q.get('boost') is None or whole(q['boost'], MAX_BOOST))
+            and tms_ok)
 
 
 def sound(data):
@@ -63,7 +74,8 @@ def sound(data):
     for field in ('pack', 'vault'):
         if not (isinstance(data.get(field), list) and len(data[field]) == size and all(map(whole, data[field]))):
             return bad
-    if not (counts(data.get('stones')) and counts(data.get('baits')) and counts(data.get('xp'), 400) and words(data.get('stored'), 200)
+    if not (counts(data.get('stones')) and counts(data.get('baits')) and (data.get('tms') is None or counts(data.get('tms')))
+            and counts(data.get('xp'), 400) and words(data.get('stored'), 200)
             and all(words(data.get(k), 400) for k in ('cleared', 'badges', 'seen', 'caught', 'claimed'))
             and data.get('starter') in STARTERS and all(isinstance(data.get(k), dict) for k in ('journal', 'session', 'respawns'))):
         return bad
@@ -79,8 +91,9 @@ def fresh(data):
     return (len(data['instances']) == 1 and q['line'] == data['starter'] and q['xp_total'] == xp_for_level(START_LEVEL)
             and q['ivs'] == default_ivs(15) and not q['shiny'] and not q['start_level'] and not q.get('evolved_form')
             and data['pack'] == get_catalog().journey_pack and not any(data['vault']) and not data['stones']
-            and not any(data['baits'].values()) and not data['badges'] and not data['cleared']
-            and Journal.load(data['journal']).level == 1 and not data['eggs'] and not data['nursery'] and not data['claimed'] and not q.get('held'))
+            and not any(data['baits'].values()) and not data.get('tms') and not data['badges'] and not data['cleared']
+            and Journal.load(data['journal']).level == 1 and not data['eggs'] and not data['nursery'] and not data['claimed']
+            and not q.get('held') and not q.get('held_y') and not q.get('boost') and not q.get('tms'))
 
 
 def shinies(data):
@@ -105,8 +118,9 @@ def excess(old, new, seconds, lucky=0):
     def purse(d):
         out = [a + b for a, b in zip(d['pack'], d['vault'])]
         for q in d['instances']:
-            if q.get('held'):
-                out[gear.slots()[q['held']]] += 1      # equipado também conta
+            for hkey in ('held', 'held_y'):
+                if q.get(hkey):
+                    out[gear.slots()[q[hkey]]] += 1     # equipado também conta
         return out
     grown = [b - a for a, b in zip(purse(old), purse(new))]
     items = sum(max(0, v) for i, v in enumerate(grown) if i != COINS) + sum(
@@ -130,7 +144,7 @@ def renew(data):
     if not isinstance(data, dict):
         return data
     size = len(get_catalog().items)
-    new = dict(eggs=[], nursery={}, claimed=[]) | data
+    new = dict(eggs=[], nursery={}, claimed=[], tms={}) | data
     for field in ('pack', 'vault'):
         if isinstance(new.get(field), list):
             new[field] = new[field] + [0] * (size - len(new[field]))

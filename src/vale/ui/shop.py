@@ -9,12 +9,13 @@ from vale.ui import interface as ux
 
 PX, PY, PW, PH = 210, 56, 680, 548
 CLOSE = p.Rect(850, 62, 34, 32)
-TAB_BUY = p.Rect(386, 60, 100, 42)
-TAB_GEAR = p.Rect(490, 60, 100, 42)
-TAB_SELL = p.Rect(594, 60, 100, 42)
-TABS = (TAB_BUY, TAB_GEAR, TAB_SELL)     # na ordem da tela
-NAMES = ('Comprar', 'Equipar', 'Vender')
-ORDER = (0, 2, 1)                       # aba de cada posição: 0 comprar, 1 vender, 2 equipar
+TAB_BUY = p.Rect(372, 60, 82, 42)
+TAB_GEAR = p.Rect(458, 60, 82, 42)
+TAB_SELL = p.Rect(544, 60, 82, 42)
+TAB_TMS = p.Rect(630, 60, 66, 42)
+TABS = (TAB_BUY, TAB_GEAR, TAB_SELL, TAB_TMS)     # na ordem da tela
+NAMES = ('Comprar', 'Equipar', 'Vender', 'TMs')
+ORDER = (0, 2, 1, 3)                              # 0 comprar, 1 vender, 2 equipar, 3 TMs
 PAGE_PREV = p.Rect(778, 562, 34, 30)
 PAGE_NEXT = p.Rect(846, 562, 34, 30)
 ROWS_PER_PAGE = 6
@@ -23,7 +24,7 @@ ROWS_PER_PAGE = 6
 class PokeMart:
     def __init__(self, game):
         self.g = game
-        self.tab = 0   # 0 = Comprar, 1 = Vender (itens + pedras), 2 = Equipar
+        self.tab = 0   # 0 = Comprar, 1 = Vender (itens + pedras), 2 = Equipar, 3 = TMs
         self.row = 0   # linha escolhida pelo teclado
         self.page = 0
         self.msg = ''
@@ -61,6 +62,9 @@ class PokeMart:
             return out
         if self.tab == 2:
             return [('buy', idx, price, desc) for idx, price, desc in economy.SHOP_GEAR]
+        if self.tab == 3:
+            from vale.gameplay import tms
+            return [('tm', tm.id, tm.price, tm.desc) for tm in tms.TM_LIST]
         return self._sell_entries()
 
     @staticmethod
@@ -79,7 +83,7 @@ class PokeMart:
             self.closed = True
             self.g.audio('dismiss')
         elif k == p.K_TAB:
-            self.go(ORDER[(ORDER.index(self.tab) + 1) % 3])
+            self.go(ORDER[(ORDER.index(self.tab) + 1) % len(ORDER)])
         elif k in (p.K_UP, p.K_w, p.K_DOWN, p.K_s):
             self.row = max(0, min(self._shown() - 1, self.row + (1 if k in (p.K_DOWN, p.K_s) else -1)))
             self.g.audio('tick')
@@ -141,6 +145,9 @@ class PokeMart:
         elif entry[0] == 'bait':
             from vale.gameplay import fishing
             ok, msg = fishing.buy_bait(self.g.progress, entry[1], 1)
+        elif entry[0] == 'tm':
+            from vale.gameplay import tms
+            ok, msg = tms.buy_tm(self.g.progress, entry[1], 1)
         elif entry[0] == 'item':
             ok, msg = economy.sell_item(self.g.progress, entry[1], 1)
         else:
@@ -151,7 +158,7 @@ class PokeMart:
 
     def _describe(self, entry):
         """Arte, nome, descrição, quantidade, preço e se a troca é possível."""
-        from vale.gameplay import fishing
+        from vale.gameplay import fishing, tms
         pr, cat = self.g.progress, get_catalog()
         kind, key, price = entry[:3]
         rich = economy.coins(pr) >= price
@@ -164,6 +171,9 @@ class PokeMart:
             cfg = fishing.BAITS[key]
             need = f". Pede pesca nível {cfg['min_lv']}" if cfg['min_lv'] > 1 else ''
             return fishing.bait_icon(key, 44), cfg['name'], entry[3] + need, pr.bait_count(key), price, rich
+        if kind == 'tm':
+            tm = tms.TMS[key]
+            return tms.tm_icon(tm.element, 42), f'{tm.code} {tm.name}', tm.desc, pr.tm_count(key), price, rich
         return evolution.stone_icon(key, 44), evolution.STONES[key]['name'], 'Pedra rara de evolução', pr.stone_count(key), price, True
 
     def draw(self, s, icon_fn, cursor=V()):
