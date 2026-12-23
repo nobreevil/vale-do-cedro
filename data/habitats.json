@@ -59,5 +59,21 @@
     "golem": "magma",
     "rhydon": "magma",
     "arcanine": "magma"
+  },
+  "leste": {
+    "sandshrew": "gravel",
+    "rattata": "grass",
+    "mankey": "cliff",
+    "bellsprout": "reeds",
+    "oddish": "riverbank",
+    "venonat": "underbrush",
+    "meowth": "meadow",
+    "abra": "glade",
+    "psyduck": "riverbank",
+    "poliwag": "riverbank"
+  },
+  "toca": {
+    "diglett": "burrow",
+    "dugtrio": "burrow"
   }
 }

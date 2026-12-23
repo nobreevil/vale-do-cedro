@@ -11,7 +11,7 @@ SHEET = pg.Rect(204, 28, 692, 606)
 
 
 def row(i):
-    return pg.Rect(205, 80 + 31 * i, 690, 30)
+    return pg.Rect(205, 80 + 20 * i, 690, 20)
 
 
 def show(g):
@@ -93,22 +93,22 @@ def draw(g, s):
         owed = ok and records.owed(g, q)
         have, need = q.count(g)
         hot(s, r, on, r.collidepoint(g.cursor))
-        symbol(s, 'check' if ok else q.icon, r.x + 32, r.centery, 19, JADE if ok else GOLD if q is now else MUTED)
-        label(s, r.x + 60, r.y + 8, q.title, 16, MUTED if ok else PAPER, 'midleft', True)
-        label(s, r.x + 60, r.y + 22, q.detail, fit(q.detail, 500, 13, False), MUTED if ok else SOFT, 'midleft')
+        symbol(s, 'check' if ok else q.icon, r.x + 32, r.centery, 16, JADE if ok else GOLD if q is now else MUTED)
+        label(s, r.x + 60, r.centery, q.title, 16, MUTED if ok and not on else PAPER, 'midleft', True)
         if owed:
             label(s, r.right - 18, r.centery, 'Prêmio', 16, GOLD, 'midright', True)
         elif ok:
             label(s, r.right - 18, r.centery, 'Concluído', 14, JADE, 'midright')
         elif need > 1:
-            label(s, r.right - 18, r.y + 9, f'{have}/{need}', 15, PAPER, 'midright', True)
-            meter(s, r.right - 98, r.y + 20, 80, 6, have / need, GOLD)
+            label(s, r.right - 18, r.centery, f'{have}/{need}', 15, PAPER, 'midright', True)
+            meter(s, r.right - 150, r.centery - 3, 90, 6, have / need, GOLD)
         elif q is now:
             label(s, r.right - 18, r.centery, 'Agora', 15, GOLD, 'midright', True)
-        rule(s, r.x + 16, r.bottom, r.w - 32)
     now_q = records.GOALS[g.goals]
+    rule(s, 221, row(len(records.GOALS)).y + 3, 658)
+    label(s, 550, 537, now_q.detail, fit(now_q.detail, 650, 15, False), PAPER)
     text = g.goal_note or ('Prêmio: ' if now_q.key not in g.progress.claimed else 'Prêmio recebido: ') + records.prize(now_q)
-    label(s, 550, 556, text, fit(text, 640, 16, False), GOLD if g.goal_note or now_q.key not in g.progress.claimed else MUTED)
+    label(s, 550, 559, text, fit(text, 640, 16, False), GOLD if g.goal_note or now_q.key not in g.progress.claimed else MUTED)
     name = place(g)
     if records.owed(g, now_q):
         button(s, g, *MARK, 'Enter    Receber prêmio', True)

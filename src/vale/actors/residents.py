@@ -315,7 +315,63 @@ def surveyor(s, y):
             lambda r, g, b: (r * .62, g * 1.12, b * .9))
 
 
+def level(r, g, b):
+    return (r * 3 + g * 5 + b * 2) / 10
+
+
+def shade(rgb):
+    """Tinge pela luz do pixel, mantendo o relevo pintado."""
+    return lambda r, g, b: tuple(c * level(r, g, b) / 128 for c in rgb)
+
+
+def dress(base, top=None, head=None, hair=None):
+    """Roupa nova sobre uma anatomia aprovada: cor do tecido, do chapéu ou gorro e do cabelo."""
+    cloth = dict(
+        gardener=((28, 46, 90, 90), lambda r, g, b: g > b * 1.45 and r < g * 1.3 and r < 178),
+        scout=((40, 53, 76, 76), lambda r, g, b: g > b * 1.38 and g > r * .86),
+        angler=((28, 40, 90, 84), lambda r, g, b: r > 120 and g > r * .55 and b < g * .55),
+        geologist=((24, 40, 92, 88), lambda r, g, b: b > r * 1.12),
+        guide=((28, 34, 90, 84), lambda r, g, b: g > b * 1.12 and g >= r * .86),
+        miner=((28, 40, 90, 79), lambda r, g, b: 60 < r < 172 and r > b * 1.25),
+        leader=((14, 40, 100, 90), lambda r, g, b: r > g * 1.7 and r > 60),
+    )[base]
+    hat = dict(
+        scout=((28, 0, 90, 37), lambda r, g, b: r > 95 and .62 < g / r < .87 and b < r * .62 and g > b * 1.25),
+        angler=((28, 0, 90, 36), lambda r, g, b: b > r * 1.15 and b > g * 1.1),
+        miner=((24, 0, 92, 37), lambda r, g, b: r > 120 and g > r * .5 and b < g * .55),
+    ).get(base)
+    locks = dict(
+        gardener=((24, 0, 92, 51), lambda r, g, b: r > g * 1.72 and g < 125),
+        leader=((14, 0, 100, 40), lambda r, g, b: 26 < level(r, g, b) < 96 and r < g * 1.75),
+        geologist=((24, 0, 92, 52), lambda r, g, b: 26 < level(r, g, b) < 92 and r < g * 1.95),
+    ).get(base)
+
+    def paint(s, y):
+        for (box, wanted), rgb in ((cloth, top), (hat or cloth, head if hat else None), (locks or cloth, hair if locks else None)):
+            if rgb:
+                recolor(s, (box[0], y + box[1], box[2], y + box[3]), wanted, shade(rgb))
+    return paint
+
+
+# Leste de Kanto: líderes, treinadores da ponte, moradores e quem atende nos interiores.
+EAST = dict(
+    misty=("gardener", dict(top=(64, 150, 214), hair=(255, 136, 52)), 71, 19, 48),
+    surge=("leader", dict(top=(98, 122, 62), hair=(300, 244, 116)), 80, 15, 44),
+    marta=("gardener", dict(top=(196, 96, 128), hair=(120, 84, 60)), 72, 18, 46),
+    zeca=("scout", dict(top=(64, 128, 178), head=(214, 224, 232)), 66, 21, 48),
+    bento=("angler", dict(top=(156, 164, 174), head=(236, 240, 244)), 74, 16, 44),
+    rosa=("gardener", dict(top=(214, 176, 60), hair=(66, 58, 76)), 72, 18, 46),
+    bruna=("geologist", dict(top=(226, 152, 52), hair=(150, 92, 66)), 73, 18, 48),
+    caue=("scout", dict(top=(224, 92, 72), head=(96, 172, 106)), 66, 23, 54),
+    gil=("angler", dict(top=(54, 124, 116), head=(196, 78, 70)), 74, 17, 46),
+    helio=("guide", dict(top=(220, 226, 230)), 70, 15, 36),
+    guarda=("miner", dict(top=(76, 100, 156), head=(60, 82, 138)), 76, 16, 40),
+    bill=("scout", dict(top=(86, 160, 120), head=(150, 106, 66)), 66, 20, 44),
+    vera=("geologist", dict(top=(92, 116, 196), hair=(214, 128, 74)), 73, 18, 48),
+    capitao=("angler", dict(top=(52, 74, 128), head=(238, 240, 244)), 74, 14, 40),
+)
 OUTFITS = {
+    **{k: (q[0], dress(q[0], **q[1]), True) for k, q in EAST.items()},
     "duda": ("gardener", florist, True),
     "breno": ("angler", sailor, True),
     "celia": ("geologist", scholar, True),
@@ -348,5 +404,5 @@ def resident_rigs():
         )
         for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48), nico=(66, 24, 60),
                                                   lara=(72, 17, 50), tadeu=(76, 16, 44), ivo=(74, 18, 46), dalia=(73, 18, 48),
-                                                  duda=(72, 18, 74), breno=(74, 16, 72), celia=(73, 17, 78), otto=(66, 22, 80), nilo=(76, 16, 70)).items()
+                                                  duda=(72, 18, 74), breno=(74, 16, 72), celia=(73, 17, 78), otto=(66, 22, 80), nilo=(76, 16, 70), **{k: q[2:] for k, q in EAST.items()}).items()
     }

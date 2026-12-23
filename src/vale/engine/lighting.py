@@ -113,7 +113,7 @@ class Lighting:
   self.moon=underground(g.pos)
   if self.moon:
    from vale.world import depths
-   floor=depths.FLOORS.get(self.moon.key)
+   floor=depths.ALL.get(self.moon.key)
    self.base,self.fog=depths.AIR[floor.mood] if floor else ((98,96,140),(5,4,12))
    self.night,self.sunset=1,0
   msize=(s.get_width()//4,s.get_height()//4)

@@ -25,7 +25,7 @@ def field():
     from vale.world import areas
     mat = np.array(Image.open(GROUND / "materials.png"))
     x0, y0, x1, y1 = areas.FORNO.bounds
-    mat[(y0 + 80) * 32:, x0 * 32 + 1024:] = 5       # a lava não é água
+    mat[(y0 + 80) * 32:(y1 + 81) * 32, x0 * 32 + 1024:] = 5       # a lava não é água
     return np.hstack([measure(mat[:, :EDGE], 8), measure(mat[:, EDGE:], 9)])
 
 

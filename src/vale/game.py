@@ -332,7 +332,7 @@ class Game:
   self._cam_pos=self._cam_target()
   self.spawns.restore(self)
   self.world_state=self.observers.snapshot(self)
-  if self.progress.starter:self.msg("L   Contratos de Pallet     •     J   Objetivos")
+  if self.progress.starter:self.msg("L   Contratos     •     J   Objetivos")
  def track(self):
   """Passo de Kaio que o parceiro persegue, ou None sem caminho livre."""
   steps=self.footsteps
@@ -588,7 +588,7 @@ class Game:
   ahead=[tg for tg in mob.warnings(self) if tg.impact>=self.t]
   if ahead:
    tg=next((q for q in ahead if not q.outside(self.pet)),ahead[0])
-   away=self.pet-tg.center if not hasattr(tg,'end') else (tg.end-tg.start_point).rotate(90)
+   away=tg.escape(self.pet) if hasattr(tg,'escape') else self.pet-tg.center if not hasattr(tg,'end') else (tg.end-tg.start_point).rotate(90)
    if away.length()<1:away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)
   else:
    away=(self.pet-self.foe).rotate(90) if self.pet!=self.foe else V(-1,0)

@@ -43,7 +43,6 @@ SPECIAL = dict(
     lua_out=(75, -36.3, 'Voltar à Rota 3'),
     lua_bau=(73.4, -54.7, 'Abrir baú'),
     lua_pedra=(RING.x, RING.y, 'Pegar a Pedra da Lua'),
-    lua_leste=(91.6, -69.2, 'Passagem para a Rota 4'),
 )
 FIRES = [(73.3, -37.9), (76.7, -39.0), (80.6, -44.1), (87.6, -40.4), (91.4, -45.2), (88.7, -47.6),
          (85.2, -51.4), (88.6, -55.6), (83.7, -60.4), (84.6, -64.6), (89.8, -67.9)]
@@ -349,9 +348,6 @@ def gone(g, key):
 def interact(g, key):
     from vale.gameplay import economy
     pr = g.progress
-    if key == 'lua_leste':
-        g.msg('A saída para a Rota 4 ainda está sendo escorada pela turma de Pewter.')
-        return
     if gone(g, key):
         return
     pr.cleared.add(key)

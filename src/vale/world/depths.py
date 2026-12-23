@@ -130,18 +130,47 @@ CUME = Floor(
     spikes=(),
     chest=(115.8, -74.2), prize=((6, 6), (1, 8), 5000),
 )
+# Caverna de Diglett: atalho de nível baixo entre a Rota 2 e Vermilion, fora da contagem dos andares.
+TOCA = Floor(
+    'toca', 'Caverna de Diglett', (15, 22), 'mina', (100.6, 122),
+    floor=(
+        (1.5, (100.4, 119.6), (100.6, 122)), (3.1, (102.6, 124.4), (106.4, 125)), (1.45, (108, 126.4), (110, 129)),
+        (3.7, (110.6, 131.2), (115, 131.6)), (1.45, (115, 128), (116.4, 124.6)), (3., (116.4, 122.4), (120, 122.2)),
+        (1.45, (121.4, 124.6), (122.4, 128)), (1.6, (122.6, 128.4), (123, 130.4)),
+        (1.5, (105.2, 131.6), (107.4, 131.4)), (1.4, (109, 135.4), (110, 135.6)), (1.4, (113.4, 121.4), (114.4, 121.6)), (1.5, (102, 128), (102.4, 128.6)),
+    ),
+    path=((.72, (100.4, 119.2), (100.6, 122), (103.4, 122.9), (107.4, 124.8), (109, 128), (112, 128.9), (115, 128.6), (116.2, 124.8),
+           (118.6, 124.2), (121.4, 124.4), (122.4, 128), (122.8, 130)),),
+    pool=(),
+    hunts=dict(tc_diglett=(104, 126), tc_salao=(112.6, 132.6), tc_dugtrio=(118.2, 121.3)),
+    links=dict(
+        tc_oeste=(100.4, 119.4, 'Sair para a Rota 2', 'oeste:toca_oeste', 'sobe'),
+        tc_leste=(122.9, 128.4, 'Sair para Vermilion', 'leste:toca_leste', 'sobe'),
+    ),
+    fires=((102.3, 121.7), (109.6, 125.9), (110.3, 127.9), (117.6, 125.9), (124.1, 127.6), (112.6, 135.0)),
+    crystals=((100.6, 125.8, 66), (116.6, 134.0, 74), (120.6, 119.8, 66)),
+    rocks=((99.9, 123.8, 132, 66, 28), (113.2, 134.9, 219, 80, 30), (118.4, 131.2, 132, 70, 28)),
+    spikes=((106.4, 122.6, 34), (108.4, 133.4, 40), (103.6, 130, 34), (115.4, 120.4, 36), (114, 125.4, 34)),
+    chest=(105, 131.4), prize=((1, 4), (5, 2), 500),
+)
 FLOORS = {f.key: f for f in (FUNDAS, LAGO, CUME, FORNO)}
-HUNTS = {k: q for f in FLOORS.values() for k, q in f.hunts.items()}
+ALL = FLOORS | {'toca': TOCA}
+HUNTS = {k: q for f in ALL.values() for k, q in f.hunts.items()}
 # Passagens dentro do próprio Monte Lua.
 GATES = dict(
     lua_poco=(73.8, -41, 'Descer às Galerias Fundas', 'fundas:df_sobe', 'desce'),
     lua_cume=(79.7, -72.2, 'Subir ao cume', 'cume:cm_desce', 'sobe'),
     lua_lift=(82, -42.35, 'Elevador da mina', 'lift', 'elevador'),
+    # Bocas na rocha: a passagem entre o oeste e o leste de Kanto.
+    lua_leste=(91.6, -69.2, 'Sair para a Rota 4', 'leste:r4_lua', 'boca'),
+    r4_lua=(-11, 63, 'Entrar no Monte Lua', 'moon:lua_leste', 'boca'),
+    toca_oeste=(50.6, -29.4, 'Entrar na Caverna de Diglett', 'toca:tc_oeste', 'boca'),
+    toca_leste=(47, 113.8, 'Entrar na Caverna de Diglett', 'toca:tc_leste', 'boca'),
 )
-LANDING = dict(lg_queda=(100.6, 4))        # chegadas sem escada
+LANDING = dict(lg_queda=(100.6, 4), lua_leste=(90.2, -69.1))        # chegadas sem escada
 ORDER = ('forno', 'cume', 'lago', 'fundas')     # do mais difícil ao mais fácil, para o elevador
-CHESTS = {f.key + '_bau': f for f in FLOORS.values()}
-LINKS = GATES | {k: q for f in FLOORS.values() for k, q in f.links.items()}
+CHESTS = {f.key + '_bau': f for f in ALL.values()}
+LINKS = GATES | {k: q for f in ALL.values() for k, q in f.links.items()}
 SPECIAL = {k: q[:3] for k, q in LINKS.items()} | {k: (*f.chest, 'Abrir baú') for k, f in CHESTS.items()}
 MARGIN = 4              # diferença de nível em que o jogo pede confirmação
 NOTICE = 5.             # segundos para confirmar
@@ -160,7 +189,7 @@ def here(pos):
     if not vale.here(pos):
         return None
     a = areas.at(vale.cell(pos))
-    return FLOORS.get(a.key) if a else None
+    return ALL.get(a.key) if a else None
 
 
 def title(f):
@@ -174,14 +203,14 @@ def landing(target):
     if key in LANDING:
         return LANDING[key]
     x, y = LINKS[key][:2]
-    return (x, y + 1.1) if LINKS[key][4] == 'sobe' or key == 'lua_poco' else (x - 1.2, y) if key != 'cm_desce' else (x, y - 1.1)
+    return (x, y + 1.1) if LINKS[key][4] in ('sobe', 'boca') or key == 'lua_poco' else (x - 1.2, y) if key != 'cm_desce' else (x, y - 1.1)
 
 
 def goal(g, key):
     """(casa de chegada, andar) da passagem, ou (None, None) se o elevador ainda não serve."""
     target = LINKS[key][3]
     if target != 'lift':
-        return landing(target), FLOORS.get(target.split(':')[0])
+        return landing(target), ALL.get(target.split(':')[0])
     if key != 'lua_lift':
         return landing('moon:lua_lift'), None
     f = next((FLOORS[k] for k in ORDER if 'andar_' + k in g.progress.cleared), None)
@@ -190,19 +219,64 @@ def goal(g, key):
 
 def toward(key, pos):
     """Próxima passagem no caminho até o andar `key`, saindo de `pos`."""
-    from vale.world import areas, vale
-    a = areas.at(vale.cell(pos)) if pos is not None and vale.here(pos) else None
+    from vale.world import vale
+    goal = vale.point(*ALL[key].entry)
+    return hop(pos, goal) or goal
+
+
+def zone(pos):
+    """Trecho contínuo do mapa: oeste, leste, Monte Lua ou um andar. Ginásio e gruta contam na superfície."""
+    from vale.world import areas, leste, vale
+    x, y = vale.cell(pos)
+    a = areas.at((x, y))
     if a is areas.LUA:
-        x, y = GATES['lua_cume' if key == 'cume' else 'lua_poco'][:2]
-    elif a and a.key == key:
-        return vale.point(*FLOORS[key].entry)
-    elif a and a.key in FLOORS:
-        down = {'fundas': 'df_desce', 'lago': 'lg_desce'}.get(a.key)
-        go = down if key in {'fundas': ('lago', 'forno'), 'lago': ('forno',)}.get(a.key, ()) else a.leave
-        x, y = FLOORS[a.key].links[go][:2]
-    else:
-        return vale.point(*areas.LUA.entry)
-    return vale.point(x, y)
+        return 'moon'
+    if a and a.key in ALL:
+        return a.key
+    return 'leste' if (a.entry[1] if a else y) >= leste.TOP else 'oeste'
+
+
+@lru_cache(1)
+def doors():
+    """(trecho, casa, trecho seguinte, chegada) de cada passagem."""
+    from vale.world import areas, moon
+    homes = {k: 'moon' if k.startswith('lua') else 'leste' if k in ('r4_lua', 'toca_leste') else 'oeste' for k in GATES}
+    homes |= {k: f.key for f in ALL.values() for k in f.links}
+    out = [('oeste', areas.LUA.entry, 'moon', moon.ENTRY), ('moon', moon.SPECIAL['lua_out'][:2], 'oeste', areas.LUA.entry)]
+    for k, q in LINKS.items():
+        if k != 'lua_lift':
+            to = 'moon:lua_lift' if q[3] == 'lift' else q[3]
+            out.append((homes[k], q[:2], to.split(':')[0], landing(to)))
+    return out
+
+
+def hop(pos, goal):
+    """Próxima passagem no caminho mais curto até `goal`, ou None se já está no mesmo trecho."""
+    from heapq import heappop, heappush
+    from math import hypot
+    from vale.world import areas, vale
+    end = zone(goal)
+    here = 'oeste' if pos is None or not vale.here(pos) else zone(pos)
+    if here == end:
+        return None
+    at = areas.LUA.entry if pos is None or not vale.here(pos) else (pos - vale.ORIGIN) / vale.SIZE
+    last = (goal - vale.ORIGIN) / vale.SIZE
+    queue, seen, n = [(0., 0, here, tuple(at), None)], set(), 0
+    while queue:
+        cost, _, where, spot, first = heappop(queue)
+        if where == 'fim':
+            return vale.point(*first)
+        if where == end:
+            n += 1
+            heappush(queue, (cost + hypot(spot[0] - last[0], spot[1] - last[1]), n, 'fim', spot, first))
+            continue
+        if (where, spot) in seen:
+            continue
+        seen.add((where, spot))
+        for home, door, to, lands in doors():
+            if home == where:
+                n += 1
+                heappush(queue, (cost + 6 + hypot(spot[0] - door[0], spot[1] - door[1]), n, to, tuple(lands), first or tuple(door)))
 
 
 def travel(g, key):
@@ -352,7 +426,7 @@ LEVEL = ('desce', 'buraco')            # ficam no chão, atrás de quem pisa
 # ----- cena -----------------------------------------------------------------
 def fixed():
     out = []
-    for f in FLOORS.values():
+    for f in ALL.values():
         out += [(x, y, 134, 40, 16) for x, y in f.fires]
         out += [(x, y, 218, w, round(w * .32)) for x, y, w in f.crystals]
         out += list(f.rocks)
@@ -361,7 +435,7 @@ def fixed():
 
 def solids(world):
     from vale.world.vale import point
-    for f in FLOORS.values():
+    for f in ALL.values():
         for x, y, h in f.spikes:
             world.block_base(point(x, y), round(h * .8), 14)
         world.block_base(point(*f.chest), 50, 24)
@@ -384,10 +458,12 @@ def paint(g, s, cam):
     from vale.world import areas, moon
     from vale.world.vale import area, cell, point
     inner = area(g.pos)
-    f = FLOORS.get(inner.key) if inner else None
+    f = ALL.get(inner.key) if inner else None
     links = f.links if f else GATES if inner is areas.LUA else {}
     view = s.get_rect()
     for x, y, _, _, kind in links.values():
+        if kind == 'boca':
+            continue
         im = stairs(kind, f.mood if f else 'mina')
         rect = im.get_rect(midbottom=point(x, y) - cam + V(0, 34 if kind in LEVEL else 12))
         if rect.colliderect(view):

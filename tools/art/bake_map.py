@@ -1,4 +1,4 @@
-"""Gera assets/ui/regiao.png a partir do cenário real do Vale. Rode depois de mudar o mapa."""
+"""Gera assets/ui/regiao.png e regiao-leste.png a partir do cenário real do Vale. Rode depois de mudar o mapa."""
 from pathlib import Path
 import sys
 
@@ -20,9 +20,14 @@ def main():
     vale.start(g)
     g.effects = False
     g.pos = g.pet = vale.point(-2000, 0)
-    left, top, cols, rows = atlas.BOUNDS
+    for side in [q for q in atlas.SIDES if not sys.argv[1:] or q.name.lower() in sys.argv[1:]]:      # oeste, leste ou as duas
+        bake(g, side)
+
+
+def bake(g, side):
+    left, top, cols, rows = side.bounds
     # O atlas usa CELL por casa. O minimapa usa RADAR, a escala de interface.compass.
-    outs = [(size, p.Surface((cols * size, rows * size))) for size in (atlas.CELL, RADAR)]
+    outs = [(size, p.Surface((round(cols * size), round(rows * size)))) for size in (side.cell, RADAR)]
     w, h = 16, 10
     for j in range(0, rows, h):
         for i in range(0, cols, w):
@@ -33,11 +38,11 @@ def main():
             for image, at, _ in sorted(g.vale_props, key=lambda q: q[2]):
                 view.blit(image, at)
             for size, out in outs:
-                out.blit(p.transform.smoothscale(view, (w * size, h * size)), (i * size, j * size))
-    p.image.save(outs[0][1], str(atlas.IMAGE))
+                out.blit(p.transform.smoothscale(view, (round(w * size), round(h * size))), (round(i * size), round(j * size)))
+    p.image.save(outs[0][1], str(side.image))
     raw = p.image.tobytes(outs[1][1], 'RGB')
-    Image.frombytes('RGB', outs[1][1].get_size(), raw).quantize(200).save(atlas.IMAGE.with_name('radar.png'), optimize=True)
-    print(atlas.IMAGE, [o.get_size() for _, o in outs])
+    Image.frombytes('RGB', outs[1][1].get_size(), raw).quantize(200).save(side.image.with_name(side.image.name.replace('regiao', 'radar')), optimize=True)
+    print(side.image, [o.get_size() for _, o in outs])
 
 
 if __name__ == '__main__':

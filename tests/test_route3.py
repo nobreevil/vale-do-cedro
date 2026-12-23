@@ -198,10 +198,10 @@ names = [q[0] for q in atlas.PLACES]
 i = names.index('Rota 3')
 assert set(atlas.dwellers(g, i)) == {'spearow', 'ekans', 'jigglypuff'}
 assert any('Rota 3' in q for q in records.where(g, 'jigglypuff'))
-assert atlas.row(len(names)).y + 8 + 21 + 47 + 42 <= atlas.MARK.y
+assert max(atlas.row(k).bottom for k in range(len(names))) + 8 + 21 + 47 + 42 <= atlas.MARK.y
 assert goals.row(len(records.GOALS) - 1).bottom < goals.MARK.y
 for n in range(len(names)):
-    assert atlas.MAP.collidepoint(atlas.screen(atlas.target(n))), names[n]
+    assert atlas.side(n).rect.collidepoint(atlas.screen(atlas.final(n))), names[n]
     g.atlas = n
     g.draw()
 g.atlas = None

@@ -52,7 +52,7 @@ for sp in start().spawns.spawns:
             assert g.foe_impact >= instinct.WINDUP - 1e-9
             assert bool(instinct.mark_of(g)) != (g.foe_move.name in instinct.SELF_MOVES)
     run(g, 32, each=watch)
-    legal = {s.name for s in BOOKS[sp.species] if s.level <= foe.level}
+    legal = {s.name for s in BOOKS[sp.species] if s.level <= foe.level and s.name not in instinct.UNUSED}
     assert seen and seen <= legal and PSY.name not in seen, (sp.species, seen)
     assert len(seen) > 1 or len(legal) == 1, (sp.species, seen)
     used.setdefault(sp.species, set()).update(seen)

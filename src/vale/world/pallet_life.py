@@ -7,7 +7,7 @@ from pygame import Vector2 as V
 from vale.engine.stage import along, shrink
 from vale.ui import design as ui
 
-TREES = (72, 73, 74, 75, 149, 146, 250, 251, 252, 253, 254, 255, 281, 282, 291, 292)
+TREES = (72, 73, 74, 75, 149, 146, 250, 251, 252, 253, 254, 255, 281, 282, 291, 292, 311, 312, 331, 332)
 FACADES = (230, 231, 233, 275, 280, 287)       # sirene, solda, colmeias, serra e chafariz
 CHIMNEYS = {
     260: (0.775, 0.125),
@@ -47,7 +47,7 @@ def breeze(t, seed):
 def foliage(g, tree, idx, foot):
     seed = (foot.x + g.cam.x) * 0.013 + (foot.y + g.cam.y) * 0.005
     t = g.t
-    if idx in (72, 74, 75, 149, 250, 251, 253, 282, 291, 292):
+    if idx in (72, 74, 75, 149, 250, 251, 253, 282, 291, 292, 311, 312, 331, 332):
         for n in range(2):
             phase = (t * 0.21 + seed * 0.74 + n * 0.48) % 1
             if phase > 0.79:
@@ -202,11 +202,13 @@ PAIRS = {
     "Viridian": ("gardener", "scout"),
     "Pewter": ("geologist", "miner"),
     "Acampamento do Sopé": ("vendor", "climber"),
+    "Cerulean": ("marta", "zeca"),
+    "Vermilion": ("bento", "rosa"),
 }
 PARTNER = {
     person: pair[1 - i] for pair in PAIRS.values() for i, person in enumerate(pair)
 }
-OUTDOORS = (*PAIRS, "Costa de Pallet", "Rota 3")
+OUTDOORS = (*PAIRS, "Costa de Pallet", "Rota 3", "Rota 4", "Rota 5", "Rota 6", "Rota 24", "Rota 25", "Porto de Vermilion")
 WORK = {"miner": 4.5, "geologist": 4.5, "gardener": 4.5, "scout": 4.5}
 LINES = {
     "Pallet": (
@@ -224,6 +226,14 @@ LINES = {
     "Acampamento do Sopé": (
         ("Vai subir o Monte Lua hoje?", "À noite! Dizem que as Clefairy dançam."),
         ("Leve corda e Poções!", "Boa ideia. Separe duas para mim."),
+    ),
+    "Cerulean": (
+        ("Entrega para a Misty?", "Duas toalhas e um Staryu de pelúcia."),
+        ("A ponte está cheia hoje.", "Tem treinador novo depois dela."),
+    ),
+    "Vermilion": (
+        ("O S.S. Anne parte quando?", "Só na maré alta. Falta carga."),
+        ("Ouviu o trovão agora?", "Era o ginásio do Tenente."),
     ),
 }
 

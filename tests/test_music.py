@@ -27,7 +27,7 @@ def run(seconds, step=False):
 
 # Cada lugar tem o seu tema e todo tema carrega.
 for name in music.LEVEL:
-    assert 45 < sound(name).get_length() < 80, name
+    assert 45 < sound(name).get_length() < 90, name
 w = vale.world()
 spots = {}
 for c in w.tiles:

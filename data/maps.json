@@ -1117,5 +1117,358 @@
         "aggro": true
       }
     ]
+  },
+  "leste": {
+    "name": "Leste de Kanto",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "r4_areia": {
+        "kind": "gravel",
+        "bounds": [-16512, 9792, -16384, 9856]
+      },
+      "r4_capim": {
+        "kind": "grass",
+        "bounds": [-15872, 9818, -15744, 9882]
+      },
+      "r4_mirante": {
+        "kind": "cliff",
+        "bounds": [-15744, 8960, -15616, 9024]
+      },
+      "r24_juncos": {
+        "kind": "reeds",
+        "bounds": [-12160, 9536, -12032, 9600]
+      },
+      "r25_praia": {
+        "kind": "riverbank",
+        "bounds": [-11328, 9587, -11200, 9651]
+      },
+      "r25_enseada": {
+        "kind": "underbrush",
+        "bounds": [-11738, 9664, -11610, 9728]
+      },
+      "r5_prado": {
+        "kind": "meadow",
+        "bounds": [-14874, 10816, -14746, 10880]
+      },
+      "r5_flores": {
+        "kind": "riverbank",
+        "bounds": [-13952, 10880, -13824, 10944]
+      },
+      "r5_abra": {
+        "kind": "glade",
+        "bounds": [-14912, 11341, -14784, 11405]
+      },
+      "r6_riacho": {
+        "kind": "riverbank",
+        "bounds": [-14682, 11494, -14554, 11558]
+      },
+      "r6_poca": {
+        "kind": "riverbank",
+        "bounds": [-14618, 11814, -14490, 11878]
+      },
+      "r6_brejo": {
+        "kind": "reeds",
+        "bounds": [-13926, 11712, -13798, 11776]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "r4_areia",
+        "contract": "Cascalho da Rota 4",
+        "reward": 150,
+        "species": "sandshrew",
+        "habitat": "r4_areia",
+        "area": "Rota 4",
+        "level_range": [12, 16],
+        "route": [
+          [-16448, 9792],
+          [-16384, 9792],
+          [-16384, 9856],
+          [-16512, 9856],
+          [-16512, 9792]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "r4_capim",
+        "species": "rattata",
+        "habitat": "r4_capim",
+        "area": "Rota 4",
+        "level_range": [12, 15],
+        "route": [
+          [-15808, 9818],
+          [-15744, 9818],
+          [-15744, 9882],
+          [-15872, 9882],
+          [-15872, 9818]
+        ],
+        "respawn": 14,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "r4_mirante",
+        "contract": "Mirante da Rota 4",
+        "reward": 190,
+        "species": "mankey",
+        "habitat": "r4_mirante",
+        "area": "Rota 4",
+        "level_range": [14, 17],
+        "route": [
+          [-15680, 8960],
+          [-15616, 8960],
+          [-15616, 9024],
+          [-15744, 9024],
+          [-15744, 8960]
+        ],
+        "respawn": 40,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "r24_juncos",
+        "contract": "Juncos da Rota 24",
+        "reward": 160,
+        "species": "bellsprout",
+        "habitat": "r24_juncos",
+        "area": "Rota 24",
+        "level_range": [13, 17],
+        "route": [
+          [-12096, 9536],
+          [-12032, 9536],
+          [-12032, 9600],
+          [-12160, 9600],
+          [-12160, 9536]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "r25_praia",
+        "species": "oddish",
+        "habitat": "r25_praia",
+        "area": "Rota 25",
+        "level_range": [15, 18],
+        "route": [
+          [-11264, 9587],
+          [-11200, 9587],
+          [-11200, 9651],
+          [-11328, 9651],
+          [-11328, 9587]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "r25_enseada",
+        "contract": "Enseada da Rota 25",
+        "reward": 175,
+        "species": "venonat",
+        "habitat": "r25_enseada",
+        "area": "Rota 25",
+        "level_range": [16, 19],
+        "route": [
+          [-11674, 9664],
+          [-11610, 9664],
+          [-11610, 9728],
+          [-11738, 9728],
+          [-11738, 9664]
+        ],
+        "respawn": 20,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "r5_prado",
+        "contract": "Prado da Rota 5",
+        "reward": 180,
+        "species": "meowth",
+        "habitat": "r5_prado",
+        "area": "Rota 5",
+        "level_range": [15, 19],
+        "route": [
+          [-14810, 10816],
+          [-14746, 10816],
+          [-14746, 10880],
+          [-14874, 10880],
+          [-14874, 10816]
+        ],
+        "respawn": 18,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "r5_flores",
+        "species": "oddish",
+        "habitat": "r5_flores",
+        "area": "Rota 5",
+        "level_range": [15, 18],
+        "route": [
+          [-13888, 10880],
+          [-13824, 10880],
+          [-13824, 10944],
+          [-13952, 10944],
+          [-13952, 10880]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "r5_abra",
+        "contract": "Clareira da Rota 5",
+        "reward": 240,
+        "species": "abra",
+        "habitat": "r5_abra",
+        "area": "Rota 5",
+        "level_range": [16, 19],
+        "route": [
+          [-14848, 11341],
+          [-14784, 11341],
+          [-14784, 11405],
+          [-14912, 11405],
+          [-14912, 11341]
+        ],
+        "respawn": 40,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "r6_riacho",
+        "contract": "Riacho da Rota 6",
+        "reward": 200,
+        "species": "psyduck",
+        "habitat": "r6_riacho",
+        "area": "Rota 6",
+        "level_range": [17, 21],
+        "route": [
+          [-14618, 11494],
+          [-14554, 11494],
+          [-14554, 11558],
+          [-14682, 11558],
+          [-14682, 11494]
+        ],
+        "respawn": 18,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "r6_poca",
+        "species": "poliwag",
+        "habitat": "r6_poca",
+        "area": "Rota 6",
+        "level_range": [17, 20],
+        "route": [
+          [-14554, 11814],
+          [-14490, 11814],
+          [-14490, 11878],
+          [-14618, 11878],
+          [-14618, 11814]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "r6_brejo",
+        "contract": "Brejo da Rota 6",
+        "reward": 205,
+        "species": "bellsprout",
+        "habitat": "r6_brejo",
+        "area": "Rota 6",
+        "level_range": [18, 21],
+        "route": [
+          [-13862, 11712],
+          [-13798, 11712],
+          [-13798, 11776],
+          [-13926, 11776],
+          [-13926, 11712]
+        ],
+        "respawn": 20,
+        "temper": "territorial",
+        "aggro": true
+      }
+    ]
+  },
+  "toca": {
+    "name": "Caverna de Diglett",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "tc_diglett": {
+        "kind": "burrow",
+        "bounds": [-9408, 13184, -9280, 13248]
+      },
+      "tc_salao": {
+        "kind": "burrow",
+        "bounds": [-8858, 13606, -8730, 13670]
+      },
+      "tc_dugtrio": {
+        "kind": "burrow",
+        "bounds": [-8499, 12883, -8371, 12947]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "tc_diglett",
+        "contract": "Galeria dos Diglett",
+        "reward": 170,
+        "species": "diglett",
+        "habitat": "tc_diglett",
+        "area": "Caverna de Diglett",
+        "level_range": [15, 18],
+        "route": [
+          [-9344, 13184],
+          [-9280, 13184],
+          [-9280, 13248],
+          [-9408, 13248],
+          [-9408, 13184]
+        ],
+        "respawn": 16,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "tc_salao",
+        "contract": "Salão dos Diglett",
+        "reward": 195,
+        "species": "diglett",
+        "habitat": "tc_salao",
+        "area": "Caverna de Diglett",
+        "level_range": [17, 20],
+        "route": [
+          [-8794, 13606],
+          [-8730, 13606],
+          [-8730, 13670],
+          [-8858, 13670],
+          [-8858, 13606]
+        ],
+        "respawn": 16,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "tc_dugtrio",
+        "contract": "Mestre dos túneis",
+        "reward": 280,
+        "species": "dugtrio",
+        "habitat": "tc_dugtrio",
+        "area": "Caverna de Diglett",
+        "level_range": [20, 22],
+        "route": [
+          [-8435, 12883],
+          [-8371, 12883],
+          [-8371, 12947],
+          [-8499, 12947],
+          [-8499, 12883]
+        ],
+        "respawn": 40,
+        "temper": "territorial",
+        "aggro": true
+      }
+    ]
   }
 }

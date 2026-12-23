@@ -12,10 +12,12 @@ INDEX = json.loads((ROOT / "index.json").read_text())
 SIZE = INDEX["size"]
 LAYERS = INDEX["layers"]
 FLOORS = {"herbs":1,"home":1, "lab":1,"surface": 0, "cave": -1, "clinic": 1}
-from vale.world import shore, viridian, pewter, woodlands
+from vale.world import east_rooms, shore, viridian, pewter, woodlands
 FLOORS.update(dict.fromkeys(viridian.DOORS,1))
 FLOORS.update(dict.fromkeys(pewter.ROOMS,1))
 FLOORS.update(dict.fromkeys(shore.PLACES,1))
+FLOORS.update(dict.fromkeys(east_rooms.ROOMS,1))
+FLOORS.update(dict.fromkeys(east_rooms.SHARED,1))
 
 
 def read(block):

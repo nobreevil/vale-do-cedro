@@ -18,7 +18,7 @@ assert len(near) > 90 and not [q for q in near if abs(q[0]) in OLD]
 for i in vale.MODERN:
     im = vale.sprite(i, 100)
     raw = vale.art(i)
-    assert im.get_bounding_rect().h > 40
+    assert im.get_bounding_rect().h > (30 if i in (318, 327) else 40)      # vasos e navio são baixos e largos
     # Sem borda nem vão rosa do fundo da folha.
     pink = sum(1 for x in range(0, raw.width, 2) for y in range(0, raw.height, 2) for c in [raw.get_at((x, y))]
                if c.a > 60 and min(c.r, c.b) - c.g > 90 and c.g < 90)

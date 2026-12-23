@@ -40,7 +40,15 @@ CUME = Area('Cume do Monte Lua', (97, -80, 127, -49), 'Acampamento do Sopé', 'c
             (96.6, -78.6, 126.4, -48.6), 'cume', 'dirt', False, 'cume', True)
 FORNO = Area('Fornalha', (97, 16, 127, 47), 'Acampamento do Sopé', 'fo_lift', (54, -65.8),
              (96.6, 17.6, 126.4, 46.8), 'fornalha', 'stone', True, 'forno')
-AREAS = (GYM, CAVE, LUA, FUNDAS, LAGO, CUME, FORNO)
+# Leste de Kanto, ver leste.py.
+MISTY = Area('Ginásio de Cerulean', (97, 49, 127, 80), 'Cerulean', 'ce_out', (26, 60.8),
+             (101.2, 51.9, 122.8, 77.2), 'ginasio', 'stone')
+SURGE = Area('Ginásio de Vermilion', (97, 81, 127, 112), 'Vermilion', 've_out', (38.7, 123.8),
+             (101.2, 83.9, 122.8, 109.2), 'ginasio', 'stone')
+TOCA = Area('Caverna de Diglett', (97, 114, 127, 143), 'Vermilion', 'tc_leste', (47, 114.9),
+            (96.6, 113.6, 126.4, 143.4), 'gruta', 'dirt', True, 'toca')
+GYMS = dict(pewter=GYM, cerulean=MISTY, vermilion=SURGE)
+AREAS = (GYM, CAVE, LUA, FUNDAS, LAGO, CUME, FORNO, MISTY, SURGE, TOCA)
 
 
 def at(c):

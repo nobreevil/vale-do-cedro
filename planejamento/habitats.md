@@ -50,6 +50,21 @@
 | Fornalha | Golem | 84–89 | 20 s |
 | Fornalha | Rhydon | 88–93 | 22 s |
 | Fornalha | Arcanine | 95–100 | 40 s |
+| Rota 4 | Sandshrew | 12–16 | 18 s |
+| Rota 4 | Rattata | 12–15 | 14 s |
+| Rota 4 | Mankey | 14–17 | 40 s |
+| Rota 24 | Bellsprout | 13–17 | 18 s |
+| Rota 25 | Oddish | 15–18 | 18 s |
+| Rota 25 | Venonat | 16–19 | 20 s |
+| Rota 5 | Meowth | 15–19 | 18 s |
+| Rota 5 | Oddish | 15–18 | 18 s |
+| Rota 5 | Abra | 16–19 | 40 s |
+| Rota 6 | Psyduck | 17–21 | 18 s |
+| Rota 6 | Poliwag | 17–20 | 18 s |
+| Rota 6 | Bellsprout | 18–21 | 20 s |
+| Caverna de Diglett | Diglett | 15–18 | 16 s |
+| Caverna de Diglett | Diglett | 17–20 | 16 s |
+| Caverna de Diglett | Dugtrio | 20–22 | 40 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 

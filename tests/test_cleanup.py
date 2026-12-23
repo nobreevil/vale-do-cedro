@@ -47,7 +47,7 @@ logs = [q for i, q in items if i == 78]
 assert 8 < len(logs) < 110, len(logs)
 assert min(a.distance_to(b) for n, a in enumerate(logs) for b in logs[:n]) > 3
 coast = vale.point(0, 24).y / 64
-assert not [q for i, q in items if i == 73 and q.y > coast]
+assert not [q for i, q in items if i == 73 and coast < q.y < vale.point(0, 48).y / 64]
 
 # Minimapa: mesma escala do antigo, com o desenho do cenário no lugar dos blocos.
 art = p.image.load(ASSETS_DIR / 'ui' / 'radar.png')

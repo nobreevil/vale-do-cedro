@@ -8,7 +8,7 @@ from vale.game import Game, V, p, ensure_display
 from vale.gameplay.progress import Growth
 from vale.settings import Settings
 from vale.ui import atlas
-from vale.world import pallet, vale
+from vale.world import depths, pallet, vale
 
 ensure_display()
 
@@ -150,17 +150,25 @@ known = {i for q in atlas.PLACES for i in q[3]}
 wild = {g.primary_spec['id'], *(s.id.split('#')[0] for s in g.spawns.spawns if not getattr(s, 'boss', False))}
 assert known == wild, (known - wild, wild - known)
 for i, place in enumerate(atlas.PLACES):
-    trip = atlas.Route(place[0], atlas.target(i))
-    assert trip.start(vale.door('care')) is not None, place
+    # O caminho pode passar pela montanha ou pela Caverna de Diglett: cada trecho é andável até a próxima passagem.
+    pos = vale.door('care')
+    for _ in range(9):
+        q = atlas.target(i, pos)
+        assert atlas.Route(place[0], q).start(pos) is not None, (place, vale.cell(pos))
+        if q == atlas.final(i):
+            break
+        pos = min(((vale.point(*d[1]).distance_to(q), n, vale.point(*d[3])) for n, d in enumerate(depths.doors())))[2]
+    assert q == atlas.final(i), place
     # A gruta é marcada na entrada, que ainda fica na Rota 1.
-    where = {'Gruta dos Cristais': 'Rota 1'}.get(place[0], place[0])
-    where = 'Acampamento do Sopé' if where == 'Monte Lua' or place[2][0] == 'floor' else where    # os andares começam na entrada da montanha
-    assert vale.region(atlas.target(i)) == where, (place, vale.region(atlas.target(i)))
+    where = {'Gruta dos Cristais': 'Rota 1', 'Casa do Bill': 'Rota 25'}.get(place[0], place[0])
+    where = 'Acampamento do Sopé' if where == 'Monte Lua' else where
+    assert vale.region(atlas.final(i)) == where, (place, vale.region(atlas.final(i)))
 g.press(p.K_m)
 t = g.t
 g.step(.5, V(1, 0))
 assert g.atlas is not None and g.t == t
 for i in range(len(atlas.PLACES)):
+    g.atlas = atlas.members(atlas.side(i))[0]
     g.click(V(atlas.row(i).center), 1)
     if g.atlas is None:     # clicar no lugar já escolhido marca o destino
         g.trip = None

@@ -613,6 +613,46 @@ def mark(s, what, x, y, c):
     elif what == "martelo":
         pg.draw.line(s, c, (x - 10, y + 13), (x + 5, y - 5), 4)
         pg.draw.polygon(s, c, [(x - 6, y - 8), (x + 1, y - 15), (x + 15, y - 2), (x + 8, y + 5)])
+    elif what == "gota":
+        pg.draw.polygon(s, c, [(x, y - 15), (x + 8, y - 1), (x - 8, y - 1)])
+        pg.draw.circle(s, c, (x, y + 3), 9)
+        pg.draw.arc(s, "#ffffff", (x - 6, y - 3, 12, 12), pi, 1.5 * pi, 2)
+    elif what == "onda":
+        for j in range(3):
+            pg.draw.lines(s, c, False, [(x - 18 + i * 2, y - 8 + j * 9 + 3.4 * sin(i * .72 + j)) for i in range(19)], 3)
+    elif what == "bici":
+        for d in (-10, 10):
+            pg.draw.circle(s, c, (x + d, y + 5), 7, 2)
+        pg.draw.lines(s, c, False, [(x - 10, y + 5), (x - 4, y - 6), (x + 6, y - 6), (x + 10, y + 5)], 2)
+        pg.draw.lines(s, c, False, [(x - 5, y - 10), (x, y + 5), (x + 6, y - 6), (x + 5, y - 11), (x + 10, y - 11)], 2)
+        pg.draw.line(s, c, (x - 10, y + 5), (x, y + 5), 2)
+        pg.draw.line(s, c, (x - 8, y - 10), (x - 2, y - 10), 2)
+    elif what == "flor":
+        for i in range(6):
+            a = i * pi / 3
+            pg.draw.circle(s, c, (x + 7 * cos(a), y - 3 + 7 * sin(a)), 4)
+        pg.draw.circle(s, "#ffe27a", (x, y - 3), 4)
+        pg.draw.line(s, "#7ee08c", (x, y + 7), (x, y + 17), 2)
+    elif what == "predio":
+        pg.draw.rect(s, c, (x - 9, y - 14, 18, 29))
+        for i in range(8):
+            pg.draw.rect(s, "#12304f", (x - 6 + i % 2 * 7, y - 11 + i // 2 * 6, 4, 4))
+    elif what == "coracao":
+        for d in (-5, 5):
+            pg.draw.circle(s, c, (x + d, y - 4), 6)
+        pg.draw.polygon(s, c, [(x - 11, y - 2), (x + 11, y - 2), (x, y + 12)])
+        emblem(s, x, y - 1, 4)
+    elif what == "montanha":
+        pg.draw.polygon(s, c, [(x - 19, y + 11), (x - 5, y - 11), (x + 2, y), (x + 7, y - 6), (x + 19, y + 11)])
+        pg.draw.polygon(s, "#fff6e2", [(x - 9, y - 4), (x - 5, y - 11), (x, y - 3), (x - 4, y)])
+    elif what == "navio":
+        pg.draw.polygon(s, c, [(x - 18, y + 1), (x + 18, y + 1), (x + 12, y + 11), (x - 13, y + 11)])
+        pg.draw.rect(s, c, (x - 9, y - 6, 18, 6))
+        pg.draw.rect(s, "#d8433c", (x - 1, y - 14, 6, 7))
+    elif what == "giro":
+        for i in range(3):
+            pg.draw.ellipse(s, c, (x - 15 + i * 3, y - 13 + i * 9, 30 - i * 6, 8), 2)
+        pg.draw.line(s, "#ffffff", (x, y - 12), (x, y + 13))
     else:
         pg.draw.rect(s, c, (x - 15, y - 9, 3, 20))
         pg.draw.rect(s, c, (x - 15, y + 2, 30, 4))
@@ -622,7 +662,9 @@ def mark(s, what, x, y, c):
 
 GLASS = dict(folha=("#143a26", "#7ee08c"), favo=("#4a2f0c", "#ffcf4d"), escudo=("#12294f", "#7fd0ff"), cama=("#0e3b42", "#ffe2b0"),
              camisa=("#25234e", "#8fe9f2"), helice=("#103a34", "#8ef0c0"), carga=("#0f3440", "#6fd6e8"), pao=("#4a2610", "#ffc46a"), peixe=("#0c3a50", "#86e2f6"),
-             ancora=("#12304f", "#9fd0f2"), bussola=("#123c30", "#ffd27a"), frasco=("#123e2c", "#86ecb4"), fossil=("#0f3444", "#7ee6ee"), martelo=("#3e2414", "#ffc07a"))
+             ancora=("#12304f", "#9fd0f2"), bussola=("#123c30", "#ffd27a"), frasco=("#123e2c", "#86ecb4"), fossil=("#0f3444", "#7ee6ee"), martelo=("#3e2414", "#ffc07a"),
+             gota=("#0e3658", "#7fd6ff"), onda=("#0d3a56", "#74e0f4"), bici=("#0f403e", "#86f0de"), flor=("#4a2038", "#ff9cc4"), predio=("#12304f", "#a8dcff"),
+             coracao=("#4c1f2c", "#ff8fa0"), montanha=("#40281a", "#e7a566"), navio=("#123a58", "#c6ecff"), giro=("#16294a", "#8ef0ff"))
 
 
 def screen(s, x, what, y=24, w=52, h=42):
@@ -862,8 +904,226 @@ def dinosaur(s, x, flip=False):
     s.blit(im, r)
 
 
-DRAW = dict(saco=bag, pesos=weights, colmeia=hive, mesa=tasting, manequim=dummy, arara=rail, bateria=battery, vitrine=showcase, aquario=tank, varas=rods, bloco=slab)
-WALL = dict(dino=dinosaur, tela=screen, chaves=keys, janela=window, quadro=board, mapa=chart, farol=lens, rede=net, roda=gear, avisos=notices, lareira=hearth, forno=oven, ervas=herbs)
+def facade(i, box, size):
+    """Trecho de uma fachada do usuário, em frações do desenho."""
+    im = pg.image.load(MAPS_DIR / "vale/cidades" / f"{i}.png").convert_alpha()
+    w, h = im.get_size()
+    return pg.transform.smoothscale(im.subsurface((round(box[0] * w), round(box[1] * h), round(box[2] * w), round(box[3] * h))), size)
+
+
+def framed(s, im, x, y, rim="#cfd8dd"):
+    r = im.get_rect(midtop=(x, y))
+    pg.draw.rect(s, INK, r.inflate(10, 10), border_radius=4)
+    pg.draw.rect(s, rim, r.inflate(8, 8), border_radius=4)
+    pg.draw.rect(s, "#4d6878", r.inflate(2, 2))
+    s.blit(im, r)
+
+
+def ocean(s, x, flip=False, w=150, h=80):
+    """O tanque de corais da fachada, visto por dentro."""
+    im = facade(305, (.235, .43, .53, .23), (w, h))
+    framed(s, pg.transform.flip(im, flip, False), x, 22, "#8fc9cc")
+
+
+def departures(s, x):
+    framed(s, facade(325, (.71, .67, .165, .085), (104, 54)), x, 22, "#39424d")
+
+
+def picture(s, x, who):
+    """Quadro com o retrato de um Pokémon."""
+    from vale.ui.interface import portrait
+    im = pg.Surface((50, 50))
+    im.fill("#f4e6cf")
+    im.blit(portrait(who, 50), (0, 0))
+    framed(s, im, x, 26, "#d9a94e")
+
+
+def porthole(s, x, y=52, r=25):
+    pg.draw.circle(s, INK, (x, y), r + 7)
+    pg.draw.circle(s, "#c99a45", (x, y), r + 5)
+    pg.draw.circle(s, "#f0cf82", (x, y), r + 5, 2)
+    view = pg.Surface((r * 2, r * 2), pg.SRCALPHA)
+    pg.draw.circle(view, "#a8e2f2", (r, r), r)
+    pg.draw.circle(view, "#2b86b8", (r, r), r, draw_bottom_left=True, draw_bottom_right=True)
+    for j in (8, 15):
+        pg.draw.line(view, "#8fd6ea", (r - 13 + j, r + j), (r + 4 + j // 2, r + j), 2)
+    pg.draw.ellipse(view, "#ffffff", (r - 14, r - 13, 18, 6))
+    s.blit(view, (x - r, y - r))
+    for i in range(8):
+        a = i * pi / 4 + .4
+        pg.draw.circle(s, "#7c5420", (x + (r + 5) * cos(a), y + (r + 5) * sin(a)), 2)
+
+
+def helm(s, x, y=52, r=22):
+    """Timão de madeira com oito manoplas."""
+    for w, c in ((9, INK), (6, "#a8683a"), (2, "#e0ac70")):
+        for i in range(8):
+            a = i * pi / 4 + pi / 8
+            pg.draw.line(s, c, (x, y), (x + (r + 13) * cos(a), y + (r + 13) * sin(a)), w)
+    pg.draw.circle(s, INK, (x, y), r + 5, 11)
+    pg.draw.circle(s, "#8f552e", (x, y), r + 3, 7)
+    pg.draw.circle(s, "#c98a50", (x, y), r + 2, 2)
+    pg.draw.circle(s, INK, (x, y), 9)
+    pg.draw.circle(s, "#e8bd5a", (x, y), 7)
+
+
+def pump(s, x, y, i=0):
+    """Bomba da estação: cilindro, manômetro e cano."""
+    grounded(s, pg.Rect(x - 24, y - 5, 48, 5))
+    pg.draw.rect(s, INK, (x - 25, y - 10, 50, 10), border_radius=2)
+    pg.draw.rect(s, "#6b7784", (x - 24, y - 9, 48, 8), border_radius=2)
+    r = pg.Rect(x - 20, y - 78, 40, 70)
+    pg.draw.rect(s, INK, r.inflate(4, 4), border_radius=16)
+    for j in range(40):
+        pg.draw.line(s, C(("#3f8fc0", "#c7d2da")[i % 2]).lerp("#ffffff" if j < 13 else "#17354c", (.42 * (1 - abs(j - 8) / 13) if 0 < j < 13 else max(0, (j - 22) / 34))),
+                     (r.x + j, r.y + 11 - min(11, (j if j < 20 else 39 - j))), (r.x + j, r.bottom - 1))
+    for v in (18, 52):
+        pg.draw.rect(s, shade("#3f8fc0", -.45), (r.x - 1, r.y + v, 42, 4))
+    pg.draw.circle(s, INK, (x, y - 42), 10)
+    pg.draw.circle(s, "#f5f7f8", (x, y - 42), 8)
+    pg.draw.line(s, "#d8433c", (x, y - 42), (x + (5, -4)[i % 2], y - 47), 2)
+    pg.draw.rect(s, INK, (x + 19, y - 30, 13, 9))
+    pg.draw.rect(s, "#9fb2bf", (x + 19, y - 28, 12, 5))
+    pg.draw.circle(s, INK, (x + 31, y - 26), 7)
+    pg.draw.circle(s, "#d8433c", (x + 31, y - 26), 5, 2)
+
+
+def console(s, x, y):
+    """Bancada com monitores e teclado."""
+    r = pg.Rect(x - 48, y - 34, 96, 34)
+    grounded(s, pg.Rect(r.x, y - 4, 96, 4))
+    pg.draw.rect(s, INK, r.inflate(2, 2), border_radius=3)
+    pg.draw.rect(s, "#dfe6ea", r, border_radius=3)
+    pg.draw.rect(s, "#aab8c1", (r.x, r.y + 14, 96, 20), border_bottom_left_radius=3, border_bottom_right_radius=3)
+    for i, c in enumerate(("#6fd6e8", "#8ff0b4")):
+        q = pg.Rect(x - 42 + i * 44, y - 68, 40, 30)
+        pg.draw.rect(s, "#39424d", (q.centerx - 4, q.bottom, 8, 7))
+        pg.draw.rect(s, INK, q.inflate(4, 4), border_radius=4)
+        pg.draw.rect(s, "#10303e", q, border_radius=2)
+        pg.draw.lines(s, c, False, [(q.x + 3 + k * 3, q.centery + 8 * sin(k * (.9 - .3 * i)) * (.4 + .05 * k)) for k in range(12)], 2)
+        pg.draw.line(s, "#ffffff", (q.x + 3, q.y + 9), (q.x + 9, q.y + 3))
+    for i in range(10):
+        pg.draw.rect(s, "#5b6876", (x - 34 + i * 7, y - 28, 5, 3))
+        pg.draw.rect(s, "#5b6876", (x - 34 + i * 7, y - 23, 5, 3))
+    for i, c in enumerate(("#74e08a", "#ffd05a", "#e6505a")):
+        pg.draw.circle(s, c, (x + 28 + i * 6, y - 10), 2)
+
+
+def capsule(s, x, y, flip=False):
+    """A cápsula de teleporte que aparece do lado de fora da casa do Bill."""
+    im = facade(307, (.795, .565, .185, .425), (74, 122))
+    stand(s, pg.transform.flip(im, flip, False), x, y)
+
+
+def bike(s, x, y, i=0):
+    """Bicicleta em pedestal, de perfil."""
+    c = ("#d8433c", "#2f7fd0", "#efb13a", "#2fa08c")[i % 4]
+    grounded(s, pg.Rect(x - 44, y - 6, 88, 6))
+    pg.draw.rect(s, INK, (x - 45, y - 10, 90, 10), border_radius=3)
+    pg.draw.rect(s, "#e6ecef", (x - 44, y - 9, 88, 6), border_radius=3)
+    pg.draw.rect(s, "#1f8c84", (x - 44, y - 4, 88, 3))
+    a, b, y = V(x - 24, y - 24), V(x + 24, y - 24), y - 24
+    for w in (a, b):
+        pg.draw.circle(s, "#2a2d33", w, 15, 3)
+        pg.draw.circle(s, "#c9d2d9", w, 11, 1)
+        for k in range(4):
+            u = V(11, 0).rotate(k * 45 + 10)
+            pg.draw.line(s, "#aeb8c0", w - u, w + u)
+        pg.draw.circle(s, "#5b6470", w, 3)
+    seat, head, crank = V(x - 11, y - 21), V(x + 16, y - 23), V(x - 3, y + 2)
+    for p0, p1 in ((a, seat), (seat, head), (a, crank), (crank, seat), (crank, head), (head, b)):
+        pg.draw.line(s, INK, p0, p1, 6)
+    for p0, p1 in ((a, seat), (seat, head), (a, crank), (crank, seat), (crank, head), (head, b)):
+        pg.draw.line(s, c, p0, p1, 3)
+    pg.draw.line(s, INK, seat, seat - V(3, 8), 3)
+    pg.draw.ellipse(s, "#2a2d33", (seat.x - 12, seat.y - 13, 18, 7))
+    pg.draw.lines(s, INK, False, [head, head + V(-2, -10), head + V(8, -13)], 3)
+    pg.draw.circle(s, "#8d97a3", crank, 5, 2)
+
+
+def fishstand(s, x, y):
+    """Banca de gelo com peixes."""
+    r = pg.Rect(x - 46, y - 34, 92, 34)
+    grounded(s, pg.Rect(r.x, y - 4, 92, 4))
+    pg.draw.rect(s, INK, r.inflate(2, 2), border_radius=3)
+    pg.draw.rect(s, "#e07c2c", r, border_radius=3)
+    for i in range(0, 92, 16):
+        pg.draw.rect(s, "#fff4dc", (r.x + i, y - 14, 8, 13))
+    ice = pg.Rect(r.x + 2, r.y - 6, 88, 27)
+    pg.draw.rect(s, INK, ice.inflate(2, 2), border_radius=3)
+    pg.draw.rect(s, "#dff4fb", ice, border_radius=3)
+    rng = Random(x)
+    for _ in range(70):
+        u, v = rng.randrange(ice.x + 2, ice.right - 5), rng.randrange(ice.y + 2, ice.bottom - 4)
+        pg.draw.rect(s, rng.choice(("#ffffff", "#bfe3ee", "#cdeef6")), (u, v, 4, 3))
+    for i, c in enumerate(("#6f93b4", "#e2745c", "#7fa7a0", "#6f93b4", "#e2745c", "#d8a84a")):
+        q = V(ice.x + 15 + i % 3 * 29, ice.y + 8 + i // 3 * 11)
+        pg.draw.polygon(s, INK, [q + V(6, 0), q + V(14, -5), q + V(14, 5)])
+        pg.draw.ellipse(s, INK, (q.x - 11, q.y - 5, 20, 10))
+        pg.draw.polygon(s, shade(c, -.2), [q + V(6, 0), q + V(13, -4), q + V(13, 4)])
+        pg.draw.ellipse(s, c, (q.x - 10, q.y - 4, 18, 8))
+        pg.draw.line(s, shade(c, .6), q + V(-6, -2), q + V(4, -2))
+        pg.draw.circle(s, "#1c1c24", q + V(-7, -1), 1)
+
+
+def bouquets(s, x, y, i=0):
+    """Degraus com baldes de flores."""
+    grounded(s, pg.Rect(x - 44, y - 4, 88, 4))
+    rng = Random(x + i)
+    for j, (w, up) in enumerate(((76, 34), (88, 0))):
+        r = pg.Rect(x - w // 2, y - up - 18, w, 18)
+        pg.draw.rect(s, INK, r.inflate(2, 2), border_radius=2)
+        pg.draw.rect(s, "#c98f55", r, border_radius=2)
+        pg.draw.rect(s, "#e6b478", (r.x, r.y, w, 5))
+        for k in range(4):
+            u = r.x + 11 + k * (w - 22) // 3
+            c = ("#f08fb4", "#ffd34d", "#f4f2ff", "#e2574c", "#a98be8", "#ff9a4a")[(k + j * 2 + i) % 6]
+            for _ in range(13):
+                pg.draw.circle(s, rng.choice(("#2f7a43", "#4d9c4a")), (u + rng.randrange(-8, 9), r.y - 9 - rng.randrange(0, 9)), 3)
+            for _ in range(9):
+                q = u + rng.randrange(-8, 9), r.y - 9 - rng.randrange(0, 13)
+                pg.draw.circle(s, shade(c, -.35), q, 3)
+                pg.draw.circle(s, c, q, 2)
+            pg.draw.polygon(s, INK, [(u - 8, r.y - 9), (u + 8, r.y - 9), (u + 6, r.y + 5), (u - 6, r.y + 5)])
+            pg.draw.polygon(s, "#7fa9b8" if k % 2 else "#d6dfe4", [(u - 7, r.y - 8), (u + 7, r.y - 8), (u + 5, r.y + 4), (u - 5, r.y + 4)])
+
+
+def luggage(s, x, y, i=0):
+    """Malas empilhadas."""
+    grounded(s, pg.Rect(x - 24, y - 4, 48, 4))
+    for w, h, up, c in ((48, 24, 0, "#8a5a38"), (40, 18, 24, ("#2f6fa8", "#b0463c")[i % 2]), (28, 14, 42, "#d8a84a")):
+        r = pg.Rect(x - w // 2, y - up - h, w, h)
+        pg.draw.rect(s, INK, r.inflate(2, 2), border_radius=3)
+        pg.draw.rect(s, c, r, border_radius=3)
+        pg.draw.line(s, shade(c, .4), (r.x + 2, r.y + 1), (r.right - 3, r.y + 1))
+        for u in (r.x + 7, r.right - 10):
+            pg.draw.rect(s, shade(c, -.4), (u, r.y, 3, h))
+        pg.draw.rect(s, "#e9d9a8", (r.centerx - 3, r.y + h // 2 - 2, 6, 4))
+
+
+def trophies(s, x, y):
+    """Vitrine de troféus do clube."""
+    r = pg.Rect(x - 38, y - 82, 76, 82)
+    grounded(s, pg.Rect(r.x, y - 4, 76, 4))
+    pg.draw.rect(s, INK, r.inflate(4, 2), border_radius=3)
+    pg.draw.rect(s, "#a8623f", r, border_radius=3)
+    for j in range(2):
+        q = pg.Rect(r.x + 5, r.y + 6 + j * 32, 66, 28)
+        pg.draw.rect(s, "#f7ead2", q)
+        for i in range(3):
+            u, c = q.x + 12 + i * 21, ("#e8b83c", "#c7d0d8", "#cf8a4e")[(i + j) % 3]
+            pg.draw.rect(s, "#5a3a28", (u - 6, q.bottom - 5, 12, 5))
+            pg.draw.line(s, shade(c, -.3), (u, q.bottom - 6), (u, q.bottom - 11), 3)
+            pg.draw.circle(s, shade(c, -.2), (u, q.y + 11), 9, 2)
+            pg.draw.circle(s, c, (u, q.y + 12), 7, draw_bottom_left=True, draw_bottom_right=True)
+            pg.draw.rect(s, c, (u - 7, q.y + 6, 14, 7))
+            pg.draw.line(s, "#ffffff", (u - 4, q.y + 7), (u - 4, q.y + 13))
+        pg.draw.line(s, "#ffffff", (q.x + 2, q.y + 14), (q.x + 13, q.y + 2))
+    pg.draw.rect(s, "#7b4329", (r.x, y - 11, 76, 10))
+
+
+DRAW = dict(bomba=pump, console=console, capsula=capsule, bicicleta=bike, gelo=fishstand, flores=bouquets, malas=luggage, trofeus=trophies, saco=bag, pesos=weights, colmeia=hive, mesa=tasting, manequim=dummy, arara=rail, bateria=battery, vitrine=showcase, aquario=tank, varas=rods, bloco=slab)
+WALL = dict(leme=helm, oceano=ocean, partidas=departures, retrato=picture, vigia=porthole, dino=dinosaur, tela=screen, chaves=keys, janela=window, quadro=board, mapa=chart, farol=lens, rede=net, roda=gear, avisos=notices, lareira=hearth, forno=oven, ervas=herbs)
 
 
 # Peças desenhadas em diagonal: para que lado a frente aponta na arte original.
@@ -1010,6 +1270,57 @@ ROOMS = {
                    who="lara", hue=0, hang=[("janela", 38, "mata", 42), ("janela", 512, "mata", 42), ("chaves", 104), ("tela", 446, "cama")], sign="HOTEL",
                    shelves=[(150, 116, 58, 4, "livros/potes", "#b98a55"), (342, 116, 58, 4, "paes/potes", "#b98a55")],
                    items=[(126, 62, 230, 106), (129, 22, 176, 42), (124, 62, 320, 96), (125, 490, 218, 84), (126, 488, 318, 106), (129, 530, 176, 42)]),
+    # Cerulean: vidro, azulejo e água. Cada casa mostra o ofício da própria fachada.
+    "ce_aqua": dict(wall=("liso", (214, 234, 240), (44, 132, 146)), floor=("ladrilho", (190, 212, 220)), desk=("#e8f2f4", "#2a94a4"), rug=None, mat="#1f7a92", modern=True,
+                    who="celia", hue=0, hang=[("oceano", 86), ("oceano", 464, True)], sign="AQUÁRIO", shelves=[],
+                    draw=[("aquario", 58, 226), ("aquario", 492, 226), ("aquario", 58, 322), ("console", 488, 322)], city=[(316, 128, 206, 38), (316, 422, 206, 38)], items=[]),
+    "ce_bike": dict(wall=("liso", (228, 240, 236), (30, 140, 132)), floor=("ladrilho", (196, 206, 206)), desk=("#e9f0ef", "#1f9488"), rug=None, mat="#1c7f78", modern=True,
+                    who="courier", hue=100, hang=[("janela", 36, "mata", 40), ("tela", 93, "bici"), ("tela", 457, "bici"), ("janela", 514, "mata", 40)], sign="BICICLETAS",
+                    shelves=[(126, 116, 60, 4, "caixas", "#8ea2b2"), (364, 116, 60, 4, "caixas/bolas", "#8ea2b2")],
+                    draw=[("bicicleta", 56, 226, 0), ("bicicleta", 494, 226, 1), ("bicicleta", 56, 320, 2)], city=[(314, 486, 322, 96)], items=[]),
+    "ce_water": dict(wall=("liso", (212, 222, 230), (46, 104, 158)), floor=("ladrilho", (170, 184, 194)), desk=("#dfe7ec", "#2f78b8"), rug=None, mat="#28639c", modern=True,
+                     who="climber", hue=190, hang=[("janela", 36, "mar", 40), ("tela", 100, "gota"), ("tela", 450, "carga"), ("janela", 514, "mar", 40)], sign="ESTAÇÃO DE ÁGUA",
+                     shelves=[], draw=[("bomba", 32, 226, 0), ("bomba", 92, 226, 1), ("bomba", 452, 226, 1), ("bomba", 508, 226, 0), ("console", 62, 322), ("bomba", 452, 322, 0), ("bomba", 508, 322, 1)], items=[]),
+    "ce_house": dict(wall=("liso", (238, 236, 226), (62, 108, 176)), floor=("madeira", (202, 158, 114)), desk=("#efe8da", "#3f6fb4"), rug=None, mat="#365f9c", modern=True,
+                     who="marta", hue=0, hang=[("janela", 60, "mar", 88), ("retrato", 150, "poliwag"), ("retrato", 400, "psyduck"), ("janela", 490, "mar", 88)],
+                     shelves=[], items=[(122, 62, 232, 104), (123, 62, 322, 90), (125, 490, 222, 84), (126, 488, 322, 104), (129, 20, 176, 38), (129, 530, 176, 38)]),
+    "ce_flora": dict(wall=("liso", (250, 238, 226), (214, 120, 140)), floor=("ladrilho", (222, 206, 188)), desk=("#f6ece0", "#d8708c"), rug=None, mat="#c25f7c", modern=True,
+                     who="dalia", hue=0, hang=[("janela", 36, "mata", 40), ("tela", 93, "flor"), ("tela", 457, "flor"), ("janela", 514, "mata", 40)], sign="FLORICULTURA",
+                     shelves=[(126, 116, 60, 4, "vasos", "#c98f55"), (364, 116, 60, 4, "vasos", "#c98f55")],
+                     draw=[("flores", 58, 226, 0), ("flores", 492, 226, 2), ("flores", 58, 322, 4)], city=[(244, 490, 322, 84)], items=[]),
+    "ce_flats": dict(wall=("liso", (226, 234, 240), (74, 130, 166)), floor=("ladrilho", (206, 206, 200)), desk=("#ecf0f2", "#3f86ac"), rug=None, mat="#35718f", modern=True,
+                     who="ivo", hue=90, hang=[("janela", 38, "mata", 42), ("chaves", 104), ("tela", 446, "predio"), ("janela", 512, "mata", 42)], sign="RESIDENCIAL",
+                     shelves=[(150, 116, 58, 4, "livros/caixas", "#a9b4bc"), (342, 116, 58, 4, "caixas/livros", "#a9b4bc")],
+                     city=[(316, 26, 170, 40), (316, 524, 170, 40), (316, 118, 324, 36), (316, 432, 324, 36)], items=[(126, 62, 236, 104), (125, 490, 226, 84), (123, 62, 322, 76), (126, 488, 322, 96)]),
+    "bill": dict(wall=("liso", (220, 232, 236), (34, 118, 112)), floor=("ladrilho", (188, 202, 206)), desk=("#e6eef0", "#1f8478"), rug=None, mat="#1c6f68", modern=True,
+                 who="bill", hue=0, hang=[("janela", 36, "mar", 40), ("tela", 100, "giro"), ("mapa", 160, 26, 50, 38), ("tela", 392, "carga", 26, 42, 38), ("tela", 450, "giro"), ("janela", 514, "mar", 40)], sign="TELEPORTE",
+                 shelves=[], draw=[("capsula", 52, 232, True), ("capsula", 498, 232), ("console", 62, 322), ("bateria", 462, 322), ("bateria", 512, 322)], items=[]),
+    # Vermilion: tijolo claro, laranja e azul do porto.
+    "ve_fans": dict(wall=("liso", (250, 232, 226), (190, 84, 92)), floor=("madeira", (200, 152, 112)), desk=("#f5e8dc", "#c8566a"), rug=None, mat="#b0485c", modern=True,
+                    who="guide", hue=300, hang=[("retrato", 40, "ponyta"), ("retrato", 104, "clefairy"), ("retrato", 446, "jigglypuff"), ("retrato", 510, "vulpix")], sign="CLUBE DE FÃS",
+                    shelves=[], draw=[("trofeus", 48, 206), ("trofeus", 502, 206)], items=[(126, 62, 320, 110), (126, 488, 320, 110), (129, 104, 200, 38), (129, 446, 200, 38)]),
+    "ve_hotel": dict(wall=("liso", (232, 236, 242), (36, 84, 138)), floor=("madeira", (184, 138, 98)), desk=("#eef0f4", "#2a5f96"), rug=None, mat="#245080", modern=True,
+                     who="lara", hue=200, hang=[("janela", 38, "mar", 42), ("chaves", 104), ("tela", 446, "cama"), ("janela", 512, "mar", 42)], sign="HOTEL",
+                     shelves=[(150, 116, 58, 4, "livros/potes", "#9c7a58"), (342, 116, 58, 4, "paes/potes", "#9c7a58")],
+                     draw=[("malas", 108, 222, 0), ("malas", 452, 318, 1)], city=[(316, 22, 172, 40), (316, 528, 172, 40)], items=[(126, 46, 236, 88), (124, 62, 322, 96), (125, 494, 224, 84), (126, 504, 322, 84)]),
+    "ve_diglett": dict(wall=("liso", (238, 226, 206), (154, 98, 58)), floor=("madeira", (176, 130, 90)), desk=("#ecdfc8", "#a8683c"), rug=None, mat="#8f5834", modern=True,
+                       who="geologist", hue=20, hang=[("janela", 36, "mata", 40), ("retrato", 100, "diglett"), ("retrato", 450, "dugtrio"), ("janela", 514, "mata", 40)], sign="DIGLETT",
+                       shelves=[(150, 116, 58, 4, "caixas/bolas", "#a07850"), (342, 116, 58, 4, "potes/caixas", "#a07850")],
+                       draw=[("bloco", 40, 226, 0), ("bloco", 92, 236, 1), ("console", 488, 322)], city=[(295, 62, 322, 70), (297, 486, 232, 106)], items=[]),
+    "ve_ferry": dict(wall=("liso", (228, 236, 242), (40, 108, 164)), floor=("ladrilho", (200, 208, 214)), desk=("#eef2f5", "#2f7cba"), rug=None, mat="#27699e", modern=True,
+                     who="ivo", hue=180, hang=[("janela", 34, "mar", 38), ("partidas", 122), ("partidas", 428), ("janela", 516, "mar", 38)], sign="TERMINAL", shelves=[],
+                     draw=[("malas", 112, 232, 0), ("malas", 438, 232, 1), ("malas", 26, 236, 1), ("malas", 524, 236, 0)], city=[(238, 64, 322, 96), (238, 486, 322, 96)], items=[]),
+    "ve_fish": dict(wall=("liso", (238, 240, 238), (222, 116, 48)), floor=("ladrilho", (184, 202, 210)), desk=("#eef3f4", "#e07c2c"), rug=None, mat="#2f7cb0", modern=True,
+                    who="angler", hue=0, hang=[("janela", 36, "mar", 40), ("tela", 93, "peixe"), ("tela", 457, "peixe"), ("janela", 514, "mar", 40)], sign="PEIXARIA",
+                    shelves=[(126, 116, 60, 4, "potes/caixas", "#8ea2b2"), (364, 116, 60, 4, "caixas/potes", "#8ea2b2")],
+                    draw=[("gelo", 60, 222), ("gelo", 490, 222), ("gelo", 60, 296), ("varas", 490, 318)], items=[]),
+    "ve_sailor": dict(wall=("liso", (238, 226, 204), (44, 88, 134)), floor=("madeira", (180, 132, 92)), desk=("#eadfca", "#34608e"), rug=None, mat="#2c5078", modern=True,
+                      who="breno", hue=160, hang=[("vigia", 36), ("rede", 128, 20, 88, 48), ("leme", 424), ("vigia", 512)], shelves=[],
+                      draw=[("malas", 108, 226, 1)], city=[(335, 486, 322, 60)], items=[(122, 56, 232, 92), (123, 62, 322, 94), (125, 490, 218, 84)]),
+    "ve_ship": dict(wall=("liso", (240, 236, 224), (32, 62, 110)), floor=("madeira", (170, 112, 72)), desk=("#f2ecdc", "#1f3f74"), rug=None, mat="#a83a3c", modern=True,
+                    who="capitao", hue=0, hang=[("vigia", 36), ("mapa", 114, 24, 68, 46), ("leme", 440), ("vigia", 514)], sign="S.S. ANNE",
+                    shelves=[(166, 116, 48, 4, "livros", "#7a4a30"), (336, 116, 48, 4, "livros/bolas", "#7a4a30")],
+                    draw=[("malas", 30, 228, 0), ("console", 488, 226), ("malas", 112, 322, 1)], city=[(316, 100, 206, 38), (316, 432, 322, 38)], items=[(126, 56, 320, 90), (125, 494, 322, 84)]),
 }
 
 

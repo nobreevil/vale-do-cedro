@@ -196,6 +196,10 @@ class AutoShot:
 
 def draw_telegraph(s: pg.Surface, tg: Telegraph, cam: V, now: float):
     """Draw expanding 2.5D elliptical ground danger zone matching enemy attack impact timing."""
+    if hasattr(tg, 'bands'):
+        from vale.ui.gym import bands
+        bands(s, tg, cam, now)
+        return
     if hasattr(tg, 'end'):
         from vale.ui.gym import lane
         lane(s, tg, cam, now)

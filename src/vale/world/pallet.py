@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from math import sin
-from vale.world import contact, vale, shore, viridian, cities, pewter
+from vale.world import contact, vale, shore, viridian, cities, pewter, east_rooms
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import map_path
@@ -28,6 +28,8 @@ SITES.update(
 )
 SITES.update({k: ((x, y), title) for k, (x, y, title, *_) in pewter.DOORS.items()})
 TOWN_ROOMS = set(viridian.DOORS) | set(pewter.DOORS) | {"r3_care"}
+TOWN_ROOMS |= set(east_rooms.ROOMS) | set(east_rooms.SHARED)
+pewter.ROOMS.update(east_rooms.SHARED)
 SITES["harbor"] = ((-3020, 744), "Píer dos pescadores")
 
 
@@ -99,15 +101,7 @@ def interact(g):
     if key == "harbor":
         g.msg("O rio do Salto é um bom ponto de pesca. Use K na margem.")
     elif key in TOWN_ROOMS or key in shore.PLACES or key in ("home", "lab", "herbs"):
-        g.room = key
-        if key in ("vr_shop","pw_shop"):
-            g.shop_arrival = g.clock
-            g.shop_welcome = 0
-        g.indoor = V(550, 540)
-        g.hero.look(V(0, -1))
-        g.hero.walking = False
-        g.room_note = ""
-        g.audio("clinic_in")
+        enter(g, key)
     elif key == "market":
         g.open_shop()
     elif key in ("hive", "wreck"):
@@ -134,6 +128,18 @@ def interact(g):
             }[key]
         )
     return True
+
+
+def enter(g, key):
+    g.room = key
+    if room_is(g, "vr_shop") or key == "pw_shop":
+        g.shop_arrival = g.clock
+        g.shop_welcome = 0
+    g.indoor = V(550, 540)
+    g.hero.look(V(0, -1))
+    g.hero.walking = False
+    g.room_note = ""
+    g.audio("clinic_in")
 
 
 def leave(g):
@@ -181,7 +187,7 @@ def room_key(g, k):
             g.audio("accept")
         elif k == pg.K_RETURN or (
             g.room == "vr_guard" and k == pg.K_t and g.room_note == viridian.OFFER
-        ):
+        ) or east_rooms.keys(g, k):
             g.room_note = viridian.serve(g, k)
     elif k == pg.K_RETURN:
         if g.indoor.y > 530:
@@ -248,7 +254,7 @@ def room_step(g, dt, d):
         )
 
     g.hero.move(g.indoor, d, dt * g.pace(), permit)
-    if g.room in ("vr_shop","pw_shop"):
+    if room_is(g, "vr_shop") or g.room == "pw_shop":
         nearby = g.indoor.y <= counter_limit(g.room) and abs(g.indoor.x - 550) <= 190
         g.shop_welcome = getattr(g, "shop_welcome", 0) + dt if nearby else 0
     if (g.room in TOWN_ROOMS or g.room == "lab") and d.length_squared():
@@ -352,11 +358,12 @@ def room_draw(g, s):
     elif label == "Sair":
         hint = "Enter    Voltar à rua"
     message = g.room_note or hint
-    width = ui.width(message, 17) + 40
+    size = 17 if ui.span(message, 17) < 1040 else 15
+    width = round(ui.span(message, size)) + 40
     # Keep the exit visible as the trainer walks south.
     x = 1080 - width // 2 if label == "Sair" and not g.room_note else 550
     ui.box(s, x - width // 2, 602, width, 40, 220)
-    ui.caption(s, x, 621, message, 17)
+    ui.caption(s, x, 621, message, size)
 
 
 def coast(s, cam, t):

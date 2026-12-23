@@ -24,12 +24,14 @@ TRAVELERS = (       # aparência, Pokémon, pontas do caminho e adiantamento no 
     ('celia', 'vulpix', (43.3, -18.6), (13.2, -57.3), 20.),
     ('nilo', 'sandshrew', (13.2, -57.3), (46.2, -64.2), 65.),
     ('breno', 'poliwag', (14.6, 19.2), (57.2, 16.2), 90.),
+    ('vera', 'psyduck', (8.5, 67.2), (28, 103), 30.),
 )
 LINES = dict(
     duda='Duda: "Vendo mudas nas duas cidades. O Oddish escolhe o caminho."',
     otto='Otto: "Se achar um viajante cansado, deixe passar primeiro."',
     celia='Célia: "O museu de Pewter comprou um fóssil. Vou ver de perto."',
     nilo='Nilo: "Embaixo do Monte Lua tem mais andar do que eu consegui medir."',
+    vera='Vera: "De Cerulean a Vermilion dá uma manhã de caminhada. O Psyduck reclama no meio."',
     breno='Breno: "Na Rota 1 a água é calma. Bom lugar para o Poliwag."',
 )
 

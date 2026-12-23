@@ -220,6 +220,12 @@ if __name__ == '__main__':
     pr.cleared.update(('duel_nico', 'duel_lara', 'duel_tadeu'))
     assert records.current(g).place(g) == 'Monte Lua'
     pr.cleared.update(('duel_ivo', 'duel_dalia'))
+    for flags, badge, title in ((('fossil_kabuto',), '', 'Pedra que guarda história'), ((), 'cerulean', 'Insígnia Cascata'),
+                                (records.VALVES, '', 'Água limpa em Cerulean'), (tuple('duel_' + k for k in records.BRIDGE), '', 'Desafio da Ponte Nugget'),
+                                (('bill_convite',), '', 'O teleporte do Bill'), ((), 'vermilion', 'Insígnia Trovão'), (records.SEALS, '', 'Selos falsos da Silph')):
+        assert now() == title and records.current(g).place(g)
+        pr.cleared.update(flags)
+        pr.badges.extend([badge] if badge else [])
     assert now() == 'Trabalho de campo'
     pr.journal.finished = 5
     assert now() == 'Um ovo na estrada'

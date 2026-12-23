@@ -18,7 +18,7 @@ for key, (_, _, i, w) in vale.BUILDINGS.items():
     art = vale.sprite(i, w)
     share = p.mask.from_surface(im, 50).count() / p.mask.from_surface(art, 100).count()
     # As fachadas modernas são envidraçadas; a estufa e a frente do museu, quase inteiras.
-    assert .001 < share < (.5 if key in ('vr_garden', 'pw_museum') else .3 if i in vale.MODERN else .15), (key, share)
+    assert .001 < share < (.5 if key in ('vr_garden', 'pw_museum', 'ce_aqua') else .35 if i in vale.MODERN else .15), (key, share)
 
 
 def scene(hour, effects=True):

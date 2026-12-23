@@ -7,6 +7,7 @@ Pokémon em destaque (`stage`, `slant`, `tilted`).
 
 from functools import lru_cache
 from io import BytesIO
+from math import ceil
 import re
 import pygame as p
 from vale.paths import ASSETS_DIR
@@ -62,13 +63,19 @@ def plain(txt):
     return localize(str(txt).replace("←", "<").replace("→", ">"))
 
 
+@lru_cache(4000)
+def reach(txt, size, title=False, tall=False):
+    """Largura do texto na tela. A versão nítida, 1,5 vez maior, costuma sair um pouco mais larga."""
+    return max(face(size, title, tall).size(txt)[0], ceil(face(round(size * 1.5), title, tall).size(txt)[0] / 1.5))
+
+
 def width(txt, size, title=False, tall=False):
-    return face(size, title, tall).size(plain(txt))[0]
+    return reach(plain(txt), size, title, tall)
 
 
 def fit(txt, room, size, title=True, least=11, tall=False):
     """Maior corpo de letra em que o texto cabe na largura."""
-    while size > least and face(size, title, tall).size(txt)[0] > room:
+    while size > least and reach(txt, size, title, tall) > room:
         size -= 1
     return size
 
@@ -115,6 +122,12 @@ def split(txt):
     """Separa a tecla da frase em 'Esc    Voltar'."""
     m = KEYS.match(plain(txt))
     return (m[1], m[2]) if m else (None, plain(txt))
+
+
+def span(txt, size=15, title=False, tall=False):
+    """Largura que `caption` ocupa com o mesmo texto."""
+    parts = [split(q.strip()) for q in re.split(r"\s{2,}•\s{2,}", str(txt))]
+    return round(size * 1.5) * (len(parts) - 1) + sum((width(k, size, True, tall) + round(size * .6) if k else 0) + width(t, size, title, tall) for k, t in parts)
 
 
 def caption(s, x, y, txt, size=15, c=PAPER, anchor="center", accent=GOLD, title=False, tall=False):

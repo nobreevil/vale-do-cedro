@@ -47,7 +47,7 @@ for key, (actor, pos) in g.residents.items():
             v = V(1, 0).rotate(actor.facing * 45)
             assert v.dot((pos - before).normalize()) > 0.99
             headings.add(actor.facing)
-    assert headings == ({2, 6} if key == "angler" else {0, 4}), (key, headings)
+    assert headings == ({2, 6} if key in ("angler", "guarda") else {0, 4}), (key, headings)
 
 # As duas faces inferiores da pedra precisam tocar a sombra em todas as escalas.
 for index, width in [(139, 100), (139, 145), (139, 86), (-139, 86)]:

@@ -77,7 +77,10 @@ with tempfile.TemporaryDirectory() as tmp:
         g.roll = Random(3)
         move = next(q.move for q in g.book if q and q.move.element == 'water' and q.move.power > 0)
         return sum(g.roll_damage(move).amount for _ in range(60))
+    # No nível 15 os 3% podem sumir no arredondamento de um golpe fraco: a comparação usa os 12% do nível 72.
+    xp, pr.journal.xp = pr.journal.xp, xp_for_level(72)
     assert total('mare') > total('brasa')
+    pr.journal.xp = xp
 
     # Salvo e lido de novo.
     pr.journal.vocation = 'mare'

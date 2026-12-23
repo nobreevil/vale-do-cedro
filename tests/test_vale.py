@@ -39,6 +39,13 @@ with TemporaryDirectory() as root:
     deep = {vale.area(vale.point(*vale.depths.landing(link[3]))): reachable(g, tuple(map(round, vale.depths.landing(link[3]))))
             for link in vale.depths.LINKS.values() if link[3].split(':')[0] in vale.depths.FLOORS}
     assert len(deep) == 4 and not any(q & (outside | cave | gym | moon) for q in deep.values())
+    # O leste é outro trecho: chega-se pelo Monte Lua ou pela Caverna de Diglett.
+    east_ = reachable(g, vale.cell(vale.door("ce_care")))
+    halls = {vale.areas.MISTY: reachable(g, (112, 68)), vale.areas.SURGE: reachable(g, (112, 100)), vale.areas.TOCA: reachable(g, (100, 120))}
+    assert not east_ & (outside | cave | gym | moon) and all(len(q) > 60 and not q & east_ for q in halls.values())
+    assert all(vale.cell(vale.door(k)) in east_ for k in vale.leste.BUILDINGS)
+    deep |= halls
+    outside |= east_
     for key, (x, y, *_) in vale.SPECIAL.items():
         area = {None: outside, vale.areas.GYM: gym, vale.areas.CAVE: cave, vale.areas.LUA: moon, **deep}[vale.area(vale.point(x, y))]
         assert any(vale.point(*c).distance_to(vale.point(x, y)) < 95 for c in area), key
@@ -52,13 +59,15 @@ with TemporaryDirectory() as root:
         for dx in range(-36, 37, 2):
             for dy in range(16, 81, 2):
                 assert g.field.free(vale.point(x, y) + V(dx, dy)), (key, dx, dy)
-        assert (x, y + 1) in outside, key
+        assert vale.cell(vale.point(x, y + 1)) in outside, key
         vale.arrive(g, vale.point(x, y + 1))
         assert pallet.near(g) == key, key
         g.keydown(p.K_RETURN)
-        if key == "gym":
-            assert vale.cell(g.pos) in gym
-            vale.arrive(g, vale.point(81, -8))
+        hall = {"gym": gym, "ce_gym": halls[vale.areas.MISTY], "ve_gym": halls[vale.areas.SURGE]}.get(key)
+        if hall:
+            assert vale.cell(g.pos) in hall
+            out = dict(gym="gym_out", ce_gym="ce_out", ve_gym="ve_out")[key]
+            vale.arrive(g, vale.point(*vale.SPECIAL[out][:2]))
             g.keydown(p.K_RETURN)
             assert vale.cell(g.pos) in outside
             continue
@@ -185,7 +194,7 @@ with TemporaryDirectory() as root:
     # Apenas barcos podem ter a base no lago.
     for row in vale.world().props.values():
         for index, _, pos in row:
-            if index != vale.BOAT:
+            if index not in (vale.BOAT, 315):       # lancha de Pallet e pedalinhos de Cerulean
                 assert not water(pos), (index, vale.cell(pos))
 
     # O guia patrulha a estrada e conversa na posição atual, sem interação fantasma.
@@ -261,18 +270,20 @@ with TemporaryDirectory() as root:
         assert actor.behavior.face.notice > 0.9
         assert pallet.near(g) == key, key
         g.keydown(p.K_RETURN)
-        if key == "leader":
+        if key in ("leader", "misty", "surge"):
             assert g.trial == "offer"
             g.keydown(p.K_ESCAPE)
             assert g.trial is None
         elif key == "vendor":
             assert g.shop
             g.keydown(p.K_ESCAPE)
-        elif key in ("nico", "lara", "tadeu", "ivo", "dalia"):
+        elif key in ("nico", "lara", "tadeu", "ivo", "dalia", "bruna", "caue", "gil"):
             assert g.trial == "dare" and g.rival == key
             g.draw()
             g.keydown(p.K_ESCAPE)
             assert g.trial is None and g.duel is None
+        elif key in ("helio", "guarda"):       # falam conforme a história
+            assert len(g.note) > 20
         else:
             assert g.note == vale.DIALOG[key]
         g.draw()

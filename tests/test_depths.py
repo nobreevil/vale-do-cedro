@@ -30,10 +30,11 @@ def begin(tmp, level=5):
 # Toda passagem chega em chão livre, no andar certo, e tem volta.
 for key, link in depths.LINKS.items():
     a = areas.at(vale.cell(vale.point(*link[:2])))
-    assert a and a.key, key
+    if key != 'lua_lift':       # o elevador pergunta o andar
+        assert vale.area(vale.point(*depths.landing('moon:lua_lift' if link[3] == 'lift' else link[3]))) is not a, key        # leva a outro trecho
 for spot in depths.arrivals():
     q = vale.point(*spot)
-    assert world.free(q) and vale.area(q), spot
+    assert world.free(q) and (vale.area(q) or vale.region(q) in ('Rota 2', 'Rota 4', 'Vermilion')), spot
     assert any(referee.gap((q.x, q.y), r) < 2 for r in referee.places()), spot      # o servidor conhece
 for f in depths.FLOORS.values():
     a = next(q for q in areas.ALL if q.key == f.key) if hasattr(areas, 'ALL') else vale.area(vale.point(*f.entry))
@@ -108,7 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
                    if vale.region(vale.point(x + i, y + k)) == depths.FLOORS['forno'].name)
 
     # Contratos dos andares no mural e selvagens fracos demais pagam pouco.
-    assert sum(k in jobs.PAGES[-4:][n] for n in range(4) for k in jobs.PAGES[9 + n]) == 12
+    assert sum(k in f.hunts for f, page in zip(depths.FLOORS.values(), jobs.PAGES[9:13]) for k in page) == 12
     goal = next(q for q in records.GOALS if q.key == 'andares')
     g.progress.cleared.update('andar_' + k for k in depths.FLOORS)
     assert goal.done(g)

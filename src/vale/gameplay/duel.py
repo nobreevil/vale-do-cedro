@@ -40,7 +40,26 @@ TRAINERS = {
         offer='Estudo quem vive no lago. Paras e Sandshrew sempre lutam juntos. Aceita?',
         again='Anotei tudo da última luta. Vamos conferir se funciona?',
         lost='Que anotações! À noite, vá devagar ao salão e veja as Clefairy.'),
+    'bruna': dict(
+        who='bruna', leader='Bruna', role='Observadora de aves', team=(('pidgeotto', 18), ('fearow', 20)), field=1,
+        coins=620, xp=260, kaio=(58.2, 57), pet=(59.6, 57.2), foe=((63, 56.8),),
+        offer='Da ponte dá para ver todo o bando. Quer conhecer os meus dois melhores?',
+        again='O vento está bom hoje. Vamos voar mais uma vez?',
+        lost='Que pontaria! Siga o cabo: a casa do Bill fica no fim da trilha.'),
+    'caue': dict(
+        who='caue', leader='Cauê', role='Mochileiro', team=(('ekans', 18), ('sandshrew', 18), ('nidorino', 19)), field=2,
+        coins=700, xp=300, kaio=(68.7, 59.6), pet=(68, 58.7), foe=((64.4, 58.2), (64.2, 56.8)),
+        offer='Viajo com três parceiros e nunca deixo dois parados. Encara?',
+        again='Agora eles dormiram bem. Outra luta?',
+        lost='Certo, você viaja melhor do que eu!'),
+    'gil': dict(
+        who='gil', leader='Gil', role='Pescador', team=(('goldeen', 18), ('poliwhirl', 20)), field=1,
+        coins=760, xp=320, kaio=(68.6, 65.2), pet=(70, 65.2), foe=((74, 65.2),),
+        offer='A Misty me ensinou a pescar treinadores distraídos. Mordeu a isca?',
+        again='Peguei o jeito da correnteza. Quer tentar de novo?',
+        lost='Escapou da rede! A Misty vai gostar de conhecer você.'),
 }
+BRIDGE = ('bruna', 'caue', 'gil')
 
 
 def beaten(progress, key):

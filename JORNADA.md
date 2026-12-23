@@ -29,6 +29,9 @@ A [carta de Kanto medieval](planejamento/README.md) orienta a expansão. O passe
 3. **A primeira insígnia.** Os lampiões dos guardas marcam a passagem pela Floresta de Viridian. Em Pewter, preparar o desafio de Brock com alternativas para cada inicial.
 4. **O Monte Lua.** Partir do museu de Pewter para a Rota 3, atravessar as galerias e descer pela Rota 4 até Cerulean.
 
+5. **Cerulean.** Escolher um fóssil com Hélio no fundo da mina, abrir as três válvulas para a estação de água, enfrentar Misty e atravessar a Ponte Nugget até a Casa do Bill, que entrega o convite do navio.
+6. **Vermilion.** Descer pelas Rotas 5 e 6, embarcar no S.S. Anne, comparar os três selos falsos da Silph e enfrentar Lt. Surge. A Caverna de Diglett encurta a volta até a Rota 2.
+
 ## Plano 1.2 · O selo da Silph
 
 O restante da aventura é uma proposta de produção. Consulte o [caderno de desafios](planejamento/desafios.md) para as 25 rotas, as equipes dos oito líderes, as recompensas, a Elite e as metas de XP. O [vídeo](previews/jornada-kanto.mp4) mostra um dos percursos possíveis.
@@ -41,7 +44,7 @@ A aventura tem dois fios. O primeiro é pessoal. Na primeira passagem por Viridi
 |---|---|
 | 5–13 | Escolher um parceiro e formar uma dupla. O retorno do estojo à Lia rende um Éter e preserva a condição de Teleport. O Geodude da pedreira pode ser contornado. O objetivo dos polinizadores permite treinar sem capturar. |
 | 13–20 | Explorar o museu, identificar o fóssil e recuperar o moinho. Ajudar Bill antes ou depois de Misty. A visita à Casa do Bill garante o convite uma única vez. |
-| 20–25 | Viajar a Vermilion pela passagem subterrânea. O convite abre o navio. A bordo, registrar o selo e obter uma lanterna. A Caverna de Diglett leva de volta à Rota 2 para uma investigação opcional. |
+| 20–25 | Viajar a Vermilion pelas Rotas 5 e 6, contornando Saffron. O convite abre o navio. A bordo, registrar o selo e obter uma lanterna. A Caverna de Diglett leva de volta à Rota 2 para uma investigação opcional. |
 | 25–32 | Sair de Cerulean pelo leste. A primeira visita à Torre Pokémon indica o mercado de Celadon. Depois de Erika, recuperar o Silph Scope no esconderijo, voltar a Lavender e ajudar o Sr. Fuji. A Poké Flauta é reutilizável nos dois bloqueios. |
 | 32–44 | Escolher o resgate dos guardas em Fuchsia ou a libertação dos artesãos em Saffron. O primeiro desafio usa a equipe de nível 39, o outro recebe reforços até 44. Registrar o nível no aceite da prova e manter a mesma versão nas tentativas. As áreas selvagens têm faixas próprias e não sobem junto com o jogador. |
 | 44–50 | A carta dos guardas indica o canal entre as Seafoam. A lente dos artesãos decifra o diário da Mansão Pokémon. A chave abre o ginásio de Blaine e traz a pista que identifica Giovanni. Se faltar uma pista, mostrar local e responsável no diário. |

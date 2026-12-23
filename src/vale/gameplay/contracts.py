@@ -62,6 +62,14 @@ JOBS["ronda_rota3"] = Job("Ronda da Rota 3", "Pewter ao Sopé  •  Sem combate"
                           stops=(("Entrada da Rota 3", (40, -55.5)), ("Portal do Monte Lua", (54, -65.8)), ("Volte à entrada da Rota 3", (40, -55.5))))
 JOBS["ronda_lua"] = Job("Ronda dos braseiros", "Trilha do Monte Lua  •  Sem combate", 200, cells=True,
                         stops=(("Primeira galeria", (80, -41.4)), ("Lago subterrâneo", (86.7, -53)), ("Salão da Lua", (82.3, -64))))
+JOBS["ronda_rota4"] = Job("Ronda da Rota 4", "Monte Lua a Cerulean  •  Sem combate", 190, cells=True,
+                          stops=(("Boca do Monte Lua", (-10, 65)), ("Curva da Rota 4", (-4, 68.8)), ("Entrada de Cerulean", (7.5, 67))))
+JOBS["ronda_ponte"] = Job("Ronda da ponte", "Cerulean à Casa do Bill  •  Sem combate", 210, cells=True,
+                          stops=(("Ponte Nugget", (52, 58.4)), ("Placa da Rota 25", (66, 61)), ("Porta do Bill", (71.4, 61.6))))
+JOBS["ronda_sul"] = Job("Ronda das rotas do sul", "Rotas 5 e 6  •  Sem combate", 220, cells=True,
+                        stops=(("Rota 5", (25, 88.5)), ("Portão de Saffron", (32, 95.5)), ("Rota 6", (28.4, 100))))
+JOBS["ronda_porto"] = Job("Ronda do cais", "Porto de Vermilion  •  Sem combate", 230, cells=True,
+                          stops=(("Praça do farol", (24, 117)), ("Cais dos guindastes", (32, 125.4)), ("Escada do S.S. Anne", (25, 136.2))))
 JOBS["fishing"] = Job("Poliwag", "Pesca no lago  •  Nv. 7–12", 100, "poliwag", 2)
 
 

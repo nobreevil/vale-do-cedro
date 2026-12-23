@@ -1,4 +1,4 @@
-"""Temas originais de cidade, gruta, Monte Lua, batalha, duelo e ginásio. Só para a geração.
+"""Temas originais das cidades, gruta, Monte Lua, batalha, duelo e ginásio. Só para a geração.
 
 Requer pyFluidSynth, TimGM6mb, numpy, scipy e ffmpeg, a mesma base de vale_score.py.
 Uso: python tools/audio/themes.py [nome ...]
@@ -430,7 +430,80 @@ def fornalha():
     return t
 
 
-THEMES = {'cidade': cidade, 'gruta': gruta, 'batalha': batalha, 'ginasio': ginasio, 'treinador': treinador, 'lua': lua,
+def cerulean():
+    """Ré maior com harpa, flauta e cordas, em ondas, para a cidade da água."""
+    t = Track(96, 32, {0: (48, 50, 84), 1: (73, 60, 80), 2: (46, 74, 78), 3: (32, 64, 84), 4: (11, 44, 60), 5: (71, 78, 74), 9: (0, 64, 44)}, reverb=74, seed=83)
+    a = 'DM GM Bm A DM F#m GM As'.split()
+    b = 'GM A F#m Bm Em A DM D7'.split()
+    form = a + a + b + a
+    first = ('f#5:1.5 e5:.5 d5:1 a5:1  b5:3 a5:1  f#5:1 a5:1 d6:1.5 c#6:.5  e5:3 -:1  '
+             'f#5:1.5 e5:.5 d5:1 a5:1  c#6:2 a5:2  b5:1 d6:1 g5:1 b5:1  a5:3 -:1')
+    second = ('d6:1.5 b5:.5 g5:2  e6:1.5 c#6:.5 a5:2  c#6:1 a5:1 f#5:2  b5:1 c#6:1 d6:2  '
+              'g5:1 b5:1 e6:1.5 d6:.5  c#6:2 a5:2  d6:3 a5:1  c6:2 a5:2')
+    t.tune(1, 0, first, 72)
+    t.tune(5, 8, first, 74, -12)
+    t.tune(1, 12, first.split('  ', 4)[4], 58)
+    t.tune(1, 16, second, 78)
+    t.tune(4, 16, second, 40)
+    t.tune(1, 24, first, 76)
+    t.tune(5, 24, first, 60, -12)
+    for bar, name in enumerate(form):
+        root, v = voicing(name, 55)
+        low, q = 28 + (root - 4) % 12, bar * 4
+        t.note(3, q, low, 2.3, 74)
+        t.note(3, q + 2.5, low + 7, 1.3, 58)
+        for k in v:
+            t.note(0, q, k, 3.8, 40 if bar < 8 else 46)
+        wave = (v[0], v[1], v[2], v[0] + 12, v[1] + 12, v[2] + 12, v[1] + 12, v[2])
+        for j, k in enumerate(wave):
+            t.note(2, q + j * .5, k, .9, 58 if j == 0 else 46)
+        if bar % 4 == 3:
+            t.note(4, q + 3, v[2] + 24, 1, 34)
+        if bar >= 8:
+            for j in range(8):
+                t.note(9, q + j * .5, 70, .1, 22 if j % 2 else 30)
+            t.note(9, q + 2, 37, .1, 26)
+    return t
+
+
+def porto():
+    """Fá maior com acordeão, violão e baixo saltado, para o cais e a cidade do porto."""
+    t = Track(122, 32, {0: (21, 52, 72), 1: (24, 78, 84), 2: (32, 64, 92), 3: (22, 40, 70), 4: (11, 84, 52), 9: (0, 64, 66)}, reverb=48, seed=97)
+    a = 'F Dm Bb C F Am Bb C'.split()
+    b = 'Bb C Am Dm Gm C F F7'.split()
+    form = a + a + b + a
+    first = ('c5:.5 f5:.5 a5:1.5 g5:.5 f5:1  a5:1 f5:.5 d5:2.5  d5:.5 f5:.5 bb5:1.5 a5:.5 g5:1  e5:1 g5:.5 c5:2.5  '
+             'c5:.5 f5:.5 a5:1.5 g5:.5 a5:1  c6:1 a5:.5 e5:2.5  bb5:1 a5:.5 g5:.5 f5:1 g5:1  c5:3 -:1')
+    second = ('d6:1.5 c6:.5 bb5:1 f5:1  e5:1 g5:1 c6:2  a5:1.5 b5:.5 c6:1 e6:1  d6:3 -:1  '
+              'bb5:1 a5:.5 g5:.5 d5:2  e5:.5 f5:.5 g5:1 bb5:1 g5:1  a5:1.5 g5:.5 f5:2  eb5:1 g5:1 a5:2')
+    t.tune(0, 0, first, 76)
+    t.tune(3, 8, first, 74)
+    t.tune(0, 8, first, 50, -12)
+    t.tune(0, 16, second, 80)
+    t.tune(4, 16, second, 38)
+    t.tune(0, 24, first, 78)
+    t.tune(3, 24, first, 56, 12)
+    for bar, name in enumerate(form):
+        root, v = voicing(name, 53)
+        low, q = 29 + (root - 5) % 12, bar * 4
+        for j, k, w in ((0, low, 88), (1.5, low + 7, 66), (2, low + 7, 78), (3.5, low + 12, 58)):
+            t.note(2, q + j, k, .5, w)
+        for j in (1, 1.5, 3, 3.5) if bar % 2 else (1, 2.5, 3):
+            for n, k in enumerate(v):
+                t.note(1, q + j + n * .02, k, .35, 54 if j in (1, 3) else 40)
+        t.note(9, q, 36, .1, 58)
+        t.note(9, q + 2, 36, .1, 46)
+        for j in (1, 3):
+            t.note(9, q + j, 37, .1, 44)
+        for j in range(8):
+            t.note(9, q + j * .5, 70, .1, 40 if j % 2 else 26)
+        if bar % 8 == 7:
+            for j in (3, 3.25, 3.5, 3.75):
+                t.note(9, q + j, 54, .1, 36 + round(j * 4))
+    return t
+
+
+THEMES = {'cerulean': cerulean, 'porto': porto, 'cidade': cidade, 'gruta': gruta, 'batalha': batalha, 'ginasio': ginasio, 'treinador': treinador, 'lua': lua,
           'lago': lago, 'cume': cume, 'fornalha': fornalha}
 
 

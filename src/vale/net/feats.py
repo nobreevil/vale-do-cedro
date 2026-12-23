@@ -29,6 +29,8 @@ ACTS = (
     ('level1', 'Crescendo juntos', 'Tenha um Pokémon no nível 20', 'level', 20, 1000, ''),
     ('level2', 'Força do Vale', 'Tenha um Pokémon no nível 50', 'level', 50, 8000, 'Veterano'),
     ('badge1', 'Pedra sobre pedra', 'Vença o ginásio de Pewter', 'badge', 1, 1000, 'Desafiante'),
+    ('badge2', 'Maré vencida', 'Conquiste duas insígnias', 'badge', 2, 2000, ''),
+    ('badge3', 'Para-raios', 'Conquiste três insígnias', 'badge', 3, 4000, 'Portador do Trovão'),
     ('duel1', 'Primeiro duelo', 'Vença um duelo contra outro jogador', 'duel', 1, 300, ''),
     ('duel2', 'Duelista', 'Vença 25 duelos', 'duel', 25, 5000, 'Duelista'),
     ('boss1', 'Gigante no chão', 'Ajude a vencer um chefe do mundo', 'boss', 1, 800, ''),

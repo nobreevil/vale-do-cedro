@@ -149,7 +149,7 @@ def go(g):
     e = g.net.realm.event
     if not e or g.room or not vale.here(g.pos):
         return g.audio('dismiss')
-    g.trip = atlas.Route(e['s'].capitalize(), vale.V(e['p']))
+    g.trip = atlas.trip(e['s'].capitalize(), g.pos, vale.V(e['p']))
     close(g)
     g.msg(f"Destino: {e['where']}   •   Siga a seta dourada")
 
@@ -875,12 +875,12 @@ def banner(g, s):
     label(s, r.right - 10, r.y + 29, f"{e['n']} de {e['goal']}" if live and e['e'] == 'swarm' else 'F7', 13, SOFT, 'midright')
 
 
-def pin(g, s):
+def pin(g, s, shown=lambda pos: True):
     """Evento no mapa do Vale."""
     from vale.ui.atlas import screen
     from vale.world import vale
     e = g.net.realm.event
-    if e:
+    if e and shown(vale.V(e['p'])):
         at = screen(vale.V(e['p']))
         pg.draw.circle(s, C(INK), at, 17)
         pg.draw.circle(s, C(RED if e['k'] == 'on' else GOLD), at, 16, 2)

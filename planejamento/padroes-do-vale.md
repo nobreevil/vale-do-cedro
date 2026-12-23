@@ -216,6 +216,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. As 151 espécies, as Megas e as montarias. Os pequenos não mudaram. Os grandes foram reduzidos na mesma curva, e só Onix e Gyarados continuam gigantes. Substitui a escala em que Charizard e Venusaur passavam de duas vezes a altura de Kaio.
 - Como verificar. Executar `tests/test_field_sizes.py` e comparar com `previews/escala-pokemon.mp4`.
 
+### Cerulean, Casa do Bill e Vermilion, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Pode começar o pacote 4"), com os desenhos enviados pelo usuário em quatro pacotes.
+- Alcance. Rotas 4, 5, 6, 24 e 25, as duas cidades com interiores próprios, Caverna de Diglett, porto e S.S. Anne, ginásios de Misty e Surge, três treinadores, onze hunts, a história dos fósseis, da água e dos selos da Silph, dois temas musicais e o mapa em duas folhas.
+- Como verificar. Executar `tests/test_leste.py`, `tests/test_vale.py` e `tests/test_trainers.py`, e comparar com `previews/cerulean-e-vermilion.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

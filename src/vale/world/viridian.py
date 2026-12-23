@@ -61,6 +61,9 @@ def errand(flags):
 
 
 def prompt(g):
+    from vale.world import east_rooms
+    if g.room in east_rooms.ROOMS:
+        return east_rooms.prompt(g)
     if g.room == "vr_bees" and "vr_seed" in g.progress.cleared:
         return "Entregar as mudas"
     return {
@@ -81,10 +84,22 @@ OFFER = "A patrulha cuida das colmeias e das trilhas.   T   Ajudar a Casa do Mel
 
 
 def serve(g, k):
+    from vale.world import east_rooms
+    if g.room in east_rooms.ROOMS:
+        return east_rooms.serve(g, k)
     pr = g.progress
     flags = pr.cleared
     r = pewter.ROOMS.get(g.room, g.room)
     if r == "pw_museum":
+        found = next((n for k, n in east_rooms.FOSSILS.items() if k in flags), None)
+        if found and "fossil_museu" not in flags:
+            flags.add("fossil_museu")
+            pr.pack[eco.COIN_IDX] += 500
+            pr.save()
+            g.audio("won")
+            return f"Um fóssil de {found} inteiro! Fica guardado até Cinnabar poder acordá-lo.   +500 moedas"
+        if found:
+            return f"O seu fóssil de {found} está na reserva, longe da luz."
         return "Vê a espiral na rocha? É um fóssil de Helix. Aqui já foi fundo de mar."
     if r == "pw_mason":
         return "Antes de cortar uma pedra, bato nela. Se ela revidar, é um Geodude!"

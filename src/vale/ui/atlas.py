@@ -1,18 +1,38 @@
 """Mapa da região: lugares, Pokémon de cada área e destino marcado com seta."""
 from heapq import heappop, heappush
+from dataclasses import dataclass
 from functools import lru_cache
 from math import sin
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import ASSETS_DIR
-from vale.world import areas, depths, vale
+from vale.world import areas, depths, leste, vale
 from vale.ui.design import (GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, button, card, fit, heading, hot, label,
-                            portrait, rule, shade, sheet, width)
+                            portrait, rule, shade, sheet, tab, width)
 
 IMAGE = ASSETS_DIR / 'ui' / 'regiao.png'
 BOUNDS = (-24, -72, 87, 111)    # célula inicial, colunas e linhas
 CELL = 5
 MAP = pg.Rect(134, 53, BOUNDS[2] * CELL, BOUNDS[3] * CELL)
+
+
+@dataclass(frozen=True)
+class Side:
+    """Cada metade de Kanto tem a própria folha no mapa."""
+    name: str
+    image: object
+    bounds: tuple
+    cell: float
+
+    @property
+    def rect(self):
+        r = pg.Rect(0, 0, self.bounds[2] * self.cell, self.bounds[3] * self.cell)
+        r.center = MAP.center
+        return r
+
+
+SIDES = (Side('Oeste', IMAGE, BOUNDS, CELL), Side('Leste', IMAGE.with_name('regiao-leste.png'), (leste.WEST, leste.TOP, 96, 96), 4.5))
+TABS = (pg.Rect(810, 90, 74, 28), pg.Rect(890, 90, 74, 28))
 MARK = pg.Rect(596, 562, 216, 46)
 CLOSE = pg.Rect(826, 562, 140, 46)
 # nome, posição do rótulo, destino, pontos de encontro
@@ -31,32 +51,67 @@ PLACES = [
     ('Gruta dos Cristais', (56, 7), ('spot', (57, 10)), ('cristais', 'galeria')),
     ('Pallet', (15, 17), ('door', 'care'), ('campina', 'pomar', 'capim', 'margem')),
     ('Costa de Pallet', (4, 33), ('spot', (9, 32)), ()),
+    ('Rota 4', (-3, 69.5), ('spot', (-3, 69)), ('r4_areia', 'r4_capim', 'r4_mirante')),
+    ('Cerulean', (26, 65), ('door', 'ce_care'), ()),
+    ('Rota 24', (60, 56.4), ('spot', (61, 58.8)), ('r24_juncos',)),
+    ('Rota 25', (69, 67), ('spot', (68, 61.6)), ('r25_enseada', 'r25_praia')),
+    ('Casa do Bill', (70, 60), ('door', 'bill'), ()),
+    ('Rota 5', (25, 89), ('spot', (25, 88.5)), ('r5_prado', 'r5_flores', 'r5_abra')),
+    ('Rota 6', (26, 102), ('spot', (28.4, 100)), ('r6_riacho', 'r6_brejo', 'r6_poca')),
+    ('Vermilion', (24, 115), ('door', 've_care'), ()),
+    ('Caverna de Diglett', (45, 111), ('floor', 'toca'), tuple(depths.TOCA.hunts)),
+    ('Porto de Vermilion', (24, 127), ('spot', (26, 125.6)), ()),
 ]
 
 
+def side(i):
+    return SIDES[PLACES[i][1][1] >= leste.TOP]
+
+
+def members(half):
+    return [i for i in range(len(PLACES)) if side(i) is half]
+
+
 def row(i):
-    return pg.Rect(596, 130 + 18 * i, 370, 18)
+    """Linha do lugar na lista da metade a que ele pertence."""
+    return line(members(side(i)).index(i))
+
+
+def line(n):
+    return pg.Rect(596, 130 + 18 * n, 370, 18)
+
+
+def half(pos):
+    """Folha do mapa em que a posição aparece."""
+    return SIDES[depths.zone(pos) in ('leste', 'toca')]
 
 
 def screen(pos):
     """Posição do mundo no mapa. Gruta e ginásio aparecem na entrada."""
+    sheet_ = half(pos)
     inner = vale.area(pos)
     if inner:
         pos = vale.point(*inner.entry)
     u = (pos - vale.ORIGIN) / vale.SIZE
-    return V(MAP.x + (u.x + .5 - BOUNDS[0]) * CELL, MAP.y + (u.y + .5 - BOUNDS[1]) * CELL)
+    r, cell = sheet_.rect, sheet_.cell
+    return V(r.x + (u.x + .5 - sheet_.bounds[0]) * cell, r.y + (u.y + .5 - sheet_.bounds[1]) * cell)
+
+
+def final(i):
+    """Ponto do lugar, esteja em que trecho estiver."""
+    kind, at = PLACES[i][2]
+    return vale.point(*depths.ALL[at].entry) if kind == 'floor' else vale.door(at) if kind == 'door' else vale.point(*at)
 
 
 def target(i, pos=None):
-    kind, at = PLACES[i][2]
-    if kind == 'floor':
-        return depths.toward(at, pos)
-    return vale.door(at) if kind == 'door' else vale.point(*at)
+    """Aonde a seta leva agora: o próprio lugar ou a próxima passagem."""
+    goal = final(i)
+    return goal if pos is None and PLACES[i][2][0] != 'floor' else depths.hop(pos, goal) or goal
 
 
 def current(g):
     name = vale.region(g.pos)
-    name = {'Ginásio de Pewter': 'Pewter'}.get(name, name)
+    name = name.removeprefix('Ginásio de ')
     return next((i for i, q in enumerate(PLACES) if q[0] == name), 0)
 
 
@@ -77,7 +132,7 @@ def mark(g):
         g.trip = None
         g.audio('dismiss')
         return
-    g.trip = Route(name, target(g.atlas, g.pos))
+    g.trip = trip(name, g.pos, final(g.atlas))
     close(g)
     g.audio('accept')
     from vale.gameplay import tutorial
@@ -91,8 +146,17 @@ def key(g, k):
         select(g, g.atlas - 1)
     elif k in (pg.K_DOWN, pg.K_s, pg.K_RIGHT, pg.K_d):
         select(g, g.atlas + 1)
+    elif k == pg.K_TAB:
+        turn(g)
     elif k in (pg.K_RETURN, pg.K_KP_ENTER):
         mark(g)
+
+
+def turn(g, half_=None):
+    """Vira a folha entre o oeste e o leste."""
+    half_ = half_ or SIDES[side(g.atlas) is SIDES[0]]
+    here_ = current(g)
+    select(g, here_ if side(here_) is half_ else members(half_)[0])
 
 
 def select(g, i):
@@ -105,11 +169,15 @@ def click(g, q):
         return close(g)
     if MARK.collidepoint(q):
         return mark(g)
-    for i in range(len(PLACES)):
+    now = side(g.atlas)
+    for r, half_ in zip(TABS, SIDES):
+        if r.collidepoint(q) and half_ is not now:
+            return turn(g, half_)
+    for i in members(now):
         if row(i).collidepoint(q):
             return mark(g) if g.atlas == i else select(g, i)
-    if MAP.collidepoint(q):
-        near = min((i for i in range(len(PLACES)) if PLACES[i][2][0] != 'floor'), key=lambda i: screen(vale.point(*PLACES[i][1])).distance_to(q))
+    if now.rect.collidepoint(q):
+        near = min((i for i in members(now) if PLACES[i][2][0] != 'floor' or PLACES[i][2][1] == 'toca'), key=lambda i: screen(vale.point(*PLACES[i][1])).distance_to(q))
         select(g, near)
 
 
@@ -125,55 +193,63 @@ def dwellers(g, i):
     return found
 
 
-@lru_cache(1)
-def picture():
-    return pg.image.load(IMAGE).convert()
+@lru_cache(2)
+def picture(path=IMAGE):
+    return pg.image.load(path).convert()
 
 
 def draw(g, s):
     shade(s)
     sheet(s, 110, 20, 880, 620)
-    s.blit(picture(), MAP)
-    pg.draw.rect(s, '#0a0b0d', MAP.inflate(4, 4), 2)
-    s.set_clip(MAP)
-    if g.trip:
+    now = side(g.atlas)
+    area = now.rect
+    shown = lambda pos: half(pos) is now
+    s.blit(picture(now.image), area)
+    pg.draw.rect(s, '#0a0b0d', area.inflate(4, 4), 2)
+    s.set_clip(area)
+    if g.trip and shown(g.pos):
         for q in g.trip.trail(g.pos)[::2]:
             pg.draw.circle(s, '#' + INK, screen(q), 3)
             pg.draw.circle(s, '#' + GOLD, screen(q), 2)
     for _, care, shop in vale.CITIES:
+        if not shown(vale.door(care)):
+            continue
         badge(s, *map(round, screen(vale.door(care)) - V(0, 5)), 6)
         pg.draw.circle(s, '#101d33', screen(vale.door(shop)) - V(0, 5), 6)
         pg.draw.circle(s, '#4aa8ff', screen(vale.door(shop)) - V(0, 5), 4)
     s.set_clip(None)
     for i, (name, at, way, _) in enumerate(PLACES):
+        if side(i) is not now:
+            continue
         q = screen(vale.point(*at))
         on = i == g.atlas
-        if way[0] == 'floor' or on is False and PLACES[g.atlas][1] == at:      # andares dividem o rótulo da montanha
+        if way[0] == 'floor' and way[1] != 'toca' or on is False and PLACES[g.atlas][1] == at:      # andares dividem o rótulo da montanha
             if not on:
                 continue
         w = width(name, 14, True) + 14
-        q.x = max(MAP.left + w / 2, min(MAP.right - w / 2, q.x))
+        q.x = max(area.left + w / 2, min(area.right - w / 2, q.x))
         card(s, q.x - w / 2, q.y - 10, w, 20, GOLD if on else INK, 0, 255 if on else 190)
         label(s, q.x, q.y - 1, name, 14, INK if on else PAPER, title=True)
-    if g.trip:
+    if g.trip and shown(g.trip.goal):
         q = screen(g.trip.goal)
         pg.draw.polygon(s, '#' + INK, [q + V(0, 3), q + V(-9, -15), q + V(9, -15)])
         pg.draw.polygon(s, '#' + GOLD, [q, q + V(-6, -13), q + V(6, -13)])
     if g.net:
         from vale.ui.realm import pin
-        pin(g, s)
+        pin(g, s, shown)
     for m in g.net.ties.mates.values() if g.net else ():
-        if m.uid and m.pos and not m.room and vale.here(m.pos):
+        if m.uid and m.pos and not m.room and vale.here(m.pos) and shown(m.pos):
             q = screen(m.pos)
             pg.draw.circle(s, '#' + INK, q, 7)
             pg.draw.circle(s, '#' + JADE, q, 5)
             label(s, q.x, q.y + 14, m.name, 13, JADE, title=True)
-    me = screen(g.pos)
-    pg.draw.circle(s, '#' + INK, me, 9)
-    pg.draw.circle(s, '#' + PAPER, me, 7 + sin(g.menu_age * 5))
-    pg.draw.circle(s, '#' + RED, me, 4)
+    if shown(g.pos):
+        me = screen(g.pos)
+        pg.draw.circle(s, '#' + INK, me, 9)
+        pg.draw.circle(s, '#' + PAPER, me, 7 + sin(g.menu_age * 5))
+        pg.draw.circle(s, '#' + RED, me, 4)
 
-    heading(s, 596, 34, 'Mapa do Vale', 'map')
+    heading(s, 596, 34, 'Mapa de Kanto', 'map')
     badge(s, 604, 104, 6)
     label(s, 616, 104, 'Centro', 14, SOFT, 'midleft')
     pg.draw.circle(s, '#4aa8ff', (690, 104), 5)
@@ -181,16 +257,20 @@ def draw(g, s):
     pg.draw.circle(s, '#' + PAPER, (762, 104), 6)
     pg.draw.circle(s, '#' + RED, (762, 104), 4)
     label(s, 774, 104, 'Você', 14, SOFT, 'midleft')
+    for r, half_ in zip(TABS, SIDES):
+        tab(s, r, half_.name, half_ is now, r.collidepoint(g.cursor))
     rule(s, 588, 124, 390)
     here = current(g)
     for i, (name, *_) in enumerate(PLACES):
+        if side(i) is not now:
+            continue
         r = row(i)
         on = i == g.atlas
         hot(s, r, on, r.collidepoint(g.cursor))
         label(s, r.x + 14, r.centery, name, 15, PAPER, 'midleft', on)
         note = 'Você está aqui' if i == here else 'Destino' if g.trip and g.trip.name == name else ''
         label(s, r.right - 12, r.centery, note, 14, JADE if i == here else GOLD, 'midright')
-    y = row(len(PLACES)).y + 8
+    y = line(len(members(now))).y + 8
     rule(s, 588, y - 6, 390)
     i = g.atlas
     found = dwellers(g, i)
@@ -218,8 +298,9 @@ def draw(g, s):
 class Route:
     """Destino marcado e a distância de cada célula até ele pelo caminho livre."""
 
-    def __init__(self, name, goal):
+    def __init__(self, name, goal, end=None):
         self.name, self.goal = name, V(goal)
+        self.end = V(end or goal)       # o lugar de verdade, quando `goal` é só a próxima passagem
         self.inner = vale.area(self.goal)
         world = vale.world()
         free = world.free
@@ -285,7 +366,7 @@ class Route:
         return next((q for q in path if q.distance_to(pos) > 1), self.goal)
 
 
-@lru_cache(4)
+@lru_cache(12)
 def way_out(inner):
     """Caminho por dentro da gruta ou do ginásio até a saída."""
     return Route('Saída', vale.point(*vale.SPECIAL[inner.leave][:2]))
@@ -299,24 +380,25 @@ def straight(a, b, wide=0):
     return all(free(a.lerp(b, i / n) + side * ((0, 1, -1)[i % 3] if i < n else 0)) for i in range(1, n + 1))
 
 
+def trip(name, pos, end):
+    """Destino marcado a partir de onde Kaio está, em qualquer trecho do mapa."""
+    return Route(name, depths.hop(pos, end) or end, end)
+
+
 def relay(g):
-    """Destino em outro andar: a seta para na passagem e segue do outro lado (`follow`)."""
-    i = next((i for i, q in enumerate(PLACES) if q[0] == g.trip.name), None)
-    return i is not None and PLACES[i][2][0] == 'floor' and vale.region(g.pos) != g.trip.name
+    """Destino em outro trecho: a seta para na passagem e segue do outro lado (`follow`)."""
+    return depths.zone(g.pos) != depths.zone(g.trip.end)
 
 
 def follow(g):
-    """Kaio mudou de andar: refaz o caminho até o destino marcado."""
+    """Kaio mudou de trecho: refaz o caminho até o destino marcado."""
     if not g.trip:
-        return
-    i = next((i for i, q in enumerate(PLACES) if q[0] == g.trip.name), None)
-    if i is None or PLACES[i][2][0] != 'floor':
         return
     if vale.region(g.pos) == g.trip.name:
         g.msg(f'Você chegou   •   {g.trip.name}')
         g.trip = None
     else:
-        g.trip = Route(g.trip.name, target(i, g.pos))
+        g.trip = trip(g.trip.name, g.pos, g.trip.end)
 
 
 def step(g):

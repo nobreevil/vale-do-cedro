@@ -6,8 +6,9 @@ arquivo antigo já abre com o que o jogador fez marcado.
 from dataclasses import dataclass
 from typing import Callable
 from vale.gameplay import gear
-from vale.gameplay.duel import TRAINERS, beaten
+from vale.gameplay.duel import BRIDGE, TRAINERS, beaten
 from vale.world import depths
+from vale.world.east_rooms import FOSSILS, SEALS, VALVES
 
 SIGHT = 380     # distância em que um selvagem entra nos vistos
 CONTRACTS, TEAM, VETERAN, ROUNDS, ELITE = 5, 3, 20, 15, 50
@@ -93,6 +94,11 @@ def next_floor(g):
     return next((f.name for f in sorted(depths.FLOORS.values(), key=lambda f: f.level) if 'andar_' + f.key not in g.progress.cleared), None)
 
 
+def next_seal(g):
+    flags = g.progress.cleared
+    return 'Monte Lua' if 'selo_lua' not in flags else 'Casa do Bill' if 'bill_convite' not in flags else 'Porto de Vermilion'
+
+
 @dataclass(frozen=True)
 class Goal:
     title: str
@@ -109,6 +115,7 @@ class Goal:
         return have >= need
 
 
+ROAD = tuple(k for k in TRAINERS if k not in BRIDGE)
 GOALS = (
     Goal('O estojo da Lia', 'Encontre o estojo perdido no extremo norte da gruta, ao fim da Rota 1.',
          lambda g: (int(g.progress.crystal_loot or g.progress.delivered), 1), lambda g: 'Gruta dos Cristais', 'backpack', 'estojo', 0, ((1, 2),)),
@@ -123,9 +130,23 @@ GOALS = (
     Goal('Luar no Monte Lua', 'Siga os braseiros pelas três galerias e encontre a Pedra da Lua.',
          lambda g: (int('lua_pedra' in g.progress.cleared), 1), lambda g: 'Monte Lua', 'moon', 'luar', 0, ((gear.slots()['everstone'], 1),)),
     Goal('Treinadores da estrada', 'Vença os três treinadores da Rota 3 e os dois do Monte Lua.',
-         lambda g: (sum(beaten(g.progress, k) for k in TRAINERS), len(TRAINERS)),
+         lambda g: (sum(beaten(g.progress, k) for k in ROAD), len(ROAD)),
          lambda g: 'Rota 3' if not all(beaten(g.progress, k) for k in ('nico', 'lara', 'tadeu')) else 'Monte Lua', 'swords',
          'estrada', 500, ((gear.slots()['muscle_band'], 1),)),
+    Goal('Pedra que guarda história', 'Ajude Hélio no fundo do Monte Lua e escolha um dos dois fósseis.',
+         lambda g: (int(any(k in g.progress.cleared for k in FOSSILS)), 1), lambda g: 'Monte Lua', 'moon', 'fossil', 0, ((gear.slots()['quick_claw'], 1),)),
+    Goal('Insígnia Cascata', 'Vença Misty no ginásio de Cerulean. Chegue com a equipe perto do nível 20.',
+         lambda g: (int('cerulean' in g.progress.badges), 1), lambda g: 'Cerulean', 'shield', 'cascata', 900, ((5, 4),)),
+    Goal('Água limpa em Cerulean', 'Fale na estação de água e abra as três válvulas da cidade.',
+         lambda g: (sum(k in g.progress.cleared for k in VALVES), len(VALVES)), lambda g: 'Cerulean', 'footprints', 'agua', 400, ((1, 4),)),
+    Goal('Desafio da Ponte Nugget', 'Vença os três treinadores depois da ponte, ao norte de Cerulean.',
+         lambda g: (sum(beaten(g.progress, k) for k in BRIDGE), len(BRIDGE)), lambda g: 'Rota 24', 'swords', 'ponte', 900, ((gear.slots()['wise_glasses'], 1),)),
+    Goal('O teleporte do Bill', 'Conserte a máquina do Bill, a leste da ponte, e ganhe o convite do navio.',
+         lambda g: (int('bill_convite' in g.progress.cleared), 1), lambda g: 'Casa do Bill', 'star', 'bill', 300, ((6, 1),)),
+    Goal('Insígnia Trovão', 'Vença Lt. Surge no ginásio de Vermilion. Chegue com a equipe perto do nível 25.',
+         lambda g: (int('vermilion' in g.progress.badges), 1), lambda g: 'Vermilion', 'shield', 'trovao', 1500, ((6, 3),)),
+    Goal('Selos falsos da Silph', 'Ache o selo falso no Monte Lua, no registro do S.S. Anne e no cais.',
+         lambda g: (sum(k in g.progress.cleared for k in SEALS), len(SEALS)), next_seal, 'book-open', 'selos', 1500, ((gear.slots()['black_glasses'], 1),)),
     Goal('Trabalho de campo', 'Conclua cinco contratos do mural. Eles pagam experiência e moedas.',
          lambda g: (min(CONTRACTS, g.progress.journal.finished), CONTRACTS), lambda g: None, 'footprints', 'campo', 0, ((gear.slots()['amulet_coin'], 1),)),
     Goal('Um ovo na estrada', 'Deixe um par na creche do Viveiro de Viridian e ande com o ovo até nascer.',

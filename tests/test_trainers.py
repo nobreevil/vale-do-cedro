@@ -102,7 +102,7 @@ if __name__ == '__main__':
             b = vale.point(*q)
             assert 120 < a.distance_to(b) < 300, (key, a.distance_to(b))
             assert all(g.field.free(a.lerp(b, k / 20)) for k in range(21)), key
-        assert vale.region(vale.point(*vale.SPECIAL[key][:2])) in ('Rota 3', 'Acampamento do Sopé', 'Monte Lua')
+        assert vale.region(vale.point(*vale.SPECIAL[key][:2])) in ('Rota 3', 'Acampamento do Sopé', 'Monte Lua', 'Rota 24', 'Rota 25')
         # A ronda fica fora do meio da estrada: passar reto é sempre possível.
         assert all(vale.world().material(vale.point(*q)) not in (1, 2) for q in (vale.SPECIAL[key][:2], vale.ROUNDS[key][0])), key
 
@@ -217,7 +217,9 @@ if __name__ == '__main__':
             for key in duel.TRAINERS:
                 wins = 0
                 for seed in range(3):
-                    g = play(starter, 14, seed=seed, extra=(('oddish', 13), ('pidgey', 13)))
+                    far = key in duel.BRIDGE      # depois de Cerulean a equipe já passou do nível 20
+                    team = (('oddish', 20), ('pidgeotto', 20)) if far else (('oddish', 13), ('pidgey', 13))
+                    g = play(starter, 21 if far else 14, seed=seed, extra=team)
                     g.rival = key
                     duel.start(g)
                     wins += bot(g, .6, seed)

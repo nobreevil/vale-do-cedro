@@ -8,10 +8,11 @@ import sys
 import numpy as np
 import pygame as pg
 from vale.world.vale import ROOT, BUILDINGS, OPEN
-from vale.world import depths, moon, route3
+from vale.world import depths, leste, moon, route3
 
 OUT = ROOT / "ground"
 COLUMNS = 10        # blocos de 16 casas: os andares de depths.py ficam nos dois últimos
+ROWS = 14           # da linha 8 em diante é o leste de Kanto (leste.py)
 # Radius and points in world cells. Junctions share endpoints with the door walks.
 PAVING = [
     (1.23, (-18, 16), (27, 16)),
@@ -143,14 +144,14 @@ def tiles():
     return pg.surfarray.array3d(pg.transform.smoothscale(a.convert_alpha() if pg.display.get_surface() else a, (192, 192))).swapaxes(0, 1).astype("f")
 
 
-def sidewalk(x, y, X, Y, field, mat, m, grain):
+def sidewalk(x, y, X, Y, field, mat, m, grain, lines=PAVING, tone=(1, 1, 1), d=None):
     """Calçada das cidades: lajotas claras com meio-fio, sem as beiradas gastas das vilas."""
-    d = distance(x, y, PAVING)
+    d = distance(x, y, lines) if d is None else d
     if d.min() > 1:
         return d
     lawn = (d < .16) & (d >= .07)
     field[lawn] *= .74
-    stone = tiles()[Y.astype(int) % 192, X.astype(int) % 192] * .93 + (4 * m + 2 * grain)[..., None]
+    stone = tiles()[Y.astype(int) % 192, X.astype(int) % 192] * .93 * np.array(tone, "f") + (4 * m + 2 * grain)[..., None]
     field[d < -.1] = stone[d < -.1]
     edge = (d < .07) & (d >= -.1)
     # Meio-fio em blocos, claro em cima e com a face sombreada do lado de fora.
@@ -162,7 +163,7 @@ def sidewalk(x, y, X, Y, field, mat, m, grain):
     return d
 
 
-def massif(x, y, X, Y, field, mat, tint, light):
+def massif(x, y, X, Y, field, mat, tint, light, boxes=OPEN, limit=-44.6):
     """Serra ao norte: platôs em degraus, com face de pedra voltada para o sul."""
     lift = 27 / 32 + 0.3 + 0.24 * noise(X, Y * 0, 57) + 0.06 * noise(X, Y * 0, 13)
 
@@ -170,21 +171,21 @@ def massif(x, y, X, Y, field, mat, tint, light):
         yy, YY = y - up / 32, Y - up
         d = np.full(x.shape, 99, np.float32)
         deep = d.copy()
-        for bx, by, w, h in OPEN:
+        for bx, by, w, h in boxes:
             u = np.maximum(np.maximum(bx - 0.5 - x, x - (bx + w - 0.5)), 0)
             # A face desce sobre a casa fechada ao norte, nunca sobre o chão livre.
             v = np.maximum(np.maximum(by - 0.5 - lift - yy, yy - (by + h - 0.5)), 0)
             d = np.minimum(d, np.hypot(u, v))
             deep = np.minimum(deep, np.hypot(u * 0.12, v))   # só sobe para o norte, sem lascas verticais
         rise = 1 + deep * 0.42 + 0.8 * noise(X, YY, 190) + 0.1 * noise(X, YY, 37)
-        return np.where((d > 0.02) & (yy < -44.6), np.clip(np.floor(rise), 1, 9), 0), d
+        return np.where((d > 0.02) & (yy < limit), np.clip(np.floor(rise), 1, 9), 0), d
 
     ground = field.copy()
     here, d = level(0)
     if not here.any() and not level(26)[0].any():
         return
     shut = np.ones(x.shape, bool)
-    for bx, by, w, h in OPEN:
+    for bx, by, w, h in boxes:
         shut &= (x < bx - 0.6) | (x > bx + w - 0.4) | (y < by - 0.6) | (y > by + h - 0.4)
     drop = np.full(x.shape, 99, np.float32)
     for k in range(26, 0, -2):
@@ -222,15 +223,15 @@ def massif(x, y, X, Y, field, mat, tint, light):
     lay(face & (drop <= 2), palette((211, 200, 160), light))
     tuft = hash2(np.floor(X / 13), 15) > 0.1
     lay(face & tuft & (drop < 5 + 3 * hash2(np.floor(X / 3), 12)), palette((110, 138, 60), tint * 0.8))
-    mat[shut & (y < -44.6)] = 5
+    mat[shut & (y < limit)] = 5
 
 
-def cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light):
+def cliff(line, climb, x, y, X, Y, layer, field, mat, tint, light, lip=route3.lip):
     """Paredão voltado para o sul, com a subida em degraus onde a trilha cruza."""
     ends = np.clip(np.minimum(x - line[0][0], line[-1][0] - x) / 1.3, 0, 1)
     wobble = 0.15 * noise(X, Y * 0, 21) + 0.03 * hash2(np.floor(X / 4), 8)
     high = route3.RISE * ends + 0.07 * noise(X, Y * 0 + 40, 9) * ends
-    d = y - route3.lip(line, x) - wobble
+    d = y - lip(line, x) - wobble
     way = abs(x - climb) < route3.STEP
     face = (d >= 0) & (d < high) & (ends > 0.05)
     # Sombra no chão ao pé da rocha.
@@ -505,7 +506,193 @@ def terrace(f, x, y, X, Y, field, mat, tint, light):
     mat[...] = np.where(floor, np.where(pool < .04, 3, np.where(way < 0, 1, 0)), 5)
 
 
+
+def planks(rect, u, v, half, grain, layer):
+    """Tábuas atravessadas, com vigas nas beiras e pregos."""
+    tone = hash2(np.floor(u / 9), 1) * 17 + grain * 6 + noise(u * 5, v, 14) * 15
+    light = tone + np.where(u % 9 == 0, -60, np.where(u % 9 == 1, 28, 0))
+    layer(rect, palette((166, 112, 66), light))
+    layer(rect & (abs(v) > half - 4), palette((102, 62, 38), tone))
+    layer(rect & (abs(v) == int(half) - 3), palette((218, 162, 92), tone))
+    layer(rect & (u % 9 == 5) & (abs(v) == int(half) - 6), (59, 45, 35))
+
+
+def seabed(shore, X, Y, tint, m):
+    """Fundo de areia e pedra. A superfície viva é desenhada no jogo por vale.world.water."""
+    deep = np.clip(-shore * 0.51, 0, 1)[..., None]
+    dune = noise(X + 9 * m, Y * 2.6, 13)
+    ripple = np.sin((Y + 5 * noise(X, Y, 29) + X * 0.22) * 0.62) > 0.72
+    bed = palette((206, 182, 126), tint * 0.5 + 9 * dune - 13 * ripple) - deep * [142, 96, 22]
+    weed = (noise(X, Y, 23) > 0.42) & (shore < -0.75) & (shore > -3.6)
+    bed[weed] = bed[weed] * [0.62, 0.84, 0.74]
+    pebble = (noise(X, Y * 1.4, 5) > 0.66) & (shore < -0.16) & (shore > -1.7)
+    bed[pebble] = bed[pebble] * 0.74
+    return bed
+
+
+def east_side(x, y, X, Y, tint, grain, fleck, m, broad):
+    """Rota 4 até o porto de Vermilion, lido de leste.py."""
+    field = palette((107, 152, 67), tint)
+    mat = np.zeros(x.shape, "uint8")
+    light = 9 * grain + 6 * m
+
+    def layer(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    # Rota 4 ainda é pé de serra: terra clara e capim ralo até a entrada de Cerulean.
+    dry = np.clip((7.5 - x) / 5, 0, 1) * np.clip((80 - y) / 4, 0, 1) * np.clip(.55 + 1.5 * noise(X, Y, 118) + .35 * m, 0, .92)
+    # Perto do mar o gramado fica mais claro e quente.
+    warm = np.clip((y - 104) / 8, 0, 1)[..., None]
+    field = field + warm * [13, 6, -4]
+    field = field * (1 - dry[..., None]) + palette((158, 142, 102), tint) * dry[..., None]
+    path = distance(x, y, leste.TRAILS) + m * .14 + fleck * .07 + grain * .037
+    layer(path < .13, palette((139, 139, 63), tint))
+    layer(path < .04, palette((169, 135, 74), tint * .83))
+    layer(path < 0, palette((206, 164, 99), tint * .68 - np.clip((path + .3) * 65, 0, 19)))
+    mat[path < 0] = 1
+    # Água: rio, lago dos pedalinhos, poça da Rota 6 e o mar com cais reto.
+    river = abs(x - (leste.RIVER + .5 * np.sin(y * .41))) - (3.5 + .5 * np.cos(y * .63))
+    lake = distance(x, y, leste.LAKES)
+    left, right, top, edge = leste.QUAY
+    beyond = np.maximum(np.maximum(left - x, x - right), 0)
+    coast = edge + .55 + np.clip(beyond / 2.5, 0, 1) * (1.6 + np.sin(x * .41) * 1.06 + .45 * np.sin(x * .89))
+    sea = coast - y
+    soft = .23 * broad + .16 * m + .057 * fleck
+    sea = sea + soft * np.clip(beyond / 1.5, 0, 1)
+    shore = np.minimum(np.minimum(river, lake) + soft, sea)
+    quay = (x > left) & (x < right) & (y > top) & (y < edge)
+    front = (x > left) & (x < right) & (y >= edge) & (y < edge + .6)
+    sand = (shore < 1.05 + .26 * m) & (path > 0) & ((sea > 1.2) | (beyond > 0)) & ~quay
+    town = distance(x, y, leste.STREETS)
+    sand &= town > .15
+    layer(sand, palette((230, 195, 130), tint * .65))
+    layer((shore < .21) & sand, palette((194, 158, 101), tint * .54))
+    water = shore < 0
+    layer(water, seabed(shore, X, Y, tint, m))
+    mat[water] = 3
+    # Calçadas: brancas em Cerulean, cor de areia em Vermilion.
+    for lines, tone, part in ((leste.STREETS + DOORS_EAST, (.97, 1.01, 1.05), y < 95), (leste.STREETS + DOORS_EAST, (1.05, 1., .9), y >= 95)):
+        if part.any():
+            canvas, kind = field.copy(), mat.copy()
+            d = distance(x, y, lines)
+            harbor = np.maximum(np.maximum(left - x, x - right), np.maximum(top - y, y - edge))
+            sidewalk(x, y, X, Y, canvas, kind, m, grain, tone=tone, d=np.minimum(d, harbor))
+            field[part], mat[part] = canvas[part], kind[part]
+    # Face do cais: blocos molhados, faixa de limo e a borda de concreto.
+    row = np.floor((Y - 5) / 8)
+    u = X + 11 * (row % 2)
+    rock = palette((132, 128, 124), 10 * hash2(np.floor(u / 23), row) + light)
+    rock[(u % 23 == 0) | ((Y - 5) % 8 == 0)] *= .66
+    layer(front, rock)
+    layer(front & (y > edge + .4), palette((74, 96, 78), light))
+    layer((x > left) & (x < right) & (abs(y - edge) < .1), palette((232, 190, 74), np.where(X % 32 < 16, -120, 6)))
+    layer((x > left) & (x < right) & (y > edge + .1) & (y < edge + .16), (70, 66, 66))
+    mat[front] = 5
+    for cx0, cy0, rx, ry in leste.MOLHES:
+        pier = rx < ry
+        dx, dy = X - round((cx0 + 32) * 32), Y - round((cy0 + 80) * 32)
+        rect = (abs(dx) <= rx * 32) & (abs(dy) <= ry * 32)
+        shade = (mat == 3) & (abs(dx + 2) <= rx * 32 + 1) & (abs(dy - 9) <= ry * 32 + 1)
+        field[shade] *= [.54, .61, .68]
+        planks(rect, *((dy, dx) if pier else (dx, dy)), min(rx, ry) * 32, grain, layer)
+        mat[rect] = 4
+    # Sob a ponte só fica a sombra: o tabuleiro é o desenho do pacote.
+    cx0, cy0, rx, ry = leste.BRIDGE
+    span = (abs(x - cx0) <= rx) & (abs(y - cy0) <= ry)
+    under = (mat == 3) & (abs(x - cx0) <= rx) & (abs(y - cy0 - .8) <= ry + .7)
+    field[under] *= [.5, .58, .66]
+    mat[span] = 4
+    cliff(leste.LEDGE, leste.CLIMB, x, y, X, Y, layer, field, mat, tint, light, lip=lambda _, u: leste.lip(u))
+    limit = np.where(x < 9, 66, np.where(x < 47.5, 59, 0)) + 1.2 * noise(X, Y, 90)
+    massif(x, y, X, Y, field, mat, tint, 8 * grain + 6 * m, leste.OPEN, limit)
+    return field, mat, sand, dry
+
+
+DOORS_EAST = [(.77, (x, y - .4), (x, y + 2)) for key, (x, y, *_) in leste.BUILDINGS.items() if key != "bill"]
+
+
+def halls(x, y, X, Y, grain, m):
+    """Pisos dos ginásios de Cerulean e Vermilion. Fora deles, escuro."""
+    field = np.zeros((*x.shape, 3), "f") + [19, 16, 25]
+    mat = np.full(x.shape, 5, "uint8")
+
+    def lay(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    def room(box):
+        x0, y0, x1, y1 = box
+        return (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
+
+    light = 4 * grain + 5 * m
+    inside = room(leste.POOL_HALL)
+    mat[inside] = 2
+    cell = (np.floor(X / 16) + np.floor(Y / 16)) % 2
+    lay(inside, palette((206, 226, 232), light + 9 * cell))
+    lay(inside & ((X % 16 == 0) | (Y % 16 == 0)), palette((172, 200, 212), light))
+    for box in leste.POOLS:
+        x0, y0, x1, y1 = box
+        d = np.hypot(np.maximum(np.maximum(x0 + 1 - x, x - x1 + 1), 0), np.maximum(np.maximum(y0 + 1 - y, y - y1 + 1), 0)) - 1
+        lay(d < .34, palette((58, 142, 184), light + np.where((X + Y) % 16 < 8, 10, -8)))
+        lay(d < .2, palette((238, 246, 248), light))
+        wet = d < 0
+        lay(wet, palette((66, 172, 204), 9 * (((X // 8) + (Y // 8)) % 2) + light) - np.clip(-d, 0, 1)[..., None] * [34, 48, 26])
+        lay(wet & (d > -.14), (150, 214, 226))
+        mat[d < .04] = 3
+    ax, ay = leste.MISTY
+    r = np.hypot(x - ax, (y - ay) * 1.15)
+    lay(inside & (abs(x - ax) < 3.92) & (abs(y - ay) < 4.6) & (mat == 2), palette((150, 204, 222), light + 7 * cell))
+    lay(inside & (abs(abs(x - ax) - 1.3) < .045) & (abs(y - ay) < 4.6), (242, 250, 252))
+    lay(inside & (((abs(abs(x - ax) - 3.92) < .06) & (abs(y - ay) < 4.6)) | ((abs(abs(y - ay) - 4.6) < .06) & (abs(x - ax) < 3.92))), (242, 250, 252))
+    lay(inside & (abs(r - 1.5) < .07), (242, 250, 252))
+    lay(inside & (r < 1.43), palette((86, 164, 206), light))
+    lay(inside & (r < .5), (242, 250, 252))
+    # Vermilion: chapas de aço, faixas de cobre e bordas de aviso.
+    inside = room(leste.POWER_HALL)
+    mat[inside] = 2
+    u, v = X % 32, Y % 32
+    lay(inside, palette((92, 98, 110), light + 5 * hash2(X // 32, Y // 32)))
+    lay(inside & ((u == 0) | (v == 0)), (58, 62, 74))
+    lay(inside & ((u == 1) | (v == 1)), (124, 132, 146))
+    lay(inside & np.isin(u, (4, 27)) & np.isin(v, (4, 27)), (150, 158, 170))
+    ax, ay = leste.SURGE
+    arena = inside & (abs(x - ax) < leste.STRIP * 3) & (abs(y - ay) < 4.6)
+    lane = np.floor((x - ax) / leste.STRIP)
+    lay(arena, palette((70, 74, 86), light))
+    copper = arena & (abs((x - ax) / leste.STRIP - lane - .5) < .36)
+    lay(copper, palette((186, 112, 62), light + np.where(Y % 12 < 2, -26, 0)))
+    lay(copper & (abs(abs((x - ax) / leste.STRIP - lane - .5) - .33) < .03), (232, 168, 104))
+    rim = inside & ~arena & (abs(x - ax) < leste.STRIP * 3 + .3) & (abs(y - ay) < 4.9)
+    lay(rim, palette((236, 188, 56), light))
+    lay(rim & ((X + Y) % 20 < 10), (44, 44, 52))
+    return field, mat
+
+
+def bake_east(cx, cy):
+    yy, xx = np.indices((512, 512), dtype="f")
+    X, Y = xx + cx * 512, yy + cy * 512
+    x, y = X / 32 - 32, Y / 32 - 80
+    grain, broad = hash2(X, Y), noise(X, Y, 67)
+    fleck, m = noise(X, Y, 4), noise(X, Y, 17)
+    tint = 9 * grain + 13 * fleck + 14 * m + 16 * broad
+    bare = np.zeros(x.shape, bool)
+    if cx < 7:
+        field, mat, sand, dry = east_side(x, y, X, Y, tint, grain, fleck, m, broad)
+        bare = sand | (dry > .5)
+    else:
+        field, mat = halls(x, y, X, Y, grain, m)
+        for f in depths.ALL.values():
+            x0, y0, x1, y1 = depths.bounds(f)
+            part = (y >= y0) & (y < y1) & (x >= x0)
+            if part.any():
+                canvas, kind = field.copy(), mat.copy()
+                terrace(f, x, y, X, Y, canvas, kind, tint, 9 * grain + 6 * m)
+                field[part], mat[part] = canvas[part], kind[part]
+    return finish(cx, cy, field, mat, bare, cx < 7)
+
+
 def bake(cx, cy):
+    if cy >= 8:
+        return bake_east(cx, cy)
     yy, xx = np.indices((512, 512), dtype="f")
     X, Y = xx + cx * 512, yy + cy * 512
     x, y = X / 32 - 32, Y / 32 - 80
@@ -659,14 +846,20 @@ def bake(cx, cy):
                 field[part], mat[part] = canvas[part], kind[part]
                 whole |= part
         mat[~whole] = 5
+    return finish(cx, cy, field, mat, sand | (stone > 0.5), x <= 67)
+
+
+def finish(cx, cy, field, mat, bare, lawn):
+    """Folhas e pedrinhas soltas por cima, e o bloco gravado."""
+    lawn = np.broadcast_to(lawn, mat.shape)
     # Irregular grass blades and pebbles are stationary at any frame rate.
     a = pg.surfarray.make_surface(np.clip(field.swapaxes(0, 1), 0, 255).astype("uint8"))
     rng = Random(cx * 100 + cy)
     for _ in range(3900):
         i, j = rng.randrange(512), rng.randrange(512)
-        if x[j, i] > 67 or mat[j, i] > 1:
+        if not lawn[j, i] or mat[j, i] > 1:
             continue
-        if mat[j, i] == 1 or sand[j, i] or stone[j, i] > 0.5:
+        if mat[j, i] == 1 or bare[j, i]:
             if rng.random() < 0.74:
                 continue
             base = a.get_at((i, j))
@@ -685,11 +878,12 @@ def bake(cx, cy):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    atlas = np.zeros((4096, 512 * COLUMNS), "uint8")
+    atlas = np.zeros((512 * ROWS, 512 * COLUMNS), "uint8")
     blocks = [(i, j) for i in range(COLUMNS) for j in range(8) if (i < 6 or i > 7 or j < 7) and (j >= 3 or i >= 1)]
+    blocks += [(i, j) for i in (1, 2, 3, 4, 5, 6, 8, 9) for j in range(8, ROWS)]
     if sys.argv[1:]:
         old = pg.surfarray.pixels2d(pg.image.load(OUT / "materials.png")).T.copy()
-        atlas[:, :old.shape[1]] = old
+        atlas[:old.shape[0], :old.shape[1]] = old
         blocks = [tuple(map(int, q.split("-"))) for q in sys.argv[1:]]
     from concurrent.futures import ThreadPoolExecutor
 
@@ -704,7 +898,7 @@ if __name__ == "__main__":
                 blocks,
             )
         )
-    surf = pg.Surface((512 * COLUMNS, 4096), depth=8)
+    surf = pg.Surface((512 * COLUMNS, 512 * ROWS), depth=8)
     surf.set_palette([(i, i, i) for i in range(256)])
     pg.surfarray.blit_array(surf, atlas.T)
     pg.image.save(surf, OUT / "materials.png")

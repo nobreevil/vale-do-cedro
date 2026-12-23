@@ -9,12 +9,12 @@ import pygame as p
 
 PLACE, FIGHT = 3, 5
 RESERVED, CHANNELS = 6, 20
-LEVEL = dict(cedros=.51, cidade=.44, gruta=.5, lua=.48, lago=.48, cume=.47, fornalha=.46, batalha=.47, treinador=.47, ginasio=.42)
+LEVEL = dict(cerulean=.46, porto=.42, cedros=.51, cidade=.44, gruta=.5, lua=.48, lago=.48, cume=.47, fornalha=.46, batalha=.47, treinador=.47, ginasio=.42)
 BATTLES = ('batalha', 'treinador')
-TOWNS = ('Pallet', 'Viridian', 'Pewter')
+TOWNS = {**dict.fromkeys(('Pallet', 'Viridian', 'Pewter'), 'cidade'), 'Cerulean': 'cerulean', 'Vermilion': 'porto', 'Porto de Vermilion': 'porto'}
 HOLD = 2.6        # segundos sem inimigos antes de a música do lugar voltar
 JINGLES = ('won', 'evolve', 'catch', 'clinic_ok', 'dance')
-PAVED = ('vr_forge', 'pw_museum', 'pw_mason', 'lab', 'mill', 'baker', 'archive', 'beacon', 'wharf', 'herbs')   # interiores com piso de pedra ou ladrilho
+PAVED = ('ce_aqua', 'ce_water', 'ce_bike', 'bill', 've_diglett', 've_fish', 've_ferry', 'vr_forge', 'pw_museum', 'pw_mason', 'lab', 'mill', 'baker', 'archive', 'beacon', 'wharf', 'herbs')   # interiores com piso de pedra ou ladrilho
 STRIDE = .34      # volume dos passos em relação aos efeitos
 
 
@@ -22,13 +22,13 @@ def place(g):
     """Tema do lugar em que Kaio está."""
     from vale.world import east, vale
     if g.area or g.room:
-        return 'cidade'
+        return {'ce': 'cerulean', 'bi': 'cerulean', 've': 'porto'}.get((g.room or '')[:2], 'cidade')
     if vale.here(g.pos):
         name = vale.region(g.pos)
         inner = vale.area(g.pos)
         if inner:
             return inner.theme
-        return 'cidade' if name in TOWNS else 'cedros'
+        return TOWNS.get(name, 'cedros')
     return 'gruta' if east.inside(g.pos) else 'cedros'
 
 

@@ -39,7 +39,7 @@ apart([options.key_rect(i) for i in range(len(options.controls.ACTIONS))] + [opt
 apart([options.OptionsMenu.row_rect(i) for i in range(len(options.ROWS))] + [options.BACK], 'opcoes')
 apart([jobs.row(i) for i in range(3)] + [jobs.tab(i) for i in range(3)] + [jobs.CLOSE], 'contratos')
 apart([shop.PokeMart.row_rect(i) for i in range(shop.ROWS_PER_PAGE)] + [shop.TAB_BUY, shop.TAB_SELL, shop.PAGE_PREV, shop.PAGE_NEXT, shop.CLOSE], 'loja')
-assert atlas.row(len(atlas.PLACES)).bottom < atlas.MARK.y and goals.MARK.bottom < goals.SHEET.bottom
+assert max(atlas.row(i).bottom for i in range(len(atlas.PLACES))) < atlas.MARK.y and goals.MARK.bottom < goals.SHEET.bottom
 
 # Teclas separadas do texto e nenhum símbolo sem desenho na fonte.
 assert design.split('Esc    Voltar') == ('Esc', 'Voltar') and design.split('< >    Trocar') == ('< >', 'Trocar')
