@@ -7,9 +7,10 @@ from dataclasses import dataclass
 from typing import Callable
 from vale.gameplay import gear
 from vale.gameplay.duel import TRAINERS, beaten
+from vale.world import depths
 
 SIGHT = 380     # distância em que um selvagem entra nos vistos
-CONTRACTS, TEAM, VETERAN, ROUNDS = 5, 3, 20, 15
+CONTRACTS, TEAM, VETERAN, ROUNDS, ELITE = 5, 3, 20, 15, 50
 
 
 def hidden(g, species):
@@ -87,6 +88,11 @@ def missing_place(g):
     return PLACES[left.index(max(left))][0] if max(left) else None
 
 
+def next_floor(g):
+    """Primeiro andar ainda não visitado, do mais fácil ao mais difícil."""
+    return next((f.name for f in sorted(depths.FLOORS.values(), key=lambda f: f.level) if 'andar_' + f.key not in g.progress.cleared), None)
+
+
 @dataclass(frozen=True)
 class Goal:
     title: str
@@ -129,6 +135,12 @@ GOALS = (
          lambda g: None, 'biceps-flexed', 'veterano', 0, ((gear.slots()['lucky_egg'], 1),)),
     Goal('Mural em dia', 'Conclua quinze contratos em qualquer lugar do Vale.',
          lambda g: (min(ROUNDS, g.progress.journal.finished), ROUNDS), lambda g: None, 'star', 'mural', 400, ((gear.slots()['scope_lens'], 1),)),
+    Goal('Vocação e ofício', 'Escolha uma vocação no nível 10 de treinador e um ofício no nível 15. Tecla F9.',
+         lambda g: (bool(g.progress.journal.vocation) + bool(g.progress.journal.craft), 2), lambda g: None, 'star', 'carreira', 800, ((5, 5),)),
+    Goal('Por dentro da montanha', 'Pise nos quatro andares além do Monte Lua: Galerias, Lago, Cume e Fornalha.',
+         lambda g: (sum('andar_' + k in g.progress.cleared for k in depths.FLOORS), len(depths.FLOORS)), next_floor, 'triangle', 'andares', 3000, ((6, 5),)),
+    Goal('Treinador de elite', 'Chegue ao nível 50 de treinador.',
+         lambda g: (min(ELITE, g.progress.journal.level), ELITE), lambda g: None, 'shield', 'elite', 6000, ((6, 10), (2, 5))),
     Goal('Pokédex do Vale', 'Capture todas as espécies que vivem nos lugares do mapa.',
          lambda g: (len(local(g) & g.progress.caught), len(local(g))), missing_place, 'book-open',
          'pokedex', 1500, ((gear.slots()['leftovers'], 1), (6, 5))),

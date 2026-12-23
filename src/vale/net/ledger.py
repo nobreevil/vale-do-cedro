@@ -6,6 +6,7 @@ barram um arquivo editado, não um jogo modificado com paciência.
 """
 from vale.catalog import get_catalog
 from vale.gameplay import breeding, gear
+from vale.gameplay.contracts import Journal
 from vale.gameplay.pokemon import BOX_CAPACITY, MAX_PARTY, NATURES, NUM_BOXES, STAT_KEYS, default_ivs, xp_for_level
 
 STARTERS = ('pikachu', 'charmander', 'squirtle', 'bulbasaur')
@@ -79,7 +80,7 @@ def fresh(data):
             and q['ivs'] == default_ivs(15) and not q['shiny'] and not q['start_level'] and not q.get('evolved_form')
             and data['pack'] == get_catalog().journey_pack and not any(data['vault']) and not data['stones']
             and not any(data['baits'].values()) and not data['badges'] and not data['cleared']
-            and not data['eggs'] and not data['nursery'] and not data['claimed'] and not q.get('held'))
+            and Journal.load(data['journal']).level == 1 and not data['eggs'] and not data['nursery'] and not data['claimed'] and not q.get('held'))
 
 
 def shinies(data):
@@ -115,6 +116,10 @@ def excess(old, new, seconds, lucky=0):
         return 'O servidor recusou um ganho rápido demais.'
     if shinies(new) > shinies(old) + lucky + FREE_SHINY:
         return 'O servidor recusou um Shiny que ele não viu aparecer.'
+    # O nível do treinador também dá prêmio e força: sobe no mesmo ritmo do resto.
+    a, b = Journal.load(old['journal']), Journal.load(new['journal'])
+    if (b.xp - a.xp > FREE_XP + XP * seconds or sum(b.practice.values()) - sum(a.practice.values()) > FREE_ITEMS + ITEMS * seconds):
+        return 'O servidor recusou um ganho rápido demais.'
     if not set(old['claimed']) <= set(new['claimed']):
         return 'Um prêmio já recebido não volta.'
     return ''

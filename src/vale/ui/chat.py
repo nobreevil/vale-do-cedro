@@ -219,18 +219,21 @@ def fold(head, text):
 
 
 # ----- sobre os jogadores ----------------------------------------------------
-def nameplate(s, at, name, own=False, mate=False, mark=('', 0, '')):
-    """`mark` traz a sigla do clã, a cor dela e o título."""
+def nameplate(s, at, name, own=False, mate=False, mark=('', 0, ''), level=0):
+    """`level` é o nível do treinador e `mark` traz a sigla do clã, a cor dela e o título."""
     x, y = round(at.x), round(at.y)
     tag, color, title = mark
     if title:
         label(s, x, y, title, 12, SOFT)
         y -= 14
     side = width(f'[{tag}] ', 15, True) if tag else 0
-    x -= (side + width(name, 15, True)) // 2
+    more = width(f'  {level}', 13) if level else 0
+    x -= (side + width(name, 15, True) + more) // 2
     if tag:
         label(s, x, y, f'[{tag}]', 15, COLORS[color], 'midleft', True)
     label(s, x + side, y, name, 15, GOLD if own else JADE if mate else PAPER, 'midleft', True)
+    if level:
+        label(s, x + side + width(name, 15, True), y, f'  {level}', 13, SOFT, 'midleft')
 
 
 def talk(s, said, panels=()):
@@ -280,7 +283,7 @@ def field(g, s):
         if near.collidepoint(at):
             head = at - V(0, crown(q.state['m'], q.hero))
             if not any(r.collidepoint(head) for r in panels):
-                nameplate(s, head, q.name, mate=q.name in net.ties.mates, mark=net.realm.mark(q.id))
+                nameplate(s, head, q.name, mate=q.name in net.ties.mates, mark=net.realm.mark(q.id), level=q.state['n'])
             said.append((head - V(0, 8), q.text, net.t - q.said))
         if q.pet and q.state['a'] and not q.state['m'] and (g.t - q.busy < 5 or q.state['h'] < 100):
             by = q.pet_pos - g.cam
@@ -288,7 +291,7 @@ def field(g, s):
                 ux.tag(s, by, q.pet.rig.tag, q.form.capitalize(), q.state['h'] / 100, ux.hover_actor(g, by, q.pet))
     if not g.hidden:
         head = g.pos - g.cam - V(0, crown(g.field.mode, g.hero))
-        nameplate(s, head, net.name, True, mark=net.realm.mark(net.id))
+        nameplate(s, head, net.name, True, mark=net.realm.mark(net.id), level=g.progress.journal.level)
         said.append((head - V(0, 8), net.text, net.t - net.said))
     talk(s, said, panels)
 

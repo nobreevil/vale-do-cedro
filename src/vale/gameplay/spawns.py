@@ -250,12 +250,15 @@ class SpawnManager:
                 continue
             cur = g.hp if sp is self.selected else sp.hp
             spos = g.foe if sp is self.selected else sp.pos
+            if sp is not self.selected and spos.distance_squared_to(g.pos) > radius ** 2:
+                continue            # longe: nem vale a pena olhar o lugar
             out.append({'kind': 'spawn', 'obj': sp, 'species': sp.species, 'level': sp.level, 'hp': cur,
                         'max_hp': sp.max_hp, 'shiny': sp.shiny, 'pos': spos, 'dist': spos.distance_to(g.pos),
                         'selected': sp is self.selected, 'aggro': sp.aggro, 'engaged': sp.engaged or bool(sp.remote and sp.flags & 2),
                         'boss': bool(getattr(sp, 'is_boss', False))})
         from vale.world.east import inside
-        out = [e for e in out if inside(e['pos'])==inside(g.pos) and (e['dist'] <= radius or (e['selected'] and g.active))]
+        here = inside(g.pos)
+        out = [e for e in out if inside(e['pos']) == here and (e['dist'] <= radius or (e['selected'] and g.active))]
         out.sort(key=lambda e: e['dist'])
         return out[:limit]
 

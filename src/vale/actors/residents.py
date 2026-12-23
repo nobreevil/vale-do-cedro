@@ -277,7 +277,50 @@ def naturalist(s, y):
             lambda r, g, b: (r * .8, b * .92, g * .62))
 
 
+def florist(s, y):
+    # Viajante de cabelo escuro, macacão lilás e avental azul.
+    recolor(s, (24, y, 92, y + 51), lambda r, g, b: r > g * 1.72 and g < 125,
+            lambda r, g, b: (r * .38, r * .34, r * .5))
+    recolor(s, (28, y + 46, 90, y + 90), lambda r, g, b: g > b * 1.45 and r < g * 1.3 and r < 178,
+            lambda r, g, b: (r * .95, g * .62, g * 1.15 + 12))
+
+
+def sailor(s, y):
+    # Viajante do litoral: colete claro e gorro vinho.
+    recolor(s, (28, y + 40, 90, y + 84), lambda r, g, b: r > 120 and g > r * .55 and b < g * .55,
+            lambda r, g, b: (r * .8, r * .86, r * .9))
+    recolor(s, (28, y, 90, y + 36), lambda r, g, b: b > r * 1.15 and b > g * 1.1,
+            lambda r, g, b: (b * 1.3, r * .7, g * .8))
+
+
+def scholar(s, y):
+    # Viajante de cachecol vermelho.
+    recolor(s, (24, y + 40, 92, y + 88), lambda r, g, b: b > r * 1.12,
+            lambda r, g, b: (b * 1.6 + 30, r * .7, g * .6))
+
+
+def rambler(s, y):
+    # Chapéu azul-claro e colete vermelho.
+    recolor(s, (28, y, 90, y + 37), lambda r, g, b: r > 95 and .62 < g / r < .87 and b < r * .62 and g > b * 1.25,
+            lambda r, g, b: (b * .9, g * .85, r))
+    recolor(s, (40, y + 53, 76, y + 76), lambda r, g, b: g > b * 1.38 and g > r * .86,
+            lambda r, g, b: (r + 60, g * .4, b * .6))
+
+
+def surveyor(s, y):
+    # Capacete branco e roupa verde de quem mede as trilhas.
+    recolor(s, (24, y, 92, y + 37), lambda r, g, b: r > 120 and g > r * .5 and b < g * .55,
+            lambda r, g, b: (r * .95, r * .96, r * .97))
+    recolor(s, (28, y + 40, 90, y + 79), lambda r, g, b: 60 < r < 172 and r > b * 1.25,
+            lambda r, g, b: (r * .62, g * 1.12, b * .9))
+
+
 OUTFITS = {
+    "duda": ("gardener", florist, True),
+    "breno": ("angler", sailor, True),
+    "celia": ("geologist", scholar, True),
+    "otto": ("scout", rambler, True),
+    "nilo": ("miner", surveyor, True),
     "courier": ("scout", apprentice, True),
     "vendor": ("guide", peddler, False),
     "climber": ("angler", mountaineer, True),
@@ -304,5 +347,6 @@ def resident_rigs():
             gait_frames=12,
         )
         for key, (height, rate, speed, *_) in dict(PEOPLE, courier=(66, 20, 43), vendor=(70, 15, 38), climber=(74, 19, 48), nico=(66, 24, 60),
-                                                  lara=(72, 17, 50), tadeu=(76, 16, 44), ivo=(74, 18, 46), dalia=(73, 18, 48)).items()
+                                                  lara=(72, 17, 50), tadeu=(76, 16, 44), ivo=(74, 18, 46), dalia=(73, 18, 48),
+                                                  duda=(72, 18, 74), breno=(74, 16, 72), celia=(73, 17, 78), otto=(66, 22, 80), nilo=(76, 16, 70)).items()
     }

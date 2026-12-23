@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pygame import Vector2 as V
 from vale.gameplay.combat import PSY
-from vale.gameplay import rules
+from vale.gameplay import career, rules
 from vale.gameplay.rules import DELAYS, IMMUNE, INFLICTS, PET_TIME, WINDUP
 from vale.gameplay.skills import BOOKS, COLORS, CONTACT
 
@@ -95,6 +95,7 @@ def held(g):
 
 def echoes(g):
     """Resolve os golpes anteriores do selvagem que ainda não chegaram."""
+    safe = not g.exposed
     for blow in list(g.foe_blows):
         with lens(g, blow):
             if g.foe_sound and g.t - g.pulse >= g.foe_delay:
@@ -105,6 +106,10 @@ def echoes(g):
                 g.foe_strike()
         if not g.active or not g.hp:
             g.foe_blows = []
+            return
+        if safe and g.exposed:      # o último parceiro caiu: o golpe em preparo perdeu o aviso e não vale contra o treinador
+            g.counter, g.foe_blows = False, []
+            g.telegraphs.clear()
             return
     g.foe_blows = [b for b in g.foe_blows if g.t - b['pulse'] < b['foe_delay'] + b['foe_move'].duration]
 
@@ -150,7 +155,8 @@ def prick(g, shot):
     af, al, ast = g._tactical_stats(False)
     df, dl, dst = g._tactical_stats(True)
     res = compute_damage(rules.JAB_POWER, shot.element, 'special' if shot.element == 'water' else 'physical', af, al, ast, df, dst,
-                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False, foe_held=g.progress.instance().held)
+                         weather_rain=0 if g.sheltered else g.weather.rain, rng=g.roll, defender_level=dl, wild=True, force_crit=False, foe_held=g.progress.instance().held,
+                         boost=career.guard(g.progress.journal, shot.element))
     damage = round(res.amount * .5) if g.t < g.guard_until else res.amount
     g.life = max(0, g.life - damage)
     if damage:
@@ -270,7 +276,8 @@ def land(g):
     rain = 0 if g.sheltered else g.weather.rain
     res = compute_damage(power, move.element, move_category(move), af, al, ast, df, dst,
                          weather_rain=rain, attacker_burned=g.statuses.has('foe', 'burn', g.t), rng=g.roll,
-                         defender_level=dl, wild=True, foe_held=g.progress.instance().held)
+                         defender_level=dl, wild=True, foe_held=g.progress.instance().held,
+                         boost=career.guard(g.progress.journal, move.element))
     from vale.gameplay import mob
     damage = max(1, round(res.amount * mob.share(g) * (.5 if g.t < g.guard_until else 1))) if res.amount else 0
     g.life = max(0, g.life - damage)
@@ -307,7 +314,7 @@ def provoke(g, spawns):
         return
     near = []
     for sp in spawns.spawns:
-        if sp is spawns.selected or not sp.alive or not sp.ai.profile.notice or g.sleeping(sp.actor):
+        if sp is spawns.selected or not sp.alive or not sp.ai.profile.notice or sp.pos.distance_squared_to(g.pos) > 810000 or g.sleeping(sp.actor):
             continue
         dist = min(sp.pos.distance_to(pt) for pt in g.bait)
         if dist < sp.ai.profile.notice and inside(sp.pos) == inside(g.pos):
@@ -318,6 +325,6 @@ def provoke(g, spawns):
     if near and g.ai.state not in ('Alerta', 'Retorno'):
         sp = min(near, key=lambda e: e[0])[1]
         spawns.focus(g, sp)
-        from vale.world import moon, vale
-        way = 'Afaste-se' if inside(g.pos) and vale.region(g.pos) != moon.NAME else 'Volte à trilha'
+        inner = inside(g.pos)
+        way = 'Afaste-se' if inner and not getattr(inner, 'key', '') else 'Volte à trilha'
         g.msg(f'{sp.species.capitalize()} está em alerta!   •   {way} ou prepare-se')

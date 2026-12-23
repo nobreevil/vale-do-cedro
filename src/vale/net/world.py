@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from random import Random
 
 from vale.engine.sky import DAY_SECONDS, NEXT
-from vale.gameplay import rules
+from vale.gameplay import career, rules
 from vale.net.protocol import clean_folk, clean_look, clean_state, clean_text
 from vale.net import arena, clans, events, feats, friends, market, orders, social
 from vale.net.referee import LEASH, Hands, Steps, gap
@@ -116,7 +116,7 @@ class World:
             if state is None:
                 return False
             if state != me.state:
-                if not me.steps.allow(state, self.t):
+                if not me.steps.allow(state, self.t, career.pace(me.hands.journal)):
                     if self.t - me.pulled > 1:
                         me.pulled = self.t
                         me.send(dict(t='back', p=me.steps.pos))

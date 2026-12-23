@@ -204,6 +204,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Fachadas, ruas, praças, orla, mobília, árvores, luzes e todos os interiores das duas cidades, e o trailer do Acampamento. Substitui a aparência de vila antiga e as salas de madeira escura.
 - Como verificar. Executar `tests/test_cidades.py`, `tests/test_vale.py` e `tests/test_nightlife.py`, e comparar com `previews/cidades-modernas.mp4`.
 
+### Progresso e mundo, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Pode"): nível do treinador, hunts para níveis altos, andares e mundo menos vazio.
+- Alcance. Quatro andares ligados ao Monte Lua (níveis 22 a 100), doze contratos, nível, vocação e ofício do treinador, viajantes nas estradas e terminais nas cidades. As cidades novas vêm no pacote seguinte, com desenhos do usuário.
+- Como verificar. Executar `tests/test_depths.py` e `tests/test_career.py` e comparar com `previews/progresso-e-mundo.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

@@ -75,6 +75,8 @@ Manter as restrições de forma. Squirtle não transporta o treinador. Wartortle
 
 ### Critérios de balanceamento
 
+Além do nível 18 a caça segue nos andares da montanha: Galerias Fundas (22 a 34), Lago Cristalino (38 a 50), Cume (54 a 72) e Fornalha (78 a 100). Eles são opcionais e não fazem parte dos capítulos.
+
 Kaio e o parceiro ativo recebem a mesma XP. Kaio começa no nível 1, inclusive em saves antigos, que mantêm o nível dos Pokémon. Trocar de parceiro preserva a XP do treinador. Uma vitória sobre Stantler rende 60 XP e sobre Geodude rende de 85 a 110 XP conforme o nível. A captura vale 75 XP e não conta como vitória nos contratos.
 
 Para levar o inicial do nível 5 ao 13 são necessários 2.000 XP. Três opções em Pallet são 34 vitórias sobre Stantler, 24 vitórias com oito contratos de 75 XP ou 19 rondas de 110 XP. O jogador pode misturar as três atividades.

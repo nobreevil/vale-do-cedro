@@ -11,7 +11,7 @@ SHEET = pg.Rect(204, 28, 692, 606)
 
 
 def row(i):
-    return pg.Rect(205, 82 + 38 * i, 690, 37)
+    return pg.Rect(205, 80 + 31 * i, 690, 30)
 
 
 def show(g):
@@ -93,16 +93,16 @@ def draw(g, s):
         owed = ok and records.owed(g, q)
         have, need = q.count(g)
         hot(s, r, on, r.collidepoint(g.cursor))
-        symbol(s, 'check' if ok else q.icon, r.x + 32, r.centery, 21, JADE if ok else GOLD if q is now else MUTED)
-        label(s, r.x + 60, r.y + 12, q.title, 17, MUTED if ok else PAPER, 'midleft', True)
-        label(s, r.x + 60, r.y + 28, q.detail, fit(q.detail, 500, 14, False), MUTED if ok else SOFT, 'midleft')
+        symbol(s, 'check' if ok else q.icon, r.x + 32, r.centery, 19, JADE if ok else GOLD if q is now else MUTED)
+        label(s, r.x + 60, r.y + 8, q.title, 16, MUTED if ok else PAPER, 'midleft', True)
+        label(s, r.x + 60, r.y + 22, q.detail, fit(q.detail, 500, 13, False), MUTED if ok else SOFT, 'midleft')
         if owed:
             label(s, r.right - 18, r.centery, 'Prêmio', 16, GOLD, 'midright', True)
         elif ok:
             label(s, r.right - 18, r.centery, 'Concluído', 14, JADE, 'midright')
         elif need > 1:
-            label(s, r.right - 18, r.y + 12, f'{have}/{need}', 15, PAPER, 'midright', True)
-            meter(s, r.right - 98, r.y + 25, 80, 7, have / need, GOLD)
+            label(s, r.right - 18, r.y + 9, f'{have}/{need}', 15, PAPER, 'midright', True)
+            meter(s, r.right - 98, r.y + 20, 80, 6, have / need, GOLD)
         elif q is now:
             label(s, r.right - 18, r.centery, 'Agora', 15, GOLD, 'midright', True)
         rule(s, r.x + 16, r.bottom, r.w - 32)

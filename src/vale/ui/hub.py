@@ -3,11 +3,11 @@ import pygame as p
 from vale import controls
 from vale.gameplay import economy, party, records
 from vale.ui import focus
-from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, caption, card, footer, label, meter,
+from vale.ui.design import (BLUE, C, GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, caption, card, fit, footer, label, meter,
                             paragraph, poly, portrait, rule, shade, symbol, tint)
 
 ROWS = (('back', 'gear', 'Voltar ao jogo', p.K_ESCAPE), ('sheet', 'cap', 'Equipe', p.K_y), ('bag', 'bag', 'Mochila', p.K_i),
-        ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j),
+        ('dex', 'pokedex', 'Pokédex', p.K_TAB), ('map', 'map', 'Mapa', p.K_m), ('goals', 'goals', 'Objetivos', p.K_j), ('career', 'cap', 'Carreira', p.K_F9),
         ('people', 'cap', 'Jogadores', p.K_r), ('world', 'map', 'Mundo online', p.K_F7), ('look', 'cap', 'Aparência', None), ('secret', 'gear', 'Trocar senha', None), ('jobs', 'jobs', 'Contratos', p.K_l), ('field', 'boot', 'Exploração', p.K_x), ('options', 'gear', 'Configurações', p.K_o),
         ('keys', 'claw', 'Teclas e controle', None))
 
@@ -16,11 +16,11 @@ def items(g):
     """Dentro do Centro antigo só valem as opções que não abrem telas do campo."""
     if g.area:
         return [q for q in ROWS if q[0] in ('back', 'options', 'keys')]
-    return [q for q in ROWS if (g.net or q[0] not in ('people', 'secret', 'world')) and not (g.legacy and q[0] in ('goals', 'jobs', 'field', 'sheet'))]
+    return [q for q in ROWS if (g.net or q[0] not in ('people', 'secret', 'world')) and not (g.legacy and q[0] in ('goals', 'career', 'jobs', 'field', 'sheet'))]
 
 
 def row(i):
-    return p.Rect(58 - round(i * 3.7), 108 + 37 * i, 330, 35)
+    return p.Rect(58 - round(i * 3.5), 104 + 35 * i, 330, 33)
 
 
 def choose(g, i):
@@ -91,7 +91,7 @@ def pause(g, s):
             p.draw.circle(s, C(RED), (r.x + 46, r.y + 8), 5)
         label(s, r.x + 60, r.centery - 1, text, 24, INK if on else PAPER, 'midleft', True, True)
         if k:
-            name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab', p.K_F7: 'F7'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()
+            name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab', p.K_F7: 'F7', p.K_F9: 'F9'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()
             label(s, r.right - 14, r.centery, name, 16, '7a5608' if on else MUTED, 'midright', True)
     # Cartão do treinador
     x, w = 520, 540
@@ -102,11 +102,11 @@ def pause(g, s):
     minute = int(g.hour * 60)
     there = '' if not g.net else ', sem conexão' if not g.net.on else f', {g.net.count} no Vale agora' if g.net.count > 1 else ', só você no Vale'
     label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}h{minute % 60:02}{there}', 17, SOFT, 'midleft')
-    facts = [('Moedas', economy.coins(pr)), ('Insígnias', f'{len(pr.badges)} / 8'), ('Contratos', pr.journal.finished),
+    facts = [('Treinador', f'Nv. {pr.journal.level}'), ('Moedas', economy.coins(pr)), ('Insígnias', f'{len(pr.badges)} / 8'), ('Contratos', pr.journal.finished),
              ('Capturados', len(pr.caught) if pr.starter else len(pr.instances))]
     for i, (name, value) in enumerate(facts):
-        xx = x + 160 + 98 * i
-        label(s, xx, 160, value, 26, GOLD, 'midleft', True, True)
+        xx = x + 160 + 80 * i
+        label(s, xx, 160, value, fit(str(value), 74, 26, tall=True), GOLD, 'midleft', True, True)
         label(s, xx, 184, name, 14, MUTED, 'midleft')
     label(s, x, 268, 'Equipe', 24, PAPER, 'midleft', True, True)
     rule(s, x, 288, w)

@@ -36,7 +36,9 @@ mat = p.surfarray.pixels2d(W.mask).T
 field = water.field()
 assert field.shape == mat.shape
 low = field & 127
-assert (low[mat == 3] > water.LAND).all()
+lava = np.zeros(mat.shape, bool)
+lava[2560 + 16 * 32:2560 + 47 * 32, 1024 + 97 * 32:] = True      # Fornalha
+assert (low[(mat == 3) & ~lava] > water.LAND).all() and (mat[lava] == 3).any() and not (low[lava & (mat == 3)] > water.LAND).any()
 assert set(np.unique(mat[(field > 0) & (low <= water.LAND)])) == {0}
 
 for place in ((31.5, 16), (20, 31), (84, -54)):

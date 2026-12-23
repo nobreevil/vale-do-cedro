@@ -5,7 +5,7 @@ from random import Random
 import pygame as p
 from pygame import Vector2 as V
 from vale.catalog import get_catalog
-from vale.gameplay import evolution, gear
+from vale.gameplay import career, evolution, gear
 
 POKEBALL_IDX = 0
 POTION_IDX = 1
@@ -126,10 +126,11 @@ def use_item(g, item_idx: int) -> tuple[bool, str]:
             return False, 'Cure no Centro Pokémon primeiro.'
         if g.life >= pr.max_hp:
             return False, 'Vida já está cheia.'
-        heal = max(60, round(pr.max_hp * 0.35))
+        heal = round(max(60, pr.max_hp * 0.35) * career.skill(pr.journal, 'medico'))
         gained = min(heal, pr.max_hp - g.life)
         g.life += gained
         pr.pack[POTION_IDX] -= 1
+        career.learn(g, 'medico', 2)
         pr.save()
         g.audio('heal')
         if hasattr(g, 'statuses'):
@@ -169,6 +170,7 @@ def use_item(g, item_idx: int) -> tuple[bool, str]:
                     g.statuses.clear('pet')
                     break
         pr.pack[BERRY_IDX] -= 1
+        career.learn(g, 'medico')
         pr.save()
         g.audio('clinic1')
         label = f'+{healed} HP • +20% Cap.' if healed else '+20% Captura!'
@@ -203,13 +205,14 @@ def collect_loot(g, drop: LootDrop) -> str:
     drop.collected = True
     parts = []
     if drop.coins:
-        found = round(drop.coins * gear.of(g.progress.instance().held, 'coins'))
+        found = round(drop.coins * gear.of(g.progress.instance().held, 'coins') * career.skill(g.progress.journal, 'coletor'))
         g.progress.pack[COIN_IDX] += found
         parts.append(f'+{found} moedas')
     names = get_catalog().item_names
     for idx, qty in drop.items:
         g.progress.pack[idx] += qty
         parts.append(f'+{qty} {names[idx]}')
+    career.learn(g, 'coletor')
     g.progress.save()
     msg = ' • '.join(parts)
     if msg:

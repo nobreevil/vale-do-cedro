@@ -22,8 +22,15 @@ LIP = CAVE.y + 660
 
 
 def inside(q):
-    if vale.here(q):return bool(vale.area(q))
+    """Interior em que o ponto está, ou False na rua. Dois pontos estão juntos quando os valores são iguais."""
+    if vale.here(q):return vale.area(q) or False
     return q.x >= CAVE.x and q.y < LIP
+
+
+def roofed(q):
+    """Lugar sem céu: sem chuva, sem montaria e com a luz de dentro."""
+    a = inside(q)
+    return bool(a) and not getattr(a, 'sky', False)
 
 
 def waterfall_specs():

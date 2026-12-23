@@ -591,7 +591,8 @@ class Growth:
     def gain(self, amount):
         before = self.form, self.level, self.skills, self.max_hp
         inst = self.instances[self.key]
-        inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
+        if self.level < 100:
+            inst.xp_total = min(1_000_000, inst.xp_total + int(amount))
         self.total[self.key] = inst.xp_total
         self.refresh()
         if (not inst.shiny) and not gear.of(inst.held, 'still', False) and self.level > before[1]:

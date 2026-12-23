@@ -5,7 +5,7 @@ from math import sin
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import ASSETS_DIR
-from vale.world import vale
+from vale.world import areas, depths, vale
 from vale.ui.design import (GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, button, card, fit, heading, hot, label,
                             portrait, rule, shade, sheet, width)
 
@@ -22,6 +22,7 @@ PLACES = [
     ('Acampamento do Sopé', (45, -66), ('door', 'r3_care'), ()),
     ('Monte Lua', (57, -70.6), ('spot', (54, -65.8)),
      ('lua_galeria', 'lua_pedreira', 'lua_cogumelos', 'lua_revoada', 'lua_golbat', 'lua_roda')),
+    *((f.name, (57, -70.6), ('floor', f.key), tuple(f.hunts)) for f in depths.FLOORS.values()),
     ('Encostas da Rota 2', (13, -48), ('spot', (13, -47)), ('pw_pedra', 'pw_areia')),
     ('Floresta de Viridian', (26, -37), ('spot', (30, -36)), ('vf_casulo', 'vf_flores', 'vf_ninho', 'vf_colmeia')),
     ('Rota 2', (43, -26), ('spot', (43, -25)), ('r2_folhas', 'r2_moita')),
@@ -34,7 +35,7 @@ PLACES = [
 
 
 def row(i):
-    return pg.Rect(596, 134 + 24 * i, 370, 22)
+    return pg.Rect(596, 130 + 18 * i, 370, 18)
 
 
 def screen(pos):
@@ -46,8 +47,10 @@ def screen(pos):
     return V(MAP.x + (u.x + .5 - BOUNDS[0]) * CELL, MAP.y + (u.y + .5 - BOUNDS[1]) * CELL)
 
 
-def target(i):
+def target(i, pos=None):
     kind, at = PLACES[i][2]
+    if kind == 'floor':
+        return depths.toward(at, pos)
     return vale.door(at) if kind == 'door' else vale.point(*at)
 
 
@@ -74,7 +77,7 @@ def mark(g):
         g.trip = None
         g.audio('dismiss')
         return
-    g.trip = Route(name, target(g.atlas))
+    g.trip = Route(name, target(g.atlas, g.pos))
     close(g)
     g.audio('accept')
     from vale.gameplay import tutorial
@@ -106,7 +109,7 @@ def click(g, q):
         if row(i).collidepoint(q):
             return mark(g) if g.atlas == i else select(g, i)
     if MAP.collidepoint(q):
-        near = min(range(len(PLACES)), key=lambda i: screen(vale.point(*PLACES[i][1])).distance_to(q))
+        near = min((i for i in range(len(PLACES)) if PLACES[i][2][0] != 'floor'), key=lambda i: screen(vale.point(*PLACES[i][1])).distance_to(q))
         select(g, near)
 
 
@@ -142,9 +145,12 @@ def draw(g, s):
         pg.draw.circle(s, '#101d33', screen(vale.door(shop)) - V(0, 5), 6)
         pg.draw.circle(s, '#4aa8ff', screen(vale.door(shop)) - V(0, 5), 4)
     s.set_clip(None)
-    for i, (name, at, _, _) in enumerate(PLACES):
+    for i, (name, at, way, _) in enumerate(PLACES):
         q = screen(vale.point(*at))
         on = i == g.atlas
+        if way[0] == 'floor' or on is False and PLACES[g.atlas][1] == at:      # andares dividem o rótulo da montanha
+            if not on:
+                continue
         w = width(name, 14, True) + 14
         q.x = max(MAP.left + w / 2, min(MAP.right - w / 2, q.x))
         card(s, q.x - w / 2, q.y - 10, w, 20, GOLD if on else INK, 0, 255 if on else 190)
@@ -181,7 +187,7 @@ def draw(g, s):
         r = row(i)
         on = i == g.atlas
         hot(s, r, on, r.collidepoint(g.cursor))
-        label(s, r.x + 14, r.centery, name, 16, PAPER, 'midleft', on)
+        label(s, r.x + 14, r.centery, name, 15, PAPER, 'midleft', on)
         note = 'Você está aqui' if i == here else 'Destino' if g.trip and g.trip.name == name else ''
         label(s, r.right - 12, r.centery, note, 14, JADE if i == here else GOLD, 'midright')
     y = row(len(PLACES)).y + 8
@@ -293,8 +299,30 @@ def straight(a, b, wide=0):
     return all(free(a.lerp(b, i / n) + side * ((0, 1, -1)[i % 3] if i < n else 0)) for i in range(1, n + 1))
 
 
+def relay(g):
+    """Destino em outro andar: a seta para na passagem e segue do outro lado (`follow`)."""
+    i = next((i for i, q in enumerate(PLACES) if q[0] == g.trip.name), None)
+    return i is not None and PLACES[i][2][0] == 'floor' and vale.region(g.pos) != g.trip.name
+
+
+def follow(g):
+    """Kaio mudou de andar: refaz o caminho até o destino marcado."""
+    if not g.trip:
+        return
+    i = next((i for i, q in enumerate(PLACES) if q[0] == g.trip.name), None)
+    if i is None or PLACES[i][2][0] != 'floor':
+        return
+    if vale.region(g.pos) == g.trip.name:
+        g.msg(f'Você chegou   •   {g.trip.name}')
+        g.trip = None
+    else:
+        g.trip = Route(g.trip.name, target(i, g.pos))
+
+
 def step(g):
     if g.trip and not g.room and g.pos.distance_to(g.trip.goal) < 100:
+        if relay(g):
+            return
         g.msg(f'Você chegou   •   {g.trip.name}')
         g.audio('accept')
         g.trip = None
@@ -309,4 +337,4 @@ def field(g, s):
         way = g.trip.ahead(g.pos) - g.pos
         start = None if inside else g.trip.start(g.pos)
         if way.length() > 1:
-            pointer(g, s, way, 'Saída' if inside else f'{g.trip.steps.get(start, 0)} passos')
+            pointer(g, s, way, f'{g.trip.steps.get(start, 0)} passos' if not inside else g.trip.name if vale.area(g.pos) is g.trip.inner else 'Saída')

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from test_mob import group
 from vale.game import V, p
-from vale.gameplay import economy, mob, peril, session
+from vale.gameplay import career, economy, mob, peril, session
 from vale.net import ledger
 from vale.world import vale
 
@@ -33,9 +33,9 @@ def run(g, seconds, d=None, test=lambda: False):
 g, pack = group(count=1)
 g.progress.add_captured('oddish', 9)
 drop(g)
-assert not g.exposed and g.whiteout_age is None and g.vigor == peril.TOP
+assert not g.exposed and g.whiteout_age is None and g.vigor == career.VIGOR
 run(g, 5)
-assert g.vigor == peril.TOP
+assert g.vigor == career.VIGOR
 
 # Sem ninguém: o selvagem mira em Kaio, com o aviso de sempre.
 g, pack = group(count=1)
@@ -45,7 +45,7 @@ g.progress.total['squirtle'] += 60
 g.progress.refresh()
 level, xp, need = g.progress.level, g.progress.instances['squirtle'].xp_total, g.progress.need
 drop(g)
-assert g.exposed and g.active and g.whiteout_age is None and g.vigor == peril.TOP
+assert g.exposed and g.active and g.whiteout_age is None and g.vigor == career.VIGOR
 fell = g.t
 run(g, 1.1)
 assert 0 < peril.recalled(g) < 1
@@ -53,9 +53,9 @@ g.draw()      # o parceiro caído volta para a Pokébola
 assert run(g, 8, test=lambda: g.telegraphs)
 assert g.t - fell >= peril.WARNING - .05 and peril.recalled(g) == 1 and g.telegraphs[0].center.distance_to(g.pos) < 1 and g.telegraphs[0].impact - g.t > .8
 g.draw()
-g.foe_jab, g.foe_shots, g.vigor = g.t + 99, [], peril.TOP     # só o golpe com aviso
-assert run(g, 3, test=lambda: g.vigor < peril.TOP)
-hit = peril.TOP - g.vigor
+g.foe_jab, g.foe_shots, g.vigor = g.t + 99, [], career.VIGOR     # só o golpe com aviso
+assert run(g, 3, test=lambda: g.vigor < career.VIGOR)
+hit = career.VIGOR - g.vigor
 assert peril.LEAST <= hit <= peril.MOST and g.whiteout_age is None
 g.draw()
 assert 'Esquivar' in __import__('vale.ui.interface', fromlist=['x']).message(g, True, True)
@@ -77,7 +77,7 @@ assert '100 moedas' in peril.bill(g.loss)
 g.draw()
 run(g, 3)
 g.draw()
-assert g.vigor == peril.TOP and g.life == g.progress.max_hp and not g.active and g.loss is None and '100 moedas' in g.note
+assert g.vigor == career.VIGOR and g.life == g.progress.max_hp and not g.active and g.loss is None and '100 moedas' in g.note
 assert g.pos.distance_to(vale.door(vale.nearest(g.pos)[1])) < 5
 run(g, 2)
 assert g.progress.pack[economy.COIN_IDX] == 900, 'cobra uma vez só'

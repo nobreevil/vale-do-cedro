@@ -83,8 +83,10 @@ def cast(s,q,img,anchor,vector,alpha):
  s.blit(layer,(round(q.x-offx),round(q.y-offy)))
 
 def underground(pos):
- from vale.world import areas,vale
- return vale.here(pos) and vale.area(pos) is areas.LUA
+ """Gruta com luz própria em que o ponto está, ou None."""
+ from vale.world import vale
+ inner=vale.area(pos) if vale.here(pos) else None
+ return inner if inner and inner.key and inner.cave else None
 
 @lru_cache(4)
 def _air(size):return p.Surface(size)
@@ -107,10 +109,13 @@ class Lighting:
    self.base=tuple(round(c+(target-c)*shelter) for c,target in zip(self.base,(238,235,255)))
    self.night*=1-shelter
    self.sunset*=1-shelter
-  # O Monte Lua tem luz própria e não muda com o céu.
+  # O Monte Lua e os andares fundos têm luz própria e não mudam com o céu.
   self.moon=underground(g.pos)
   if self.moon:
-   self.base,self.fog,self.night,self.sunset=(98,96,140),(5,4,12),1,0
+   from vale.world import depths
+   floor=depths.FLOORS.get(self.moon.key)
+   self.base,self.fog=depths.AIR[floor.mood] if floor else ((98,96,140),(5,4,12))
+   self.night,self.sunset=1,0
   msize=(s.get_width()//4,s.get_height()//4)
   lmap=_LIGHTMAP_CACHE.get(msize)
   if lmap is None:

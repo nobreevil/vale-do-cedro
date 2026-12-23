@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pygame import Vector2 as V
 
 from vale.engine import faint
-from vale.gameplay import capture, rules
+from vale.gameplay import capture, career, rules
 from vale.gameplay.combat import fade
 
 REACH = 420         # até onde Kaio lança
@@ -95,7 +95,7 @@ def pick(g, pt):
 
 def odds(g, body, ball, berry=False):
     from vale.gameplay import tutorial
-    chance = rules.body_chance(ball, body.species, berry, body.status, body.shiny)
+    chance = rules.body_chance(ball, body.species, berry, body.status, body.shiny, career.skill(g.progress.journal, 'rastreador'))
     # Na aula de Carvalho a primeira captura quase sempre dá certo.
     return max(.85, chance) if tutorial.active(g) and not g.net else chance
 
@@ -180,6 +180,7 @@ def settle(g, b):
     name = b.species.capitalize()
     if not q.mine:
         return
+    career.learn(g, 'rastreador', 3 if q.won else 1)
     if not q.won:
         g.catch_chain = 0
         g.popup(b.pos - V(0, 52), 'ESCAPOU', 'ffa896', 16, .9)

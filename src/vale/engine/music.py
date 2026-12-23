@@ -9,7 +9,7 @@ import pygame as p
 
 PLACE, FIGHT = 3, 5
 RESERVED, CHANNELS = 6, 20
-LEVEL = dict(cedros=.51, cidade=.44, gruta=.5, lua=.48, batalha=.47, treinador=.47, ginasio=.42)
+LEVEL = dict(cedros=.51, cidade=.44, gruta=.5, lua=.48, lago=.48, cume=.47, fornalha=.46, batalha=.47, treinador=.47, ginasio=.42)
 BATTLES = ('batalha', 'treinador')
 TOWNS = ('Pallet', 'Viridian', 'Pewter')
 HOLD = 2.6        # segundos sem inimigos antes de a música do lugar voltar

@@ -31,5 +31,33 @@
     "geodude": "mine",
     "paras": "mushrooms",
     "clefairy": "moonlight"
+  },
+  "fundas": {
+    "graveler": "deep",
+    "parasect": "deep",
+    "sandslash": "deep",
+    "machoke": "deep",
+    "onix": "deep"
+  },
+  "lago": {
+    "golduck": "ice",
+    "dewgong": "ice",
+    "cloyster": "ice",
+    "starmie": "ice",
+    "lapras": "ice"
+  },
+  "cume": {
+    "fearow": "summit",
+    "kangaskhan": "summit",
+    "machamp": "summit",
+    "alakazam": "summit",
+    "dragonite": "summit"
+  },
+  "forno": {
+    "rapidash": "magma",
+    "magmar": "magma",
+    "golem": "magma",
+    "rhydon": "magma",
+    "arcanine": "magma"
   }
 }

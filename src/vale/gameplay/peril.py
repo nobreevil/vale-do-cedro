@@ -5,9 +5,8 @@ das moedas e da experiência do nível atual e acorda no Centro. Duelos e ginás
 não chegam aqui: lá a derrota só encerra o desafio.
 """
 from pygame import Vector2 as V
-from vale.gameplay import economy, flow
+from vale.gameplay import career, economy, flow
 
-TOP = 100
 WARNING = 1.6           # tempo entre a queda do último parceiro e o primeiro golpe em Kaio
 LEAST, MOST = 14, 45    # dano de um golpe
 REST, HEAL = 6., 12.    # espera sem levar golpe e vida recuperada por segundo
@@ -150,8 +149,9 @@ def recalled(g):
 
 
 def step(g, dt):
-    if g.vigor < TOP and g.whiteout_age is None and g.t - g.hurt_at > REST:
-        g.vigor = min(TOP, g.vigor + HEAL * dt)
+    top = career.vigor(g.progress.journal)
+    if g.vigor < top and g.whiteout_age is None and g.t - g.hurt_at > REST:
+        g.vigor = min(top, g.vigor + HEAL * dt)
 
 
 def escaped(g):
@@ -163,11 +163,12 @@ def escaped(g):
 
 def bar(g, s, head):
     """Vida de Kaio, só quando importa."""
-    if g.vigor < TOP or exposed(g) and g.active:
+    top = career.vigor(g.progress.journal)
+    if g.vigor < top or exposed(g) and g.active:
         import pygame as pg
         box = pg.Rect(0, 0, 58, 7)
         box.midtop = round(head.x), round(head.y)
         pg.draw.rect(s, (14, 15, 18), box)
-        k = g.vigor / TOP
+        k = g.vigor / top
         color = (112, 214, 128) if k > .5 else (240, 190, 84) if k > .25 else (238, 92, 84)
         pg.draw.rect(s, color, (box.x + 1, box.y + 1, round((box.w - 2) * k), box.h - 2))

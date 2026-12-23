@@ -132,8 +132,11 @@ def compute_damage(
     wild: bool = False,
     held: str | None = None,
     foe_held: str | None = None,
+    boost: float = 1.0,
 ) -> DamageResult:
-    """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits."""
+    """Compute tactical Pokémon damage with 18-type chart, STAB, level/IV/nature scaling and crits.
+
+    `boost` é a vocação do treinador (career.power ou career.guard)."""
     body = get_catalog().body
     atk_types = body(attacker_form).get('types', ('normal',))
     def_types = body(defender_form).get('types', ('normal',))
@@ -172,7 +175,7 @@ def compute_damage(
         dmg *= 0.75
     if crit:
         dmg *= 1.5
-    dmg *= gear.power(held, element, category) * gear.of(foe_held, 'guard')
+    dmg *= gear.power(held, element, category) * gear.of(foe_held, 'guard') * boost
 
     return DamageResult(max(1, int(round(dmg))), eff, stab, crit, element)
 
@@ -313,7 +316,7 @@ BALL_TIME = 2.6             # voo, balanços e resultado
 BODY_OWNER = 8.             # online: só quem ajudou lança durante este tempo
 
 
-def body_chance(ball, species, berry=False, status=None, shiny=False):
+def body_chance(ball, species, berry=False, status=None, shiny=False, skill=1.):
     """Chance da Pokébola no corpo. Depende da espécie, pela taxa de captura do catálogo."""
     if ball == 'masterball':
         return 1.0
@@ -323,7 +326,7 @@ def body_chance(ball, species, berry=False, status=None, shiny=False):
         chance += .15
     if status:
         chance += status_capture_bonus(status) / 2
-    return min(.95, chance) * (SHINY_CATCH if shiny else 1)
+    return min(.95, chance * skill) * (SHINY_CATCH if shiny else 1)
 
 
 def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None, shiny: bool = False) -> float:

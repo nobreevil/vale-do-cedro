@@ -8,7 +8,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
-from vale.world import areas, contact, moon, route3, water
+from vale.world import areas, contact, depths, moon, route3, travelers, water
 from vale.engine import detail, nightlife
 from vale.engine.stage import along, give, shrink, sketch
 from vale.paths import ASSETS_DIR, MAPS_DIR, DATA_DIR
@@ -110,6 +110,7 @@ HUNTS = dict(
     pw_areia=(18, -49),
     **route3.HUNTS,
     **moon.HUNTS,
+    **depths.HUNTS,
 )
 # Mobília da rua de Viridian: x, y (pé da peça), número, largura.
 VIRIDIAN = [
@@ -177,6 +178,8 @@ APART = 1.75            # distância mínima entre os pontos de dois selvagens, 
 CROWD = dict(arisco=8, territorial=6, agressivo=5)      # indivíduos por hunt, conforme o temperamento
 FIRST = ('campina', 'pomar', 'capim')     # as primeiras hunts, em volta de Pallet, são menores
 SPARSE = 3              # espécies raras, que demoram a voltar
+# Terminais de rua, junto dos painéis 240: posição e página do mural da cidade.
+TERMINALS = dict(pallet=(20.25, 15.05, 0), viridian=(49.3, -13.7, 3), pewter=(6.95, -63.7, 5))
 SPECIAL = dict(
     gym_out=(81.5, -8, "Voltar a Pewter"),
     leader=(81.5, -26.35, "Falar com Brock"),
@@ -197,9 +200,11 @@ SPECIAL = dict(
     dalia=(90.2, -54, "Duelar com Dália"),
     moon=(*route3.MOUTH, "Entrar no Monte Lua"),
     **moon.SPECIAL,
+    **depths.SPECIAL,
     cave_in=(57, 9, "Entrar na gruta"),
     cave_out=(81, 22, "Voltar à Rota 1"),
     chest=(81, 5, "Estojo da Lia"),
+    **{f"terminal_{k}": (x, y, "Usar o terminal do Vale") for k, (x, y, _) in TERMINALS.items()},
     well=(16, 15, "Chafariz da praça"),
     hive=(2, 25, "Colmeias"),
     wreck=(-14, 33.78, "Barco encalhado"),
@@ -466,6 +471,7 @@ def step_residents(g, dt):
             g.chat_count = g.encounters[city]
             for key in pair:
                 g.rounds[key] = (0, 0)
+    travelers.step(g, dt)
     if not hasattr(g, "route_guide") or g.pos.distance_to(g.guide_pos) > 950:
         return
     actor = g.route_guide
@@ -501,6 +507,7 @@ def start(g):
         for i, key in enumerate(ROUNDS)
     }
     g.rounds = {key: (1, 0) for key in ROUNDS}
+    g.travelers = []
     g.route_guide = Motion(RIGS["route_guide"], seed=71)
     g.guide_pos = point(51, 15.25)
     g.guide_stop = 1
@@ -510,7 +517,7 @@ def start(g):
 
     specs = [
         dict(s, route=patrol_route(*HUNTS[s["id"]]))
-        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3", "monte_lua")
+        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3", "monte_lua", *depths.FLOORS)
         for s in east.MAPS[k]["extra_spawns"]
     ]
     g.spawns = SpawnManager([s for s in specs if "when" not in s], g.roll)
@@ -589,7 +596,7 @@ def sprite(i, w):
 @lru_cache(12)
 def ground(i, j):
     file = ROOT / "ground" / f"{i}-{j}.png"
-    if i < 0 or j < 0 or i >= 8 or j >= 8 or not file.exists():
+    if i < 0 or j < 0 or j >= 8 or not file.exists():
         a = pg.Surface((1024, 1024))
         a.fill("#131019")
         return a
@@ -877,10 +884,14 @@ class Valley:
         self.box(73, -30, 18, 22, "+")
         self.box(81, -8, 2, 1, "H")
         # Monte Lua: chão, trilha, água e rocha saem da máscara pintada.
-        x0, y0, x1, y1 = areas.LUA.bounds
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                self.tiles[x, y] = {0: "c", 1: ":", 3: "~"}.get(self.material(point(x, y)), "m")
+        for inner in areas.AREAS:
+            if not inner.key:
+                continue
+            x0, y0, x1, y1 = inner.bounds
+            open_, wet = ("." if inner.sky else "c"), ("L" if inner is areas.FORNO else "~")
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    self.tiles[x, y] = {0: open_, 1: ":", 3: wet}.get(self.material(point(x, y)), "w" if inner.sky else "m")
         # Represent the same shoreline and ledges in the chart as in the scene.
         for j in range(3, 24):
             for i in range(69, 96):
@@ -890,7 +901,8 @@ class Valley:
     def material(self, pos):
         x, y = (pos - ORIGIN) / 2
         u, v = 1024 + floor(x), 2560 + floor(y)
-        if not (0 <= u < 4096 and 0 <= v < 4096):
+        w, h = self.mask.get_size()
+        if not (0 <= u < w and 0 <= v < h):
             return 0
         return self.mask.get_at((u, v)).r
 
@@ -1079,6 +1091,9 @@ class Valley:
         for item in moon.fixed():
             add(*item)
         moon.solids(self)
+        for item in depths.fixed():
+            add(*item)
+        depths.solids(self)
         self.wilds()
 
     def walled(self, x, y):
@@ -1213,9 +1228,11 @@ class Valley:
             for j in range(oy // 1024, (oy + s.height) // 1024 + 1):
                 s.blit(ground(i + 2, j + 5), (i * 1024 - ox, j * 1024 - oy))
         g.pallet_fx = region(g.pos) in life.OUTDOORS and g.effects
-        water.draw(s, g, cam, inner is areas.LUA)
+        water.draw(s, g, cam, bool(inner and inner.key))
         if inner is areas.LUA:
             moon.paint(g, s, cam)
+        if inner and inner.key:
+            depths.paint(g, s, cam)
         if inner is areas.GYM:
             gym_walls(s, cam)
             s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
@@ -1309,8 +1326,9 @@ class Valley:
 
     @lru_cache(1)
     def chart(self):
-        a = pg.Surface((120 * 12, 125 * 12))
+        a = pg.Surface((154 * 12, 125 * 12))
         a.fill("#19392e")
+        a.fill("#131019", ((67 + 25) * 12, 0, a.get_width(), a.get_height()))
         for (x, y), t in self.tiles.items():
             color = {
                 "~": "#3784aa",
@@ -1322,6 +1340,8 @@ class Valley:
                 "f": "#255634",
                 "c": "#584254",
                 "m": "#231d2b",
+                "L": "#e0702a",
+                "w": "#c4d2de",
                 "^": "#77684f",
             }.get(t, "#618c43")
             pg.draw.rect(a, color, ((x + 25) * 12, (y + 75) * 12, 12, 12))
@@ -1425,8 +1445,10 @@ def near(g):
     ]
     if nearby:
         return min(nearby)[1]
+    if who := travelers.near(g):
+        return who
     for k, (x, y, _) in SPECIAL.items():
-        if moon.gone(g, k):
+        if moon.gone(g, k) or depths.gone(g, k):
             continue
         target = (
             g.guide_pos if k == "ranger" and hasattr(g, "guide_pos") else point(x, y)
@@ -1440,9 +1462,21 @@ def near(g):
 def title(key):
     from vale.world.pallet import SITES
 
+    if key in travelers.LINES:
+        return f"Conversar com {travelers.LINES[key].split(':')[0]}"
     if key in SPECIAL:
         return SPECIAL[key][2]
     return TITLES[key] if key in TITLES else SITES[key][1]
+
+
+def terminal(g, page):
+    """Mercado, clãs e missões no mundo online. Sozinho, os contratos da cidade."""
+    if g.net:
+        from vale.ui import realm
+        realm.show(g, realm.NAMES.index("Mercado"))
+    else:
+        g.bag, g.board, g.board_page = False, True, page
+        g.audio("open")
 
 
 def interact(g, key):
@@ -1456,6 +1490,10 @@ def interact(g, key):
         g.fishing.cancel()
         arrive(g, point(*(moon.ENTRY if key == "moon" else areas.LUA.entry)))
         g.msg(region(g.pos))
+        from vale.ui import atlas
+        atlas.follow(g)
+    elif key in depths.SPECIAL:
+        depths.interact(g, key)
     elif key in moon.SPECIAL:
         moon.interact(g, key)
     elif key == "chest":
@@ -1468,11 +1506,15 @@ def interact(g, key):
         g.msg(region(g.pos))
     elif key in ("r3_shop", "vendor"):
         g.open_shop()
+    elif key.startswith("terminal_"):
+        terminal(g, TERMINALS[key[9:]][2])
     elif key == "leader":
         g.trial = "offer"
         g.audio("open")
     elif key in duel.TRAINERS:
         duel.invite(g, key)
+    elif key in travelers.LINES:
+        g.msg(travelers.LINES[key])
     elif key in DIALOG:
         g.msg(DIALOG[key])
     elif key == "harbor":

@@ -27,10 +27,10 @@ assert len(jobs.TABS) == len(jobs.PAGES) and sorted(k for q in jobs.PAGES for k 
 assert all(1 <= len(q) <= 3 for q in jobs.PAGES)
 assert jobs.tab(len(jobs.PAGES) - 1).right <= 950
 for k, job in JOBS.items():
-    assert 50 <= job.reward <= 250 and job.goal >= 2
+    assert 50 <= job.reward <= (700 if k[:3] in ('df_', 'lg_', 'cm_', 'fo_') else 250) and job.goal >= 2
     if k in spawns:
         assert job.target == spawns[k]['species']
-for place in ('r2_', 'vf_', 'pw_', 'r3_', 'lua_'):
+for place in ('r2_', 'vf_', 'pw_', 'r3_', 'lua_', 'df_', 'lg_', 'cm_', 'fo_'):
     assert any(k.startswith(place) for k in JOBS)
 
 with TemporaryDirectory() as d:

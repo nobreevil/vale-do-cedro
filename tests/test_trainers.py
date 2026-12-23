@@ -4,13 +4,18 @@ from random import Random
 from tempfile import TemporaryDirectory
 import _bootstrap  # noqa: F401
 from vale.game import Game, V, p
-from vale.gameplay import duel, economy, mob
+from vale.gameplay import career, duel, economy, mob
 from vale.gameplay.pokemon import xp_for_level
 from vale.gameplay.progress import Growth
 from vale.gameplay.tactics import type_multiplier
 from vale.catalog import get_catalog
 from vale.ui import duel as talk
 from vale.world import vale
+
+
+def levels(before, g):
+    """Moedas que o treinador ganhou por subir de nível."""
+    return sum(career.PURSE * n for n in range(before + 1, g.progress.journal.level + 1))
 
 
 def play(starter='squirtle', level=13, path=None, seed=1, extra=()):
@@ -156,9 +161,9 @@ if __name__ == '__main__':
             g.cast(0)
         assert g.duel and g.active and g.spawns.selected is foes[0] and g.duel.fallen == 1 and not g.loot
         g.draw()
-        coins = economy.coins(g.progress)
+        coins, grown = economy.coins(g.progress), g.progress.journal.level
         finish(g)
-        assert g.trial == 'beaten' and economy.coins(g.progress) == coins + 240
+        assert g.trial == 'beaten' and economy.coins(g.progress) == coins + 240 + levels(grown, g)
         g.draw()
         xp = g.progress.instance().xp_total
         g.keydown(p.K_RETURN)
@@ -167,12 +172,12 @@ if __name__ == '__main__':
         wait(g, lambda: g.growing is None)
         assert not any(getattr(s, 'trainer', None) for s in g.spawns.spawns) and vale.near(g) != 'gym'
         # Revanche rende só a experiência da luta.
-        coins = economy.coins(g.progress)
+        coins, grown = economy.coins(g.progress), g.progress.journal.level
         meet(g, 'lara')
         g.keydown(p.K_1)
         ready(g)
         finish(g)
-        assert g.trial == 'rematch' and economy.coins(g.progress) == coins
+        assert g.trial == 'rematch' and economy.coins(g.progress) == coins + levels(grown, g)
         g.draw()
         g.keydown(p.K_ESCAPE)
         assert g.trial is None and not g.duel

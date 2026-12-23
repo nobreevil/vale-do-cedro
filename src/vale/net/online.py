@@ -40,7 +40,7 @@ def outline(g):
     return dict(p=[round(at.x, 1), round(at.y, 1)], q=[round(g.pet.x, 1), round(g.pet.y, 1)],
                 f=int(g.hero.facing) % 8, g=int(g.companion.facing) % 8,
                 w=int(bool(g.hero.walking)), u=int(bool(g.companion.walking)),
-                r=place(g), k=g.progress.form, l=int(g.progress.level), s=int(bool(inst.shiny)),
+                r=place(g), k=g.progress.form, l=min(100, int(g.progress.level)), n=min(999, g.progress.journal.level), s=int(bool(inst.shiny)),
                 a=int(g.life > 0), h=min(100, -(-100 * int(g.life) // max(1, g.progress.max_hp))), m=g.field.mode or '',
                 b=rules.mega_mark(g.mega.form if g.mega else None))
 

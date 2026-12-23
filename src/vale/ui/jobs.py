@@ -7,7 +7,7 @@ from vale.gameplay.pokemon import xp_for_level
 from vale.ui.design import (BLUE, GOLD, JADE, MUTED, PAPER, SOFT, button, caption, card, heading, hot, label, meter, portrait,
                             rule, shade, sheet, symbol, tab as tab_line)
 
-TABS = ("Pallet", "Trilha", "Águas", "Rota 2", "Floresta", "Pewter", "Rota 3", "Monte Lua", "Minas")
+TABS = ("Pallet", "Trilha", "Águas", "Rota 2", "Floresta", "Pewter", "Rota 3", "Monte Lua", "Minas", "Galerias", "Lago", "Cume", "Fornalha")
 PAGES = (
     ("forest", "quarry", "patrol"),
     ("campina", "capim", "pomar"),
@@ -18,6 +18,10 @@ PAGES = (
     ("r3_ninho", "r3_fenda", "r3_mirante"),
     ("lua_cogumelos", "lua_golbat", "lua_roda"),
     ("lua_galeria", "lua_pedreira", "ronda_lua"),
+    ("df_graveler", "df_parasect", "df_machoke"),
+    ("lg_golduck", "lg_dewgong", "lg_starmie"),
+    ("cm_fearow", "cm_kangaskhan", "cm_machamp"),
+    ("fo_rapidash", "fo_magmar", "fo_golem"),
 )
 
 
@@ -25,7 +29,7 @@ CLOSE = pg.Rect(904, 50, 34, 32)
 
 
 def tab(i):
-    return pg.Rect(151 + 89 * i, 94, 86, 40)
+    return pg.Rect(151 + 114 * (i % 7), 88 + 28 * (i // 7), 111, 27)
 
 
 def row(i):

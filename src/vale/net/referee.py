@@ -9,7 +9,8 @@ from functools import lru_cache
 import json
 
 from vale.catalog import get_catalog
-from vale.gameplay import rules
+from vale.gameplay import career, rules
+from vale.gameplay.contracts import Journal
 from vale.gameplay.pokemon import default_ivs, xp_for_level
 from vale.paths import data_path
 
@@ -53,11 +54,11 @@ class Steps:
     def __init__(self):
         self.pos, self.at, self.left, self.jumped = None, 0., 0., -9.
 
-    def allow(self, state, t):
+    def allow(self, state, t, pace=1.):
         """False quando ninguém chega tão longe tão depressa."""
         if state['r']:              # dentro de um prédio vale outra medida de posição
             return True
-        speed = max(WALK, mounts().get(state['m'], {}).get(state['k'], 0)) * MARGIN
+        speed = max(WALK * pace, mounts().get(state['m'], {}).get(state['k'], 0)) * MARGIN
         pos = state['p']
         if self.pos is None:
             self.pos, self.at, self.left = pos, t, SPARE
@@ -105,7 +106,17 @@ class Hands:
         self.ready, self.busy, self.casts = {}, 0., []
         self.fresh = {}         # espécie -> nível de quem acabou de capturar
         self.dance = self.copied = -99.
+        self.read = None
         self.mega, self.rested = None, 0.       # (indivíduo, forma, fim) e quando a próxima pode
+
+    @property
+    def journal(self):
+        """Diário da ficha guardada, com o nível, a vocação e o ofício de quem joga."""
+        data = self.me.seat.data if self.me.seat else None
+        raw = data.get('journal', {}) if data else {}
+        if self.read is None or self.read[0] is not raw:
+            self.read = raw, Journal.load(raw)
+        return self.read[1]
 
     def surge(self, uid, t):
         """Mega Evolução em luta. A pedra, a espécie e a espera saem da ficha guardada."""
@@ -200,8 +211,9 @@ class Hands:
         if cast.key == 'shot':
             kind = get_catalog().body(who.body)['types'][0]
             return rules.compute_damage(AUTO_POWER, kind, 'special' if kind == 'water' else 'physical', who.body, who.level, who.stats,
-                                        form, stats, weather_rain=wet, rng=rng, held=who.held)
+                                        form, stats, weather_rain=wet, rng=rng, held=who.held, boost=career.power(self.journal, kind))
         m = cast.move
         return rules.compute_damage(m['power'], m['element'], m.get('category', 'special'), who.body, who.level, who.stats, form, stats,
                                     weather_rain=wet, torrent=m['element'] == 'water' and st['h'] <= 33,
-                                    intimidate=form == 'stantler' and m.get('category') == 'physical', rng=rng, defender_level=level, held=who.held)
+                                    intimidate=form == 'stantler' and m.get('category') == 'physical', rng=rng, defender_level=level, held=who.held,
+                                    boost=career.power(self.journal, m['element']))

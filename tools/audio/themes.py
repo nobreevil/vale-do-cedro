@@ -327,7 +327,111 @@ def lua():
     return t
 
 
-THEMES = {'cidade': cidade, 'gruta': gruta, 'batalha': batalha, 'ginasio': ginasio, 'treinador': treinador, 'lua': lua}
+def voicing(name, floor):
+    root, shape = chord(name)
+    return root, sorted(floor + (root + i - floor) % 12 for i in shape)
+
+
+def lago():
+    """Mi maior, devagar: vibrafone em gotas, flauta e cordas para o Lago Cristalino."""
+    t = Track(74, 24, {0: (11, 50, 84), 1: (73, 70, 74), 2: (49, 60, 72), 3: (32, 64, 66), 4: (88, 40, 56), 5: (9, 96, 40)}, reverb=110, seed=51)
+    form = 'E B C#m A  E G#m A B  C#m A E B  A E F#m B  E B C#m A  F#m G#m A B'.split()
+    first = ('b4:1.5 e5:.5 g#5:2  f#5:1.5 e5:.5 d#5:2  e5:1 g#5:1 b5:2  c#6:1.5 b5:.5 a5:2  '
+             'g#5:1.5 f#5:.5 e5:2  d#5:1 g#5:1 b5:2  a5:1 c#6:1 e6:1 c#6:1  b5:4')
+    second = ('g#5:2 e5:1 g#5:1  a5:2 c#6:2  b5:1.5 g#5:.5 e5:2  f#5:4  a5:1 b5:1 c#6:1 e6:1  b5:2 g#5:2  a5:1.5 g#5:.5 f#5:2  f#5:4')
+    t.tune(0, 0, first, 62)
+    t.tune(1, 8, second, 66)
+    t.tune(0, 16, first, 58)
+    t.tune(1, 16, first, 48, -12)
+    for bar, name in enumerate(form):
+        root, v = voicing(name, 52)
+        q = bar * 4
+        t.note(3, q, 28 + (root - 4) % 12, 3.8, 56)
+        for k in v:
+            t.note(2, q, k, 3.95, 42)
+            t.note(4, q, k + 12, 3.9, 26)
+        for j, k in enumerate((v[0] + 12, v[2] + 12, v[1] + 24, v[2] + 12)):
+            t.note(0, q + j + .5, k, 1.4, 34)
+        if bar % 2:
+            t.note(5, q + 2.5, v[2] + 24, 2, 34)
+            t.note(5, q + 3, v[0] + 36, 2, 26)
+    return t
+
+
+def cume():
+    """Sol maior em marcha larga: trompa, cordas e tímpanos acima das nuvens."""
+    t = Track(104, 32, {0: (48, 52, 88), 1: (60, 72, 92), 2: (46, 40, 66), 3: (43, 64, 84), 4: (73, 84, 72), 5: (47, 64, 78)}, reverb=80, seed=61)
+    a = 'G D Em C G Bm C D'.split()
+    b = 'Em C G D Em C Am D'.split()
+    form = a + a + b + a
+    first = ('d5:1.5 g5:.5 b5:2  a5:1.5 g5:.5 f#5:2  g5:1 b5:1 e6:1.5 d6:.5  c6:2 g5:2  '
+             'b5:1.5 a5:.5 g5:2  f#5:1 b5:1 d6:2  e6:1 c6:1 g5:1 c6:1  a5:4')
+    second = ('b5:1.5 e6:.5 g6:2  e6:1 c6:1 g5:2  d6:1.5 b5:.5 g5:2  a5:3 f#5:1  g5:1 b5:1 e6:2  g6:1.5 e6:.5 c6:2  a5:1 c6:1 e6:1 c6:1  d6:4')
+    t.tune(1, 0, first, 80, -12)
+    t.tune(4, 8, first, 72)
+    t.tune(1, 8, first, 66, -12)
+    t.tune(0, 16, second, 80)
+    t.tune(4, 16, second, 56)
+    t.tune(0, 24, first, 84)
+    t.tune(1, 24, first, 78, -12)
+    for bar, name in enumerate(form):
+        root, v = voicing(name, 55)
+        low, q = 31 + (root - 7) % 12, bar * 4
+        t.note(3, q, low, 1.9, 74)
+        t.note(3, q + 2, low + 7, 1.4, 60)
+        t.note(3, q + 3.5, low + 7, .45, 52)
+        for k in v:
+            t.note(0, q, k, 3.8, 48)
+        for j, k in enumerate((v[0], v[1], v[2], v[0] + 12, v[1] + 12, v[0] + 12, v[2], v[1])):
+            t.note(2, q + j * .5, k + 12, .9, 42)
+        if bar % 4 == 0:
+            t.note(5, q, 43, 1.5, 78)
+        if bar % 8 == 7:
+            for j in range(4):
+                t.note(5, q + 2 + j * .5, 38, .45, 56 + 7 * j)
+    return t
+
+
+def fornalha():
+    """Dó menor pesado: cordas graves, metais e bigorna para o fundo da montanha."""
+    t = Track(116, 32, {0: (48, 48, 84), 1: (57, 76, 86), 2: (33, 64, 100), 3: (45, 84, 76), 4: (60, 56, 84), 5: (47, 64, 88), 9: (0, 64, 80)}, reverb=60, seed=71)
+    a = 'Cm Cm Ab G Cm Eb Fm G'.split()
+    b = 'Ab Bb Cm Cm Ab Bb G G'.split()
+    form = a + a + b + a
+    first = ('c5:2 g5:1 f5:1  eb5:3 d5:1  c5:1 eb5:1 ab5:2  g5:3 -:1  c6:2 bb5:1 g5:1  bb5:2 eb5:2  ab5:1.5 g5:.5 f5:2  d5:3 -:1')
+    second = ('eb5:1.5 ab5:.5 c6:2  d6:1.5 bb5:.5 f5:2  eb6:2 d6:1 c6:1  g5:4  ab5:1 c6:1 eb6:2  f6:1.5 d6:.5 bb5:2  b5:2 d6:2  g5:3 -:1')
+    t.tune(4, 0, first, 78, -12)
+    t.tune(1, 8, first, 74, -12)
+    t.tune(0, 8, first, 60)
+    t.tune(0, 16, second, 78)
+    t.tune(4, 16, second, 70, -12)
+    t.tune(1, 24, first, 80, -12)
+    t.tune(0, 24, first, 76)
+    for bar, name in enumerate(form):
+        root, v = voicing(name, 53)
+        low, q = 28 + (root - 4) % 12, bar * 4
+        for j in (0, 1.5, 2, 3, 3.5):
+            t.note(2, q + j, low, .45, 88 if j == 0 else 70)
+        for j in range(8):
+            t.note(3, q + j * .5, v[(0, 1, 2, 1, 0, 2, 1, 2)[j]], .3, 60 if j % 4 == 0 else 44)
+        for k in v:
+            t.note(0, q, k - 12, 3.8, 46)
+        t.note(5, q, 36, 1, 84)
+        t.note(5, q + 2, 36, 1, 66)
+        for j in (0, 2.5) if bar % 2 else (0, 2):
+            t.note(9, q + j, 36, .2, 84)
+        if bar >= 8:
+            t.note(9, q + 1, 40, .2, 58)
+            t.note(9, q + 3, 40, .2, 66)
+        if bar % 2:
+            t.note(9, q + 3, 56, .2, 34)     # bigorna ao longe
+        if bar % 8 == 0:
+            t.note(9, q, 49, 2, 60)
+    return t
+
+
+THEMES = {'cidade': cidade, 'gruta': gruta, 'batalha': batalha, 'ginasio': ginasio, 'treinador': treinador, 'lua': lua,
+          'lago': lago, 'cume': cume, 'fornalha': fornalha}
 
 
 def build(name):

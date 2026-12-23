@@ -4,7 +4,7 @@ import json
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import data_path
-from vale.world import east, village, vale
+from vale.world import areas, east, village, vale
 from vale.gameplay import flow
 from vale.gameplay.combat import fade
 
@@ -28,7 +28,7 @@ BANKS.extend((vale.point(x,y),vale.point(a,y)) for x,y,a in [(25,10,27),(38,10,3
 NODES.update(vale_cut=("Cut",vale.point(39,12)),vale_rock=("Break",vale.point(15,-47)))
 
 def water(q):
-    if vale.here(q):return vale.world().material(q)==3
+    if vale.here(q):return vale.world().material(q)==3 and vale.area(q) is not areas.FORNO    # lá é lava
     x, y = q - east.ORIGIN
     if not 564 <= y <= 962:
         return False
@@ -132,7 +132,7 @@ class Field:
         if self.mode == "Fly":
             if vale.here(q):return vale.cell(q) in vale.world().tiles and not vale.area(q)
             return 95 < q.x < 2830 and 305 < q.y < 935
-        return self.free(q) and not east.inside(q) and q.y > 100
+        return self.free(q) and not east.roofed(q) and q.y > 100
 
     def error(self, key):
         g = self.g
@@ -154,7 +154,7 @@ class Field:
                 return "Aproxime o parceiro do alvo."
         elif engaged or g.counter or flow.loaded(g) or g.auto_shots:
             return "Saia do combate primeiro."
-        if key in SPEED and (east.inside(g.pos) or g.pos.y <= 100):
+        if key in SPEED and (east.roofed(g.pos) or key == "Fly" and east.inside(g.pos) or g.pos.y <= 100):
             return "Use ao ar livre na trilha."
         if key == "Fly" and not vale.here(g.pos) and not 305 < g.pos.y < 935:
             return "Procure a clareira na trilha."

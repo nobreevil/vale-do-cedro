@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from math import isqrt
 
+from vale.gameplay import career
+
 
 @dataclass(frozen=True)
 class Job:
@@ -67,7 +69,8 @@ GEAR_CHANCE = .35      # Alfas e chefes podem deixar um item equipável
 
 
 def hunt_xp(level):
-    return 36 + 3 * max(0, level - 7)
+    """Do 18 em diante o ganho cresce devagar, para os níveis altos serem uma jornada."""
+    return 36 + 3 * max(0, min(level, 18) - 7) + max(0, level - 18) // 4
 
 
 def worth(mine, level):
@@ -81,6 +84,9 @@ class Journal:
     counts: dict = field(default_factory=dict)
     finished: int = 0
     xp: int = 0
+    vocation: str = ""
+    craft: str = ""
+    practice: dict = field(default_factory=dict)      # prática por ofício, ver career.py
 
     @classmethod
     def load(cls, raw):
@@ -90,6 +96,10 @@ class Journal:
         def natural(value):
             return value if type(value) is int and value >= 0 else 0
 
+        def pick(value, table):
+            return value if any(value == q.key for q in table) else ""
+
+        done = raw.get("practice") if isinstance(raw.get("practice"), dict) else {}
         counts = raw.get("counts")
         active = raw.get("active")
         return cls(
@@ -104,6 +114,9 @@ class Journal:
             ),
             natural(raw.get("finished")),
             natural(raw.get("xp")),
+            pick(raw.get("vocation"), career.VOCATIONS),
+            pick(raw.get("craft"), career.CRAFTS),
+            {q.key: min(career.STEPS[-1], natural(done.get(q.key))) for q in career.CRAFTS if natural(done.get(q.key))},
         )
 
     @property
@@ -198,7 +211,10 @@ def victory(g, target, count=1, share=1., helped=True):
     chain = int(getattr(g, "catch_chain", 0))
     cb = capture.chain_bonuses(chain)
     xp_gain = round(hunt_xp(level) * count * cb["xp_mult"] * (2.0 if is_boss else 1.0) * share * worth(g.progress.level, level))
+    xp_gain = round(xp_gain * career.skill(journal, 'criador'))
     g.earn(xp_gain)
+    if helped:
+        career.learn(g, 'criador', count)
     if helped and hasattr(g, "loot"):
         for _ in range(max(1, int(count))):
             drop = economy.roll_loot(site, level, g.t, shiny=foe_shiny, rng=g.roll)

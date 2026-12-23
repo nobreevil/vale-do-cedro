@@ -404,7 +404,7 @@ with tempfile.TemporaryDirectory() as d:
     until(lambda: False, *both, seconds=.6)
     beto.keydown(p.K_e)
     assert until(lambda: beto.bodies and beto.bodies[0].throw and ana.bodies[0].throw, *both), beto.note
-    assert until(lambda: not beto.bodies and not ana.bodies, *both, seconds=20)
+    assert until(lambda: not beto.bodies and not ana.bodies, *both, seconds=50)      # o Shiny fica 45 s no chão
     assert [len(g.progress.instances) for g in both] == [owned[0] + 1, owned[1]]
     world.rng.random = chance
 

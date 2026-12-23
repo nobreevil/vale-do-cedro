@@ -53,7 +53,7 @@ assert not [q for i, q in items if i == 73 and q.y > coast]
 art = p.image.load(ASSETS_DIR / 'ui' / 'radar.png')
 assert art.get_size() == (87 * 12, 111 * 12), art.get_size()
 c = W.chart()
-assert c.get_size() == (1440, 1500)
+assert c.get_size()[0] >= 1440 and c.get_size()[1] >= 1500        # os andares fundos ficam a leste
 box = c.subsurface(((16 + 25) * 12 - 40, (15 + 75) * 12 - 40, 80, 80))
 assert len({tuple(box.get_at((x, y)))[:3] for x in range(0, 80, 4) for y in range(0, 80, 4)}) > 40
 

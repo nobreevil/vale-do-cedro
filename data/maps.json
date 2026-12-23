@@ -629,5 +629,493 @@
         "when": "night"
       }
     ]
+  },
+  "fundas": {
+    "name": "Galerias Fundas",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "df_graveler": {
+        "kind": "deep",
+        "bounds": [-9344, 2688, -9216, 2752]
+      },
+      "df_parasect": {
+        "kind": "deep",
+        "bounds": [-9344, 3264, -9216, 3328]
+      },
+      "df_sandslash": {
+        "kind": "deep",
+        "bounds": [-8448, 2714, -8320, 2778]
+      },
+      "df_machoke": {
+        "kind": "deep",
+        "bounds": [-8589, 3315, -8461, 3379]
+      },
+      "df_onix": {
+        "kind": "deep",
+        "bounds": [-8730, 3802, -8602, 3866]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "df_graveler",
+        "contract": "Trilhos fundos",
+        "reward": 260,
+        "contract_count": 5,
+        "species": "graveler",
+        "habitat": "df_graveler",
+        "area": "Galerias Fundas",
+        "level_range": [22, 26],
+        "route": [
+          [-9280, 2688],
+          [-9216, 2688],
+          [-9216, 2752],
+          [-9344, 2752],
+          [-9344, 2688]
+        ],
+        "respawn": 18,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "df_parasect",
+        "contract": "Salão dos cogumelos",
+        "reward": 220,
+        "contract_count": 4,
+        "species": "parasect",
+        "habitat": "df_parasect",
+        "area": "Galerias Fundas",
+        "level_range": [24, 28],
+        "route": [
+          [-9280, 3264],
+          [-9216, 3264],
+          [-9216, 3328],
+          [-9344, 3328],
+          [-9344, 3264]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "df_sandslash",
+        "species": "sandslash",
+        "habitat": "df_sandslash",
+        "area": "Galerias Fundas",
+        "level_range": [25, 29],
+        "route": [
+          [-8384, 2714],
+          [-8320, 2714],
+          [-8320, 2778],
+          [-8448, 2778],
+          [-8448, 2714]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "df_machoke",
+        "contract": "Escavadores",
+        "reward": 300,
+        "contract_count": 5,
+        "species": "machoke",
+        "habitat": "df_machoke",
+        "area": "Galerias Fundas",
+        "level_range": [27, 31],
+        "route": [
+          [-8525, 3315],
+          [-8461, 3315],
+          [-8461, 3379],
+          [-8589, 3379],
+          [-8589, 3315]
+        ],
+        "respawn": 20,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "df_onix",
+        "species": "onix",
+        "habitat": "df_onix",
+        "area": "Galerias Fundas",
+        "level_range": [31, 34],
+        "route": [
+          [-8666, 3802],
+          [-8602, 3802],
+          [-8602, 3866],
+          [-8730, 3866],
+          [-8730, 3802]
+        ],
+        "respawn": 40,
+        "temper": "territorial",
+        "aggro": true
+      }
+    ]
+  },
+  "lago": {
+    "name": "Lago Cristalino",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "lg_golduck": {
+        "kind": "ice",
+        "bounds": [-9344, 5478, -9216, 5542]
+      },
+      "lg_dewgong": {
+        "kind": "ice",
+        "bounds": [-8742, 4621, -8614, 4685]
+      },
+      "lg_cloyster": {
+        "kind": "ice",
+        "bounds": [-8768, 5523, -8640, 5587]
+      },
+      "lg_starmie": {
+        "kind": "ice",
+        "bounds": [-9408, 4659, -9280, 4723]
+      },
+      "lg_lapras": {
+        "kind": "ice",
+        "bounds": [-9190, 5875, -9062, 5939]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "lg_golduck",
+        "contract": "Margem do lago",
+        "reward": 380,
+        "contract_count": 5,
+        "species": "golduck",
+        "habitat": "lg_golduck",
+        "area": "Lago Cristalino",
+        "level_range": [38, 42],
+        "route": [
+          [-9280, 5478],
+          [-9216, 5478],
+          [-9216, 5542],
+          [-9344, 5542],
+          [-9344, 5478]
+        ],
+        "respawn": 18,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lg_dewgong",
+        "contract": "Salão de neve",
+        "reward": 360,
+        "contract_count": 5,
+        "species": "dewgong",
+        "habitat": "lg_dewgong",
+        "area": "Lago Cristalino",
+        "level_range": [40, 44],
+        "route": [
+          [-8678, 4621],
+          [-8614, 4621],
+          [-8614, 4685],
+          [-8742, 4685],
+          [-8742, 4621]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "lg_cloyster",
+        "species": "cloyster",
+        "habitat": "lg_cloyster",
+        "area": "Lago Cristalino",
+        "level_range": [42, 46],
+        "route": [
+          [-8704, 5523],
+          [-8640, 5523],
+          [-8640, 5587],
+          [-8768, 5587],
+          [-8768, 5523]
+        ],
+        "respawn": 20,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lg_starmie",
+        "contract": "Câmara das estrelas",
+        "reward": 420,
+        "contract_count": 5,
+        "species": "starmie",
+        "habitat": "lg_starmie",
+        "area": "Lago Cristalino",
+        "level_range": [43, 47],
+        "route": [
+          [-9344, 4659],
+          [-9280, 4659],
+          [-9280, 4723],
+          [-9408, 4723],
+          [-9408, 4659]
+        ],
+        "respawn": 20,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "lg_lapras",
+        "species": "lapras",
+        "habitat": "lg_lapras",
+        "area": "Lago Cristalino",
+        "level_range": [47, 50],
+        "route": [
+          [-9126, 5875],
+          [-9062, 5875],
+          [-9062, 5939],
+          [-9190, 5939],
+          [-9190, 5875]
+        ],
+        "respawn": 40,
+        "temper": "arisco",
+        "aggro": false
+      }
+    ]
+  },
+  "cume": {
+    "name": "Cume do Monte Lua",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "cm_fearow": {
+        "kind": "summit",
+        "bounds": [-9344, 1421, -9216, 1485]
+      },
+      "cm_kangaskhan": {
+        "kind": "summit",
+        "bounds": [-9254, 902, -9126, 966]
+      },
+      "cm_machamp": {
+        "kind": "summit",
+        "bounds": [-8486, 1357, -8358, 1421]
+      },
+      "cm_alakazam": {
+        "kind": "summit",
+        "bounds": [-8512, 666, -8384, 730]
+      },
+      "cm_dragonite": {
+        "kind": "summit",
+        "bounds": [-8998, 384, -8870, 448]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "cm_fearow",
+        "contract": "Encosta do vento",
+        "reward": 480,
+        "contract_count": 5,
+        "species": "fearow",
+        "habitat": "cm_fearow",
+        "area": "Cume do Monte Lua",
+        "level_range": [54, 58],
+        "route": [
+          [-9280, 1421],
+          [-9216, 1421],
+          [-9216, 1485],
+          [-9344, 1485],
+          [-9344, 1421]
+        ],
+        "respawn": 18,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "cm_kangaskhan",
+        "contract": "Campo alto",
+        "reward": 460,
+        "contract_count": 4,
+        "species": "kangaskhan",
+        "habitat": "cm_kangaskhan",
+        "area": "Cume do Monte Lua",
+        "level_range": [57, 61],
+        "route": [
+          [-9190, 902],
+          [-9126, 902],
+          [-9126, 966],
+          [-9254, 966],
+          [-9254, 902]
+        ],
+        "respawn": 20,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "cm_machamp",
+        "contract": "Pedras do cume",
+        "reward": 540,
+        "contract_count": 5,
+        "species": "machamp",
+        "habitat": "cm_machamp",
+        "area": "Cume do Monte Lua",
+        "level_range": [60, 64],
+        "route": [
+          [-8422, 1357],
+          [-8358, 1357],
+          [-8358, 1421],
+          [-8486, 1421],
+          [-8486, 1357]
+        ],
+        "respawn": 20,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "cm_alakazam",
+        "species": "alakazam",
+        "habitat": "cm_alakazam",
+        "area": "Cume do Monte Lua",
+        "level_range": [63, 68],
+        "route": [
+          [-8448, 666],
+          [-8384, 666],
+          [-8384, 730],
+          [-8512, 730],
+          [-8512, 666]
+        ],
+        "respawn": 20,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "cm_dragonite",
+        "species": "dragonite",
+        "habitat": "cm_dragonite",
+        "area": "Cume do Monte Lua",
+        "level_range": [68, 72],
+        "route": [
+          [-8934, 384],
+          [-8870, 384],
+          [-8870, 448],
+          [-8998, 448],
+          [-8998, 384]
+        ],
+        "respawn": 40,
+        "temper": "territorial",
+        "aggro": true
+      }
+    ]
+  },
+  "forno": {
+    "name": "Fornalha",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "fo_rapidash": {
+        "kind": "magma",
+        "bounds": [-8499, 6758, -8371, 6822]
+      },
+      "fo_magmar": {
+        "kind": "magma",
+        "bounds": [-9318, 6797, -9190, 6861]
+      },
+      "fo_golem": {
+        "kind": "magma",
+        "bounds": [-9318, 7334, -9190, 7398]
+      },
+      "fo_rhydon": {
+        "kind": "magma",
+        "bounds": [-8435, 7398, -8307, 7462]
+      },
+      "fo_arcanine": {
+        "kind": "magma",
+        "bounds": [-8896, 7872, -8768, 7936]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "fo_rapidash",
+        "contract": "Campo de basalto",
+        "reward": 620,
+        "contract_count": 5,
+        "species": "rapidash",
+        "habitat": "fo_rapidash",
+        "area": "Fornalha",
+        "level_range": [78, 83],
+        "route": [
+          [-8435, 6758],
+          [-8371, 6758],
+          [-8371, 6822],
+          [-8499, 6822],
+          [-8499, 6758]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "fo_magmar",
+        "contract": "Beira da lava",
+        "reward": 640,
+        "contract_count": 5,
+        "species": "magmar",
+        "habitat": "fo_magmar",
+        "area": "Fornalha",
+        "level_range": [80, 85],
+        "route": [
+          [-9254, 6797],
+          [-9190, 6797],
+          [-9190, 6861],
+          [-9318, 6861],
+          [-9318, 6797]
+        ],
+        "respawn": 18,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "fo_golem",
+        "contract": "Salão das rochas",
+        "reward": 700,
+        "contract_count": 5,
+        "species": "golem",
+        "habitat": "fo_golem",
+        "area": "Fornalha",
+        "level_range": [84, 89],
+        "route": [
+          [-9254, 7334],
+          [-9190, 7334],
+          [-9190, 7398],
+          [-9318, 7398],
+          [-9318, 7334]
+        ],
+        "respawn": 20,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "fo_rhydon",
+        "species": "rhydon",
+        "habitat": "fo_rhydon",
+        "area": "Fornalha",
+        "level_range": [88, 93],
+        "route": [
+          [-8371, 7398],
+          [-8307, 7398],
+          [-8307, 7462],
+          [-8435, 7462],
+          [-8435, 7398]
+        ],
+        "respawn": 22,
+        "temper": "agressivo",
+        "aggro": true
+      },
+      {
+        "id": "fo_arcanine",
+        "species": "arcanine",
+        "habitat": "fo_arcanine",
+        "area": "Fornalha",
+        "level_range": [95, 100],
+        "route": [
+          [-8832, 7872],
+          [-8768, 7872],
+          [-8768, 7936],
+          [-8896, 7936],
+          [-8896, 7872]
+        ],
+        "respawn": 40,
+        "temper": "territorial",
+        "aggro": true
+      }
+    ]
   }
 }

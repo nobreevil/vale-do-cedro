@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import json
 
 from vale.catalog import get_catalog
-from vale.gameplay import rules
+from vale.gameplay import career, rules
 from vale.gameplay.pokemon import SHINY_WILD, STAT_KEYS, roll_wild_traits
 from vale.net import events
 from vale.net.protocol import WORD, number
@@ -399,7 +399,8 @@ class Wilds:
         won = False
         if not why:
             species, rare = body.spec['species'], body.traits['shiny']
-            won = self.world.rng.random() < rules.body_chance(ball, species, msg.get('b') is True, body.kind, rare)
+            won = self.world.rng.random() < rules.body_chance(ball, species, msg.get('b') is True, body.kind, rare,
+                                                                      career.skill(me.hands.journal, 'rastreador'))
             body.balls -= 1
             body.busy = t + rules.BALL_TIME
             if won:

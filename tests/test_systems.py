@@ -9,7 +9,7 @@ from vale.gameplay import records
 from vale.gameplay.pokemon import NATURES, STAT_KEYS
 from vale.gameplay.progress import Growth, xp_for_level
 from vale.ui import atlas, box, goals, interface as ux, summary
-from vale.world import vale, village
+from vale.world import depths, vale, village
 
 ensure_display()
 
@@ -229,6 +229,12 @@ if __name__ == '__main__':
     pr.refresh()
     assert now() == 'Mural em dia'
     pr.journal.finished = 15
+    assert now() == 'Vocação e ofício'
+    pr.journal.vocation, pr.journal.craft = 'mare', 'medico'
+    assert now() == 'Por dentro da montanha' and records.current(g).place(g) == 'Galerias Fundas'
+    pr.cleared.update('andar_' + k for k in depths.FLOORS)
+    assert now() == 'Treinador de elite'
+    pr.journal.xp = xp_for_level(50)
     assert now() == 'Pokédex do Vale' and records.missing_place(g) in [q[0] for q in atlas.PLACES]
     g.keydown(p.K_j)
     g.click(V(goals.row(0).center), 1)

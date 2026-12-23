@@ -36,11 +36,14 @@ with TemporaryDirectory() as root:
     gym = reachable(g, (81, -10))
     moon = reachable(g, (75, -38))
     assert not (outside & cave or outside & gym or gym & cave or moon & (outside | cave | gym))
+    deep = {vale.area(vale.point(*vale.depths.landing(link[3]))): reachable(g, tuple(map(round, vale.depths.landing(link[3]))))
+            for link in vale.depths.LINKS.values() if link[3].split(':')[0] in vale.depths.FLOORS}
+    assert len(deep) == 4 and not any(q & (outside | cave | gym | moon) for q in deep.values())
     for key, (x, y, *_) in vale.SPECIAL.items():
-        area = {None: outside, vale.areas.GYM: gym, vale.areas.CAVE: cave, vale.areas.LUA: moon}[vale.area(vale.point(x, y))]
+        area = {None: outside, vale.areas.GYM: gym, vale.areas.CAVE: cave, vale.areas.LUA: moon, **deep}[vale.area(vale.point(x, y))]
         assert any(vale.point(*c).distance_to(vale.point(x, y)) < 95 for c in area), key
     for sp in g.spawns.spawns:
-        assert all(vale.cell(q) in outside | cave | moon for q in sp.route_pts), sp.id
+        assert all(vale.cell(q) in set().union(outside, cave, moon, *deep.values()) for q in sp.route_pts), sp.id
     for bank, water_pos in BANKS:
         if vale.here(bank):
             assert vale.cell(bank) in outside and water(water_pos), (bank, water_pos)
@@ -74,7 +77,7 @@ with TemporaryDirectory() as root:
         g.keydown(p.K_RETURN)
         g.step(0.02, V())
         g.draw()
-        assert east.inside(g.pos) == (key != "cave_out")
+        assert bool(east.inside(g.pos)) == (key != "cave_out")
     assert Growth(path).crystal_loot
     for _, center, shop in vale.CITIES:
         for key in (center, shop):

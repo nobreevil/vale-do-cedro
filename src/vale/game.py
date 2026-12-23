@@ -4,7 +4,8 @@ from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
 from vale.gameplay import bodies, breeding, flow, gear, mega, mob, peril, records, rules
-from vale.ui import focus, goals, nursery, osk, summary
+from vale.ui import career as career_ui, focus, goals, nursery, osk, summary
+from vale.gameplay import career
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
 from vale import controls
@@ -290,7 +291,7 @@ class Game:
   self.pet_immune=0;self.calm_until=0
   self.net=None;self.look=tuple(self.settings.net['look']);self.wardrobe=None  # mundo online (vale.net.online.Online), ou None
   self.duel=None;self.trial=None;self.rival=None;self.last_scene=None;self.veil=0.
-  self.atlas=None;self.goals=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
+  self.atlas=None;self.goals=None;self.career=None;self.summary=None;self.sight_wait=0.;self.trip=None;self.sprint=False;self.chasing=False
   self.lesson_time=0.;self.lesson_base=None;self.lesson_foe=None;self.lesson_path=None;self.tip=None;self.tip_time=0.
   self.popups=[]
   self.fallen=[];self.bodies=[];self.tossed=-9.;self.pet_down=None;self.rebound=None
@@ -299,7 +300,7 @@ class Game:
   self.auto_ready=0.0
   self.auto_shots=[]
   self.dodge_ready=0.0
-  self.vigor=peril.TOP;self.hurt_at=self.roll_until=-99.;self.roll_ready=0.;self.roll_way=V();self.wish=V();self.loss=None
+  self.vigor=career.vigor(self.progress.journal);self.hurt_at=self.roll_until=-99.;self.roll_ready=0.;self.roll_way=V();self.wish=V();self.loss=None
   self.dodge_invuln=0.0
   self.dodge_trail=[]
   self.hitstop=0.0
@@ -389,7 +390,7 @@ class Game:
  @property
  def foe_duration(self):return self.foe_delay+self.foe_move.duration
  @property
- def sheltered(self):return east.inside(self.pos)
+ def sheltered(self):return east.roofed(self.pos)
  def target_info(self):
   if hasattr(self,'spawns') and self.spawns.selected is not None:
    sp=self.spawns.selected
@@ -428,7 +429,7 @@ class Game:
  def pace(self):
   """Corrida fora do combate. Em luta o passo é sempre o mesmo, menos para fugir sem parceiro."""
   if self.t<self.roll_until:return peril.PACE
-  return RUN if self.sprint and not self.duel and (not self.active or self.exposed) else 1
+  return RUN*career.pace(self.progress.journal) if self.sprint and not self.duel and (not self.active or self.exposed) else 1
  @property
  def exposed(self):
   """Sem Pokémon de pé: quem está em perigo é o próprio Kaio."""
@@ -446,14 +447,14 @@ class Game:
   return (self.pos,) if self.exposed else (self.pet,self.pos)
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.crib or self.birth or self.wardrobe is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.crib or self.birth or self.wardrobe is not None or self.career is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
-  return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
+  return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.career is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
  def front(self):
   """Qual janela está na frente. Quando muda, o controle recomeça no botão principal."""
   n=self.net
-  flags=(self.crib,self.birth,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
+  flags=(self.crib,self.birth,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.career,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
   return (self.room,self.area,self.menu,self.trial,*(q is not None and q is not False for q in flags),*((n.ties.deal is not None,n.secret is not None,n.realm.panel,n.realm.form is not None,n.ties.panel,n.ties.more) if n else ()))
  def write(self,text):
   """Letra do teclado da tela, pelo mesmo caminho do teclado de verdade."""
@@ -498,7 +499,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.crib or self.birth or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.crib or self.birth or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -517,6 +518,7 @@ class Game:
   if self.net and self.net.secret:self.net.secret.key(self,k);return
   if self.net and self.net.realm.panel is not None:realm.key(self,k);return
   if self.net and self.net.ties.panel is not None:people.key(self,k);return
+  if k==p.K_F9 and not (self.legacy or self.window() or self.attempt or self.area or self.room or self.duel):career_ui.show(self);return
   if k==p.K_F7 and self.net and not self.window() and not self.attempt:realm.show(self);return
   if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
@@ -530,6 +532,7 @@ class Game:
   if self.board:jobs.key(self,k);return
   if self.atlas is not None:atlas.key(self,k);return
   if self.goals is not None:goals.key(self,k);return
+  if self.career is not None:career_ui.key(self,k);return
   if self.trial:gym_ui.key(self,k);return
   if self.duel and self.duel.phase=='intro':return
   if self.options is not None:
@@ -685,8 +688,8 @@ class Game:
   intimidate=(df=='stantler' and move_category(move)=='physical')
   return compute_damage(
    move.power,move.element,move_category(move),af,al,ast,df,dst,
-   weather_rain=0 if east.inside(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
-   attacker_burned=burned,rng=self.roll,defender_level=dl,held=self.progress.instance().held,
+   weather_rain=0 if east.roofed(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
+   attacker_burned=burned,rng=self.roll,defender_level=dl,held=self.progress.instance().held,boost=career.power(self.progress.journal,move.element),
   )
  def show_hit(self,res,move,sure=False):
   """Número, rótulos e efeito de status de um golpe que acertou o alvo do momento. `sure` é a resposta do servidor."""
@@ -772,7 +775,7 @@ class Game:
    self.damage=res.amount
    self.last_result=res
   else:
-   self.pending=move.power if east.inside(self.pos) else self.weather.damage(move)
+   self.pending=move.power if east.roofed(self.pos) else self.weather.damage(move)
    if move.element=='water' and self.life*3<=self.progress.max_hp:self.pending=round(self.pending*1.5)
    self.damage=self.pending
    self.last_result=None
@@ -822,7 +825,10 @@ class Game:
  def earn(self,amount):
   if self.tally is not None:self.tally.append(amount);return
   if self.versus:self.versus.owed+=amount;return
-  if not self.legacy:self.progress.journal.xp+=amount
+  if not self.legacy:
+   before=self.progress.journal.level
+   self.progress.journal.xp+=amount
+   career.grow(self,before)
   known={s.name for s in self.book if self.progress.level>=s.level}
   amount=round(amount*gear.of(self.progress.instance().held,'xp'))
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
@@ -941,6 +947,9 @@ class Game:
    return
   if self.goals is not None:
    if button==1:goals.click(self,q)
+   return
+  if self.career is not None:
+   if button==1:career_ui.click(self,q)
    return
   if self.trial:gym_ui.click(self,q,button);return
   if self.duel and self.duel.phase=='intro':return
@@ -1252,7 +1261,7 @@ class Game:
    if self.shop is not None:
     self.clock+=dt;self.t+=dt;return
    if self.board:return
-   if self.atlas is not None or self.goals is not None or self.summary is not None:self.menu_age+=dt;return
+   if self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None:self.menu_age+=dt;return
    if self.trial:self.clock+=dt;return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
@@ -1266,7 +1275,7 @@ class Game:
    self.field.casting=None
    self.whiteout_age+=dt
    if self.whiteout_age>=(2.6 if self.loss else 1.6):
-    self.whiteout_age=None;self.vigor=peril.TOP;loss,self.loss=self.loss,None
+    self.whiteout_age=None;self.vigor=career.vigor(self.progress.journal);loss,self.loss=self.loss,None
     self.statuses.clear_all()
     self.fishing.cancel();self.catch_chain=0
     self.telegraphs.clear();self.auto_shots.clear();self.dodge_trail.clear();self.popups.clear()
@@ -1420,7 +1429,7 @@ class Game:
   if instinct.helpless(self):remaining=0
   numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
   if self.active or self.goal is not None or not remaining:self.chasing=False
-  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7 if self.chasing else 1.45 if self.goal is not None and self.active and bodies.on(self) else 1),walkable,remaining)
+  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7*career.pace(self.progress.journal) if self.chasing else 1.45 if self.goal is not None and self.active and bodies.on(self) else 1),walkable,remaining)
   if remaining and not self.running:
    # Sem passagem, ele fica no ponto a que chegou. Nos roteiros antigos, volta a seguir Kaio.
    self.goal=self.pet.copy() if self.goal is not None and bodies.on(self) and self.active else None
@@ -1473,7 +1482,7 @@ class Game:
     af,al,ast=self._tactical_stats(True)
     df,dl,dst=self._tactical_stats(False)
     elem=get_catalog().body(af)['types'][0]
-    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.inside(self.pos) else self.weather.rain,rng=self.roll,held=self.progress.instance().held)
+    res=compute_damage(rules.AUTO_POWER,elem,'special' if elem=='water' else 'physical',af,al,ast,df,dst,weather_rain=0 if east.roofed(self.pos) else self.weather.rain,rng=self.roll,held=self.progress.instance().held,boost=career.power(self.progress.journal,elem))
     col=COLORS.get(elem,'ffe6a0')
     src=self.pet+V(0,-self.companion.rig.tag*0.55)
     dst=self.foe+V(0,-self.wild.rig.tag*0.55)
@@ -1579,7 +1588,7 @@ class Game:
    x,y=self.goal-cam
    if bodies.on(self):ux.post(ui,V(x,y),t,self.posted)
    else:p.draw.ellipse(ui,C('f5d844'),(x-20,y-7,40,14),2)
-  if not (vale.here(self.pos) and east.inside(self.pos)):self.weather.ground(ui,cam)
+  if not (vale.here(self.pos) and east.roofed(self.pos)):self.weather.ground(ui,cam)
   if not vale.here(self.pos):
    woodland(ui,cam,t)
    east.grotto(self,ui,cam)
@@ -1594,7 +1603,7 @@ class Game:
   if vale.here(self.pos):duel_ui.marks(self,ui)
   if self.attempt:self.attempt.draw(ui,h,self.foe-cam,self.effects)
   corpse.draw(ui,self,cam)
-  if not east.inside(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
+  if not east.roofed(self.pos):self.weather.draw(ui,cam,self.effects,1-fade(self.hour,5,7)+fade(self.hour,17.8,19.6))
   if not self.hidden:peril.bar(self,ui,h-V(0,self.hero.rig.tag+4))
   b+=lunge(self,age)
   label=b.copy()
@@ -1692,12 +1701,13 @@ class Game:
   versus_ui.draw(self,ui)
   people.prompt(self,ui)
   site=pallet.near(self)
-  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.summary is not None):
+  if site and self.expire<=self.t and not (self.hidden or self.bag or self.paused or self.dex or self.board or self.area or self.field.menu or self.trial or self.options or self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None):
    ux.toast(ui,"Enter    "+(vale.title(site) if vale.here(self.pos) else pallet.SITES[site][1]),506)
   if self.shop is not None:self.shop.draw(ui,icon,self.cursor);return
   if self.board:jobs.draw(self,ui);return
   if self.atlas is not None:atlas.draw(self,ui);return
   if self.goals is not None:goals.draw(self,ui);return
+  if self.career is not None:career_ui.draw(self,ui);return
   if self.summary is not None:summary.draw(self,ui);return
   if self.trial:gym_ui.draw(self,ui);return
   gym_ui.curtain(self,ui)
@@ -1826,7 +1836,7 @@ def main(save_path=None,profile=''):
   g.fps=clock.get_fps()
   if get_stage().watch(clock.get_rawtime(),dt):g.msg('Imagem leve ligada para o jogo ficar fluido. Troque em Configurações')
   music.deck.watch(g,dt)
-  mix_forest(g.hour,g.weather.rain,0 if g.area or g.room else east.water_volume(g.pos),east.inside(g.pos),dt,bool(g.area or g.room))
+  mix_forest(g.hour,g.weather.rain,0 if g.area or g.room else east.water_volume(g.pos),east.roofed(g.pos),dt,bool(g.area or g.room))
   keys=p.key.get_pressed()
   nudge(pad.cursor(dt))
   g.sprint=controls.sprint(keys,pad,settings.always_run)

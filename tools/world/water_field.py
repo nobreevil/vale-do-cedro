@@ -18,12 +18,22 @@ from vale.world.water import FRAMES, LAND, SIZE
 GROUND = ROOT / "assets/maps/vale/ground"
 
 
+EDGE = 4096         # a superfície e os andares além dela são calculados à parte
+
+
 def field():
+    from vale.world import areas
     mat = np.array(Image.open(GROUND / "materials.png"))
+    x0, y0, x1, y1 = areas.FORNO.bounds
+    mat[(y0 + 80) * 32:, x0 * 32 + 1024:] = 5       # a lava não é água
+    return np.hstack([measure(mat[:, :EDGE], 8), measure(mat[:, EDGE:], 9)])
+
+
+def measure(mat, seed):
     water, deck = mat == 3, mat == 4
     # O tabuleiro só interrompe o desenho: a água continua por baixo dele.
     body = water | deck
-    rng = np.random.default_rng(8)
+    rng = np.random.default_rng(seed)
     noise = gaussian_filter(rng.normal(size=mat.shape).astype(np.float32), 5)
     noise /= noise.std()
     grain = rng.random(mat.shape)

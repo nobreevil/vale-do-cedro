@@ -57,9 +57,9 @@ def text():
 def places():
     from vale.gameplay.duel import TRAINERS
     from vale.gameplay.gym import GYMS
-    from vale.world import areas, moon, vale
+    from vale.world import areas, depths, moon, vale
     spots = [vale.door(k) for k in vale.BUILDINGS]
-    spots += [vale.point(*q) for q in [(16, 12.8), (81, 21), (57, 10), (81, -10), moon.ENTRY, areas.LUA.entry]]
+    spots += [vale.point(*q) for q in [(16, 12.8), (81, 21), (57, 10), (81, -10), moon.ENTRY, areas.LUA.entry, *depths.arrivals()]]
     spots += [vale.point(*q['kaio']) for q in [*TRAINERS.values(), *GYMS.values()]]
     return json.dumps(sorted({(round(q.x), round(q.y)) for q in spots})) + '\n'
 

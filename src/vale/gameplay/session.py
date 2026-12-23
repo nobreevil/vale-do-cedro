@@ -5,6 +5,7 @@ A simulação não salva sozinha: apenas o laço principal chama `tick` e `store
 """
 from math import isfinite
 from pygame import Vector2 as V
+from vale.gameplay import career
 
 EVERY = 3.      # intervalo mínimo quando posição ou vida mudam
 IDLE = 30.      # intervalo para registrar só o horário
@@ -26,7 +27,7 @@ def clean(raw):
         data['facing'] = raw['facing']
     if number(hour) and 0 <= hour < 24:
         data['hour'] = float(hour)
-    if type(raw.get('vigor')) is int and 0 < raw['vigor'] <= 100:
+    if type(raw.get('vigor')) is int and 0 < raw['vigor'] <= career.VIGOR_MAX:
         data['vigor'] = raw['vigor']
     if isinstance(team, dict):
         data['team'] = {k: v for k, v in team.items() if type(v) is int and v >= 0}
@@ -96,7 +97,7 @@ def restore(g):
     if place is not None:
         vale.arrive(g, place)
         g.hero.facing = data.get('facing', g.hero.facing)
-    g.vigor = data.get('vigor', g.vigor)
+    g.vigor = min(career.vigor(g.progress.journal), data.get('vigor', g.vigor))
     team = data.get('team', {})
     for key in party.owned(g):
         profile, _, ready = party.stats(g, key)

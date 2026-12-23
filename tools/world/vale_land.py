@@ -8,9 +8,10 @@ import sys
 import numpy as np
 import pygame as pg
 from vale.world.vale import ROOT, BUILDINGS, OPEN
-from vale.world import moon, route3
+from vale.world import depths, moon, route3
 
 OUT = ROOT / "ground"
+COLUMNS = 10        # blocos de 16 casas: os andares de depths.py ficam nos dois últimos
 # Radius and points in world cells. Junctions share endpoints with the door walks.
 PAVING = [
     (1.23, (-18, 16), (27, 16)),
@@ -353,6 +354,157 @@ def cavern(x, y, X, Y, field, mat, tint, light):
     mat[...] = np.where(floor, np.where(lake < .04, 3, np.where(way < 0, 1, 0)), 5)
 
 
+# Cores de cada andar fundo: laje, terra da trilha, borda da trilha, parede, teto e fundo do teto.
+TONES = dict(
+    mina=((124, 100, 86), (184, 142, 92), (120, 90, 66), (112, 88, 80), (58, 44, 52), (18, 13, 20)),
+    gelo=((112, 140, 166), (190, 208, 214), (120, 150, 172), (90, 118, 152), (42, 58, 84), (10, 16, 30)),
+    fogo=((92, 72, 72), (146, 104, 80), (84, 58, 52), (92, 64, 60), (48, 32, 36), (16, 8, 12)),
+    cume=((152, 154, 146), (196, 178, 140), (128, 122, 104), (132, 128, 130), (0, 0, 0), (0, 0, 0)),
+)
+
+
+def terrace(f, x, y, X, Y, field, mat, tint, light):
+    """Andar de depths.py. No cume a rocha desce para as nuvens em vez de subir até o teto."""
+    slate, dirt, rim, stone, shade, abyss = TONES[f.mood]
+    peak = f.mood == 'cume'
+
+    def edge(lift=0.):
+        v = Y + 32 * lift
+        return distance(x, y + lift, f.floor) + .2 * noise(X, v, 23) + .34 * noise(X, v, 64) + .07 * noise(X, v, 7)
+
+    def lay(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    gap = edge()
+    floor = gap < 0
+    broad, m = noise(X, Y, 61), noise(X, Y, 17)
+    if f.mood == 'gelo':
+        # Placas de gelo grandes, com trincas claras e manchas de neve.
+        warp, wide = X + 11 * noise(X, Y, 33), Y + 9 * noise(X + 90, Y, 27)
+        row = np.floor(wide / 41)
+        col = np.floor((warp + 29 * hash2(row, 3)) / 57)
+        seam = ((wide % 41) < 1.2) | (((warp + 29 * hash2(row, 3)) % 57) < 1.2)
+        tone = tint * .4 + 6 * hash2(row, col) + 10 * broad
+        lay(floor, palette(slate, tone))
+        gleam = abs(noise(X + Y * .7, Y, 37)) < .035
+        lay(floor & gleam, palette((160, 192, 214), tone))
+        lay(floor & seam, palette((172, 206, 224), light * .5))
+        snow = noise(X, Y, 71) + .4 * noise(X, Y, 15)
+        lay(floor & (snow > .3), palette((196, 210, 220), tint * .5))
+        lay(floor & (snow > .42), palette((218, 230, 236), tint * .4))
+    elif f.mood == 'fogo':
+        # Basalto em placas, com fendas que ainda brilham.
+        warp, wide = X + 9 * noise(X, Y, 21), Y + 8 * noise(X + 90, Y, 19)
+        row = np.floor(wide / 27)
+        col = np.floor((warp + 21 * hash2(row, 3)) / 35)
+        u, v = (warp + 21 * hash2(row, 3)) % 35, wide % 27
+        tone = tint * .5 + 8 * hash2(row, col) + 8 * broad
+        lay(floor, palette(slate, tone))
+        seam = (u < 1.4) | (v < 1.4)
+        lay(floor & ((u >= 1.4) & (u < 2.8) | (v >= 1.4) & (v < 2.8)), palette((112, 90, 86), tone))
+        lay(floor & seam, (44, 30, 34))
+        hot = noise(X, Y, 53) + .3 * noise(X, Y, 11)
+        lay(floor & seam & (hot > .34), palette((206, 84, 32), light))
+        lay(floor & seam & (hot > .5), palette((246, 158, 60), light))
+    elif peak:
+        turf = noise(X, Y, 83) + .4 * noise(X, Y, 19)
+        warp, wide = X + 8 * noise(X, Y, 23), Y + 7 * noise(X + 90, Y, 17)
+        row = np.floor(wide / 25)
+        col = np.floor((warp + 19 * hash2(row, 3)) / 36)
+        seam = ((wide % 25) < 1.1) | (((warp + 19 * hash2(row, 3)) % 36) < 1.1)
+        tone = tint * .6 + 8 * hash2(row, col) + 8 * broad
+        lay(floor, palette(slate, tone))
+        lay(floor & seam, palette((112, 112, 110), tone * .5))
+        lay(floor & (turf > -.04), palette((104, 126, 84), tint * .8))
+        lay(floor & (turf > .02), palette((116, 146, 82), tint))
+        # Neve onde o cume é mais alto.
+        snow = turf * -1 + np.clip((-y - 66) / 9, -.7, .8)
+        lay(floor & (snow > .3), palette((190, 200, 210), tint * .5))
+        lay(floor & (snow > .38), palette((232, 238, 242), tint * .35))
+    else:
+        warp, wide = X + 6 * noise(X, Y, 19), Y + 5 * noise(X + 90, Y, 15)
+        row = np.floor(wide / 22)
+        col = np.floor((warp + 17 * hash2(row, 3)) / 31)
+        seam = ((wide % 22) < 1.1) | (((warp + 17 * hash2(row, 3)) % 31) < 1.1)
+        tone = tint * .55 + 7 * hash2(row, col) + 9 * broad
+        lay(floor, palette(slate, tone))
+        lay(floor & seam, palette([c * .78 for c in slate], tone * .8))
+        # Veios de ametista na rocha.
+        vein = abs(noise(X + 40, Y, 47) + .25 * noise(X, Y, 9))
+        lay(floor & (vein < .025), palette((150, 108, 178), light))
+    way = distance(x, y, f.path) + .1 * m + .05 * noise(X, Y, 5)
+    lay(floor & (way < .1), palette(rim, tint * .6))
+    lay(floor & (way < 0), palette(dirt, tint * .7 - 10 * np.clip(way + .3, 0, .3) / .3))
+    pool = np.full(x.shape, 9., np.float32)
+    if f.pool:
+        pool = distance(x, y, f.pool) + .3 * noise(X, Y, 37) + .1 * m
+        if f.mood == 'fogo':
+            lay(floor & (pool < .42), palette((60, 40, 42), tint * .5))
+            lay(floor & (pool < .16), palette((34, 22, 26), light))
+            lay(floor & (pool < .05), palette((176, 62, 26), light))
+            crust = noise(X, Y * 1.6, 19) + .4 * noise(X, Y, 7)
+            lava = palette((232, 104, 28), 20 * crust)
+            lava[crust > .38] = (252, 186, 74)
+            lava[(crust < -.34) & (pool < -.25)] = (128, 40, 26)
+            lay(floor & (pool < 0), lava)
+        else:
+            lay(floor & (pool < .34), palette((132, 158, 176) if not peak else (128, 124, 106), tint * .5))
+            lay(floor & (pool < .1), palette((84, 110, 140) if not peak else (90, 92, 92), light))
+            deep = np.clip(-pool * .8, 0, 1)[..., None]
+            water = palette((84, 178, 204), 14 * noise(X, Y * 3, 12)) - deep * [46, 82, 50]
+            water[pool > -.08] = (176, 228, 236)
+            lay(floor & (pool < 0), water)
+    # Parede ao norte do piso, ou barranco ao sul dele quando o andar é um cume.
+    high = np.full(x.shape, 9., np.float32)
+    tall = depths.DEEP * (1.25 if peak else 1)
+    for k in np.linspace(tall, 0, 34):
+        high[edge(-k if peak else k) < 0] = k
+    wall = ~floor & (high < tall)
+    up = high / tall
+    if peak:
+        up = 1 - up
+    bend = X + 5 * noise(X, Y, 13) + 3 * noise(X, Y, 5)
+    slab = np.floor(bend / 21)
+    split = 7 + 6 * (hash2(slab, 4) + 1)
+    u = bend - slab * 21
+    part = slab * 2 + (u > split)
+    near = np.minimum(u, abs(u - split))
+    v = (Y + 9 * hash2(part, 7) + 3 * noise(X, Y, 9)) % 19
+    rock = 12 * hash2(part, 2) + 10 * m + light * .7 + 40 * up - 22
+    rock += np.where(near < 1, -30, np.where(near < 2.2, 11, 0)) + np.where(v < 1.2, -20, np.where(v < 2.6, 10, 0))
+    lay(wall, palette(stone, rock))
+    if f.mood == 'gelo':
+        # Pingentes de gelo na beira da parede.
+        icicle = 1 - up < .16 + .22 * np.clip(hash2(np.floor(X / 7), 5), 0, 1) * (1 - abs(X % 7 - 3) / 4)
+        lay(wall & icicle, palette((188, 222, 240), light))
+    if peak:
+        cap = wall & (1 - up < .05 + .07 * np.clip(hash2(np.floor(X / 4), 12), 0, 1))
+        lay(cap, palette((206, 210, 196), light * .5))
+    else:
+        lay(wall & (up < .06), tuple(round(c * .34) for c in stone))
+        lay(wall & (up > .93), palette([min(255, c * 1.55) for c in stone], light * .5))
+        foot = floor & (edge(-.32) > 0)
+        field[foot] *= .72
+    rest = ~floor & ~wall
+    if peak:
+        # Mar de nuvens: três camadas, mais claras perto do cume, com a serra azulada por baixo.
+        puff = noise(X, Y * 1.7, 97) + .55 * noise(X, Y * 1.6, 41) + .3 * noise(X, Y * 1.5, 17) + .1 * noise(X, Y, 7)
+        sky = palette((118, 146, 178), 8 * noise(X, Y, 50))
+        for level, tone in ((-.5, (146, 172, 200)), (-.2, (178, 198, 218)), (.1, (208, 222, 234)), (.42, (232, 240, 246))):
+            sky[puff > level] = palette(tone, 5 * m)[puff > level]
+        lit = (puff > -.2) & (np.roll(puff, 4, 0) <= -.2) | (puff > .1) & (np.roll(puff, 4, 0) <= .1)
+        sky[lit] = palette((244, 249, 252), 3 * m)[lit]
+        lay(rest, sky)
+        # Neblina que sobe pelo pé do barranco.
+        haze = np.clip(1.25 - up * 2.6 + .5 * noise(X, Y, 29), 0, 1)[..., None]
+        field[wall] = (field * (1 - haze) + np.array([206, 220, 232]) * haze)[wall]
+    else:
+        depth = np.clip(gap / 2.6, 0, 1)[..., None]
+        lay(rest, palette(shade, 8 * hash2(slab, np.floor(Y / 15)) + 9 * m + light * .4) * (1 - depth) + np.array(abyss) * depth)
+        lay(rest & (gap < .09), palette([c * 1.9 for c in shade], light * .5))
+    mat[...] = np.where(floor, np.where(pool < .04, 3, np.where(way < 0, 1, 0)), 5)
+
+
 def bake(cx, cy):
     yy, xx = np.indices((512, 512), dtype="f")
     X, Y = xx + cx * 512, yy + cy * 512
@@ -494,7 +646,19 @@ def bake(cx, cy):
     mine = (x >= 71.5) & (x < 90.5) & (y >= 2.5) & (y < 23.5)
     layer(mine, palette((78, 64, 67), tint * 0.86 + np.cos(X * 0.2 + Y * 0.04) * 3))
     if cx >= 6 and cy < 3:
-        cavern(x, y, X, Y, field, mat, tint, 9 * grain + 6 * m)
+        if cx < 8:
+            cavern(x, y, X, Y, field, mat, tint, 9 * grain + 6 * m)
+    if cx >= 8:
+        whole = np.zeros(mat.shape, bool)
+        for f in depths.FLOORS.values():
+            x0, y0, x1, y1 = depths.bounds(f)
+            part = (y >= y0) & (y < y1) & (x >= x0)
+            if part.any():
+                canvas, kind = field.copy(), mat.copy()
+                terrace(f, x, y, X, Y, canvas, kind, tint, 9 * grain + 6 * m)
+                field[part], mat[part] = canvas[part], kind[part]
+                whole |= part
+        mat[~whole] = 5
     # Irregular grass blades and pebbles are stationary at any frame rate.
     a = pg.surfarray.make_surface(np.clip(field.swapaxes(0, 1), 0, 255).astype("uint8"))
     rng = Random(cx * 100 + cy)
@@ -521,10 +685,11 @@ def bake(cx, cy):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    atlas = np.zeros((4096, 4096), "uint8")
-    blocks = [(i, j) for i in range(8) for j in range(8) if (i < 6 or j < 7) and (j >= 3 or i >= 1)]
+    atlas = np.zeros((4096, 512 * COLUMNS), "uint8")
+    blocks = [(i, j) for i in range(COLUMNS) for j in range(8) if (i < 6 or i > 7 or j < 7) and (j >= 3 or i >= 1)]
     if sys.argv[1:]:
-        atlas = pg.surfarray.pixels2d(pg.image.load(OUT / "materials.png")).T.copy()
+        old = pg.surfarray.pixels2d(pg.image.load(OUT / "materials.png")).T.copy()
+        atlas[:, :old.shape[1]] = old
         blocks = [tuple(map(int, q.split("-"))) for q in sys.argv[1:]]
     from concurrent.futures import ThreadPoolExecutor
 
@@ -539,7 +704,7 @@ if __name__ == "__main__":
                 blocks,
             )
         )
-    surf = pg.Surface((4096, 4096), depth=8)
+    surf = pg.Surface((512 * COLUMNS, 4096), depth=8)
     surf.set_palette([(i, i, i) for i in range(256)])
     pg.surfarray.blit_array(surf, atlas.T)
     pg.image.save(surf, OUT / "materials.png")

@@ -141,9 +141,13 @@ def register(g, i, w, rect, foot):
 def pools(scene, g):
     """Luz no chão e nas paredes, somada ao mapa antes de escurecer a cena."""
     k = scene.night
-    if scene.moon:
-        from vale.world import moon
+    from vale.world import depths, moon
+    floor = depths.here(g.pos)
+    if floor:
+        depths.lights(scene, g, floor)
+    elif scene.moon:
         moon.lights(scene, g)
+    if scene.moon:
         return
     if k < .02:
         return
@@ -180,9 +184,13 @@ def beam(step):
 def windows(s, scene, g, drawn):
     """Acende vidros e letreiros, recortados pelo que está na frente."""
     k = scene.night
-    if scene.moon:
-        from vale.world import moon
+    from vale.world import depths, moon
+    floor = depths.here(g.pos)
+    if floor:
+        depths.glow(s, g, floor)
+    elif scene.moon:
         moon.glow(s, scene, g)
+    if scene.moon:
         return
     if k < .04:
         return

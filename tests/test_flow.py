@@ -1,5 +1,6 @@
 """Combate contínuo: golpes sobrepostos, fila de teclas, ataque básico dos dois lados e troca de alvo com golpe no ar."""
 import _bootstrap  # noqa: F401
+from random import Random
 from test_mob import group, run
 from vale.game import V
 from vale.gameplay import flow, instinct, mob, party, peril, rules
@@ -43,6 +44,7 @@ for move in {s.move for f in instinct.BOOKS.values() for s in f}:
 g, (sp,) = fresh()
 g.auto_attack, g.active, g.foe_jab, hp, life = True, True, 0, g.hp, g.life
 g.auto_ready = 0
+g.roll = Random(0)          # sem depender de quantos selvagens foram sorteados antes
 run(g, 6)
 assert g.hp < hp and g.life < life and g.pulse < 0, 'sem nenhum golpe especial'
 rate = (hp - g.hp) / 6

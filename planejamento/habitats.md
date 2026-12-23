@@ -30,6 +30,26 @@
 | Monte Lua | Zubat | 14–17 | 17 s |
 | Monte Lua | Golbat | 16–18 | 40 s |
 | Monte Lua | Clefairy | 15–18 | 40 s |
+| Galerias Fundas | Graveler | 22–26 | 18 s |
+| Galerias Fundas | Parasect | 24–28 | 18 s |
+| Galerias Fundas | Sandslash | 25–29 | 18 s |
+| Galerias Fundas | Machoke | 27–31 | 20 s |
+| Galerias Fundas | Onix | 31–34 | 40 s |
+| Lago Cristalino | Golduck | 38–42 | 18 s |
+| Lago Cristalino | Dewgong | 40–44 | 18 s |
+| Lago Cristalino | Cloyster | 42–46 | 20 s |
+| Lago Cristalino | Starmie | 43–47 | 20 s |
+| Lago Cristalino | Lapras | 47–50 | 40 s |
+| Cume do Monte Lua | Fearow | 54–58 | 18 s |
+| Cume do Monte Lua | Kangaskhan | 57–61 | 20 s |
+| Cume do Monte Lua | Machamp | 60–64 | 20 s |
+| Cume do Monte Lua | Alakazam | 63–68 | 20 s |
+| Cume do Monte Lua | Dragonite | 68–72 | 40 s |
+| Fornalha | Rapidash | 78–83 | 18 s |
+| Fornalha | Magmar | 80–85 | 18 s |
+| Fornalha | Golem | 84–89 | 20 s |
+| Fornalha | Rhydon | 88–93 | 22 s |
+| Fornalha | Arcanine | 95–100 | 40 s |
 
 **Ponte** · Goldeen, Magikarp, Poliwag, Psyduck, Slowpoke. A isca e o nível de pesca determinam quais podem ser fisgados.
 
@@ -111,39 +131,26 @@ Cada rota admite caça livre. Os níveis indicam o perigo local. A Rota 21 conce
 - Exeggcute → Exeggutor
 - Gloom → Vileplume
 - Goldeen → Seaking
-- Graveler → Golem
 - Grimer → Muk
-- Growlithe → Arcanine
 - Haunter → Gengar
 - Jigglypuff → Wigglytuff
 - Kabuto → Kabutops
 - Koffing → Weezing
 - Krabby → Kingler
-- Machop → Machoke
 - Magnemite → Magneton
 - Meowth → Persian
 - Nidoran-f → Nidorina
 - Nidoran-m → Nidorino
 - Omanyte → Omastar
-- Paras → Parasect
 - Pidgeotto → Pidgeot
 - Pikachu → Raichu
 - Poliwag → Poliwhirl
-- Ponyta → Rapidash
-- Psyduck → Golduck
-- Rhyhorn → Rhydon
-- Sandshrew → Sandslash
-- Shellder → Cloyster
 - Slowpoke → Slowbro
 - Squirtle → Wartortle
-- Staryu → Starmie
 - Voltorb → Electrode
 - Vulpix → Ninetales
 - Charmeleon → Charizard
-- Dragonair → Dragonite
 - Ivysaur → Venusaur
-- Kadabra → Alakazam
-- Machoke → Machamp
 - Nidorina → Nidoqueen
 - Nidorino → Nidoking
 - Poliwhirl → Poliwrath

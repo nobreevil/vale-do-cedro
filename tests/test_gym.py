@@ -4,11 +4,16 @@ from random import Random
 from tempfile import TemporaryDirectory
 import _bootstrap  # noqa: F401
 from vale.game import Game, V, p
-from vale.gameplay import economy, gym, instinct
+from vale.gameplay import career, economy, gym, instinct
 from vale.gameplay.pokemon import xp_for_level
 from vale.gameplay.progress import Growth
 from vale.ui import gym as gym_ui
 from vale.world import vale
+
+
+def levels(before, g):
+    """Moedas que o treinador ganhou por subir de nível."""
+    return sum(career.PURSE * n for n in range(before + 1, g.progress.journal.level + 1))
 
 
 def arena(starter='squirtle', level=13, path=None, seed=1, extra=()):
@@ -115,7 +120,7 @@ if __name__ == '__main__':
         wait(g, lambda: g.t > lane.impact + .1)
         assert g.life < life
         # Vitória: insígnia e prêmio uma única vez, gravados no progresso.
-        coins = economy.coins(g.progress)
+        coins, grown = economy.coins(g.progress), g.progress.journal.level
         g.hp = g.duel.foe.hp = 1
         g.life = g.progress.max_hp
         g.next = g.t + 99
@@ -123,7 +128,7 @@ if __name__ == '__main__':
         while g.duel:
             g.step(1 / 30, V())
             g.cast(0)
-        assert g.trial == 'badge' and economy.coins(g.progress) == coins + 600
+        assert g.trial == 'badge' and economy.coins(g.progress) == coins + 600 + levels(grown, g)
         g.draw()
         xp = g.progress.instance().xp_total
         g.keydown(p.K_RETURN)
@@ -131,7 +136,7 @@ if __name__ == '__main__':
         assert Growth(path).badges == ['pewter']
         wait(g, lambda: g.growing is None)
         assert not any(getattr(s, 'trainer', None) for s in g.spawns.spawns)
-        coins = economy.coins(g.progress)
+        coins, grown = economy.coins(g.progress), g.progress.journal.level
         g.life = g.progress.max_hp
         talk(g)
         g.keydown(p.K_1)
@@ -143,7 +148,7 @@ if __name__ == '__main__':
                 g.step(1 / 30, V())
                 g.cast(0)
         wait(g, lambda: g.trial)
-        assert g.trial == 'again' and economy.coins(g.progress) == coins and g.progress.badges == ['pewter']
+        assert g.trial == 'again' and economy.coins(g.progress) == coins + levels(grown, g) and g.progress.badges == ['pewter']
 
         # Derrota: volta curado ao Centro de Pewter e pode tentar de novo.
         g = arena('charmander', 5)
