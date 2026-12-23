@@ -1,0 +1,145 @@
+ATAQUES DOS INICIAIS - PEDIDOS PARA O GEMINI
+============================================
+
+Sao 12 imagens: 4 Pokemon x 3 direcoes. Cada imagem tem 4 poses.
+O lado esquerdo eu faco espelhando o direito. Fogo, agua, raio, folhas e brilho quem faz e o jogo.
+
+COMO USAR
+1. Abra uma conversa nova para cada Pokemon e anexe a imagem "referencia" dele.
+2. Cole as REGRAS uma vez. Depois cole os 3 pedidos daquele Pokemon, um por vez.
+3. Confira em cada imagem: sao 4 poses, todas olhando para o mesmo lado, do mesmo tamanho, sem nada cortado
+   e sem um encostar no outro. Se errar, use uma frase da lista SE SAIR ERRADO.
+4. Salve em PNG com o nome indicado, na maior qualidade, sem recortar nem reduzir. Nao precisa tirar o fundo.
+
+COMECE PELO PIKACHU e me mande so as 3 imagens dele. Eu coloco no jogo e te mostro em video.
+Se ficar bom, voce faz os outros tres. Assim ninguem perde tempo se precisar mudar o pedido.
+
+
+--- REGRAS (cole primeiro) ---
+
+A imagem anexada mostra o mesmo Pokemon de frente, de costas e de perfil. Vou te pedir poses de luta dele para um jogo 2D. Siga sempre:
+- E o MESMO personagem da referencia: mesmas proporcoes, mesmo tamanho de cabeca, mesmas cores, mesmas marcas.
+- Mesmo estilo da referencia: pixel art pintada, contorno escuro fino, luz vinda de cima e da esquerda, camera um pouco de cima.
+- Imagem quadrada dividida em 2 colunas e 2 linhas, com uma pose no centro de cada quarto. Exatamente 4 poses. Sem linhas de divisao, sem numeros e sem texto.
+- As 4 poses tem o mesmo tamanho de corpo. Nao aumente nem diminua o personagem entre uma pose e outra.
+- As 4 poses olham para o mesmo lado, o que eu disser no pedido.
+- Corpo inteiro, com espaco sobrando em volta. Orelhas, cauda e patas nao podem ser cortadas nem encostar em outra pose.
+- Numero certo de bracos, pernas, orelhas e caudas.
+- Fundo de uma cor so, a que eu disser no pedido. Sem chao, sombra, poeira, riscos de movimento, brilho, raio, fogo de ataque, agua ou folhas.
+- Na maior resolucao possivel.
+
+
+--- SE SAIR ERRADO ---
+
+- Olhando para o lado errado: "Refaca com as 4 poses olhando para o mesmo lado do desenho [da esquerda / do meio / da direita] da referencia."
+- Tamanhos diferentes: "Refaca com o corpo do mesmo tamanho nas 4 poses."
+- Com efeitos ou sombra: "Refaca sem nenhum efeito, sombra ou risco, so o Pokemon no fundo liso."
+- Mudou o personagem: "Refaca igual a referencia, com as mesmas proporcoes e cores."
+
+
+===== PIKACHU (anexe referencia-pikachu.png) =====
+
+--- 1. pikachu_frente.png ---
+Pikachu em 4 poses de luta, todas DE FRENTE para a camera, igual ao desenho da ESQUERDA da referencia. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: corpo amarelo, bochechas vermelhas, orelhas compridas de ponta preta, duas listras marrons nas costas e cauda em forma de raio com a base marrom.
+Em cima, a esquerda (preparar): agachado sobre as quatro patas, pronto para disparar, orelhas deitadas para tras, cauda erguida, olhar bravo.
+Em cima, a direita (golpe de corpo): investida no ar, corpo todo esticado para a frente, bracos a frente, pernas esticadas para tras, orelhas para tras.
+Embaixo, a esquerda (soltar o poder): em pe nas duas pernas afastadas, corpo tenso, bracos abertos com os punhos fechados, cauda em pe, olhos apertados e boca aberta gritando.
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, orelhas caidas, olhos fechados de dor.
+
+--- 2. pikachu_costas.png ---
+Pikachu em 4 poses de luta, todas DE COSTAS para a camera, igual ao desenho do MEIO da referencia. O rosto nao aparece em nenhuma pose e o golpe vai para longe da camera, para o alto da imagem. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: corpo amarelo, bochechas vermelhas, orelhas compridas de ponta preta, duas listras marrons nas costas e cauda em forma de raio com a base marrom.
+Em cima, a esquerda (preparar): agachado sobre as quatro patas, pronto para disparar, orelhas deitadas para tras, cauda erguida.
+Em cima, a direita (golpe de corpo): investida no ar, corpo todo esticado para a frente, bracos a frente, pernas esticadas para tras, orelhas para tras.
+Embaixo, a esquerda (soltar o poder): em pe nas duas pernas afastadas, corpo tenso, bracos abertos com os punhos fechados, cauda em pe.
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, orelhas caidas.
+
+--- 3. pikachu_lado.png ---
+Pikachu em 4 poses de luta, todas DE PERFIL, olhando para a DIREITA, igual ao desenho da DIREITA da referencia. Nenhuma pose olha para a esquerda e so um olho aparece. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: corpo amarelo, bochechas vermelhas, orelhas compridas de ponta preta, duas listras marrons nas costas e cauda em forma de raio com a base marrom.
+Em cima, a esquerda (preparar): agachado sobre as quatro patas, pronto para disparar, orelhas deitadas para tras, cauda erguida, olhar bravo.
+Em cima, a direita (golpe de corpo): investida no ar, corpo todo esticado para a frente, bracos a frente, pernas esticadas para tras, orelhas para tras.
+Embaixo, a esquerda (soltar o poder): em pe nas duas pernas afastadas, corpo tenso, bracos abertos com os punhos fechados, cauda em pe, olhos apertados e boca aberta gritando.
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, orelhas caidas, olhos fechados de dor.
+
+
+===== CHARMANDER (anexe referencia-charmander.png) =====
+
+--- 4. charmander_frente.png ---
+Charmander em 4 poses de luta, todas DE FRENTE para a camera, igual ao desenho da ESQUERDA da referencia. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: corpo laranja, barriga creme, olhos azul-esverdeados, garras brancas e chama pequena acesa na ponta da cauda.
+Em cima, a esquerda (preparar): joelhos dobrados e corpo encolhido, um braco puxado para tras com as garras abertas, olhar bravo.
+Em cima, a direita (golpe de corpo): golpe de garra: um passo largo para a frente, corpo inclinado, o braco passando na frente com as garras abertas, boca aberta.
+Embaixo, a esquerda (soltar o poder): pernas firmes e afastadas, peito inclinado para a frente, pescoco esticado e boca bem aberta como quem cospe fogo, bracos para tras (NAO desenhe o fogo da boca).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, olhos fechados de dor, cauda ainda acesa.
+
+--- 5. charmander_costas.png ---
+Charmander em 4 poses de luta, todas DE COSTAS para a camera, igual ao desenho do MEIO da referencia. O rosto nao aparece em nenhuma pose e o golpe vai para longe da camera, para o alto da imagem. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: corpo laranja, barriga creme, olhos azul-esverdeados, garras brancas e chama pequena acesa na ponta da cauda.
+Em cima, a esquerda (preparar): joelhos dobrados e corpo encolhido, um braco puxado para tras com as garras abertas.
+Em cima, a direita (golpe de corpo): golpe de garra: um passo largo para a frente, corpo inclinado, o braco passando na frente com as garras abertas.
+Embaixo, a esquerda (soltar o poder): pernas firmes e afastadas, peito inclinado para a frente, pescoco esticado, bracos para tras.
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, cauda ainda acesa.
+
+--- 6. charmander_lado.png ---
+Charmander em 4 poses de luta, todas DE PERFIL, olhando para a DIREITA, igual ao desenho da DIREITA da referencia. Nenhuma pose olha para a esquerda e so um olho aparece. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: corpo laranja, barriga creme, olhos azul-esverdeados, garras brancas e chama pequena acesa na ponta da cauda.
+Em cima, a esquerda (preparar): joelhos dobrados e corpo encolhido, um braco puxado para tras com as garras abertas, olhar bravo.
+Em cima, a direita (golpe de corpo): golpe de garra: um passo largo para a frente, corpo inclinado, o braco passando na frente com as garras abertas, boca aberta.
+Embaixo, a esquerda (soltar o poder): pernas firmes e afastadas, peito inclinado para a frente, pescoco esticado e boca bem aberta como quem cospe fogo, bracos para tras (NAO desenhe o fogo da boca).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, olhos fechados de dor, cauda ainda acesa.
+
+
+===== SQUIRTLE (anexe referencia-squirtle.png) =====
+
+--- 7. squirtle_frente.png ---
+Squirtle em 4 poses de luta, todas DE FRENTE para a camera, igual ao desenho da ESQUERDA da referencia. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: pele azul-clara, casco marrom com borda branca, barriga amarelo-clara com placas, olhos castanho-avermelhados e cauda enrolada em espiral.
+Em cima, a esquerda (preparar): joelhos dobrados, cabeca baixa e encolhida nos ombros, bracos fechados junto do corpo, olhar bravo.
+Em cima, a direita (golpe de corpo): cabecada: corpo lancado para a frente quase na horizontal, cabeca na frente, bracos colados para tras, pernas empurrando o chao.
+Embaixo, a esquerda (soltar o poder): pernas firmes e afastadas, peito estufado, pescoco esticado para a frente e boca bem aberta como quem cospe agua, bracos para tras (NAO desenhe a agua).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, olhos fechados de dor.
+
+--- 8. squirtle_costas.png ---
+Squirtle em 4 poses de luta, todas DE COSTAS para a camera, igual ao desenho do MEIO da referencia. O rosto nao aparece em nenhuma pose e o golpe vai para longe da camera, para o alto da imagem. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: pele azul-clara, casco marrom com borda branca, barriga amarelo-clara com placas, olhos castanho-avermelhados e cauda enrolada em espiral.
+Em cima, a esquerda (preparar): joelhos dobrados, cabeca baixa e encolhida nos ombros, bracos fechados junto do corpo.
+Em cima, a direita (golpe de corpo): cabecada: corpo lancado para a frente quase na horizontal, cabeca na frente, bracos colados para tras, pernas empurrando o chao.
+Embaixo, a esquerda (soltar o poder): pernas firmes e afastadas, peito estufado, pescoco esticado para a frente, bracos para tras.
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos.
+
+--- 9. squirtle_lado.png ---
+Squirtle em 4 poses de luta, todas DE PERFIL, olhando para a DIREITA, igual ao desenho da DIREITA da referencia. Nenhuma pose olha para a esquerda e so um olho aparece. Fundo MAGENTA LISO (#FF00FF).
+Marcas que nao podem mudar: pele azul-clara, casco marrom com borda branca, barriga amarelo-clara com placas, olhos castanho-avermelhados e cauda enrolada em espiral.
+Em cima, a esquerda (preparar): joelhos dobrados, cabeca baixa e encolhida nos ombros, bracos fechados junto do corpo, olhar bravo.
+Em cima, a direita (golpe de corpo): cabecada: corpo lancado para a frente quase na horizontal, cabeca na frente, bracos colados para tras, pernas empurrando o chao.
+Embaixo, a esquerda (soltar o poder): pernas firmes e afastadas, peito estufado, pescoco esticado para a frente e boca bem aberta como quem cospe agua, bracos para tras (NAO desenhe a agua).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo jogado para tras, um pe fora do chao, bracos soltos, olhos fechados de dor.
+
+
+===== BULBASAUR (anexe referencia-bulbasaur.png) =====
+
+--- 10. bulbasaur_frente.png ---
+Bulbasaur em 4 poses de luta, todas DE FRENTE para a camera, igual ao desenho da ESQUERDA da referencia. Fundo AZUL PURO LISO (#0000FF).
+Marcas que nao podem mudar: corpo verde-azulado com manchas escuras, bulbo verde fechado nas costas, olhos vermelhos, garras brancas, sempre sobre as quatro patas.
+Em cima, a esquerda (preparar): patas da frente dobradas, peito perto do chao, traseiro erguido, olhar bravo.
+Em cima, a direita (golpe de corpo): investida: salto para a frente com o corpo esticado, patas da frente adiante e as de tras esticadas para tras, cabeca baixa.
+Embaixo, a esquerda (soltar o poder): quatro patas firmes e afastadas, corpo baixo, bulbo inclinado para a frente apontando para o alvo, boca aberta gritando (NAO desenhe cipos, folhas nem po).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo empurrado para tras, patas da frente fora do chao, cabeca virada, olhos fechados de dor.
+
+--- 11. bulbasaur_costas.png ---
+Bulbasaur em 4 poses de luta, todas DE COSTAS para a camera, igual ao desenho do MEIO da referencia. O rosto nao aparece em nenhuma pose e o golpe vai para longe da camera, para o alto da imagem. Fundo AZUL PURO LISO (#0000FF).
+Marcas que nao podem mudar: corpo verde-azulado com manchas escuras, bulbo verde fechado nas costas, olhos vermelhos, garras brancas, sempre sobre as quatro patas.
+Em cima, a esquerda (preparar): patas da frente dobradas, peito perto do chao, traseiro erguido.
+Em cima, a direita (golpe de corpo): investida: salto para a frente com o corpo esticado, patas da frente adiante e as de tras esticadas para tras, cabeca baixa.
+Embaixo, a esquerda (soltar o poder): quatro patas firmes e afastadas, corpo baixo, bulbo inclinado para a frente apontando para o alvo (NAO desenhe cipos, folhas nem po).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo empurrado para tras, patas da frente fora do chao, cabeca virada.
+
+--- 12. bulbasaur_lado.png ---
+Bulbasaur em 4 poses de luta, todas DE PERFIL, olhando para a DIREITA, igual ao desenho da DIREITA da referencia. Nenhuma pose olha para a esquerda e so um olho aparece. Fundo AZUL PURO LISO (#0000FF).
+Marcas que nao podem mudar: corpo verde-azulado com manchas escuras, bulbo verde fechado nas costas, olhos vermelhos, garras brancas, sempre sobre as quatro patas.
+Em cima, a esquerda (preparar): patas da frente dobradas, peito perto do chao, traseiro erguido, olhar bravo.
+Em cima, a direita (golpe de corpo): investida: salto para a frente com o corpo esticado, patas da frente adiante e as de tras esticadas para tras, cabeca baixa.
+Embaixo, a esquerda (soltar o poder): quatro patas firmes e afastadas, corpo baixo, bulbo inclinado para a frente apontando para o alvo, boca aberta gritando (NAO desenhe cipos, folhas nem po).
+Embaixo, a direita (levar pancada): levando uma pancada: corpo empurrado para tras, patas da frente fora do chao, cabeca virada, olhos fechados de dor.
