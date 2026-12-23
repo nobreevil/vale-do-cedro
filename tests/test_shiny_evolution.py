@@ -84,7 +84,7 @@ def test_level_and_stone_evolutions_with_persistence():
         assert g.progress.form == 'charmander'
         g.earn(g.progress.need + 10)
         assert g.progress.level >= 16 and g.progress.form == 'charmeleon'
-        assert g.evolving is True and g.growing is not None
+        assert g.evolving is True and len(g.morphs) == 1 and g.growing is None      # a cena espera, sem parar o jogo
         for _ in range(160):
             g.step(1 / 30, V())
 

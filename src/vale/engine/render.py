@@ -1,5 +1,5 @@
 from vale.gameplay import flow, party, peril
-from vale.engine import mega_fx
+from vale.engine import mega_fx, rise_fx
 from vale.engine import alive, body, faint, field_fx, foe_fx, nightlife, strikes
 from vale.engine.lighting import Lighting
 from vale.gameplay.combat import *
@@ -76,6 +76,7 @@ def render(s,g,h,b,f):
   flash=pulse(g.growing-1.5,1.4)
   if flash:
    turtle=tinted(turtle,(int(255*flash),)*3)  # a pose fica em cache e não pode ser pintada
+ if g.cheer and g.cheer.uid==g.progress.key and g.effects:turtle=rise_fx.glow(turtle,t-g.cheer.born)
  if g.swapping:turtle=party.returning(turtle,g.companion.rig.anchor,g.swap_age)
  visible=g.hp and not g.caught
  scene=Lighting(g,s)
@@ -212,6 +213,7 @@ def render(s,g,h,b,f):
  if g.mega and not g.field.busy and not g.swapping:mega_fx.ground(s,b,g.mega.form,t-g.mega.start,g.companion.rig.shadow[0],g.mega.until-t)
  scene.combat(g,b,f,muzzles,orbs if visible else [],aim)
  scene.ground(s)
+ rise_fx.ground(s,scene,g,b)
  props=list(getattr(g,'vale_props',()))
  for map_id in (() if hasattr(g,'vale_props') else ('trilha_cedro','praca_cedro')):
   for pr in load_map_props(map_id):
@@ -242,6 +244,7 @@ def render(s,g,h,b,f):
   for spt,sht in shiny_auras:
    shiny_fx.draw_shiny_aura(s,spt,sht,t)
  if g.mega and g.effects and not g.field.busy and not g.swapping:mega_fx.sparks(s,b,g.mega.form,t,t-g.mega.start,g.companion.rig.shadow[0],g.companion.rig.tag)
+ rise_fx.over(s,g,b)
  for pt,tag,when in comers:strikes.arrive(s,t,pt,tag,when)
  for q in g.fallen:faint.effects(s,q,t,g.cam,g.effects)
  if boss_auras:

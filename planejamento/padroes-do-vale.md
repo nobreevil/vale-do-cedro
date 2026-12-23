@@ -240,6 +240,12 @@ O combate precisa permitir derrotar vários Pokémon de uma vez, como no PokeXGa
 - Alcance. Vento em rajadas nas copas, no capim e nas folhas em todas as áreas abertas, bandos de pássaros que levantam voo quando alguém chega perto, gaivotas na costa, borboletas de dia e neblina das 5 às 9 h. O véu de neblina do clima também mudou e não tem mais emenda.
 - Como verificar. Executar `tests/test_alive.py` e `tests/test_pallet_life.py` e comparar com `previews/cenario-vivo.mp4`.
 
+### Nível novo e evolução, aguardando avaliação
+
+- Autorizado em 23/12/2026 ("Pode"), como tarefa que não depende de desenhos do usuário.
+- Alcance. Todas as espécies. Nível novo com luz, som, cartão de ganhos e golpe novo aceso na barra, sem parar a luta. Evolução por nível ou pedra em cena de tela cheia depois da luta. Substitui a pausa de 4,3 s que congelava o jogo no meio do combate.
+- Como verificar. Executar `tests/test_rise.py` e `tests/test_growth.py` e comparar com `previews/nivel-e-evolucao.mp4`.
+
 ## Verificação a cada revisão do mapa
 
 1. Executar `python tests/test_vale.py` e `python tests/test_residents.py`. Verificar os acessos de todas as fachadas, a praça, o relevo, a navegação e as interações. Para as rotinas das cidades, executar `python tests/test_pallet_life.py` e `python tests/test_city_life.py`. Ao alterar personagens, executar também os testes de movimento, comportamento e silhueta.

@@ -423,10 +423,12 @@ def hotbar(g, s, icon):
     from vale.gameplay import economy
     from vale.gameplay.capture import BALL_CATCH_RATE, BALL_NAMES
 
+    from vale.ui import evolve
     foe = versus(g)
     g.preview = None
     tip = None
     n = places(g)
+    opened = evolve.fresh_moves(g)
     for i in range(-1, min(10, len(g.book))):
         r = move_rect(i, n)
         box(s, *r, 200)
@@ -455,6 +457,11 @@ def hotbar(g, s, icon):
         elif wait > 0:
             cooling(s, r, wait, cd)
         busy = skill and flow.flying(g, skill.move)
+        if i in opened:     # golpe recém-aprendido
+            beat = .5 + .5 * sin(g.t * 7)
+            p.draw.rect(s, C(GOLD), r.inflate(2 + 4 * beat, 2 + 4 * beat), 2)
+            card(s, r.x + 2, r.bottom - 15, r.w - 4, 13, INK, 0, 215)
+            label(s, r.centerx, r.bottom - 9, "Novo", 12, GOLD, title=True)
         if busy:        # o golpe no ar acende a própria casa
             from vale.engine import strikes
             light, tone, _ = strikes.ink(elem)
@@ -600,7 +607,9 @@ def hud_rects(g):
     else:
         out += dock.rects(g)
         out.append(TRAY_BOX)
-    from vale.ui import tutorial
+    from vale.ui import evolve, tutorial
+    if r := evolve.card_rect(g):
+        out.append(r)
     if g.tactical and tutorial.visible(g) and tutorial.tutorial.lines(g):
         out.append(tutorial.RECT)
     return out
@@ -1037,6 +1046,8 @@ def world(g, s, icon):
             toast(s, text, 640 if g.bag else 547)
     if g.bag:
         bag(g, s)
+    from vale.ui import evolve
+    evolve.card_draw(g, s)
 
 
 # ----- Centro Pokémon da simulação antiga -----------------------------------

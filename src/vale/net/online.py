@@ -45,6 +45,15 @@ def outline(g):
                 b=rules.mega_mark(g.mega.form if g.mega else None))
 
 
+def rises(old, new):
+    """O mesmo parceiro com nível maior ou na forma seguinte. Troca de parceiro não conta."""
+    if old['k'] == new['k']:
+        return 0 < new['l'] - old['l'] <= 3 and old['s'] == new['s']
+    from vale.gameplay.evolution import resolve_level_form, required_stones
+    after = {resolve_level_form(old['k'], new['l']), *required_stones(old['k']).values()}
+    return new['k'] in after and 0 <= new['l'] - old['l'] <= 3 and not new['s']
+
+
 class Peer:
     """Outro jogador, com os mesmos Motion do elenco local."""
 
@@ -60,6 +69,7 @@ class Peer:
         self.text, self.said = '', -99.
         self.move, self.aim, self.at = None, V(), -99.      # último golpe do parceiro
         self.shots, self.busy = [], -99.
+        self.rose = -99.            # quando o parceiro subiu de nível ou evoluiu
         self.ports = []
 
     def use(self, move, aim, now):
@@ -94,6 +104,8 @@ class Peer:
         k = max(0., min(1., (t - a[0]) / (b[0] - a[0]))) if b[0] > a[0] else 1.
         first, state = self.state is None, (b if k > 0 else a)[3]
         pos, pet_pos = a[1].lerp(b[1], k), a[2].lerp(b[2], k)
+        if not first and rises(self.state, state):
+            self.rose = now
         shape = rules.mega_of(state['b'], state['k']) or state['k']
         if shape != self.shape:
             self.form, self.shape = state['k'], shape

@@ -3,8 +3,8 @@ from vale.world.village_art import plaza,bank
 from vale.world import village,east,sectors,pallet,vale
 from dataclasses import replace
 from vale.gameplay import clinic, party, contracts
-from vale.gameplay import bodies, breeding, flow, gear, mega, mob, peril, records, rules
-from vale.ui import career as career_ui, focus, goals, nursery, osk, summary
+from vale.gameplay import bodies, breeding, flow, gear, mega, mob, peril, records, rise, rules
+from vale.ui import career as career_ui, evolve, focus, goals, nursery, osk, summary
 from vale.gameplay import career
 from vale.ui import jobs, gym as gym_ui, duel as duel_ui
 from vale.gameplay import session, tutorial
@@ -326,7 +326,7 @@ class Game:
   self.initial_route=self.route.copy()
   self.waypoint=0;self.wait=2
   self.hp=100;self.life=self.progress.max_hp;self.t=0;self.hit=-10;self.pulse=-10;self.caught=False;self.active=False;self.note='';self.expire=0;self.attack=0;self.paused=False;self.left=False;self.moving=False
-  self.crib=self.birth=self.aimed=None
+  self.crib=self.birth=self.aimed=self.evolution=self.cheer=None;self.morphs=[]
   self.goal=None;self.posted=False;self.charge=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.catch_chain=0;self.north=False;self.running=False;self.cursor=V()
   from vale.gameplay.fishing import Fishing
   self.fishing=Fishing()
@@ -448,14 +448,14 @@ class Game:
   return (self.pos,) if self.exposed else (self.pet,self.pos)
  def modal(self):
   """Janelas que usam as teclas escritas nelas, sem as trocas do jogador."""
-  return bool(self.crib or self.birth or self.wardrobe is not None or self.career is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.crib or self.birth or self.evolution or self.wardrobe is not None or self.career is not None or self.menu=='depot' or self.area or self.shop is not None or self.trial or self.options is not None or self.dex is not None or self.paused or self.summary is not None or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def menus(self):
   """Telas em que o direcional do controle navega."""
   return bool(self.menu or self.bag or self.board or self.atlas is not None or self.goals is not None or self.career is not None or self.field.menu or self.modal() and not self.area or self.shop is not None)
  def front(self):
   """Qual janela está na frente. Quando muda, o controle recomeça no botão principal."""
   n=self.net
-  flags=(self.crib,self.birth,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.career,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
+  flags=(self.crib,self.birth,self.evolution,self.bag,self.board,self.paused,self.field.menu,self.growing,self.shop,self.atlas,self.goals,self.career,self.dex,self.options,self.options and self.options.page,self.wardrobe,self.summary,self.summary and self.summary.pick)
   return (self.room,self.area,self.menu,self.trial,*(q is not None and q is not False for q in flags),*((n.ties.deal is not None,n.secret is not None,n.realm.panel,n.realm.form is not None,n.ties.panel,n.ties.more) if n else ()))
  def write(self,text):
   """Letra do teclado da tela, pelo mesmo caminho do teclado de verdade."""
@@ -500,7 +500,7 @@ class Game:
    self.wardrobe=None
  def window(self):
   """Janela que ocupa o jogador. No mundo online ela não para o mundo, só os passos."""
-  return bool(self.crib or self.birth or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
+  return bool(self.crib or self.birth or self.evolution or self.paused or self.board or self.trial or self.menu or any(q is not None for q in (self.shop,self.atlas,self.goals,self.career,self.summary,self.dex,self.options,self.wardrobe)) or self.net and (self.net.ties.deal or self.net.secret or self.net.realm.panel is not None or self.net.ties.panel is not None))
  def talk(self):
   """Abre a conversa. Devolve False fora do mundo online."""
   if not self.net or self.window():return False
@@ -514,6 +514,7 @@ class Game:
   elif self.summary is not None:summary.type_text(self,text)
  def keydown(self,k):
   if self.birth:nursery.birth_key(self,k);return
+  if self.evolution:evolve.key(self,k);return
   if self.crib and not (self.net and (self.net.ties.deal or self.net.secret)):nursery.key(self,k);return
   if self.net and self.net.ties.deal:trade.key(self,k);return
   if self.net and self.net.secret:self.net.secret.key(self,k);return
@@ -830,6 +831,7 @@ class Game:
    before=self.progress.journal.level
    self.progress.journal.xp+=amount
    career.grow(self,before)
+  before=rise.snapshot(self)
   known={s.name for s in self.book if self.progress.level>=s.level}
   amount=round(amount*gear.of(self.progress.instance().held,'xp'))
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
@@ -839,10 +841,14 @@ class Game:
   self.journal.add(f'+{amount} XP para {self.progress.name()}','up')
   if self.progress.level>self.old_level:self.journal.add(f'{self.progress.name()} chegou ao nível {self.progress.level}','up')
   self.evolving=old!=self.progress.form
+  up=self.progress.level>self.old_level
+  if up:self.life+=self.progress.max_hp-old_hp
+  if self.tactical and not self.legacy:
+   if up:rise.celebrate(self,before)
+   else:self.audio('xp')
+   return
   self.audio('xp')
-  if self.progress.level>self.old_level:
-   self.life+=self.progress.max_hp-old_hp
-   self.growing=-.95
+  if up:self.growing=-.95
 
  def grow(self,dt):
   age=self.growing
@@ -859,6 +865,7 @@ class Game:
  def use_stone(self,stone_id):
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.whiteout_age is not None:
    return False
+  before=rise.snapshot(self)
   ok,info,new_form=self.progress.evolve_with_stone(stone_id)
   if not ok:
    self.msg(info);self.audio('dismiss');return False
@@ -867,6 +874,10 @@ class Game:
   self.award=0
   self.learned=[]
   self.evolving=True
+  if self.tactical and not self.legacy:
+   self.life=min(self.progress.max_hp,self.life+max(0,self.progress.max_hp-before['stats']['hp']))
+   rise.await_scene(self,before)
+   return True
   self.growing=0.0
   self.companion.walking=False
   self.companion.facing=2
@@ -932,6 +943,9 @@ class Game:
    return
   if self.birth:
    if button==1:nursery.birth_click(self,q)
+   return
+  if self.evolution:
+   if button==1:evolve.click(self,q)
    return
   if self.crib:
    if button==1:nursery.click(self,q)
@@ -1246,12 +1260,16 @@ class Game:
   gear.feed(self,dt)
   mega.tick(self)
   breeding.tick(self,dt)
+  rise.tick(self,dt)
   atlas.step(self)
   self.world_state=self.observers.snapshot(self)
  def _advance(self,dt,d):
   live=self.net is not None
   if self.birth:
    nursery.birth_step(self,dt)
+   if not live:return
+  if self.evolution:
+   evolve.step(self,dt)
    if not live:return
   if self.wardrobe is not None:
    self.wardrobe.step(dt)
@@ -1568,6 +1586,10 @@ class Game:
    self.meeting(ui)
    if osk.on():osk.draw(ui)
    return self.present()
+  if self.evolution and show_hud:        # a cena cobre tudo: o mapa não precisa ser desenhado
+   if not self.meeting(ui):evolve.draw(self,ui)
+   if osk.on():osk.draw(ui)
+   return self.present()
   cam=self.cam
   ui=stage.floor(self.near)
   if vale.here(self.pos):vale.world().paint(self,ui,cam)
@@ -1675,7 +1697,7 @@ class Game:
    lead=f'+{self.award} XP' if self.award else 'Evolução por pedra'
    detail='Aprendeu '+', '.join(self.learned)+'!' if self.learned and a>2.2 else f'{lead}   •   Vida máxima {self.progress.max_hp}'
    if show_hud and not self.paused:ux.announce(ui,title,detail)
-  elif 0<=t-self.reward<.94 and self.dex is None and not self.paused and not self.modal():
+  elif 0<=t-self.reward<.94 and not evolve.card_rect(self) and self.dex is None and not self.paused and not self.modal():
    q=self.spot(b+cam);text(q.x,q.y+22-(t-self.reward)*33,f'+{self.award} XP','ffeb72',24)
   if self.whiteout_age is not None:
    fade_a=round(255*unit(self.whiteout_age/1.3))
@@ -1711,6 +1733,7 @@ class Game:
   if not show_hud:return
   if self.meeting(ui):return
   if self.birth:nursery.birth_draw(self,ui);return
+  if self.evolution:evolve.draw(self,ui);return
   if self.crib:nursery.draw(self,ui);return
   versus_ui.draw(self,ui)
   people.prompt(self,ui)
