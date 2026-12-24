@@ -7926,7 +7926,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_aqua_tail",
+      "sound": "skill_sleep_powder",
       "name": "Sleep Powder",
       "vfx": "sleep_powder",
       "large": false
@@ -7940,7 +7940,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_aqua_tail",
+      "sound": "skill_absorb",
       "name": "Absorb",
       "vfx": "absorb",
       "large": false
@@ -7954,7 +7954,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "bubbles",
+      "sound": "skill_sludge_bomb",
       "name": "Sludge Bomb",
       "vfx": "sludge_bomb",
       "large": true
@@ -7968,7 +7968,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_aqua_tail",
+      "sound": "skill_solar_beam",
       "name": "Solar Beam",
       "vfx": "solar_beam",
       "large": true
@@ -8038,7 +8038,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_slash",
       "name": "Slash",
       "vfx": "slash",
       "large": false
@@ -8052,7 +8052,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_hydro_cannon",
+      "sound": "skill_flamethrower",
       "name": "Flamethrower",
       "vfx": "flamethrower",
       "large": false
@@ -8066,7 +8066,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_hydro_cannon",
+      "sound": "skill_fire_spin",
       "name": "Fire Spin",
       "vfx": "fire_spin",
       "large": true
@@ -8080,7 +8080,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_aqua_tail",
+      "sound": "skill_wing_attack",
       "name": "Wing Attack",
       "vfx": "wing_attack",
       "large": false
@@ -8094,7 +8094,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_hydro_cannon",
+      "sound": "skill_fire_blast",
       "name": "Fire Blast",
       "vfx": "fire_blast",
       "large": true
@@ -8150,7 +8150,7 @@
       "impact": 0.45,
       "sustain": 0.16,
       "recovery": 0.39,
-      "sound": "m_bite",
+      "sound": "skill_bite",
       "element": "dark",
       "category": "physical",
       "contact": true,
@@ -8165,7 +8165,7 @@
       "impact": 0.87,
       "sustain": 0.34,
       "recovery": 0.6,
-      "sound": "surge",
+      "sound": "skill_water_pulse",
       "element": "water",
       "category": "special",
       "contact": false,
@@ -8182,7 +8182,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_harden",
       "name": "Harden",
       "vfx": "harden_shield",
       "large": false
@@ -8194,7 +8194,7 @@
       "impact": 1.02,
       "sustain": 0.55,
       "recovery": 0.57,
-      "sound": "wave",
+      "sound": "skill_surf",
       "element": "water",
       "category": "special",
       "contact": false,
@@ -8211,7 +8211,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "beam",
+      "sound": "skill_ice_beam",
       "name": "Ice Beam",
       "vfx": "ice_beam",
       "large": true
@@ -8223,7 +8223,7 @@
       "impact": 0.66,
       "sustain": 0.4,
       "recovery": 0.44,
-      "sound": "water",
+      "sound": "skill_hydro_pump",
       "element": "water",
       "category": "special",
       "contact": false,
@@ -8240,7 +8240,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_megahorn",
+      "sound": "skill_string_shot",
       "name": "String Shot",
       "vfx": "string_shot",
       "large": false
@@ -8254,7 +8254,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_aqua_tail",
+      "sound": "skill_gust",
       "name": "Gust",
       "vfx": "gust",
       "large": false
@@ -8266,7 +8266,7 @@
       "impact": 0.56,
       "sustain": 0.16,
       "recovery": 0.39,
-      "sound": "m_confusion",
+      "sound": "skill_confusion",
       "element": "psychic",
       "category": "special",
       "contact": false,
@@ -8281,7 +8281,7 @@
       "impact": 0.6,
       "sustain": 0.16,
       "recovery": 0.39,
-      "sound": "m_psybeam",
+      "sound": "skill_psybeam",
       "element": "psychic",
       "category": "special",
       "contact": false,
@@ -8298,7 +8298,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "bubbles",
+      "sound": "skill_poison_sting",
       "name": "Poison Sting",
       "vfx": "poison_sting",
       "large": false
@@ -8312,7 +8312,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_fury_swipes",
       "name": "Fury Swipes",
       "vfx": "fury_swipes",
       "large": false
@@ -8326,7 +8326,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_megahorn",
+      "sound": "skill_pin_missile",
       "name": "Pin Missile",
       "vfx": "pin_missile",
       "large": false
@@ -8340,7 +8340,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "bubbles",
+      "sound": "skill_toxic_aura",
       "name": "Toxic Aura",
       "vfx": "toxic_aura",
       "large": false
@@ -8354,7 +8354,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_skull_bash",
+      "sound": "skill_sand_attack",
       "name": "Sand Attack",
       "vfx": "sand_attack",
       "large": false
@@ -8368,7 +8368,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_aqua_tail",
+      "sound": "skill_hurricane",
       "name": "Hurricane",
       "vfx": "hurricane",
       "large": true
@@ -8382,7 +8382,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_hyper_beam",
       "name": "Hyper Beam",
       "vfx": "hyper_beam",
       "large": true
@@ -8396,7 +8396,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "bubbles",
+      "sound": "skill_acid",
       "name": "Acid",
       "vfx": "acid",
       "large": false
@@ -8452,7 +8452,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_body_slam",
       "name": "Body Slam",
       "vfx": "body_slam",
       "large": true
@@ -8466,7 +8466,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "thunder",
+      "sound": "skill_thunder",
       "name": "Thunder",
       "vfx": "thunder",
       "large": true
@@ -8480,7 +8480,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_skull_bash",
+      "sound": "skill_dig",
       "name": "Dig",
       "vfx": "dig",
       "large": false
@@ -8494,7 +8494,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_skull_bash",
+      "sound": "skill_earthquake",
       "name": "Earthquake",
       "vfx": "earthquake",
       "large": true
@@ -8508,7 +8508,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_sing",
       "name": "Sing",
       "vfx": "sing",
       "large": false
@@ -8522,7 +8522,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_soft_boiled",
       "name": "Soft-Boiled",
       "vfx": "soft_boiled_heal",
       "large": false
@@ -8536,7 +8536,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_psybeam",
+      "sound": "skill_barrier",
       "name": "Barrier",
       "vfx": "barrier_reflect",
       "large": false
@@ -8548,7 +8548,7 @@
       "impact": 0.72,
       "sustain": 0.16,
       "recovery": 0.39,
-      "sound": "m_psychic",
+      "sound": "skill_psychic",
       "element": "psychic",
       "category": "special",
       "contact": false,
@@ -8565,7 +8565,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_skull_bash",
+      "sound": "skill_mud_slap",
       "name": "Mud-Slap",
       "vfx": "mud_slap",
       "large": false
@@ -8579,7 +8579,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_pay_day",
       "name": "Pay Day",
       "vfx": "pay_day",
       "large": false
@@ -8593,7 +8593,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_psybeam",
+      "sound": "skill_hypnosis",
       "name": "Hypnosis",
       "vfx": "hypnosis",
       "large": false
@@ -8607,7 +8607,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_psybeam",
+      "sound": "skill_teleport",
       "name": "Teleport",
       "vfx": "teleport",
       "large": false
@@ -8621,7 +8621,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "psy",
+      "sound": "skill_shadow_ball",
       "name": "Shadow Ball",
       "vfx": "shadow_ball",
       "large": true
@@ -8633,7 +8633,7 @@
       "impact": 0.57,
       "sustain": 0.2,
       "recovery": 0.36,
-      "sound": "m_stomp",
+      "sound": "skill_rock_throw",
       "element": "rock",
       "category": "physical",
       "contact": false,
@@ -8650,7 +8650,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_stomp",
+      "sound": "skill_rock_slide",
       "name": "Rock Slide",
       "vfx": "rock_slide",
       "large": true
@@ -8664,7 +8664,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_self_destruct",
       "name": "Self-Destruct",
       "vfx": "self_destruct_explosion",
       "large": true
@@ -8678,7 +8678,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_explosion",
       "name": "Explosion",
       "vfx": "self_destruct_explosion",
       "large": true
@@ -8692,7 +8692,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "beam",
+      "sound": "skill_blizzard",
       "name": "Blizzard",
       "vfx": "blizzard",
       "large": true
@@ -8706,7 +8706,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "psy",
+      "sound": "skill_lick",
       "name": "Lick",
       "vfx": "lick",
       "large": false
@@ -8720,7 +8720,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "psy",
+      "sound": "skill_night_shade",
       "name": "Night Shade",
       "vfx": "night_shade",
       "large": true
@@ -8734,7 +8734,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_skull_bash",
+      "sound": "skill_bonemerang",
       "name": "Bonemerang",
       "vfx": "bonemerang",
       "large": false
@@ -8748,7 +8748,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_hydro_cannon",
+      "sound": "skill_dragon_pulse",
       "name": "Dragon Pulse",
       "vfx": "dragon_pulse",
       "large": true
@@ -8762,7 +8762,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_splash",
       "name": "Splash",
       "vfx": "splash",
       "large": false
@@ -8776,7 +8776,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_hydro_cannon",
+      "sound": "skill_dragon_rage",
       "name": "Dragon Rage",
       "vfx": "dragon_rage",
       "large": true
@@ -8790,7 +8790,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_tackle",
+      "sound": "skill_transform",
       "name": "Transform",
       "vfx": "transform",
       "large": false
@@ -8804,7 +8804,7 @@
       "impact": 0.49,
       "sustain": 0.24,
       "recovery": 0.44,
-      "sound": "m_psybeam",
+      "sound": "skill_psychokinesis_aura",
       "name": "Psychokinesis Aura",
       "vfx": "psychokinesis_legendary_aura",
       "large": true

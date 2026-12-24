@@ -7,22 +7,6 @@ from struct import unpack
 
 ROOT = Path(__file__).resolve().parents[2]
 TYPES = "normal fighting flying poison ground rock bug ghost steel fire water grass electric psychic ice dragon dark fairy".split()
-SKILL_SOUNDS = {
-    "bubble",
-    "ember",
-    "fire_fang",
-    "headbutt",
-    "poison_powder",
-    "quick_attack",
-    "razor_leaf",
-    "scratch",
-    "tackle",
-    "thunder_shock",
-    "thunder_wave",
-    "thunderbolt",
-    "vine_whip",
-    "water_gun",
-}
 SOUNDS = dict(
     fighting="m_stomp",
     flying="m_aqua_tail",
@@ -195,7 +179,7 @@ def build(pack, archive, tables):
                 )
             )
             move.update(name=name, vfx=fx, large=entry["has_128px"])
-            if mid in SKILL_SOUNDS:
+            if (ROOT / "assets" / "audio" / f"skill_{mid}.wav").is_file():
                 move["sound"] = f"skill_{mid}"
             data["moves"][mid] = move
             level = [1, 1, 5, 10, 16, 20, 30, 36, 45][i]

@@ -273,7 +273,7 @@
     "shape": "single"
   },
   "rock_throw": {"name": "Rock Throw", "power": 16, "release": 0.27, "impact": 0.57, "sustain": 0.2, "recovery": 0.36, "sound": "m_stomp", "element": "rock", "category": "physical", "contact": false, "shape": "single"},
-  "bulldoze": {"name": "Bulldoze", "power": 23, "release": 0.27, "impact": 0.57, "sustain": 0.2, "recovery": 0.36, "sound": "m_take_down", "element": "ground", "category": "physical", "contact": false, "shape": "single"},
+  "bulldoze": {"name": "Bulldoze", "power": 23, "release": 0.27, "impact": 0.57, "sustain": 0.2, "recovery": 0.36, "sound": "skill_bulldoze", "element": "ground", "category": "physical", "contact": false, "shape": "single"},
   "vine_whip": {"name": "Vine Whip", "power": 15, "release": 0.27, "impact": 0.57, "sustain": 0.2, "recovery": 0.36, "sound": "m_bite", "element": "grass", "category": "physical", "contact": false, "shape": "single"},
   "razor_leaf": {"name": "Razor Leaf", "power": 22, "release": 0.27, "impact": 0.57, "sustain": 0.2, "recovery": 0.36, "sound": "m_rapid_spin", "element": "grass", "category": "physical", "contact": false, "shape": "single"}
 }
