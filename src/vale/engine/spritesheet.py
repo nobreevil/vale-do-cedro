@@ -57,9 +57,22 @@ def _lit(image, k):
     return out
 
 
+def _crisp_hd(image):
+    """Realça traços internos e limpa bordas semitransparentes borradas após smoothscale HD."""
+    from PIL import Image, ImageFilter
+    raw = pg.image.tobytes(image, "RGBA")
+    pil = Image.frombytes("RGBA", image.get_size(), raw)
+    r, g, b, a = pil.split()
+    rgb = Image.merge("RGB", (r, g, b)).filter(ImageFilter.UnsharpMask(radius=1.15, percent=145, threshold=2))
+    a = a.point(lambda p: 0 if p < 68 else 255 if p > 188 else (p - 68) * 255 // 120)
+    out = Image.merge("RGBA", (*rgb.split(), a))
+    surf = pg.image.frombytes(out.tobytes(), out.size, "RGBA")
+    return surf.convert_alpha() if pg.display.get_surface() is not None else surf
+
+
 def _field_outline(image, k=1):
-    """Contorno escuro firme estilo PXG (1 px nítido) casando com o Kaio e o cenário."""
-    image = _lit(image, k)
+    """Contorno escuro firme e acabamento nítido moderno casando com o Kaio e o cenário."""
+    image = _lit(_crisp_hd(image), k)
     edge = pg.mask.from_surface(image, 120).to_surface(setcolor=(22, 19, 26, 255), unsetcolor=(0, 0, 0, 0))
     result = pg.Surface(image.get_size(), pg.SRCALPHA)
     n = max(1, round(k))
