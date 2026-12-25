@@ -125,10 +125,10 @@ def effective_book(inst, form: str):
     from vale.gameplay.combat import MOVES_BY_ID
     from vale.gameplay.skills import BOOKS, Skill
     base = BOOKS[form]
-    if inst is None or not getattr(inst, 'tms', None):
+    if inst is None or (not getattr(inst, 'tms', None) and not getattr(inst, 'variant', None)):
         return base
     out = list(base)
-    for skey, move_id in inst.tms.items():
+    for skey, move_id in (getattr(inst, 'tms', None) or {}).items():
         try:
             idx = int(skey)
         except (TypeError, ValueError):
@@ -138,6 +138,15 @@ def effective_book(inst, form: str):
         if tm and mv and 0 <= idx < len(out):
             # Golpe ensinado por TM já fica liberado no nível 1
             out[idx] = Skill(mv, 1, tm.reach, tm.cooldown)
+    variant = getattr(inst, 'variant', None)
+    if variant:
+        from vale.gameplay import anomalies
+        sig = anomalies.signature_skill(variant)
+        if sig is not None and all(s.name != sig.name for s in out):
+            if len(out) < 10:
+                out.append(sig)
+            else:
+                out[-1] = sig
     return tuple(out)
 
 

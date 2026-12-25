@@ -137,6 +137,10 @@ def render(s,g,h,b,f):
  pet_shiny=bool(g.progress.instance().shiny)
  if pet_shiny:
   turtle=shiny_fx.recolor_shiny(turtle,g.body_form)
+ pet_var=getattr(g.progress.instance(),'variant',None)
+ if pet_var:
+  from vale.gameplay import anomalies
+  turtle=anomalies.recolor_anomaly(turtle,pet_var)
  if g.mega:turtle=mega_fx.glow(turtle,g.mega.form,t-g.mega.start)
  images=field_fx.actors(g,s,h,b,human,turtle)
  if not g.field.busy:images=[body.entry(q,im,a,lean) if im is turtle and not o else (q,im,a,*o) for q,im,a,*o in images]
@@ -187,10 +191,13 @@ def render(s,g,h,b,f):
   if s.get_rect().inflate(100,160).collidepoint(pt):
    images.append((pt,g.route_guide.pose(t)[0],g.route_guide))
  shiny_auras=[]
+ anomaly_auras=[]
  mobs=[];splash=[];comers=[]
  boss_auras=[]
  if pet_shiny:
   shiny_auras.append((b,g.companion.rig.tag))
+ if pet_var:
+  anomaly_auras.append((b,g.companion.rig.tag,pet_var))
  if hasattr(g,'spawns'):
   for actor,q,sp in g.spawns.visible(g):
    pt=q-g.cam
@@ -206,6 +213,11 @@ def render(s,g,h,b,f):
     if sp.shiny:
      sp_im=shiny_fx.recolor_shiny(sp_im,sp.species)
      shiny_auras.append((pt,sp.actor.rig.tag))
+    sp_var=getattr(sp,'variant',None)
+    if sp_var:
+     from vale.gameplay import anomalies
+     sp_im=anomalies.recolor_anomaly(sp_im,sp_var)
+     anomaly_auras.append((pt,sp.actor.rig.tag,sp_var))
     if getattr(sp,'is_boss',False) or getattr(sp,'titan',False):
      boss_auras.append((pt,sp.actor.rig.tag))
     back=t-getattr(sp,'back_at',-9)
@@ -214,11 +226,17 @@ def render(s,g,h,b,f):
     images.append(body.entry(pt,sp_im,actor,held))
  if visible:
   target,orbs=body.pose(g.wild,t,poise,shock=shock,ram=ram)
-  sp_name,_,_,_,foe_shiny,_=g.target_info()
+  sp_name,_,_,_,foe_shiny,foe_traits=g.target_info()
   if foe_shiny:
    target=shiny_fx.recolor_shiny(target,sp_name)
    if not g.attempt:
     shiny_auras.append((f,g.wild.rig.tag))
+  foe_var=foe_traits.get('variant') if isinstance(foe_traits,dict) else None
+  if foe_var:
+   from vale.gameplay import anomalies
+   target=anomalies.recolor_anomaly(target,foe_var)
+   if not g.attempt:
+    anomaly_auras.append((f,g.wild.rig.tag,foe_var))
   if g.effects and not g.attempt and 0<=t-getattr(g,'foe_struck',-10.)<0.13:
    from vale.engine import juice
    target=juice.hit_flash(target,1-(t-g.foe_struck)/0.13)
@@ -258,6 +276,30 @@ def render(s,g,h,b,f):
  if getattr(g,'juice_ghosts',None):
   from vale.engine import juice
   juice.draw_ghosts(s,g,g.cam,t)
+ if getattr(g,'synchro',None) and g.synchro.active:
+  g.synchro.draw_world(s,g,g.cam,t)
+ duo_boost=None
+ if getattr(g,'duo',None) is not None:
+  g.duo.draw_world_ground(s,g,g.cam,t)
+  de=g.duo.render_entry(g,t)
+  if de is not None:
+   dpt,dim,dact,dsh,dbst=de
+   images.append((dpt,dim,dact))
+   if dsh:shiny_auras.append((dpt,dact.rig.tag))
+   if dbst>0:duo_boost=(dpt,dact.rig.tag,dbst)
+ if getattr(g,'stealth',None) is not None:
+  g.stealth.draw_world_ground(s,g,g.cam,t)
+ camp_boosts=[]
+ if getattr(g,'camp',None) is not None and g.camp.active:
+  g.camp.draw_world_ground(s,g,g.cam,t)
+  for cpt,cim,cact,csh,cbst in g.camp.render_entries(g,t):
+   images.append((cpt,cim,cact))
+   if csh:shiny_auras.append((cpt,cact.rig.tag))
+   if cbst>0:camp_boosts.append((cpt,cact.rig.tag,cbst))
+ if anomaly_auras:
+  from vale.gameplay import anomalies
+  for apt,aht,avar in anomaly_auras:
+   anomalies.draw_anomaly_aura(s,apt,aht,avar,t)
  drawn=draw_group(s,images,scene,props,(human,turtle,*lying,*((target,) if visible and g.active else ())))
  s=lift(s)
  scene.apply(s)
@@ -270,9 +312,21 @@ def render(s,g,h,b,f):
   if pet_boost>0:
    from vale.gameplay.boost import draw_boost_aura
    draw_boost_aura(s,b,g.companion.rig.tag,pet_boost,t)
+  if duo_boost is not None:
+   from vale.gameplay.boost import draw_boost_aura
+   draw_boost_aura(s,duo_boost[0],duo_boost[1],duo_boost[2],t)
+  for cbt in camp_boosts:
+   from vale.gameplay.boost import draw_boost_aura
+   draw_boost_aura(s,cbt[0],cbt[1],cbt[2],t)
  if getattr(g,'reaction_fx',None):
   from vale.gameplay.synergy import draw_fx as draw_synergy
   draw_synergy(s,g,g.cam,t)
+ if getattr(g,'duo',None) is not None and g.duo.ult_fx is not None:
+  g.duo.draw_world_over(s,g,g.cam,t)
+ if getattr(g,'stealth',None) is not None:
+  g.stealth.draw_world_over(s,g,g.cam,t)
+ if getattr(g,'camp',None) is not None and g.camp.active:
+  g.camp.draw_world_over(s,g,g.cam,t)
  if getattr(g,'juice_bursts',None):
   from vale.engine import juice
   juice.draw_bursts(s,g,g.cam,t)

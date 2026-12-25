@@ -32,8 +32,10 @@ TABS = [p.Rect(650, 62, 136, 42), p.Rect(790, 62, 136, 42)]
 
 
 def key_rect(i):
-    col, line = divmod(i, 15)
-    return p.Rect(170 + 384 * col, 118 + 31 * line, 376, 30)
+    rows = max(15, (len(controls.ACTIONS) + 1) // 2)
+    pitch = min(31, (BACK_KEYS.y - 122) // rows)
+    col, line = divmod(i, rows)
+    return p.Rect(170 + 384 * col, 118 + pitch * line, 376, max(20, pitch - 1))
 
 
 class OptionsMenu:

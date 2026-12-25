@@ -1026,6 +1026,21 @@ def world(g, s, icon):
                         PAPER if left <= 0 else MUTED, "midleft")
                 caption(s, auto.right, auto.centery, f"{controls.of('auto')}    Auto-ataque " + ("ligado" if g.auto_attack else "desligado"), 14,
                         PAPER if g.auto_attack else MUTED, "midright")
+        if g.tactical and not tip and getattr(g, "synchro", None) is not None:
+            from vale.gameplay import synchro as syn_mod
+            syn_mod.draw_hud(s, g)
+        if g.tactical and getattr(g, "duo", None) is not None:
+            from vale.gameplay import duo as duo_mod
+            duo_mod.draw_hud(s, g)
+        if g.tactical and getattr(g, "stealth", None) is not None:
+            from vale.gameplay import stealth as stealth_mod
+            stealth_mod.draw_hud(s, g)
+        if g.tactical and getattr(g, "camp", None) is not None:
+            from vale.gameplay import camp as camp_mod
+            camp_mod.draw_hud(s, g)
+        if g.tactical and getattr(g, "ranch", None) is not None:
+            from vale.gameplay import ranch as ranch_mod
+            ranch_mod.draw_hud_button(s, g)
     if g.attempt:
         a = g.attempt
         box(s, 402, 522, 296, 48, 225)
@@ -1042,7 +1057,13 @@ def world(g, s, icon):
         if text.startswith("K    Pescar"):
             angler(g, s, 118 if engaged or locked else 92)
         if text:
-            toast(s, text, 640 if g.bag else 547)
+            syn_on = getattr(g, "synchro", None) is not None and g.synchro.active
+            if syn_on and not g.bag:
+                from vale.gameplay import synchro as syn_mod
+                ty = syn_mod.button_rect(places(g)).y - 68
+            else:
+                ty = 640 if g.bag else 547
+            toast(s, text, ty)
     if g.bag:
         bag(g, s)
     from vale.ui import evolve, trophy

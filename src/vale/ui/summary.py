@@ -310,20 +310,24 @@ def draw(g, s):
     label(s, 36, 496, where, 20, PAPER, 'midleft', True, True)
     text = f'Origem: {inst.captured_at}'
     label(s, 36, 517, text, fit(text, 370, 14, False), SOFT, 'midleft')
-    # Identidade + Boost badge
-    title = pr.name()
-    r = label(s, 588, 48, title, fit(title, 290, 48, True, 28, True), GOLD if inst.shiny else PAPER, 'midleft', True, True)
+    # Identidade + Boost badge + Variante Anômala
+    from vale.gameplay import anomalies
+    an = anomalies.get_anomaly(getattr(inst, 'variant', None))
+    title = anomalies.display_title(pr.name(), inst.variant) if (an and not inst.nickname) else pr.name()
+    r = label(s, 588, 48, title, fit(title, 290, 48, True, 28, True), an.color if an else (GOLD if inst.shiny else PAPER), 'midleft', True, True)
     lv_r = label(s, r.right + 14, 53, f'Nv. {pr.level}', 24, GOLD, 'midleft', True, True)
     if inst.boost > 0:
         _, b_hex, _ = boost_mod.aura_tier(inst.boost)
         label(s, lv_r.right + 12, 53, f'+{inst.boost}', 22, b_hex, 'midleft', True, True)
     button(s, g, *CLOSE, '×')
     x = 580
-    for t in entry['types']:
+    shown_types = an.types if an is not None else entry['types']
+    for t in shown_types:
         kind(s, x, 90, t, 70)
         x += 76
-    note = ('Shiny, 20% mais forte     ' if inst.shiny else '') + (entry['name'] + '     ' if inst.nickname else '') + f'Potencial {inst.iv_pct}%'
-    label(s, x + 8, 90, note, 17, SOFT, 'midleft', False, True)
+    an_note = f'Anômalo ({an.passive_name})     ' if an is not None else ''
+    note = an_note + ('Shiny, 20% mais forte     ' if inst.shiny else '') + (entry['name'] + '     ' if inst.nickname else '') + f'Potencial {inst.iv_pct}%'
+    label(s, x + 8, 90, note, fit(note, 1052 - (x + 8), 17, False), an.color if an else SOFT, 'midleft', False, True)
     for x, name, value, k, c in ((572, 'Vida', f'{hp} / {pr.max_hp}', hp / pr.max_hp, tint(hp / pr.max_hp)),
                                  (824, 'Experiência', f'{pr.xp} / {pr.need}', pr.xp / max(1, pr.need), BLUE)):
         label(s, x, 122, name, 16, SOFT, 'midleft', False, True)
@@ -358,6 +362,11 @@ def draw(g, s):
     label(s, 524, 331, ab_txt, fit(ab_txt, 528, 15, False), JADE, 'midleft', False, True)
     hint = 'Pokémon Shiny não evoluem.' if inst.shiny else evolution.evolution_hint(pr.form).split(' • ')[0].rstrip('.') + '.'
     label(s, 520, 351, hint, 14, SOFT, 'midleft', False, True)
+    from vale.gameplay import camp as camp_mod
+    m_traits = camp_mod.unlocked_traits(inst)
+    if m_traits:
+        mt_txt = 'Memória: ' + ' • '.join(tr.name for tr in m_traits[:3])
+        label(s, 1052, 351, mt_txt, fit(mt_txt, 320, 14, True), m_traits[0].color, 'midright', True, True)
     # Golpes (com TMs ensinadas)
     book = tms.effective_book(inst, pr.form)
     label(s, 516, 378, 'Golpes', 22, PAPER, 'midleft', True, True)

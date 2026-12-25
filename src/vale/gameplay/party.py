@@ -28,9 +28,11 @@ def stats(g,key):
  return profile,hp,ready
 def deploy(g,key):
  mega.finish(g)
- g.reserve[g.progress.key]=(g.life,g.support_ready)
+ old_key=g.progress.key
+ g.reserve[old_key]=(g.life,g.support_ready)
  profile,hp,ready=stats(g,key)
  g.progress.key=key;g.progress.refresh();g.progress.save()
+ if getattr(g,'duo',None) is not None:g.duo.on_partner_swap(g,key,old_key)
  g.statuses.clear('pet');g.pet_immune=0
  g.guard_until=g.copy_until=0;g.status_due=False;g.pending=0
  g.life=hp;g.support_ready=ready

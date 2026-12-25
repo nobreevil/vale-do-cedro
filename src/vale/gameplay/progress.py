@@ -72,6 +72,8 @@ class Growth:
         self.selected_bait: str = 'simple'
         self.baits: dict[str, int] = {'special': 2, 'supreme': 0}
         self.tms: dict[str, int] = {}
+        self.traps: dict[str, int] = {'net': 2, 'smoke': 2}
+        self.ranch: dict = {}
         self.respawns = {}
         self.cleared = set()
         self.badges: list[str] = []
@@ -246,6 +248,15 @@ class Growth:
         if isinstance(raw_tms, dict):
             from vale.gameplay.tms import TMS
             self.tms = {k: int(v) for k, v in raw_tms.items() if k in TMS and type(v) == int and v > 0}
+        raw_traps = data.get('traps')
+        if isinstance(raw_traps, dict):
+            self.traps = {
+                k: max(0, int(raw_traps[k])) if type(raw_traps.get(k)) == int else self.traps.get(k, 2)
+                for k in ('net', 'smoke')
+            }
+        raw_ranch = data.get('ranch')
+        if isinstance(raw_ranch, dict):
+            self.ranch = dict(raw_ranch)
 
     @property
     def captured(self) -> bool:
@@ -331,6 +342,7 @@ class Growth:
         shiny: bool = False,
         location: str = 'Pallet • Trilha',
         rng: Random | None = None,
+        variant: str | None = None,
     ) -> tuple[str, str]:
         self._sync_storage()
         uid = self._next_uid(species)
@@ -347,7 +359,8 @@ class Growth:
             shiny=bool(shiny),
             box=None,
             captured_at=location, start_level=start,
-            evolved_form=species if shiny else None,
+            evolved_form=species if (shiny or variant) else None,
+            variant=variant,
         )
         self.instances[uid] = inst
         self.total[uid] = xp_total
@@ -447,6 +460,8 @@ class Growth:
             'selected_bait': self.selected_bait,
             'baits': {k: max(0, int(self.baits.get(k, 0))) for k in ('special', 'supreme')},
             'tms': {k: int(v) for k, v in self.tms.items() if v > 0},
+            'traps': {k: max(0, int(self.traps.get(k, 0))) for k in ('net', 'smoke')},
+            'ranch': dict(self.ranch) if isinstance(self.ranch, dict) else {},
         }
 
     def save(self):

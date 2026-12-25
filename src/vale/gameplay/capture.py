@@ -43,8 +43,11 @@ BALL_COLORS = {
 }
 
 
-def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None, shiny: bool = False) -> float:
-    return rules.catch_chance(_normalize_ball(ball), hp_pct, berry, status, shiny)
+def catch_chance(ball: str, hp_pct: float, berry: bool = False, status: str | None = None, shiny: bool = False, bonus: float = 0.0) -> float:
+    base = rules.catch_chance(_normalize_ball(ball), hp_pct, berry, status, shiny)
+    if bonus > 0.0:
+        return min(0.98 if shiny else 0.99, base + bonus)
+    return base
 
 
 def chain_bonuses(chain: int) -> dict[str, float]:

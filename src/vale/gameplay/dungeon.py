@@ -265,8 +265,9 @@ class DimensionalRun:
                     g.life = max(0, g.life - dmg)
                     g.popup(g.pet + V(0, -84), f'-{dmg} ({hz.label})', 'ff5e7c', 20, 1.1)
                 else:
-                    g.popup(g.pet + V(0, -84), 'ESQUIVOU!', '66f6ff', 19, 0.95)
-                    g.audio('clinic2')
+                    if not (getattr(g, 'synchro', None) and g.synchro.on_perfect_dodge(g)):
+                        g.popup(g.pet + V(0, -84), 'ESQUIVOU!', '66f6ff', 19, 0.95)
+                        g.audio('clinic2')
                 # Na Fase 3, após o ataque especial o chefe fica vulnerável (+50% dano) por 3,5s!
                 if self.boss_phase == 3 and b is not None and b.alive:
                     self.vulnerable_until = now + 3.5

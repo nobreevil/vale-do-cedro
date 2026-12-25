@@ -156,7 +156,7 @@ def toggle(g, name):
 
 
 # ----- registro e conversa ---------------------------------------------------
-LOG = pg.Rect(14, 444, 326, 126)
+LOG = pg.Rect(14, 444, 326, 102)
 ROW, ROWS = 19, 5
 KEEP = 80
 NEWS = 9.               # segundos à vista depois de uma novidade

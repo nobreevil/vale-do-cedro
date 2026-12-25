@@ -87,6 +87,8 @@ class PokemonInstance:
     held_y: str | None = None       # item utilitário (Slot Y), ver gear.py
     boost: int = 0                  # Máquina de Boost (+0 a +50), ver boost.py
     tms: dict[str, str] = field(default_factory=dict)   # slot_str -> move_id, ver tms.py
+    memories: dict[str, int] = field(default_factory=dict)  # Memória de Batalha, ver camp.py
+    variant: str | None = None      # Variante Anômala do Vale, ver anomalies.py
 
     @property
     def iv_avg(self) -> int:
@@ -121,10 +123,12 @@ class PokemonInstance:
 
     def vitality(self, level: int) -> int:
         """Vida máxima deste indivíduo. O IV 15 é neutro: cada ponto vale 0,5%."""
-        from vale.gameplay import boost as boost_mod
+        from vale.gameplay import boost as boost_mod, anomalies
+        an = anomalies.get_anomaly(self.variant)
+        an_hp = an.hp_mult if an is not None else 1.0
         return round(self.top_hp(level) * (1 + .005 * (int(self.ivs.get('hp', 15)) - 15))
                      * gear.of(gear.both(self), 'hp') * boost_mod.hp_mult(self.boost)
-                     * (SHINY_POWER if self.shiny else 1))
+                     * (SHINY_POWER if self.shiny else 1) * an_hp)
 
     def tempo(self) -> float:
         """Multiplica as recargas. O IV 15 é neutro: cada ponto de Velocidade vale 0,5% e a natureza, 5%.
@@ -133,8 +137,9 @@ class PokemonInstance:
         """
         from vale.gameplay import boost as boost_mod
         mod = NATURES.get(self.nature) or ('', '')
+        reflex = 0.92 if int(self.memories.get('perfect_dodges', 0)) >= 2 else 1.0
         return ((1 - .005 * (int(self.ivs.get('speed', 15)) - 15)) * (.95 if mod[0] == 'speed' else 1.05 if mod[1] == 'speed' else 1)
-                * gear.of(gear.both(self), 'haste') * boost_mod.tempo_mult(self.boost))
+                * gear.of(gear.both(self), 'haste') * boost_mod.tempo_mult(self.boost) * reflex)
 
     def stat_block(self, level: int, form: str) -> dict[str, int]:
         from vale.gameplay import boost as boost_mod
@@ -180,11 +185,15 @@ class PokemonInstance:
             data['boost'] = int(self.boost)
         if self.tms:
             data['tms'] = dict(self.tms)
+        if self.memories:
+            data['memories'] = {k: int(v) for k, v in self.memories.items() if int(v) > 0}
+        if self.variant:
+            data['variant'] = self.variant
         return data
 
     @classmethod
     def from_dict(cls, data: dict) -> 'PokemonInstance':
-        from vale.gameplay import boost as boost_mod, tms as tms_mod
+        from vale.gameplay import boost as boost_mod, tms as tms_mod, anomalies
         raw_ivs = data.get('ivs') or {}
         ivs = {k: max(0, min(31, int(raw_ivs.get(k, 15)))) for k in STAT_KEYS}
         nature = data.get('nature', 'Dócil')
@@ -209,6 +218,14 @@ class PokemonInstance:
                     clean_tms[sk] = mv
                     if len(clean_tms) >= tms_mod.MAX_CUSTOM_SLOTS:
                         break
+        raw_mem = data.get('memories')
+        clean_mem = {}
+        if isinstance(raw_mem, dict):
+            for mk, mv in raw_mem.items():
+                if isinstance(mk, str) and isinstance(mv, int) and mv > 0:
+                    clean_mem[mk] = min(9999, mv)
+        raw_var = data.get('variant')
+        variant = raw_var if (isinstance(raw_var, str) and raw_var in anomalies.ANOMALY_BY_ID) else None
         return cls(
             uid=str(data['uid']),
             start_level=max(1, min(100, int(data['start_level']))) if data.get('start_level') else None,
@@ -225,4 +242,6 @@ class PokemonInstance:
             held_y=held_y,
             boost=boost_mod.clamp_boost(data.get('boost', 0)),
             tms=clean_tms,
+            memories=clean_mem,
+            variant=variant,
         )

@@ -96,6 +96,9 @@ def apply_boost(progress, uid: str) -> tuple[bool, str]:
         return False, f'{progress.name(uid)} já está no Boost máximo (+{MAX_BOOST})!'
     form = progress.form_of(uid)
     stone_id, s_need, c_need = next_cost(form, cur)
+    from vale.gameplay import ranch as ranch_mod
+    if ranch_mod.has_generator(progress):
+        c_need = max(1, round(c_need * ranch_mod.BOOST_DISCOUNT))
     s_name = evolution.STONES[stone_id]['name']
     if progress.stone_count(stone_id) < s_need:
         return False, f'Precisa de {s_need}× {s_name} (tem {progress.stone_count(stone_id)}).'

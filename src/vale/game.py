@@ -330,7 +330,17 @@ class Game:
   self.crib=self.birth=self.aimed=self.evolution=self.cheer=self.trophy=self.prize=None;self.morphs=[];self.trophies=[];self.joy=-9.
   self.goal=None;self.posted=False;self.charge=None;self.bag=False;self.bag_tab=0;self.shop=None;self.loot=[];self.berry_buff=False;self.catch_chain=0;self.north=False;self.running=False;self.cursor=V()
   from vale.gameplay.fishing import Fishing
+  from vale.gameplay.synchro import Synchro
+  from vale.gameplay.duo import DuoSystem
+  from vale.gameplay.stealth import StealthHunt
+  from vale.gameplay.camp import CampSystem
+  from vale.gameplay.ranch import RanchSystem
   self.fishing=Fishing()
+  self.synchro=Synchro()
+  self.duo=DuoSystem()
+  self.stealth=StealthHunt()
+  self.camp=CampSystem()
+  self.ranch=RanchSystem()
   self._cam_pos=self._cam_target()
   self.spawns.restore(self)
   self.world_state=self.observers.snapshot(self)
@@ -432,7 +442,9 @@ class Game:
  def pace(self):
   """Corrida fora do combate. Em luta o passo é sempre o mesmo, menos para fugir sem parceiro."""
   if self.t<self.roll_until:return peril.PACE
-  return RUN*career.pace(self.progress.journal) if self.sprint and not self.duel and (not self.active or self.exposed) else 1
+  if self.stealth.crouching:return self.stealth.speed_mult()
+  base=RUN*career.pace(self.progress.journal) if self.sprint and not self.duel and (not self.active or self.exposed) else 1
+  return base*self.camp.speed_mult(self.t)
  @property
  def exposed(self):
   """Sem Pokémon de pé: quem está em perigo é o próprio Kaio."""
@@ -532,6 +544,11 @@ class Game:
   if self.portal is not None:
    from vale.ui import portal as portal_ui
    portal_ui.key(self,k);return
+  if self.camp.active and self.camp.kitchen_open:
+   from vale.gameplay import camp as camp_mod
+   if camp_mod.handle_key(self,k):return
+  if self.ranch.open:
+   self.ranch.key(self,k);return
   if self.wardrobe is not None:self.wardrobe.key(k);self.fitting();return
   if self.summary is not None:summary.key(self,k);return
   if k==p.K_o and self.talk():return
@@ -578,7 +595,12 @@ class Game:
    self.msg(f'{self.progress.form.capitalize()} não consegue agir   •   {held.expires-self.t:.1f} s');return
   if self.ready_in(skill)>0:
    self.msg(f'{skill.name}   •   {self.ready_in(skill):.1f} s');return
-  if self.pet.distance_to(self.foe)>skill.reach or self.pos.distance_to(self.foe)>405:
+  if self.synchro.active:
+   if self.pet.distance_to(self.foe)>skill.reach or not self.hp:
+    self.synchro.pick_aimed_target(self,max_range=max(skill.reach,260))
+   if self.pet.distance_to(self.foe)>skill.reach:
+    self.msg(f'Chegue mais perto   •   Alcance {skill.reach}');return
+  elif self.pet.distance_to(self.foe)>skill.reach or self.pos.distance_to(self.foe)>405:
    self.msg(f'Chegue mais perto   •   Alcance {skill.reach}');return
   if not flow.ready(self):flow.wait(self,index);return
   self.book_mode=True
@@ -593,6 +615,8 @@ class Game:
   from vale.gameplay.tactics import CombatPopup,float_text
   float_text(self.popups,CombatPopup(V(pos),str(txt),color,self.t,duration,size))
  def dodge(self):
+  if self.synchro.active:
+   return self.synchro.dash(self,self.wish if self.wish.length_squared()>1e-4 else None)
   if self.exposed and not (self.area or self.room or self.care is not None or self.paused or self.attempt or self.growing is not None):return peril.roll(self)
   if self.area or self.care is not None or self.swapping or self.paused or self.attempt or self.growing is not None or self.life<=0 or self.whiteout_age is not None or instinct.helpless(self):return False
   if self.t<self.dodge_ready:
@@ -641,6 +665,11 @@ class Game:
   """Selvagem ou Pokémon de líder derrotado: guarda a queda e encerra o encontro."""
   if not self.legacy:
    name,lv,_,_,shiny,_=self.target_info()
+   is_boss=bool(self.spawns.selected is not None and (getattr(self.spawns.selected,'is_boss',False) or getattr(self.spawns.selected,'titan',False)))
+   self.duo.charge(self,20.0 if is_boss else 6.0)
+   if is_boss:
+    from vale.gameplay import camp as camp_mod
+    camp_mod.record_memory(self,'boss_wins',1)
    self.journal.add(f"{name.capitalize()}{' Shiny' if shiny else ''} Nv. {lv} derrotado",'fall')
    im,_=self.wild.pose(self.t,shock=.6)
    if shiny:
@@ -688,11 +717,22 @@ class Game:
  def take_hit(self):
   """O golpe do selvagem alcança o parceiro."""
   if self.exposed:peril.hurt(self);return
+  was_alive=self.life>0
   if instinct.land(self) and self.effects:self.hitstop=0.04
+  from vale.gameplay import camp as camp_mod
+  inst=self.progress.instance()
+  if was_alive and self.life==0 and camp_mod.has_trait(inst,'unyielding') and self.roll.random()<0.15:
+   self.life=1
+   self.popup(self.pet+V(0,-self.companion.rig.tag-28),'INABALÁVEL! 1 HP','ff9457',20,1.35)
+   self.audio('won')
+   return
+  if self.life>0 and self.life<=max(1,round(self.progress.max_hp*0.22)):
+   camp_mod.record_memory(self,'close_calls',1)
   if self.life==0:peril.begin(self)
  def roll_damage(self,move):
   """Dano do golpe do parceiro contra o alvo do momento."""
   from vale.gameplay.tactics import compute_damage,move_category
+  from vale.gameplay import camp as camp_mod
   af,al,ast=self._tactical_stats(True)
   df,dl,dst=self._tactical_stats(False)
   burned=self.statuses.has('pet','burn',self.t)
@@ -700,11 +740,18 @@ class Game:
   torrent=(move.element=='water' and self.life*3<=self.progress.max_hp)
   intimidate=(df=='stantler' and move_category(move)=='physical')
   vuln=1.5 if (self.dz and self.dz.boss_spawn is self.spawns.selected and self.t<self.dz.vulnerable_until) else 1.0
+  inst=self.progress.instance()
+  from vale.gameplay import anomalies
+  an=anomalies.get_anomaly(getattr(inst,'variant',None))
+  an_mult=an.dmg_mult if (an is not None and move.element in an.types) else 1.0
+  is_boss=bool(self.spawns.selected is not None and (getattr(self.spawns.selected,'is_boss',False) or getattr(self.spawns.selected,'titan',False)))
+  mem_mult=(1.10 if is_boss and camp_mod.has_trait(inst,'boss_slayer') else 1.0)*(1.08 if move.element!='normal' and camp_mod.has_trait(inst,'elem_master') else 1.0)
+  meal_mult=self.camp.dmg_mult(self.t)
   return compute_damage(
    move.power,move.element,move_category(move),af,al,ast,df,dst,
    weather_rain=0 if east.roofed(self.pos) else self.weather.rain,torrent=torrent,intimidate=intimidate,
-   attacker_burned=burned,rng=self.roll,defender_level=dl,held=gear.both(self.progress.instance()),
-   boost=career.power(self.progress.journal,move.element)*vuln,
+   attacker_burned=burned,rng=self.roll,defender_level=dl,held=gear.both(inst),
+   boost=career.power(self.progress.journal,move.element)*vuln*mem_mult*meal_mult*an_mult,
    attacker_hp_ratio=self.life/max(1,self.progress.max_hp),
    defender_hp_ratio=self.hp/max(1,self.target_max_hp),
    attacker_status=has_st,
@@ -729,9 +776,13 @@ class Game:
    from vale.engine import juice
    juice.on_impact(self,self.foe,move.element,power=move.power,crit=res.crit,strong=strong)
   if not sure and self.tactical and res.amount>0:
+   self.duo.charge(self,9.0)
    from vale.gameplay import synergy
    rx=synergy.evaluate(self,move.element,res.amount,target_key='foe',target_pos=self.foe,target_spawn=self.spawns.selected,move_power=move.power)
    if rx is not None:
+    self.duo.charge(self,14.0)
+    from vale.gameplay import camp as camp_mod
+    camp_mod.record_memory(self,'reactions',1)
     if self.hp>0:
      self.hp=max(0,self.hp-rx.bonus_dmg)
      if self.spawns.selected is not None:self.spawns.selected.hp=self.hp
@@ -759,8 +810,9 @@ class Game:
     contracts.victory(self,target)
   elif self.foe_move.name in instinct.SELF_MOVES:instinct.brace(self)
   elif self.t<self.dodge_invuln or (self.statuses.has("foe","paralysis",self.t) and self.roll.random()<.4) or (tg is not None and tg.outside(self.prey)):
-   self.popup(self.pos-V(0,self.hero.rig.tag+34) if self.exposed else self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
-   self.audio('clinic2')
+   if not (self.t<self.dodge_invuln and self.synchro.on_perfect_dodge(self)):
+    self.popup(self.pos-V(0,self.hero.rig.tag+34) if self.exposed else self.pet+V(0,-self.companion.rig.tag-52),'ESQUIVOU!','66f6ff',19,0.95)
+    self.audio('clinic2')
   else:
    self.take_hit()
  def status_move(self):
@@ -865,7 +917,9 @@ class Game:
    career.grow(self,before)
   before=rise.snapshot(self)
   known={s.name for s in self.book if self.progress.level>=s.level}
-  amount=round(amount*gear.of(gear.both(self.progress.instance()),'xp'))
+  from vale.gameplay import camp as camp_mod
+  bond_xp=1.10 if camp_mod.has_trait(self.progress.instance(),'valley_bond') else 1.0
+  amount=round(amount*gear.of(gear.both(self.progress.instance()),'xp')*self.camp.xp_mult(self.t)*bond_xp)
   old,self.old_level,skills,old_hp=self.progress.gain(amount)
   self.learned=[MOVES[i].name for i in sorted(self.progress.skills-skills)]
   if self.book_mode:self.learned=[s.name for s in self.book if self.progress.level>=s.level and s.name not in known]
@@ -918,24 +972,27 @@ class Game:
   return True
 
  def _cam_target(self):
-  if vale.here(self.pos):
+  anchor=self.pet if self.synchro.active else self.pos
+  if vale.here(anchor):
    lean=V()
    if self.near and self.tactical and not self.duel and not self.caught and self.hp and (self.active or self.target_locked):
     # Kaio, parceiro e alvo cabem juntos na tela.
-    d=self.foe-self.pos
-    if d.length()<520:lean=V(max(-170,min(170,d.x*.5)),max(-140,min(140,d.y*.5)))
+    d=self.foe-anchor
+    if d.length()<520:lean=V(max(-170,min(170,d.x*.42)),max(-140,min(140,d.y*.42)))
+   elif self.synchro.active:
+    lean=self.synchro.aim_dir(self)*34
    elif self.tactical and not self.duel and (spot:=bodies.watched(self)):
     lean=V(max(-170,min(170,spot.x)),max(-120,min(120,spot.y)))
-   view=vale.camera(self.pos,*self.view,lean)
+   view=vale.camera(anchor,*self.view,lean)
    if self.duel and not self.duel.gym:
-    if self.duel.spots:view.x+=max(-170,min(170,(self.duel.spots[0].x-self.pos.x)*.5))
-   elif self.duel:view.y=max(vale.point(0,-32.5).y,view.y+max(-72,min(55,(self.foe.y-self.pos.y)*.4)) if self.active else view.y-72)
+    if self.duel.spots:view.x+=max(-170,min(170,(self.duel.spots[0].x-anchor.x)*.5))
+   elif self.duel:view.y=max(vale.point(0,-32.5).y,view.y+max(-72,min(55,(self.foe.y-anchor.y)*.4)) if self.active else view.y-72)
    return view
-  x=max(sectors.LAYERS["surface"]["origin"][0] if self.pos.y<0 or self.pos.x<0 else 0,min(east.ORIGIN.x+1536-W,self.pos.x-W/2))
-  limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < self.pos.x < 10 else -923
-  y=max(limit,min(1024-H,self.pos.y-H/2-98*fade(-self.pos.y,150,480)))
-  if self.pos.y < -1900:y=max(limit,y-98*fade(-self.pos.y,1900,2470)+165*fade(-self.pos.y,3350,4100)-139*fade(-self.pos.y,7660,8080)-67*fade(-self.pos.y,8220,8650))
-  if self.pos.x < -3000:y=max(-923,y-173*fade(-self.pos.x,3000,3900))
+  x=max(sectors.LAYERS["surface"]["origin"][0] if anchor.y<0 or anchor.x<0 else 0,min(east.ORIGIN.x+1536-W,anchor.x-W/2))
+  limit=sectors.LAYERS["surface"]["origin"][1] if -2850 < anchor.x < 10 else -923
+  y=max(limit,min(1024-H,anchor.y-H/2-98*fade(-anchor.y,150,480)))
+  if anchor.y < -1900:y=max(limit,y-98*fade(-anchor.y,1900,2470)+165*fade(-anchor.y,3350,4100)-139*fade(-anchor.y,7660,8080)-67*fade(-anchor.y,8220,8650))
+  if anchor.x < -3000:y=max(-923,y-173*fade(-anchor.x,3000,3900))
   if self.pos.y<260 and self.pos.x<1450:x=min(x,1461-W)
   if x>1461-W:y=max(0,y)
   if self.area:
@@ -976,6 +1033,8 @@ class Game:
    from vale.ui import portal as portal_ui
    if button==1:portal_ui.click(self,q)
    return
+  if self.ranch.open:
+   self.ranch.click(self,q,button);return
   if self.summary is not None:
    if button==1:summary.click(self,q)
    return
@@ -1030,6 +1089,19 @@ class Game:
   if visible and not self.bag and ux.COMPASS.collidepoint(q):
    if button==1 and vale.here(self.pos) and self.tactical and not self.active:self.keydown(p.K_m)
    return
+  if visible and not self.bag and not self.legacy and button in (1,3):
+   from vale.gameplay import synchro as syn_mod, duo as duo_mod, stealth as stealth_mod, camp as camp_mod, ranch as ranch_mod
+   if camp_mod.handle_click(self,q,button):return
+   if button==1 and ranch_mod.hud_button_rect(self).collidepoint(q):self.ranch.toggle(self);return
+   if button==1 and syn_mod.button_rect(ux.places(self)).collidepoint(q):self.synchro.toggle(self);return
+   if button==1 and duo_mod.panel_rect(self).collidepoint(q):self.duo.trigger(self);return
+   srects=stealth_mod.hud_rects(self)
+   if button==1 and srects['stealth'].collidepoint(q):self.stealth.toggle_crouch(self);return
+   if srects['tool'].collidepoint(q):
+    if button==3:self.stealth.cycle_tool(self)
+    else:self.stealth.use_tool(self)
+    return
+   if button==1 and srects['track'].collidepoint(q):self.stealth.start_tracking(self);return
   if visible and (self.active or self.target_locked) and self.tactical and not self.bag and button==1:
    if ux.dodge_rect(ux.places(self)).collidepoint(q):self.action(p.K_SPACE);return
    if ux.auto_rect(ux.places(self)).collidepoint(q):self.action(p.K_v);return
@@ -1076,6 +1148,13 @@ class Game:
     if not drop.collected and pt.distance_to(drop.pos-V(0,10))<34:
      collect_loot(self,drop);return
   if button==1 and east.spot(self) and pt.distance_to(east.CAVE+east.CHEST)<48:east.interact(self);return
+  if self.synchro.active:
+   if button==3:
+    self.synchro.dash(self,pt-self.pet);return
+   if button==1:
+    if bodies.on(self) and not self.duel and (found:=bodies.pick(self,pt)):bodies.toss(self,found);return
+    self.synchro.use_cursor_aim=True
+    self.synchro.fire_basic(self);return
   if button==3:
    if bodies.on(self) and self.spawns.command(self,pt):return
    if walkable(pt) and pt.distance_to(self.pos)<335:self.send(pt)
@@ -1220,6 +1299,13 @@ class Game:
   if self.book_mode and k==p.K_p:party.choose(self,quick=True);return
   if k==p.K_g:self.support();return
   if k==p.K_LCTRL:mega.start(self);return
+  if k in (p.K_LALT,p.K_F11) and not self.legacy:self.synchro.toggle(self);return
+  if k in (p.K_CAPSLOCK,p.K_F12) and not self.legacy:self.duo.trigger(self);return
+  if k==p.K_RCTRL and not self.legacy:self.stealth.toggle_crouch(self);return
+  if k==p.K_RSHIFT and not self.legacy:self.stealth.use_tool(self);return
+  if k==p.K_SLASH and not self.legacy:self.stealth.start_tracking(self);return
+  if k==p.K_SEMICOLON and not self.legacy:self.camp.toggle(self);return
+  if k==p.K_QUOTE and not self.legacy:self.ranch.toggle(self);return
   if k==p.K_p:
    if self.active or self.herd.selected or not self.life or self.caught or not self.hp:
     self.msg('Troque de parceiro fora do combate')
@@ -1241,6 +1327,7 @@ class Game:
    self.msg(f'{BALL_NAMES[bid]} equipada ({self.progress.ball_count(bid)})');return
   if k==p.K_f:self.order();return
   if k==p.K_e and self.tactical and self.duel:self.msg('Não se captura o Pokémon de outro treinador.');return
+  if k==p.K_e and not self.legacy and self.stealth.try_stealth_capture(self):return
   if k==p.K_e and bodies.on(self):
    if getattr(self.spawns.selected,'titan',False) and self.active:self.msg('Chefes do mundo não podem ser capturados')
    else:bodies.toss(self)
@@ -1286,7 +1373,8 @@ class Game:
    use_berry=bool(self.berry_buff)
    self.berry_buff=False
    foe_st=self.statuses.get('foe',self.t) if self.tactical else None
-   self.attempt=Attempt(result if result is not None else self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None,shiny=rare),ball=ball)
+   st_bonus=self.stealth.consume_capture_bonus()+self.camp.catch_bonus(self.t)
+   self.attempt=Attempt(result if result is not None else self.roll.random()<catch_chance(ball,hp_pct,berry=use_berry,status=foe_st.kind if foe_st else None,shiny=rare,bonus=st_bonus),ball=ball)
    self.pending=0;self.counter=False;self.hit=self.pulse=-10
    self.hero.look(self.foe-self.pos)
    self.audio('toss')
@@ -1304,6 +1392,7 @@ class Game:
   gear.feed(self,dt)
   mega.tick(self)
   breeding.tick(self,dt)
+  self.ranch.tick(self,dt)
   rise.tick(self,dt)
   prize.tick(self,dt)
   atlas.step(self)
@@ -1337,7 +1426,7 @@ class Game:
    if self.shop is not None:
     self.clock+=dt;self.t+=dt;return
    if self.board:return
-   if self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None:self.menu_age+=dt;return
+   if self.atlas is not None or self.goals is not None or self.career is not None or self.summary is not None or self.ranch.open:self.menu_age+=dt;return
    if self.trial:self.clock+=dt;return
   overlay=(self.dex is not None,self.bag,self.paused,self.options is not None,self.menu)
   self.menu_age=self.menu_age+dt if self.last_overlay==overlay else 0.
@@ -1432,7 +1521,7 @@ class Game:
     if success:
      sp_name,sp_lv,_,_,sp_shiny,sp_traits=self.target_info()
      uid,dest=self.progress.add_captured(
-      sp_name,sp_lv,ivs=sp_traits['ivs'],nature=sp_traits['nature'],shiny=sp_shiny,rng=self.roll,location=east.region(self)
+      sp_name,sp_lv,ivs=sp_traits['ivs'],nature=sp_traits['nature'],shiny=sp_shiny,rng=self.roll,location=east.region(self),variant=sp_traits.get('variant')
      )
      self.statuses.clear('foe');self.telegraphs.clear()
      if self.spawns.selected is not None:
@@ -1471,48 +1560,56 @@ class Game:
    return walkable(q) if village.threshold(q) else self.field.free(q)
   if d.length()>0 and self.fishing.active:self.fishing.cancel(self,'Linha recolhida.')
   self.wish=V(d)
-  if self.t<self.roll_until:d=self.roll_way
-  self.hero.move(self.pos,d,dt*self.pace(),permit)
-  if self.hero.walking and self.pace()>1 or self.pos.distance_to(self.pet)>210:self.chasing=True
-  if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt);stories.tick(self,dt)
-  contracts.patrol(self)
-  pallet.observe(self,dt)
-  if village.threshold(self.pos):
-   self.fishing.cancel()
-   self.companion.walking=False
-   self.area='hall';self.local=self.pos-village.HALL;self.goal=None;self.bag=False;self.until=0
-   self.audio('clinic_in');return
-  if previous!=east.region(self):
-   self.region_until=0 if self.duel else self.t+2.4
+  if self.synchro.step(self,dt,d,walkable):
+   if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt);stories.tick(self,dt)
+   contracts.patrol(self)
+   pallet.observe(self,dt)
+  else:
+   if self.t<self.roll_until:d=self.roll_way
+   self.hero.move(self.pos,d,dt*self.pace(),permit)
+   if self.hero.walking and self.pace()>1 or self.pos.distance_to(self.pet)>210:self.chasing=True
+   if vale.here(self.pos):vale.step_residents(self,dt);vale.moon.step(self,dt);stories.tick(self,dt)
+   contracts.patrol(self)
+   pallet.observe(self,dt)
+   if village.threshold(self.pos):
+    self.fishing.cancel()
+    self.companion.walking=False
+    self.area='hall';self.local=self.pos-village.HALL;self.goal=None;self.bag=False;self.until=0
+    self.audio('clinic_in');return
+   if previous!=east.region(self):
+    self.region_until=0 if self.duel else self.t+2.4
 
-   if east.inside(self.foe)!=east.inside(self.pos):
-    if self.spawns.selected:self.spawns.release(self)
-    mob.scatter(self)
-    self.target_locked=False;self.goal=None
-  if self.pos.distance_to(self.pet)>(350 if not bodies.on(self) else 420):self.goal=None
-  if self.goal is not None and self.pet.distance_to(self.goal)<4:self.posted=True
-  delta=(self.goal if self.goal is not None else self.pos)-self.pet
-  remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
-  flow.assault(self)
-  hunt=flow.chase(self)
-  if hunt:delta,remaining=hunt
-  if remaining<.1 or (self.t-self.hit<(self.move.impact if flow.on(self) else self.move.duration-.18) and not self.caught):remaining=0
-  # Keep a short history of safe steps for bends, bridge entrances and rocks.
-  if not self.footsteps or self.footsteps[-1].distance_to(self.pos)>12:
-   self.footsteps.append(self.pos.copy())
-   self.footsteps=self.footsteps[-110:]
-  if remaining and not hunt and self.goal is None and (self.pos.x>east.SEAM-200 or self.pos.x<300):
-   point=self.track()
-   if point is not None:
-    delta=point-self.pet
-    remaining=min(remaining,delta.length())
-  if instinct.helpless(self):remaining=0
-  numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
-  if self.active or self.goal is not None or not remaining:self.chasing=False
-  self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7*career.pace(self.progress.journal) if self.chasing else 1.45 if self.goal is not None and self.active and bodies.on(self) else 1),walkable,remaining)
-  if remaining and not self.running:
-   # Sem passagem, ele fica no ponto a que chegou. Nos roteiros antigos, volta a seguir Kaio.
-   self.goal=self.pet.copy() if self.goal is not None and bodies.on(self) and self.active else None
+    if east.inside(self.foe)!=east.inside(self.pos):
+     if self.spawns.selected:self.spawns.release(self)
+     mob.scatter(self)
+     self.target_locked=False;self.goal=None
+   if self.pos.distance_to(self.pet)>(350 if not bodies.on(self) else 420):self.goal=None
+   if self.goal is not None and self.pet.distance_to(self.goal)<4:self.posted=True
+   delta=(self.goal if self.goal is not None else self.pos)-self.pet
+   remaining=max(0,delta.length()-(0 if self.goal is not None else 142))
+   flow.assault(self)
+   hunt=flow.chase(self)
+   if hunt:delta,remaining=hunt
+   if remaining<.1 or (self.t-self.hit<(self.move.impact if flow.on(self) else self.move.duration-.18) and not self.caught):remaining=0
+   # Keep a short history of safe steps for bends, bridge entrances and rocks.
+   if not self.footsteps or self.footsteps[-1].distance_to(self.pos)>12:
+    self.footsteps.append(self.pos.copy())
+    self.footsteps=self.footsteps[-110:]
+   if remaining and not hunt and self.goal is None and (self.pos.x>east.SEAM-200 or self.pos.x<300):
+    point=self.track()
+    if point is not None:
+     delta=point-self.pet
+     remaining=min(remaining,delta.length())
+   if instinct.helpless(self):remaining=0
+   numb=self.tactical and self.statuses.has('pet','paralysis',self.t)
+   if self.active or self.goal is not None or not remaining:self.chasing=False
+   self.running=self.companion.move(self.pet,delta,dt*(.55 if numb else 1.7*career.pace(self.progress.journal) if self.chasing else 1.45 if self.goal is not None and self.active and bodies.on(self) else 1),walkable,remaining)
+   if remaining and not self.running:
+    # Sem passagem, ele fica no ponto a que chegou. Nos roteiros antigos, volta a seguir Kaio.
+    self.goal=self.pet.copy() if self.goal is not None and bodies.on(self) and self.active else None
+  self.duo.step(self,dt,walkable)
+  self.stealth.step(self,dt,walkable)
+  self.camp.step(self,dt,walkable)
   foe_frozen=self.tactical and self.statuses.has('foe','freeze',self.t)
   foe_stunned=self.tactical and self.statuses.has('foe','stun',self.t)
   if self.sleeping(self.wild) or (self.tactical and self.statuses.has('foe','sleep',self.t)) or foe_frozen or foe_stunned:
@@ -1525,7 +1622,7 @@ class Game:
    self.foe_sound=False
    if self.counter:self.audio(self.foe_move.sound)
   if self.active and self.hp and self.life and not self.caught:
-   if not self.running:
+   if not self.running and not self.synchro.active:
     aim=self.impact_position if self.impact_position is not None and self.t-self.hit<self.move.duration else self.foe
     self.companion.look(aim-self.pet)
    if self.t-self.hit<.65:self.hero.look(self.foe-self.pos)
@@ -1577,7 +1674,9 @@ class Game:
    for shot in self.auto_shots:
     if not shot.resolved and self.t-shot.born>=shot.duration:
      shot.resolved=True
-     if self.active and shot.mark is not self.spawns.selected and flow.on(self):mob.pelt(self,shot)
+     if shot.dmg<=0 or shot.result is None:
+      self.sparks.append((shot.dst.copy(),shot.color,self.t))
+     elif self.active and shot.mark is not self.spawns.selected and flow.on(self):mob.pelt(self,shot)
      elif self.hp and not self.caught and self.active:
       self.sparks.append((self.foe-V(0,self.wild.rig.tag*.55),shot.color,self.t))
       target=contracts.encounter(self)
@@ -1810,6 +1909,7 @@ class Game:
   if self.portal is not None:
    from vale.ui import portal as portal_ui
    portal_ui.draw(self,ui);return
+  if self.ranch.open:self.ranch.draw_screen(ui,self);return
   if self.summary is not None:summary.draw(self,ui);return
   if self.trial:gym_ui.draw(self,ui);return
   gym_ui.curtain(self,ui)
