@@ -69,10 +69,11 @@ def pause_click(g, q):
 
 def pause(g, s):
     from vale.world import east
+    from vale.ui.design import CYAN, glass
     pr = g.progress
     shade(s, 212)
-    poly(s, [(-2, -2), (470, -2), (394, 662), (-2, 662)], (*C(INK)[:3], 238))
-    poly(s, [(470, -2), (476, -2), (400, 662), (394, 662)], GOLD)
+    poly(s, [(-2, -2), (470, -2), (394, 662), (-2, 662)], (*C(INK)[:3], 240))
+    poly(s, [(470, -2), (473, -2), (397, 662), (394, 662)], CYAN)
     label(s, 60, 72, 'Menu' if g.net else 'Pausa', 54, PAPER, 'midleft', True, True)
     rows = items(g)
     for i, (_, icon, text, k) in enumerate(rows):
@@ -82,7 +83,7 @@ def pause(g, s):
             g.pause_row = i
         on = i == min(getattr(g, 'pause_row', 0), len(rows) - 1)
         if on:
-            poly(s, [(r.x + 8, r.y), (r.right + 5, r.y), (r.right, r.bottom), (r.x + 3, r.bottom)], GOLD)
+            poly(s, [(r.x + 8, r.y), (r.right + 5, r.y), (r.right, r.bottom), (r.x + 3, r.bottom)], CYAN)
         if text == 'Voltar ao jogo':
             symbol(s, 'play', r.x + 32, r.centery, 24, INK if on else PAPER)
         else:
@@ -92,33 +93,35 @@ def pause(g, s):
         label(s, r.x + 60, r.centery - 1, text, 24, INK if on else PAPER, 'midleft', True, True)
         if k:
             name = {p.K_ESCAPE: 'Esc', p.K_TAB: 'Tab', p.K_F7: 'F7', p.K_F9: 'F9'}.get(k) or controls.localize(chr(k).upper() + '    ').strip()
-            label(s, r.right - 14, r.centery, name, 16, '7a5608' if on else MUTED, 'midright', True)
-    # Cartão do treinador
+            label(s, r.right - 14, r.centery, name, 16, INK if on else MUTED, 'midright', True)
+    # Cartão do treinador em Tactical Glass
     x, w = 520, 540
+    glass(s, x - 14, 48, w + 28, 196, 185, CYAN)
     from vale.actors import looks
     im, foot = looks.big(g.still(), g.look, 0, 2.3)
     s.blit(im, (x + 70 - im.get_width() // 2, 228 - foot))
     label(s, x + 160, 82, g.net.name if g.net else looks.SKINS[g.look[0]].name, 46, PAPER, 'midleft', True, True)
     minute = int(g.hour * 60)
     there = '' if not g.net else ', sem conexão' if not g.net.on else f', {g.net.count} no Vale agora' if g.net.count > 1 else ', só você no Vale'
-    label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}h{minute % 60:02}{there}', 17, SOFT, 'midleft')
+    label(s, x + 160, 120, f'{east.region(g)}, {minute // 60:02}:{minute % 60:02}{there}', 17, SOFT, 'midleft')
     facts = [('Treinador', f'Nv. {pr.journal.level}'), ('Moedas', economy.coins(pr)), ('Insígnias', f'{len(pr.badges)} / 8'), ('Contratos', pr.journal.finished),
              ('Capturados', len(pr.caught) if pr.starter else len(pr.instances))]
     for i, (name, value) in enumerate(facts):
         xx = x + 160 + 80 * i
-        label(s, xx, 160, value, fit(str(value), 74, 26, tall=True), GOLD, 'midleft', True, True)
+        label(s, xx, 160, value, fit(str(value), 74, 26, tall=True), CYAN if i % 2 == 0 else GOLD, 'midleft', True, True)
         label(s, xx, 184, name, 14, MUTED, 'midleft')
     label(s, x, 268, 'Equipe', 24, PAPER, 'midleft', True, True)
     rule(s, x, 288, w)
     for i, key in enumerate(party.roster(g)):
         q, hp, _ = party.stats(g, key)
         inst = pr.instance(key)
-        xx, y = x + 274 * (i % 2), 302 + 60 * (i // 2)
-        s.blit(portrait(q.form, 48, inst.shiny), (xx, y))
-        label(s, xx + 58, y + 11, q.name(), 17, GOLD if inst.shiny else PAPER, 'midleft', True)
-        label(s, xx + 262, y + 11, f'Nv. {q.level}', 14, GOLD, 'midright')
-        meter(s, xx + 58, y + 24, 204, 9, hp / q.max_hp, tint(hp / q.max_hp))
-        meter(s, xx + 58, y + 37, 204, 5, q.xp / q.need, BLUE)
+        xx, y = x + 274 * (i % 2), 300 + 60 * (i // 2)
+        glass(s, xx - 4, y - 4, 268, 54, 170, CYAN if i == 0 else None)
+        s.blit(portrait(q.form, 46, inst.shiny), (xx, y))
+        label(s, xx + 56, y + 11, q.name(), 16, GOLD if inst.shiny else PAPER, 'midleft', True)
+        label(s, xx + 258, y + 11, f'Nv. {q.level}', 13, GOLD, 'midright')
+        meter(s, xx + 56, y + 24, 202, 8, hp / q.max_hp, tint(hp / q.max_hp))
+        meter(s, xx + 56, y + 36, 202, 4, q.xp / q.need, BLUE)
     if pr.starter:
         label(s, x, 508, 'Agora', 24, PAPER, 'midleft', True, True)
         rule(s, x, 526, w)
@@ -127,7 +130,7 @@ def pause(g, s):
     if saved:
         label(s, 1060, 72, saved, 14, 'ff9a86' if pr.error else JADE, 'midright')
     caption(s, 1060, 634, 'Setas    Escolher   •   Enter    Abrir   •   F8    ' + ('Desligar' if g.effects else 'Ligar') + ' tremor e luzes',
-            15, SOFT, 'midright')
+            15, SOFT, 'midright', accent=CYAN)
 
 
 def online_save(link):

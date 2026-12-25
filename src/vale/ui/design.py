@@ -18,20 +18,21 @@ from vale.ui.icons import ART, art
 
 DIR = ASSETS_DIR / "ui"
 FONTS = DIR / "fontes"
-INK = "141518"
-BASE = "1c1e22"
-SLATE = "34373e"
-EDGE = "565b64"
-PAPER = "f4f4f0"
-SOFT = "c8ccd2"
-MUTED = "a4a9b1"
-GOLD = "f2c14e"
-JADE = "8fdc98"
-GREEN = "5fd068"
-BLUE = "5aa9e6"
-RED = "e8564a"
-ICE = "9ccbf0"
-HAIR = (255, 255, 255, 38)
+INK = "0b131e"
+BASE = "101b29"
+SLATE = "1b2c40"
+EDGE = "3b5672"
+PAPER = "f2f7fc"
+SOFT = "b8cde0"
+MUTED = "7892ac"
+CYAN = "5ee6ff"
+GOLD = "f4c762"
+JADE = "68e8a2"
+GREEN = "3dd68c"
+BLUE = "4cb8ff"
+RED = "ff5c6c"
+ICE = "9be8ff"
+HAIR = (145, 220, 255, 62)
 
 
 # ----- texto ---------------------------------------------------------------
@@ -199,22 +200,57 @@ def card(s, x, y, w, h, c=BASE, r=0, alpha=255, stroke=None):
     s.blit(tile(int(w), int(h), c, alpha, stroke), (round(x), round(y)))
 
 
-def box(s, x, y, w, h, alpha=205):
-    """Painel do campo."""
-    card(s, x, y, w, h, INK, 0, alpha, HAIR)
+@lru_cache(400)
+def _glass(w, h, top_c, bot_c, alpha, stroke, accent=None):
+    w, h = max(2, int(w)), max(2, int(h))
+    im = blank(w, h)
+    c0, c1 = C(top_c), C(bot_c)
+    if h <= 4:
+        im.fill((c0.r, c0.g, c0.b, alpha))
+    else:
+        for y in range(h):
+            k = y / (h - 1)
+            cc = c0.lerp(c1, k)
+            im.fill((cc.r, cc.g, cc.b, alpha), (0, y, w, 1))
+    # Specular glass top sheen
+    if w >= 6 and h >= 6:
+        im.fill((220, 245, 255, min(38, alpha // 5)), (1, 1, w - 2, 1))
+    if stroke:
+        st = stroke if isinstance(stroke, tuple) else C(stroke)
+        p.draw.rect(im, st, im.get_rect(), 1)
+    if accent and w >= 24 and h >= 20:
+        ac = accent if isinstance(accent, tuple) else (*C(accent)[:3], 150)
+        ln = min(7, w // 6, h // 4)
+        if ln >= 3:
+            p.draw.line(im, ac, (0, 0), (ln, 0), 1)
+            p.draw.line(im, ac, (0, 0), (0, ln), 1)
+            p.draw.line(im, ac, (w - 1 - ln, h - 1), (w - 1, h - 1), 1)
+            p.draw.line(im, ac, (w - 1, h - 1 - ln), (w - 1, h - 1), 1)
+    return im
+
+
+def glass(s, x, y, w, h, alpha=198, accent=CYAN, stroke=HAIR):
+    """Painel de vidro fosco tático (Tactical Glass PC) com brilho superior e cantos precisos."""
+    s.blit(_glass(int(w), int(h), "111e2f", "08101a", alpha, stroke, accent), (round(x), round(y)))
+
+
+def box(s, x, y, w, h, alpha=196):
+    """Painel translúcido do campo em Tactical Frosted Glass."""
+    ac = (108, 224, 255, 115) if w >= 54 and h >= 24 else None
+    s.blit(_glass(int(w), int(h), "111e2f", "08101a", alpha, HAIR, ac), (round(x), round(y)))
 
 
 def hot(s, r, on=False, over=False):
-    """Linha de lista: a escolhida ganha fundo claro e um fio dourado."""
+    """Linha de lista: seleção em vidro ciano suave com fio luminoso à esquerda."""
     focus.mark(r)
     if on or over:
-        card(s, *r, "ffffff", 0, 30 if on else 16)
+        card(s, *r, CYAN if on else "ffffff", 0, 34 if on else 18)
     if on:
-        s.fill(C(GOLD), (r[0], r[1], 3, r[3]))
+        s.fill(C(CYAN), (r[0], r[1], 3, r[3]))
 
 
 def rule(s, x, y, w=0, h=0):
-    s.fill(C("3a3d44"), (round(x), round(y), max(1, round(w)), max(1, round(h))))
+    s.fill((120, 190, 230, 52) if s.get_flags() & p.SRCALPHA else C("26394e"), (round(x), round(y), max(1, round(w)), max(1, round(h))))
 
 
 def panel(s, x, y, w, h, style="base"):
@@ -224,23 +260,23 @@ def panel(s, x, y, w, h, style="base"):
 @lru_cache(4)
 def _veil(size, amount):
     im = p.Surface(size)
-    im.fill((4, 6, 10))
+    im.fill((5, 9, 16))
     im.set_alpha(amount)
     return im
 
 
-def shade(s, amount=120):
+def shade(s, amount=128):
     focus.begin()
     s.blit(_veil(s.get_size(), amount), (0, 0))
 
 
 def sheet(s, x, y, w, h):
-    card(s, x, y, w, h, BASE, 0, 247, HAIR)
+    s.blit(_glass(int(w), int(h), "122032", "09121e", 242, (130, 215, 255, 78), (94, 230, 255, 160)), (round(x), round(y)))
 
 
 def heading(s, x, y, title, icon=None, sub=""):
     if icon in ART or icon == "egg":
-        symbol(s, icon, x + 14, y + 20, 30 if icon in ART else 26, GOLD)
+        symbol(s, icon, x + 14, y + 20, 30 if icon in ART else 26, CYAN)
     label(s, x + (38 if icon in ART or icon == "egg" else 0), y + 20, title, 23, PAPER, "midleft", True)
     if sub:
         label(s, x, y + 46, sub, 14, MUTED, "midleft")
@@ -250,9 +286,10 @@ def button(s, g, x, y, w, h, txt, on=False):
     focus.mark((x, y, w, h), on)
     over = p.Rect(x, y, w, h).collidepoint(g.cursor)
     if on:
-        card(s, x, y, w, h, "ffd877" if over else GOLD)
+        s.blit(_glass(int(w), int(h), "ffd97a" if over else "e8b84b", "d49d32", 255, (255, 240, 185, 220), None), (round(x), round(y)))
     else:
-        card(s, x, y, w, h, "ffffff", 0, 52 if over else 26)
+        st = (115, 228, 255, 150) if over else HAIR
+        s.blit(_glass(int(w), int(h), "1d3147" if over else "132133", "0e1928", 225 if over else 195, st, None), (round(x), round(y)))
     fg = INK if on else PAPER
     if txt in ("×", "<", ">"):
         name = {"×": "x", "<": "chevron-left", ">": "chevron-right"}[txt]
@@ -264,25 +301,33 @@ def button(s, g, x, y, w, h, txt, on=False):
         if (width(k, size, True) + size if k else 0) + width(t, size, True) <= w - 14:
             break
         size -= 1
-    caption(s, x + w / 2, y + h / 2, txt, size, fg, accent="7a5608" if on else GOLD, title=on)
+    caption(s, x + w / 2, y + h / 2, txt, size, fg, accent="6b4806" if on else CYAN, title=on)
 
 
 def tab(s, rect, txt, on, over=False):
     r = p.Rect(rect)
     focus.mark(r)
     if over and not on:
-        card(s, *r, "ffffff", 0, 16)
+        card(s, *r, CYAN, 0, 22)
     label(s, *r.center, txt, fit(txt, r.w - 10, 16), PAPER if on or over else MUTED, title=on)
-    s.fill(C(GOLD if on else "3a3d44"), (r.x, r.bottom - (3 if on else 1), r.w, 3 if on else 1))
+    s.fill(C(CYAN if on else "263a50"), (r.x, r.bottom - (2 if on else 1), r.w, 2 if on else 1))
 
 
 def meter(s, x, y, w, h, k, col=GREEN):
-    """Barra chapada sobre trilho preto."""
+    """Barra tática luminosa sobre trilho de vidro escuro."""
     x, y, w, h = round(x), round(y), round(w), max(3, round(h))
-    card(s, x, y, w, h, "000000", 0, 190)
-    n = round((w - 2) * max(0, min(1, k)))
-    if k > 0:
-        s.fill(C(col), (x + 1, y + 1, max(1, n), h - 2))
+    card(s, x, y, w, h, "050a12", 0, 205, (140, 210, 255, 36))
+    k = max(0.0, min(1.0, k))
+    n = round((w - 2) * k)
+    if k > 0 and n > 0:
+        base = C(col)
+        s.fill(base, (x + 1, y + 1, n, h - 2))
+        if h >= 5:
+            hi = base.lerp(C("ffffff"), 0.34)
+            s.fill(hi, (x + 1, y + 1, n, 1))
+        if n >= 4 and h >= 4:
+            tip = base.lerp(C("ffffff"), 0.55)
+            s.fill(tip, (x + n, y + 1, 1, h - 2))
 
 
 def tint(k):
@@ -295,8 +340,11 @@ def _kind(element, w, k=1):
     from vale.catalog import type_ui_table
 
     name, c = type_ui_table().get(element, ("Normal", "807c90"))
+    col = C(c)
+    bg = col.lerp(C("08101a"), 0.58)
     im = blank(round(w * k), round(18 * k))
-    im.fill(C(c))
+    im.fill((bg.r, bg.g, bg.b, 225))
+    p.draw.rect(im, (col.r, col.g, col.b, 235), im.get_rect(), max(1, round(k)))
     f = words(name, 12, PAPER, True, k=k)
     im.blit(f, f.get_rect(center=(im.get_width() // 2, im.get_height() // 2)))
     return give(im, lambda z: _kind(element, w, z)) if k == 1 else im
@@ -310,8 +358,8 @@ def kind(s, x, y, element, w=62, anchor="midleft"):
 def chip(s, x, y, txt, c=PAPER):
     k, t = split(txt)
     w = (width(k, 13, True) + 8 if k else 0) + width(t, 13) + 16
-    card(s, x - w // 2, y - 10, w, 20, INK, 0, 190)
-    caption(s, x, y - 1, txt, 13, c)
+    box(s, x - w // 2, y - 10, w, 20, 200)
+    caption(s, x, y - 1, txt, 13, c, accent=CYAN)
 
 
 def toast_rect(txt, y=547):
@@ -321,8 +369,9 @@ def toast_rect(txt, y=547):
 
 
 def toast(s, txt, y=547):
-    box(s, *toast_rect(txt, y), 220)
-    caption(s, 550, y - 1, txt, 16)
+    r = toast_rect(txt, y)
+    glass(s, *r, 224, CYAN)
+    caption(s, 550, y - 1, txt, 16, PAPER, accent=CYAN)
 
 
 def tag(s, q, ht, name, pct, named=True):
@@ -375,12 +424,12 @@ def poly(s, pts, c):
 @lru_cache(24)
 def _stage(c, top, low):
     im = p.Surface((1100, 660))
-    a, b = C(mix(c, "101014", .12)), C(mix(c, "181018", .78))
+    a, b = C(mix(c, "0b131e", .22)), C(mix(c, "08101a", .82))
     for y in range(660):
         im.fill(a.lerp(b, min(1, y / 640)), (0, y, 1100, 1))
-    poly(im, [(top, -1), (1101, -1), (1101, 661), (low, 661)], (*C(mix(c, "100e14", .9))[:3], 224))
-    edge = mix(c, "fff4dc", .72)
-    poly(im, [(top - 8, -1), (top, -1), (low, 661), (low - 8, 661)], edge)
+    poly(im, [(top, -1), (1101, -1), (1101, 661), (low, 661)], (*C(mix(c, "091320", .92))[:3], 236))
+    edge = mix(c, "9be8ff", .58)
+    poly(im, [(top - 3, -1), (top, -1), (low, 661), (low - 3, 661)], edge)
     return im
 
 

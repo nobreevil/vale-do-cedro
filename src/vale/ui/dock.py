@@ -73,20 +73,22 @@ def picture(kind, key):
 
 def bag(g, s):
     from vale.gameplay import economy
+    from vale.ui.design import CYAN, glass
     r = bag_rect(g)
     top = head(BAG)
-    box(s, *r, 200)
+    open_ = shown(g, 'bag')
+    glass(s, *r, 178, CYAN if open_ else None)
     if top.collidepoint(g.cursor):
-        card(s, *top, 'ffffff', 0, 26)
-    label(s, r.x + 8, r.y + 12, 'Mochila', 13, SOFT, 'midleft', True)
-    label(s, r.right - 8, r.y + 12, f'{economy.coins(g.progress):,}'.replace(',', '.'), 13, GOLD, 'midright', True)
-    if not shown(g, 'bag'):
+        card(s, *top, CYAN, 0, 28)
+    label(s, r.x + 8, r.y + 12, ('v ' if open_ else '> ') + 'Mochila', 12, PAPER if open_ else SOFT, 'midleft', True)
+    label(s, r.right - 8, r.y + 12, f'{economy.coins(g.progress):,}'.replace(',', '.'), 12, GOLD, 'midright', True)
+    if not open_:
         return
     tip = None
     have = slots(g)
     for i in range(16):
         q = cell(i)
-        card(s, *q, '000000', 0, 120, HAIR)
+        card(s, *q, '060d17', 0, 140, (130, 210, 255, 42))
         if i >= len(have) or have[i] is None:
             continue
         kind, key, n, on, name, act = have[i]
@@ -99,15 +101,15 @@ def bag(g, s):
             label(s, q.right - 2, q.bottom - 7, n if n < 1000 else '999+', 11, PAPER, 'midright', True)
         over = q.collidepoint(g.cursor)
         if on or over:
-            pg.draw.rect(s, C(GOLD if on else PAPER), q, 2 if on else 1)
+            pg.draw.rect(s, C(GOLD if on else CYAN), q, 2 if on else 1)
         if over:
             tip = q, name, act if n or n is None else 'Você não tem'
     if tip:
         q, name, act = tip
-        w = max(width(name, 15, True), width(act, 13)) + 22
-        card(s, BAG.x - w - 6, q.y - 4, w, 42, INK, 0, 240, HAIR)
-        label(s, BAG.x - w + 5, q.y + 9, name, 15, PAPER, 'midleft', True)
-        label(s, BAG.x - w + 5, q.y + 27, act, 13, SOFT, 'midleft')
+        w = max(width(name, 14, True), width(act, 12)) + 22
+        glass(s, BAG.x - w - 6, q.y - 4, w, 40, 232, CYAN)
+        label(s, BAG.x - w + 5, q.y + 9, name, 14, PAPER, 'midleft', True)
+        label(s, BAG.x - w + 5, q.y + 26, act, 12, SOFT, 'midleft')
 
 
 def bag_click(g, q, button):
@@ -157,7 +159,7 @@ def toggle(g, name):
 
 # ----- registro e conversa ---------------------------------------------------
 LOG = pg.Rect(14, 444, 326, 102)
-ROW, ROWS = 19, 5
+ROW, ROWS = 15, 5
 KEEP = 80
 NEWS = 9.               # segundos à vista depois de uma novidade
 PEEK = 20.              # ou depois de abrir pelo título
@@ -236,21 +238,23 @@ def current(g):
 
 
 def log(g, s):
+    from vale.ui.design import CYAN, glass
     r = log_rect(g)
-    box(s, *r, 176)
-    now, open_ = current(g), r.h > HEAD
+    open_ = r.h > HEAD
+    glass(s, *r, 158 if open_ else 172, CYAN if open_ else None)
+    now = current(g)
     chat = g.net.chat if g.net else None
     if chat and open_ and now == 0:
         g.journal.read = chat.count
     for i, name, q in tabs(g):
         over, on = q.collidepoint(g.cursor), i == now and open_
         if over:
-            card(s, *q, 'ffffff', 0, 26)
-        label(s, q.x + 10, q.centery, name, 13, PAPER if on or over else MUTED, 'midleft', True)
+            card(s, *q, CYAN, 0, 26)
+        label(s, q.x + 10, q.centery, name, 12, PAPER if on or over else MUTED, 'midleft', True)
         if on:
-            s.fill(C(GOLD), (q.x + 8, q.bottom - 2, q.w - 16, 2))
+            s.fill(C(CYAN), (q.x + 8, q.bottom - 2, q.w - 16, 2))
         if i == 0 and chat and chat.count > g.journal.read:
-            dot(s, GOLD, q.right - 7, q.centery, 3)
+            dot(s, CYAN, q.right - 7, q.centery, 3)
     if chat:
         net = g.net
         text = (f'{net.count} no Vale' if net.count > 1 else 'Só você no Vale') if net.on else 'Reconectando' if net.link.status != 'closed' else 'Fora do mundo online'

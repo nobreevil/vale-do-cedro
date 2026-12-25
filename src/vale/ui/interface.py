@@ -170,38 +170,50 @@ def team_rects(g):
 
 
 def partybar(g, s):
+    from vale.gameplay import anomalies
     for i, (key, r) in enumerate(team_rects(g)):
         pr, hp, ready = party.stats(g, key)
         inst = g.progress.instance(key)
         active = key == g.progress.key
         over = r.collidepoint(g.cursor)
         k = hp / pr.max_hp
-        box(s, *r, 225 if over else 200)
+        glass(s, *r, 212 if over else 184, CYAN if active else None)
+        if active:
+            s.fill(C(CYAN), (r.x, r.y + 1, 3, r.h - 2))
         name = pr.name()
-        c = GOLD if inst.shiny else PAPER if hp else MUTED
+        an = anomalies.get_anomaly(getattr(inst, "variant", None))
+        if an is not None and not inst.nickname:
+            name = f"{name} {an.title}"
+        c = an.color if an is not None else GOLD if inst.shiny else PAPER if hp else MUTED
         if active and g.mega:
             from vale.gameplay import mega
             name = inst.nickname or mega.name(g.mega.form)
         if active:
-            s.blit(portrait(g.body_form, 50, inst.shiny), (20, 20))
-            label(s, 78, 27, name, fit(name, 100, 16), c, "midleft", True)
-            label(s, 202, 27, pr.level, 14, GOLD, "midright", True)
-            meter(s, 78, 39, 124, 14, k, tint(k))
-            label(s, 140, 45, f"{hp} / {pr.max_hp}", 12, title=True)
-            meter(s, 78, 57, 124, 6, pr.xp / pr.need, BLUE)
+            card(s, 20, 19, 52, 52, "060c14", 0, 210, (94, 230, 255, 130))
+            s.blit(portrait(g.body_form, 48, inst.shiny), (22, 21))
+            card(s, 20, 56, 22, 14, INK, 0, 225, (94, 230, 255, 140))
+            label(s, 31, 63, f"F{i+1}", 10, CYAN, "center", True)
+            label(s, 79, 26, clip(name, 88, fit(name, 88, 15)), fit(name, 88, 15), c, "midleft", True)
+            label(s, 203, 26, f"Nv.{pr.level}", 12, GOLD, "midright", True)
+            meter(s, 79, 38, 124, 13, k, tint(k))
+            label(s, 141, 44, f"{hp}/{pr.max_hp}", 11, PAPER, "center", True)
+            meter(s, 79, 55, 124, 5, pr.xp / pr.need, BLUE)
         else:
-            im = portrait(pr.form, 29, inst.shiny)
+            im = portrait(pr.form, 27, inst.shiny)
             if not hp:
                 im = p.transform.grayscale(im)
-            s.blit(im, (17, r.y + 3))
-            label(s, 53, r.y + 11, clip(name, 74, fit(name, 74, 14, False)), fit(name, 74, 14, False), c, "midleft")
-            label(s, 148, r.y + 11, pr.level, 12, GOLD, "midright")
-            meter(s, 53, r.y + 22, 95, 6, k, tint(k))
+            card(s, 18, r.y + 3, 29, 29, "060c14", 0, 190, HAIR)
+            s.blit(im, (19, r.y + 4))
+            card(s, 18, r.y + 3, 17, 11, INK, 0, 215)
+            label(s, 26, r.y + 8, f"F{i+1}", 9, SOFT, "center", True)
+            label(s, 52, r.y + 11, clip(name, 66, fit(name, 66, 13, False)), fit(name, 66, 13, False), c, "midleft")
+            label(s, 148, r.y + 11, f"Nv.{pr.level}", 11, GOLD, "midright")
+            meter(s, 52, r.y + 23, 96, 5, k, tint(k))
         if over and not g.paused:
             x, y = 218, 14
             sheet(s, x, y, 252, 122)
             label(s, x + 14, y + 20, name, fit(name, 160, 17), c, "midleft", True)
-            label(s, x + 238, y + 20, f"F{i+1}   Nv. {pr.level}", 14, GOLD, "midright", True)
+            label(s, x + 238, y + 20, f"F{i+1}   Nv. {pr.level}", 14, CYAN, "midright", True)
             label(s, x + 14, y + 44, f"Vida {hp}/{pr.max_hp}     Exp. {pr.xp}/{pr.need}", 14, SOFT, "midleft")
             label(s, x + 14, y + 65, f"{inst.nature}     Potencial {inst.iv_pct}%", 14, SOFT, "midleft")
             state = "Sem energia" if not hp else "Em campo" if active else "Pronto para entrar"
@@ -215,10 +227,32 @@ def hover_actor(g, pt, actor):
     return actor.rig.contains(pt, g.pointer)
 
 
-# ----- minimapa -------------------------------------------------------------
+# ----- minimapa (Radar Circular Tactical Glass) -----------------------------
 @lru_cache(1)
 def chart():
     return p.image.load(map_path("sectors/chart.png")).convert()
+
+
+@lru_cache(4)
+def _radar_mask(d):
+    m = blank(d, d)
+    p.draw.circle(m, (255, 255, 255, 255), (d // 2, d // 2), d // 2 - 1)
+    return m
+
+
+@lru_cache(4)
+def _radar_ring(d):
+    im = blank(d, d)
+    r = d // 2
+    # Subtle tactical radar crosshair & concentric range ring
+    p.draw.circle(im, (145, 220, 255, 34), (r, r), r // 2, 1)
+    p.draw.line(im, (145, 220, 255, 26), (r, 6), (r, d - 6), 1)
+    p.draw.line(im, (145, 220, 255, 26), (6, r), (d - 6, r), 1)
+    # Outer glass ring
+    p.draw.circle(im, (10, 18, 28, 220), (r, r), r - 1, 3)
+    p.draw.circle(im, (130, 222, 255, 165), (r, r), r - 1, 1)
+    p.draw.circle(im, (220, 245, 255, 55), (r, r), r - 3, 1)
+    return im
 
 
 COMPASS = p.Rect(936, 14, 150, 168)
@@ -231,13 +265,15 @@ def compass(g, s):
     from vale.world.sectors import LAYERS
 
     here = vale.here(g.pos)
-    q = V(VIEW.center)
-    s.set_clip(VIEW)
-    s.fill(C("122127"), VIEW)
+    d = 124
+    rad = d // 2
+    radar = blank(d, d)
+    radar.fill((12, 25, 38, 235))
+    c_pt = V(rad, rad)
     if here:
-        s.blit(vale.world().chart(), q - (g.pos - vale.ORIGIN) * .1875 - V(306, 906))
+        radar.blit(vale.world().chart(), c_pt - (g.pos - vale.ORIGIN) * .1875 - V(306, 906))
     else:
-        s.blit(chart(), q - (g.pos - V(LAYERS["surface"]["origin"])) * .2)
+        radar.blit(chart(), c_pt - (g.pos - V(LAYERS["surface"]["origin"])) * .2)
     city = nearest(g.pos)
     marks = [(V(city.center), JADE, True), (east.DOOR, GOLD, False), (V(-1155, -396), GOLD, False), (V(city.market), BLUE, False)]
     if here:
@@ -247,33 +283,40 @@ def compass(g, s):
         marks.append((g.foe, RED, False))
     if hasattr(g, "spawns"):
         for _, pos, sp in g.spawns.visible(g, 460):
-            marks.append((pos, "ffe680" if sp.shiny else RED, False))
+            col = "8ef5ff" if getattr(sp, "variant", None) else "ffe680" if sp.shiny else RED
+            marks.append((pos, col, False))
     if g.net:
         mates = g.net.ties.mates
         marks += [(q.pos, "d79bff", False) for q in g.net.visible() if q.name not in mates]
         marks += [(m.pos, "8fdc98", None) for m in mates.values() if m.uid and m.pos and not m.room]
     for pos, c, keep in marks:
-        d = (pos - g.pos) * (.1875 if here else .2)
-        if keep or keep is None:        # o grupo aparece na borda mesmo de longe
-            d.x, d.y = max(-65, min(65, d.x)), max(-55, min(55, d.y))
-        x, y = map(round, q + d)
+        delta = (pos - g.pos) * (.1875 if here else .2)
+        if keep or keep is None:
+            if delta.length() > rad - 9:
+                delta.scale_to_length(rad - 9)
+        x, y = map(round, c_pt + delta)
         if keep:
-            badge(s, x, y, 7)
+            badge(radar, x, y, 6)
         else:
-            dot(s, "000000", x, y, 4)
-            dot(s, c, x, y, 3)
-    dot(s, "000000", *map(int, q), 5)
-    dot(s, PAPER, *map(int, q), 4)
-    s.set_clip(None)
-    p.draw.rect(s, "#0a0b0d", COMPASS.inflate(2, 2), 1)
-    card(s, 936, 144, 150, 38, INK, 0, 215)
+            dot(radar, "040810", x, y, 4)
+            dot(radar, c, x, y, 3)
+    # Player chevron dot in bright cyan-white
+    dot(radar, "040810", rad, rad, 5)
+    dot(radar, CYAN, rad, rad, 4)
+    dot(radar, PAPER, rad, rad, 2)
+    # Mask radar into crisp circle + overlay glass bezel
+    radar.blit(_radar_mask(d), (0, 0), special_flags=p.BLEND_RGBA_MULT)
+    radar.blit(_radar_ring(d), (0, 0))
+    s.blit(radar, (COMPASS.centerx - rad, COMPASS.y + 2))
+    # Sleek Tactical Glass location + time/weather pill cleanly below the radar
+    glass(s, 936, 144, 150, 38, 196, CYAN)
     place = east.region(g)
-    label(s, 944, 154, place, fit(place, 134, 14), PAPER, "midleft", True)
+    label(s, 944, 154, place, fit(place, 134, 13), PAPER, "midleft", True)
     minute = int(g.hour * 60)
     wet = g.weather.rain >= .32
-    symbol(s, "rain" if wet else "sun" if 6 <= g.hour < 19 else "moon", 952, 171, 17)
-    label(s, 966, 171, f"{minute//60:02d}h{minute%60:02d}", 13, SOFT, "midleft")
-    label(s, 1078, 171, "Água +25%" if wet else g.weather.name, 13, BLUE if wet else MUTED, "midright")
+    symbol(s, "rain" if wet else "sun" if 6 <= g.hour < 19 else "moon", 952, 171, 15, CYAN if wet else PAPER)
+    label(s, 965, 171, f"{minute//60:02d}:{minute%60:02d}", 12, SOFT, "midleft")
+    label(s, 1078, 171, "Água +25%" if wet else g.weather.name, 12, CYAN if wet else MUTED, "midright")
 
 
 # ----- barra de golpes ------------------------------------------------------
@@ -330,22 +373,24 @@ def tray_rect(name):
 
 
 def corner(s, r, txt, c=PAPER):
-    """Tecla no canto da casa."""
-    label(s, r.x + 4, r.y + 8, txt, 12, c, "midleft", True)
+    """Tecla no canto da casa em micro-keycap de PC."""
+    t = str(txt)
+    kw = max(14, width(t, 10, True) + 6)
+    card(s, r.x + 2, r.y + 2, kw, 13, "050b14", 0, 215, (145, 220, 255, 70))
+    label(s, r.x + 2 + kw // 2, r.y + 8, t, 10, c, "center", True)
 
 
 def tray(g, s):
-    """Atalhos das janelas, no canto de baixo."""
-    box(s, *TRAY_BOX, 200)
+    """Atalhos das janelas, no canto inferior direito em Tactical Glass."""
+    glass(s, *TRAY_BOX, 182, CYAN)
     tip = None
     for name, icon, k, title in TRAY:
         r = tray_rect(name)
         over = r.collidepoint(g.cursor)
-        if over:
-            card(s, *r, "ffffff", 0, 34)
-        symbol(s, icon, r.centerx + 1, r.centery + 3, 24)
+        card(s, *r, "16293d" if over else "08111d", 0, 175 if over else 115, (94, 230, 255, 165) if over else (145, 220, 255, 36))
+        symbol(s, icon, r.centerx + 1, r.centery + 3, 22, CYAN if over else PAPER)
         k = controls.localize(k + "    ").strip() if len(k) == 1 else k
-        label(s, r.x + 2, r.y + 6, k, 11, GOLD if over else SOFT, "midleft", True)
+        label(s, r.x + 3, r.y + 6, k, 10, CYAN if over else SOFT, "midleft", True)
         if over:
             tip = r, title
     if tip:
@@ -429,9 +474,17 @@ def hotbar(g, s, icon):
     tip = None
     n = places(g)
     opened = evolve.fresh_moves(g)
+    # Unified Tactical Frosted Glass PC Action Bar dock behind all skill & quick slots
+    left_r = move_rect(-1, n)
+    right_r = action_rect(2, n)
+    dock_r = p.Rect(left_r.x - 6, left_r.y - 5, right_r.right - left_r.x + 12, SLOT + 10)
+    glass(s, *dock_r, 178, CYAN)
+    # Subtle vertical divider between skills and quick items
+    sep_x = action_rect(0, n).x - 10
+    s.fill((145, 220, 255, 58), (sep_x, dock_r.y + 7, 1, dock_r.h - 14))
     for i in range(-1, min(10, len(g.book))):
         r = move_rect(i, n)
-        box(s, *r, 200)
+        card(s, *r, "070e18", 0, 175, (145, 220, 255, 52))
         locked, mult, skill = False, None, None
         if i < 0:
             name, elem, cd, info = support_skill(g)
@@ -469,9 +522,9 @@ def hotbar(g, s, icon):
             p.draw.rect(s, tone, r.inflate(2, 2), 3)
             p.draw.rect(s, light, r, 1)
         if over:
-            p.draw.rect(s, C(GOLD), r, 2)
+            p.draw.rect(s, C(CYAN), r, 2)
         if not locked:
-            corner(s, r, controls.of("support") if i < 0 else (i + 1) % 10)
+            corner(s, r, controls.of("support") if i < 0 else (i + 1) % 10, CYAN if over else PAPER)
         if mult is not None and mult != 1:
             verdict(s, r.right - 9, r.y + 9, mult)
         if over:
@@ -496,22 +549,22 @@ def hotbar(g, s, icon):
     for i, name in enumerate(ACTIONS):
         r = action_rect(i, n)
         over = r.collidepoint(g.cursor)
-        box(s, *r, 200)
+        card(s, *r, "070e18", 0, 175, (145, 220, 255, 52))
         cx, cy = r.centerx, r.centery + 2
         if name == "catch":
             im = shrink(shell(0, ball), (30, 30))
             im.set_alpha(255 if g.balls else 90)
             s.blit(im, im.get_rect(center=(cx, cy)))
-            label(s, r.right - 4, r.bottom - 9, g.balls, 13, PAPER if g.balls else RED, "midright", True)
+            label(s, r.right - 4, r.bottom - 9, g.balls, 12, PAPER if g.balls else RED, "midright", True)
         elif name == "potion":
             icon(cx, cy, ICONS[economy.POTION_IDX])
             left = g.progress.pack[economy.POTION_IDX]
-            label(s, r.right - 4, r.bottom - 9, left, 13, PAPER if left else RED, "midright", True)
+            label(s, r.right - 4, r.bottom - 9, left, 12, PAPER if left else RED, "midright", True)
         else:
-            symbol(s, "cap", cx, cy, 28)
-        corner(s, r, controls.of(name))
+            symbol(s, "cap", cx, cy, 26)
+        corner(s, r, controls.of(name), CYAN if over else PAPER)
         if over:
-            p.draw.rect(s, C(GOLD), r, 2)
+            p.draw.rect(s, C(CYAN), r, 2)
             title, facts, info = about[name]
             tip = r, title, None, facts, info
     if g.bag or g.paused or g.attempt or g.growing is not None or not tip:
@@ -519,12 +572,12 @@ def hotbar(g, s, icon):
     r, name, elem, facts, info = tip
     w = max(260, width(info, 13) + 26, width(facts, 14) + 26, width(name, 17, True) + 110)
     x = max(8, min(1092 - w, r.centerx - w // 2))
-    card(s, x, 512, w, 76, INK, 0, 240, HAIR)
-    label(s, x + 12, 528, name, 17, PAPER, "midleft", True)
+    glass(s, x, 510, w, 76, 236, CYAN)
+    label(s, x + 12, 526, name, 16, PAPER, "midleft", True)
     if elem:
-        kind(s, x + w - 12, 528, elem, anchor="midright")
-    label(s, x + 12, 550, facts, 14, SOFT, "midleft")
-    label(s, x + 12, 571, info, 13, GREEN if "Forte" in info else "f0934a" if "Fraco" in info or "Sem efeito" in info else MUTED, "midleft")
+        kind(s, x + w - 12, 526, elem, anchor="midright")
+    label(s, x + 12, 548, facts, 13, SOFT, "midleft")
+    label(s, x + 12, 569, info, 12, GREEN if "Forte" in info else "f0934a" if "Fraco" in info or "Sem efeito" in info else MUTED, "midleft")
     return tip
 
 
@@ -552,31 +605,31 @@ def battle_list(g, s):
         return
     rows = battle_rows(g)
     empty = not g.folded and not rows
-    box(s, BL_X, BL_Y, BL_W, 24 + BL_PITCH * len(rows) + 26 * empty, 200)
+    glass(s, BL_X, BL_Y, BL_W, 24 + BL_PITCH * len(rows) + 26 * empty, 178, CYAN if not g.folded else None)
     if empty:
-        label(s, BL_X + 8, BL_Y + 35, "Ninguém por perto", 13, MUTED, "midleft")
+        label(s, BL_X + 8, BL_Y + 35, "Ninguém por perto", 12, MUTED, "midleft")
     if BATTLE_TOGGLE.collidepoint(g.cursor):
-        card(s, *BATTLE_TOGGLE, "ffffff", 0, 26)
-    label(s, BL_X + 8, BL_Y + 12, "Batalha", 13, SOFT, "midleft", True)
-    label(s, BL_X + BL_W - 8, BL_Y + 12, controls.of("list"), 13, GOLD, "midright", True)
+        card(s, *BATTLE_TOGGLE, CYAN, 0, 28)
+    label(s, BL_X + 8, BL_Y + 12, ("> " if g.folded else "v ") + "Batalha", 12, PAPER if not g.folded else SOFT, "midleft", True)
+    label(s, BL_X + BL_W - 8, BL_Y + 12, controls.of("list"), 12, CYAN, "midright", True)
     for r, e in rows:
         locked = e["selected"] and (getattr(g, "target_locked", False) or g.active)
         boss = bool(e.get("boss"))
         if locked:
-            card(s, r.x + 1, r.y, r.w - 2, r.h, RED, 0, 64)
+            card(s, r.x + 1, r.y, r.w - 2, r.h, RED, 0, 60)
             s.fill(C(RED), (r.x + 1, r.y, 2, r.h))
         elif r.collidepoint(g.cursor):
-            card(s, r.x + 1, r.y, r.w - 2, r.h, "ffffff", 0, 26)
-        s.blit(portrait(e["species"], 26, bool(e["shiny"])), (r.x + 7, r.y + 2))
+            card(s, r.x + 1, r.y, r.w - 2, r.h, CYAN, 0, 26)
+        s.blit(portrait(e["species"], 25, bool(e["shiny"])), (r.x + 7, r.y + 3))
         name = e["species"].capitalize()
         c = "ff8f86" if boss else "ffe680" if e["shiny"] else PAPER
-        label(s, r.x + 41, r.y + 10, name, fit(name, 82, 14, False), c, "midleft", boss)
-        label(s, r.right - 7, r.y + 10, e["level"], 12, GOLD, "midright")
+        label(s, r.x + 39, r.y + 10, name, fit(name, 78, 13, False), c, "midleft", boss)
+        label(s, r.right - 7, r.y + 10, f"Nv.{e['level']}", 11, GOLD, "midright")
         k = e["hp"] / max(1, e["max_hp"])
         busy = e.get("engaged") or locked
-        meter(s, r.x + 41, r.y + 20, r.w - (64 if e["aggro"] or busy else 48), 6, k, RED if busy else tint(k))
+        meter(s, r.x + 39, r.y + 21, r.w - (62 if e["aggro"] or busy else 46), 5, k, RED if busy else tint(k))
         if busy or e["aggro"]:
-            gem(s, r.right - 12, r.y + 23, 4, RED if busy else "ffb347")
+            gem(s, r.right - 12, r.y + 23, 3, RED if busy else "ffb347")
 
 
 def bar_rect(g):
@@ -859,39 +912,46 @@ def bag_click(g, q):
 
 # ----- campo ----------------------------------------------------------------
 def foe_box(g, s, engaged):
+    from vale.gameplay import anomalies
     name, level, hp, top, shiny, _ = g.target_info()
-    titan = bool(getattr(g.spawns.selected, "titan", False)) if hasattr(g, "spawns") else False
-    boss = titan or bool(hasattr(g, "spawns") and g.spawns.selected is not None and getattr(g.spawns.selected, "is_boss", False))
-    box(s, 405, 14, 290, 48, 205)
-    if boss:
-        p.draw.rect(s, C(RED), (405, 14, 290, 48), 2)
-    s.blit(portrait(name, 40, bool(shiny)), (409, 18))
-    title = ("Chefe " if titan else "Alfa " if boss else "") + name.capitalize()
-    label(s, 458, 27, title, fit(title, 160, 16), "ff8f86" if boss else "ffe680" if shiny else PAPER, "midleft", True)
-    label(s, 687, 27, f"Nv. {level}", 14, GOLD, "midright", True)
+    sel = getattr(g.spawns, "selected", None) if hasattr(g, "spawns") else None
+    variant = getattr(sel, "variant", None) if sel is not None else None
+    an = anomalies.get_anomaly(variant)
+    titan = bool(getattr(sel, "titan", False)) if sel is not None else False
+    boss = titan or bool(sel is not None and getattr(sel, "is_boss", False))
+    accent = an.color if an is not None else RED if boss else GOLD if shiny else CYAN
+    glass(s, 405, 14, 290, 48, 176, accent)
+    if boss or an is not None:
+        s.fill(C(accent), (406, 14, 288, 2))
+    card(s, 409, 18, 40, 40, "060c14", 0, 210, (*C(accent)[:3], 150))
+    s.blit(portrait(name, 38, bool(shiny)), (410, 19))
+    base_title = ("Chefe " if titan else "Alfa " if boss else "") + name.capitalize()
+    title = f"{base_title} {an.title}" if an is not None else base_title
+    label(s, 456, 26, title, fit(title, 174, 15), an.color if an is not None else "ff8f86" if boss else "ffe680" if shiny else PAPER, "midleft", True)
+    label(s, 687, 26, f"Nv. {level}", 13, GOLD, "midright", True)
     k = hp / max(1, top)
-    meter(s, 458, 40, 229, 15, k, RED)
-    label(s, 572, 47, f"{hp} / {top}", 12, title=True)
-    kinds = get_catalog().species[name]["types"]
+    meter(s, 456, 39, 231, 14, k, RED)
+    label(s, 571, 45, f"{hp} / {top}", 11, PAPER, "center", True)
+    kinds = an.types if an is not None else get_catalog().species[name]["types"]
     effect = g.statuses.get("foe", g.t) if g.tactical else None
     parts = len(kinds) * 66
     x = 550 - (parts + (width(effect.label, 13, True) + 12 if effect else 0)) // 2
     for q in kinds:
-        kind(s, x, 74, q)
+        kind(s, x, 73, q)
         x += 66
     if effect:
-        label(s, x + 6, 74, effect.label, 13, effect.color, "midleft", True)
+        label(s, x + 6, 73, effect.label, 13, effect.color, "midleft", True)
     since, move = g.t - g.pulse, g.foe_move
     if not engaged:
-        caption(s, 550, 96, "1 – 0    Atacar", 14, SOFT)
+        caption(s, 550, 95, "1 – 0    Atacar", 13, SOFT, accent=CYAN)
     elif g.tactical and move and 0 < since < g.foe_duration:
-        # Golpe do alvo: o nome e quanto falta para bater.
+        # Golpe do alvo: barra fina translúcida de conjuração
         from vale.engine import strikes
         ready = min(1, since / max(.05, g.foe_delay + move.impact))
-        w = width(move.name, 14, True) + 24
-        box(s, 550 - w // 2, 87, w, 23, 205)
-        label(s, 550, 97, move.name, 14, "%02x%02x%02x" % strikes.ink(move.element)[0], title=True)
-        s.fill(strikes.ink(move.element)[1], (550 - w // 2 + 1, 107, max(1, round((w - 2) * ready)), 2))
+        w = width(move.name, 13, True) + 26
+        glass(s, 550 - w // 2, 86, w, 22, 196, CYAN)
+        label(s, 550, 95, move.name, 13, "%02x%02x%02x" % strikes.ink(move.element)[0], title=True)
+        s.fill(strikes.ink(move.element)[1], (550 - w // 2 + 1, 105, max(1, round((w - 2) * ready)), 2))
 
 
 @lru_cache(24)
@@ -1017,18 +1077,6 @@ def world(g, s, icon):
         from vale.ui import dock
         dock.draw(g, s)
         tray(g, s)
-        tip = hotbar(g, s, icon)
-        if engaged or locked:
-            if g.tactical and not tip:
-                left = max(0., g.dodge_ready - g.t)
-                dodge, auto = dodge_rect(places(g)), auto_rect(places(g))
-                caption(s, dodge.x + 2, dodge.centery, f"{controls.of('dodge')}    Esquivar" if left <= 0 else f"Esquiva em {left:.1f} s", 14,
-                        PAPER if left <= 0 else MUTED, "midleft")
-                caption(s, auto.right, auto.centery, f"{controls.of('auto')}    Auto-ataque " + ("ligado" if g.auto_attack else "desligado"), 14,
-                        PAPER if g.auto_attack else MUTED, "midright")
-        if g.tactical and not tip and getattr(g, "synchro", None) is not None:
-            from vale.gameplay import synchro as syn_mod
-            syn_mod.draw_hud(s, g)
         if g.tactical and getattr(g, "duo", None) is not None:
             from vale.gameplay import duo as duo_mod
             duo_mod.draw_hud(s, g)
@@ -1041,6 +1089,18 @@ def world(g, s, icon):
         if g.tactical and getattr(g, "ranch", None) is not None:
             from vale.gameplay import ranch as ranch_mod
             ranch_mod.draw_hud_button(s, g)
+        tip = hotbar(g, s, icon)
+        if engaged or locked:
+            if g.tactical and not tip:
+                left = max(0., g.dodge_ready - g.t)
+                dodge, auto = dodge_rect(places(g)), auto_rect(places(g))
+                caption(s, dodge.x + 2, dodge.centery, f"{controls.of('dodge')}    Esquivar" if left <= 0 else f"Esquiva em {left:.1f} s", 13,
+                        PAPER if left <= 0 else MUTED, "midleft", accent=CYAN)
+                caption(s, auto.right, auto.centery, f"{controls.of('auto')}    Auto-ataque " + ("ligado" if g.auto_attack else "desligado"), 13,
+                        PAPER if g.auto_attack else MUTED, "midright", accent=CYAN)
+        if g.tactical and not tip and getattr(g, "synchro", None) is not None:
+            from vale.gameplay import synchro as syn_mod
+            syn_mod.draw_hud(s, g)
     if g.attempt:
         a = g.attempt
         box(s, 402, 522, 296, 48, 225)

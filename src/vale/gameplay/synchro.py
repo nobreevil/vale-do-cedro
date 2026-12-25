@@ -513,17 +513,17 @@ def draw_hud(s, g):
     key_lbl = controls.of('synchro')
     tight = r.w < 104
 
-    # Botão compacto Synchro (sempre acessível para entrar/sair com clique ou tecla)
+    # Botão compacto Synchro (Tactical Glass PC)
     if syn.active:
         bg_col = syn.color_hex(g)
-        ux.card(s, r.x, r.y, r.w, r.h, '0f202c', 0, 230, bg_col)
-        pg.draw.rect(s, C(bg_col), r, 2, border_radius=6)
+        ux.glass(s, r.x, r.y, r.w, r.h, 230, bg_col, (*C(bg_col)[:3], 220))
+        s.fill(C(bg_col), (r.x + 1, r.y + 1, 3, r.h - 2))
         txt = 'SYN ON' if tight else f'{key_lbl}  SYNCHRO ON'
-        ux.label(s, r.centerx, r.centery, txt, 12 if tight else 13, bg_col, 'center', True)
+        ux.label(s, r.centerx, r.centery, txt, 11 if tight else 12, bg_col, 'center', True)
     else:
-        ux.card(s, r.x, r.y, r.w, r.h, '141a24', 0, 205 if over else 175, ux.GOLD if over else ux.HAIR)
+        ux.glass(s, r.x, r.y, r.w, r.h, 200 if over else 178, ux.CYAN if over else None)
         txt = f'{key_lbl} SYN' if tight else f'{key_lbl}  Synchro'
-        ux.label(s, r.centerx, r.centery, txt, 12 if tight else 13, ux.GOLD if over else ux.SOFT, 'center', True)
+        ux.label(s, r.centerx, r.centery, txt, 11 if tight else 12, ux.CYAN if over else ux.SOFT, 'center', True)
 
     if not syn.active:
         return
@@ -539,28 +539,25 @@ def draw_hud(s, g):
         pg.draw.line(glow, edge, (x0, y0), (x0, y0 + arm * dy), 3)
     s.blit(glow, (0, 0))
 
-    # Painel de Stamina (3 cargas de Dash) + nome + contador de Esquiva Perfeita
+    # Painel de Stamina (3 cargas de Dash) em Tactical Glass PC
     pw, ph = 304, 42
     px, py = 550 - pw // 2, 528
-    ux.card(s, px, py, pw, ph, '0d1722', 0, 224, syn.color_hex(g))
+    ux.glass(s, px, py, pw, ph, 218, syn.color_hex(g))
 
-    # Linha superior: nome + velocidade + esquivas perfeitas
     tag = f'SYNCHRO • {g.progress.name()}'
-    ux.label(s, px + 10, py + 12, tag, 13, syn.color_hex(g), 'midleft', True)
+    ux.label(s, px + 10, py + 12, tag, 12, syn.color_hex(g), 'midleft', True)
     dashes = syn.dashes_ready()
     right_txt = f'Dash ×{dashes}' if syn.perfect_count == 0 else f'Dash ×{dashes} • Perf. {syn.perfect_count}'
-    ux.label(s, px + pw - 10, py + 12, right_txt, 12, '66f6ff' if dashes > 0 else 'ffb35c', 'midright', True)
+    ux.label(s, px + pw - 10, py + 12, right_txt, 11, '66f6ff' if dashes > 0 else 'ffb35c', 'midright', True)
 
-    # Barra de Stamina segmentada em 3 blocos de Dash (32 cada)
-    bx, by, bw, bh = px + 10, py + 25, pw - 20, 10
-    pg.draw.rect(s, C('1c2938'), (bx, by, bw, bh), border_radius=4)
+    bx, by, bw, bh = px + 10, py + 25, pw - 20, 9
+    ux.card(s, bx, by, bw, bh, '050a12', 0, 215, (140, 210, 255, 45))
     ratio = max(0.0, min(1.0, syn.stamina / MAX_STAMINA))
-    fw = round(bw * ratio)
+    fw = round((bw - 2) * ratio)
     if fw > 0:
         bar_col = '66f6ff' if dashes >= 1 else 'f5a642'
-        pg.draw.rect(s, C(bar_col), (bx, by, fw, bh), border_radius=4)
-    # Divisórias das 3 cargas de dash
+        s.fill(C(bar_col), (bx + 1, by + 1, fw, bh - 2))
+        s.fill(C('ffffff'), (bx + 1, by + 1, fw, 1))
     for k in (1, 2):
         mx = bx + round(bw * (k * DASH_COST / MAX_STAMINA))
-        pg.draw.line(s, C('0d1722'), (mx, by), (mx, by + bh), 2)
-    pg.draw.rect(s, C('3b526b'), (bx, by, bw, bh), 1, border_radius=4)
+        pg.draw.line(s, C('08101a'), (mx, by), (mx, by + bh), 2)

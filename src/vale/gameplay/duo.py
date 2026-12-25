@@ -774,31 +774,31 @@ def draw_hud(s, g):
         ux.label(bn, bw // 2, 39, fx.spec.name.upper(), 18, fx.spec.color_a, 'center', True)
         s.blit(bn, (bx, by))
 
-    # 2. Painel compacto DUO SYNC no canto inferior esquerdo (estilo nativo ux.box)
+    # 2. Painel compacto DUO SYNC no canto inferior esquerdo (Tactical Glass PC)
     ready_sum = (not duo.active) and duo.gauge >= SUMMON_MIN and duo.pick_partner(g) is not None
     ready_ult = duo.active and duo.gauge >= ULT_COST and g.t >= duo.ult_ready_at
-    border_col = ult.color_a if ready_ult else ux.GOLD if (duo.active or ready_sum or over) else ux.EDGE
-    ux.box(s, r.x, r.y, r.w, r.h, 224 if (duo.active or over) else 200)
-    if duo.active or ready_sum or over:
-        pg.draw.rect(s, C(border_col), r, 2 if (duo.active or ready_sum) else 1)
+    accent_col = ult.color_a if ready_ult else ux.GOLD if (duo.active or ready_sum) else ux.CYAN
+    ux.glass(s, r.x, r.y, r.w, r.h, 210 if (duo.active or over) else 182, accent_col)
+    if duo.active or ready_sum:
+        s.fill(C(accent_col), (r.x, r.y + 1, 3, r.h - 2))
 
     if duo.active and duo.partner_form:
         pic = party.portrait(duo.partner_form, 'circle', 34, duo.partner_shiny)
-        s.blit(pic, (r.x + 6, r.y + 6))
-        tx = r.x + 44
-        hdr = ux.clip(f'Dupla • {duo.partner_name}', r.w - 50, 12, True)
-        ux.label(s, tx, r.y + 13, hdr, 12, ux.GOLD, 'midleft', True)
-        sub = f'{key_lbl} Ultimate!' if ready_ult else ux.clip(ult.name, r.w - 50, 11)
+        s.blit(pic, (r.x + 7, r.y + 6))
+        tx = r.x + 45
+        hdr = ux.clip(f'Dupla • {duo.partner_name}', r.w - 52, 12, True)
+        ux.label(s, tx, r.y + 13, hdr, 12, ux.CYAN, 'midleft', True)
+        sub = f'{key_lbl} Ultimate!' if ready_ult else ux.clip(ult.name, r.w - 52, 11)
         ux.label(s, tx, r.y + 29, sub, 11, ult.color_a if ready_ult else ux.SOFT, 'midleft', ready_ult)
     else:
-        ux.label(s, r.x + 8, r.y + 13, 'Duo Sync', 12, ux.GOLD if ready_sum else ux.PAPER, 'midleft', True)
-        ux.label(s, r.right - 8, r.y + 13, f'{int(duo.gauge)}%', 12, ux.GOLD if ready_sum else ux.MUTED, 'midright', True)
+        ux.label(s, r.x + 8, r.y + 13, 'Duo Sync', 12, ux.CYAN if (ready_sum or over) else ux.PAPER, 'midleft', True)
+        ux.label(s, r.right - 8, r.y + 13, f'{int(duo.gauge)}%', 12, ux.GOLD if ready_sum else ux.CYAN, 'midright', True)
         has_2nd = duo.pick_partner(g) is not None
         raw_sub = (f'{key_lbl} Invocar Dupla!' if ready_sum else f'50% • {ult.name}') if has_2nd else 'Requer 2+ Pokémon'
         ux.label(s, r.x + 8, r.y + 29, ux.clip(raw_sub, r.w - 16, 11), 11, ux.JADE if ready_sum else ux.MUTED, 'midleft', ready_sum)
 
     # Barra de Sincronia (0–100%) com marcador em 50%
-    bx, by, bw, bh = r.x + 8, r.bottom - 15, r.w - 16, 8
-    bar_col = ult.color_a if ready_ult else (ux.GOLD if duo.gauge >= SUMMON_MIN else ux.BLUE)
+    bx, by, bw, bh = r.x + 8, r.bottom - 14, r.w - 16, 7
+    bar_col = ult.color_a if ready_ult else (ux.GOLD if duo.gauge >= SUMMON_MIN else ux.CYAN)
     ux.meter(s, bx, by, bw, bh, duo.gauge / MAX_GAUGE, bar_col)
     pg.draw.line(s, C(ux.INK), (bx + bw // 2, by), (bx + bw // 2, by + bh), 2)
