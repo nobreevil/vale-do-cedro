@@ -125,11 +125,13 @@ def load_spritesheet(actor_id: str) -> tuple:
         views, columns = meta["views"], meta["columns"]
         if sheet.get_size() != (cw * len(columns), ch * len(views)):
             raise ValueError(f"Folha de sprites inválida para {actor_id}")
-        # Pokémon usam a folha pixel-art original (nearest-neighbor + contorno PXG 1px),
-        # sem borrão waifu2x; humanos/NPCs mantêm detail.atlas.
-        hd = None if is_mon else detail.atlas(d / "sheet.png", sheet.get_size())
+        # Usa as folhas HD de assets/detail/ (2x–3x) + smoothscale para todos os Pokémon e NPCs,
+        # eliminando o serrilhado pixelado em Pokémon grandes (Charizard, Blastoise, Gyarados, etc.).
+        hd = detail.atlas(d / "sheet.png", sheet.get_size())
         if hd:
             sheet, ratio = hd
+            if pg.display.get_surface() is not None:
+                sheet = sheet.convert_alpha()
         else:
             ratio = 1
         for y, view in enumerate(views):
@@ -145,12 +147,11 @@ def load_spritesheet(actor_id: str) -> tuple:
                 bottom = meta.get("bottoms", [ch] * len(views))[y]
                 baseline = meta["anchor"] - (9 if meta.get("hovering") else 0)
 
-                def cut(k, src=src, dx=dx, dy=dy, bottom=bottom, factor=factor, baseline=baseline, crisp=is_mon):
-                    """O mesmo quadro com k pontos por unidade, nítido (pixel-art) para Pokémon."""
+                def cut(k, src=src, dx=dx, dy=dy, bottom=bottom, factor=factor, baseline=baseline):
+                    """O mesmo quadro com k pontos por unidade, suave e nítido em HD."""
                     width, height = round(cw * factor), round(ch * factor)
                     size = round((width + 24) * k), round((meta["anchor"] + 12) * k)
-                    scaler = pg.transform.scale if crisp else pg.transform.smoothscale
-                    image = scaler(src, (round(width * k), round(height * k)))
+                    image = pg.transform.smoothscale(src, (round(width * k), round(height * k)))
                     canvas = pg.Surface(size, pg.SRCALPHA)
                     canvas.blit(image, (round((12 + round(dx * factor)) * k),
                                         round((baseline - round((bottom - dy) * height / ch)) * k)))
@@ -159,25 +160,29 @@ def load_spritesheet(actor_id: str) -> tuple:
                 frames[view][name] = give(cut(1), cut)
         return meta, frames
     rows = meta["rows"]
-    hd = None if is_mon else detail.atlas(d / "sheet.png", sheet.get_size())
+    hd = detail.atlas(d / "sheet.png", sheet.get_size())
+    if hd and pg.display.get_surface() is not None:
+        hd = (hd[0].convert_alpha(), hd[1])
     for col, view in enumerate(meta.get("views", VIEW_ORDER)):
         frames[view] = {}
         for r_idx, row_name in enumerate(rows):
             rect = pg.Rect(col * cw, r_idx * ch, cw, ch)
-            frame = sheet.subsurface(rect)
-            if "factor" in meta:
-                nw, nh = max(1, round(cw * meta["factor"])), max(1, round(ch * meta["factor"]))
-                frame = pg.transform.scale(frame, (nw, nh)) if is_mon else pg.transform.smoothscale(frame, (nw, nh))
-            else:
-                frame = frame.copy()
-            if is_mon:
-                frame = _field_outline(frame, 1)
-                def _cut_mon(k, raw=sheet.subsurface(rect), sz=frame.get_size()):
-                    return _field_outline(pg.transform.scale(raw, (round(sz[0] * k), round(sz[1] * k))), k)
-                give(frame, _cut_mon)
-            elif hd:
+            if hd:
                 big, ratio = hd
                 cell = big.subsurface((rect.x * ratio, rect.y * ratio, cw * ratio, ch * ratio))
+            else:
+                cell = sheet.subsurface(rect)
+            if "factor" in meta:
+                nw, nh = max(1, round(cw * meta["factor"])), max(1, round(ch * meta["factor"]))
+                frame = pg.transform.smoothscale(cell, (nw, nh))
+            else:
+                frame = pg.transform.smoothscale(cell, (cw, ch)) if hd else cell.copy()
+            if is_mon:
+                frame = _field_outline(frame, 1)
+                def _cut_mon(k, src_cell=cell, sz=frame.get_size()):
+                    return _field_outline(pg.transform.smoothscale(src_cell, (round(sz[0] * k), round(sz[1] * k))), k)
+                give(frame, _cut_mon)
+            elif hd:
                 give(frame, lambda k, cell=cell, size=frame.get_size(): pg.transform.smoothscale(
                     cell, (round(size[0] * k), round(size[1] * k))))
             frames[view][row_name] = frame
