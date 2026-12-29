@@ -11,7 +11,7 @@ from vale.gameplay.skills import BOOKS
 from vale.ui import interface as ux
 
 summary = validate_catalog()
-assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 48, 'maps': 14}, summary
+assert summary == {'types': 18, 'moves': 80, 'species': 152, 'actors': 2, 'items': 48, 'maps': 15}, summary
 
 cat = get_catalog()
 

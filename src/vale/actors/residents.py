@@ -471,6 +471,18 @@ EAST = dict(
     bill=("scout", dict(top=(86, 160, 120), head=(150, 106, 66)), 66, 20, 44),
     vera=("geologist", dict(top=(92, 116, 196), hair=(214, 128, 74)), 73, 18, 48),
     capitao=("angler", dict(top=(52, 74, 128), head=(238, 240, 244)), 74, 14, 40),
+    # Centro-Sul & Planalto de Kanto (sul.py)
+    erika=("gardener", dict(top=(78, 168, 92), hair=(46, 52, 72)), 71, 18, 46),
+    sabrina=("geologist", dict(top=(162, 74, 196), hair=(52, 42, 78)), 72, 18, 46),
+    koga=("leader", dict(top=(104, 62, 134), hair=(54, 48, 66)), 78, 16, 44),
+    blaine=("guide", dict(top=(212, 74, 52)), 72, 15, 38),
+    lance=("leader", dict(top=(58, 72, 128), hair=(224, 72, 64)), 80, 16, 46),
+    florista=("gardener", dict(top=(118, 192, 108), hair=(180, 110, 68)), 72, 18, 46),
+    executivo=("miner", dict(top=(68, 86, 126), head=(44, 56, 88)), 75, 16, 42),
+    medium=("geologist", dict(top=(118, 84, 156), hair=(186, 186, 206)), 72, 17, 44),
+    guardiao=("scout", dict(top=(136, 122, 74), head=(186, 156, 88)), 70, 20, 46),
+    vulcan=("angler", dict(top=(196, 88, 56), head=(82, 54, 48)), 74, 16, 42),
+    juiz=("guide", dict(top=(230, 196, 86)), 72, 15, 38),
 )
 # Visitantes das salas: roupas de cidade sobre as mesmas anatomias.
 VISITORS = dict(

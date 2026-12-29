@@ -44,8 +44,19 @@ with TemporaryDirectory() as root:
     halls = {vale.areas.MISTY: reachable(g, (112, 68)), vale.areas.SURGE: reachable(g, (112, 100)), vale.areas.TOCA: reachable(g, (100, 120))}
     assert not east_ & (outside | cave | gym | moon) and all(len(q) > 60 and not q & east_ for q in halls.values())
     assert all(vale.cell(vale.door(k)) in east_ for k in vale.leste.BUILDINGS)
-    deep |= halls
-    outside |= east_
+    # O Sul & Planalto de Kanto chega-se pelo portão de Saffron na Rota 5/6.
+    south_ = reachable(g, vale.cell(vale.door("sf_care")))
+    south_halls = {
+        vale.areas.ERIKA: reachable(g, (112, 159)),
+        vale.areas.SABRINA: reachable(g, (112, 178)),
+        vale.areas.KOGA: reachable(g, (112, 197)),
+        vale.areas.BLAINE: reachable(g, (112, 216)),
+        vale.areas.LANCE: reachable(g, (112, 235)),
+    }
+    assert not south_ & (outside | east_ | cave | gym | moon) and all(len(q) > 60 and not q & south_ for q in south_halls.values())
+    assert all(vale.cell(vale.door(k)) in south_ for k in vale.sul.BUILDINGS)
+    deep |= halls | south_halls
+    outside |= east_ | south_
     for key, (x, y, *_) in vale.SPECIAL.items():
         area = {None: outside, vale.areas.GYM: gym, vale.areas.CAVE: cave, vale.areas.LUA: moon, **deep}[vale.area(vale.point(x, y))]
         assert any(vale.point(*c).distance_to(vale.point(x, y)) < 95 for c in area), key
@@ -63,10 +74,18 @@ with TemporaryDirectory() as root:
         vale.arrive(g, vale.point(x, y + 1))
         assert pallet.near(g) == key, key
         g.keydown(p.K_RETURN)
-        hall = {"gym": gym, "ce_gym": halls[vale.areas.MISTY], "ve_gym": halls[vale.areas.SURGE]}.get(key)
+        hall = {
+            "gym": gym, "ce_gym": halls[vale.areas.MISTY], "ve_gym": halls[vale.areas.SURGE],
+            "cl_gym": south_halls[vale.areas.ERIKA], "sf_gym": south_halls[vale.areas.SABRINA],
+            "fu_gym": south_halls[vale.areas.KOGA], "cn_gym": south_halls[vale.areas.BLAINE],
+            "in_gym": south_halls[vale.areas.LANCE],
+        }.get(key)
         if hall:
             assert vale.cell(g.pos) in hall
-            out = dict(gym="gym_out", ce_gym="ce_out", ve_gym="ve_out")[key]
+            out = dict(
+                gym="gym_out", ce_gym="ce_out", ve_gym="ve_out",
+                cl_gym="cl_out", sf_gym="sf_out", fu_gym="fu_out", cn_gym="cn_out", in_gym="in_out",
+            )[key]
             vale.arrive(g, vale.point(*vale.SPECIAL[out][:2]))
             g.keydown(p.K_RETURN)
             assert vale.cell(g.pos) in outside
@@ -270,7 +289,7 @@ with TemporaryDirectory() as root:
         assert actor.behavior.face.notice > 0.9
         assert pallet.near(g) == key, key
         g.keydown(p.K_RETURN)
-        if key in ("leader", "misty", "surge"):
+        if key in ("leader", "misty", "surge", "erika", "sabrina", "koga", "blaine", "lance"):
             assert g.trial == "offer"
             g.keydown(p.K_ESCAPE)
             assert g.trial is None

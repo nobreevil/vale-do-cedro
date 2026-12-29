@@ -75,5 +75,21 @@
   "toca": {
     "diglett": "burrow",
     "dugtrio": "burrow"
+  },
+  "sul": {
+    "vulpix": "grass",
+    "growlithe": "underbrush",
+    "kadabra": "gravel",
+    "haunter": "meadow",
+    "gastly": "glade",
+    "snorlax": "riverbank",
+    "gloom": "reeds",
+    "scyther": "underbrush",
+    "kangaskhan": "meadow",
+    "dratini": "riverbank",
+    "lapras": "riverbank",
+    "magmar": "cliff",
+    "rhydon": "cliff",
+    "dragonair": "glade"
   }
 }

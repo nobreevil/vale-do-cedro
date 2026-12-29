@@ -6,7 +6,7 @@ from math import sin
 import pygame as pg
 from pygame import Vector2 as V
 from vale.paths import ASSETS_DIR
-from vale.world import areas, depths, leste, vale
+from vale.world import areas, depths, leste, sul, vale
 from vale.ui.design import (GOLD, INK, JADE, MUTED, PAPER, RED, SOFT, badge, button, card, fit, heading, hot, label,
                             portrait, rule, shade, sheet, tab, width)
 
@@ -18,7 +18,7 @@ MAP = pg.Rect(134, 53, BOUNDS[2] * CELL, BOUNDS[3] * CELL)
 
 @dataclass(frozen=True)
 class Side:
-    """Cada metade de Kanto tem a própria folha no mapa."""
+    """Cada região de Kanto tem a própria folha no mapa."""
     name: str
     image: object
     bounds: tuple
@@ -31,8 +31,12 @@ class Side:
         return r
 
 
-SIDES = (Side('Oeste', IMAGE, BOUNDS, CELL), Side('Leste', IMAGE.with_name('regiao-leste.png'), (leste.WEST, leste.TOP, 96, 96), 4.5))
-TABS = (pg.Rect(810, 90, 74, 28), pg.Rect(890, 90, 74, 28))
+SIDES = (
+    Side('Oeste', IMAGE, BOUNDS, CELL),
+    Side('Leste', IMAGE.with_name('regiao-leste.png'), (leste.WEST, leste.TOP, 96, 96), 4.5),
+    Side('Sul', IMAGE.with_name('regiao-sul.png'), (sul.WEST, sul.TOP, 96, 96), 4.5),
+)
+TABS = (pg.Rect(778, 90, 60, 28), pg.Rect(842, 90, 60, 28), pg.Rect(906, 90, 60, 28))
 MARK = pg.Rect(596, 562, 216, 46)
 CLOSE = pg.Rect(826, 562, 140, 46)
 # nome, posição do rótulo, destino, pontos de encontro
@@ -61,11 +65,25 @@ PLACES = [
     ('Vermilion', (24, 115), ('door', 've_care'), ()),
     ('Caverna de Diglett', (45, 111), ('floor', 'toca'), tuple(depths.TOCA.hunts)),
     ('Porto de Vermilion', (24, 127), ('spot', (26, 125.6)), ()),
+    # Sul & Planalto de Kanto (3ª folha)
+    ('Celadon', (4, 158), ('door', 'cl_care'), ()),
+    ('Rota 7', (24.5, 158), ('spot', (24.5, 158.5)), ('r7_capim', 'r7_bosque')),
+    ('Saffron', (42, 158), ('door', 'sf_care'), ()),
+    ('Rota 8', (58.5, 158), ('spot', (58.5, 158.5)), ('r8_ruinas', 'r8_grama')),
+    ('Lavender', (69.5, 158), ('door', 'lv_care'), ('lav_torre',)),
+    ('Rota 12', (70, 186), ('spot', (70, 186)), ('r12_ponte', 'r12_costa')),
+    ('Zona do Safári', (42, 182), ('spot', (42, 181)), ('saf_norte', 'saf_leste', 'saf_lago')),
+    ('Fuchsia', (41, 200), ('door', 'fu_care'), ()),
+    ('Rota 19', (19, 214), ('spot', (19, 214)), ('cn_mar',)),
+    ('Ilha Cinnabar', (1, 218), ('door', 'cn_care'), ('cn_vulcao',)),
+    ('Caminho da Vitória', (58, 218), ('spot', (58, 218)), ('vr_passagem',)),
+    ('Planalto Índigo', (69, 224), ('door', 'in_care'), ('vr_dragoes',)),
 ]
 
 
 def side(i):
-    return SIDES[PLACES[i][1][1] >= leste.TOP]
+    y = PLACES[i][1][1]
+    return SIDES[2] if y >= sul.TOP else SIDES[1] if y >= leste.TOP else SIDES[0]
 
 
 def members(half):
@@ -83,7 +101,8 @@ def line(n):
 
 def half(pos):
     """Folha do mapa em que a posição aparece."""
-    return SIDES[depths.zone(pos) in ('leste', 'toca')]
+    z = depths.zone(pos)
+    return SIDES[2] if z == 'sul' else SIDES[1] if z in ('leste', 'toca') else SIDES[0]
 
 
 def screen(pos):
@@ -153,8 +172,8 @@ def key(g, k):
 
 
 def turn(g, half_=None):
-    """Vira a folha entre o oeste e o leste."""
-    half_ = half_ or SIDES[side(g.atlas) is SIDES[0]]
+    """Vira a folha entre Oeste, Leste e Sul."""
+    half_ = half_ or SIDES[(SIDES.index(side(g.atlas)) + 1) % len(SIDES)]
     here_ = current(g)
     select(g, here_ if side(here_) is half_ else members(half_)[0])
 

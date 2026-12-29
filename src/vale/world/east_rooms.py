@@ -24,7 +24,16 @@ ROOMS = {
     "ve_sailor": ("Casa do marinheiro", "Conversar com o marinheiro"),
     "ve_ship": ("S.S. Anne", "Conversar com o capitão"),
 }
-SHARED = {"ce_care": "vr_care", "ve_care": "vr_care", "ce_shop": "vr_shop", "ve_shop": "vr_shop"}
+SHARED = {
+    "ce_care": "vr_care", "ve_care": "vr_care", "ce_shop": "vr_shop", "ve_shop": "vr_shop",
+    # Centro-Sul & Planalto de Kanto (sul.py)
+    "cl_care": "vr_care", "cl_shop": "vr_shop", "cl_hotel": "vr_inn", "cl_tea": "ce_flora",
+    "sf_care": "vr_care", "sf_shop": "vr_shop", "sf_dojo": "vr_dojo", "sf_silph": "pw_museum", "sf_lab": "ce_water",
+    "lv_care": "vr_care", "lv_shop": "vr_shop", "lv_tower": "archive", "lv_house": "herbs",
+    "fu_care": "vr_care", "fu_shop": "vr_shop", "fu_ward": "vr_guard", "fu_dojo": "vr_dojo",
+    "cn_care": "vr_care", "cn_shop": "vr_shop", "cn_lab": "lab", "cn_mansion": "ve_hotel",
+    "in_care": "vr_care", "in_shop": "vr_shop",
+}
 VALVES = ("agua_1", "agua_2", "agua_3")
 SEALS = ("selo_lua", "selo_registro", "selo_cais")
 ORDER = (p.K_3, p.K_1, p.K_2)           # lua, água e terra

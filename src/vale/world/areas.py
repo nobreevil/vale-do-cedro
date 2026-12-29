@@ -47,8 +47,19 @@ SURGE = Area('Ginásio de Vermilion', (97, 81, 127, 112), 'Vermilion', 've_out',
              (101.2, 83.9, 122.8, 109.2), 'ginasio', 'stone')
 TOCA = Area('Caverna de Diglett', (97, 114, 127, 143), 'Vermilion', 'tc_leste', (47, 114.9),
             (96.6, 113.6, 126.4, 143.4), 'gruta', 'dirt', True, 'toca')
-GYMS = dict(pewter=GYM, cerulean=MISTY, vermilion=SURGE)
-AREAS = (GYM, CAVE, LUA, FUNDAS, LAGO, CUME, FORNO, MISTY, SURGE, TOCA)
+# Centro-Sul & Planalto de Kanto, ver sul.py.
+ERIKA = Area('Ginásio de Celadon', (97, 145, 127, 163), 'Celadon', 'cl_out', (-5.0, 156.0),
+             (101.2, 144.8, 122.8, 163.2), 'ginasio', 'stone')
+SABRINA = Area('Ginásio de Saffron', (97, 164, 127, 182), 'Saffron', 'sf_out', (42.0, 155.0),
+               (101.2, 163.8, 122.8, 182.2), 'ginasio', 'stone')
+KOGA = Area('Ginásio de Fuchsia', (97, 183, 127, 201), 'Fuchsia', 'fu_out', (41.0, 197.5),
+            (101.2, 182.8, 122.8, 201.2), 'ginasio', 'stone')
+BLAINE = Area('Ginásio de Cinnabar', (97, 202, 127, 220), 'Ilha Cinnabar', 'cn_out', (-6.5, 216.0),
+              (101.2, 201.8, 122.8, 220.2), 'ginasio', 'stone')
+LANCE = Area('Liga Pokémon — Planalto Índigo', (97, 221, 127, 239), 'Planalto Índigo', 'in_out', (69.0, 218.0),
+             (101.2, 220.8, 122.8, 239.2), 'ginasio', 'stone')
+GYMS = dict(pewter=GYM, cerulean=MISTY, vermilion=SURGE, celadon=ERIKA, saffron=SABRINA, fuchsia=KOGA, cinnabar=BLAINE, indigo=LANCE)
+AREAS = (GYM, CAVE, LUA, FUNDAS, LAGO, CUME, FORNO, MISTY, SURGE, TOCA, ERIKA, SABRINA, KOGA, BLAINE, LANCE)
 
 
 def at(c):

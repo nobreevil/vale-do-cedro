@@ -40,6 +40,51 @@ GYMS = {
         need='Um Pokémon de Terra não sente choque. Diglett vive na caverna, a leste da cidade.',
         praise='O Tenente bate continência. A Insígnia Trovão é sua.',
     ),
+    'celadon': dict(
+        who='erika', leader='Erika', field=1, city='Celadon', badge='Insígnia Arco-Íris', team=(('tangela', 30), ('victreebel', 32), ('vileplume', 35)),
+        coins=2800, balls=6, xp=1600, element='grass', weak=('grass',),
+        kaio=(111, 157.5), pet=(112, 156.4), foe=((112, 153.2),),
+        quote='A natureza floresce devagar, mas suas raízes rompem qualquer pedra.',
+        tip='A Tempestade de Pétalas varre duas faixas do jardim. Esquive para a faixa livre e contra-ataque!',
+        need='Golpes de Fogo, Gelo ou Voador vencem o jardim de Celadon. Vulpix e Growlithe vivem na Rota 7.',
+        praise='Erika sorri entre as pétalas. A Insígnia Arco-Íris brilha em suas mãos.',
+    ),
+    'saffron': dict(
+        who='sabrina', leader='Sabrina', field=1, city='Saffron', badge='Insígnia Pântano', team=(('kadabra', 36), ('mr-mime', 38), ('alakazam', 41)),
+        coins=3600, balls=6, xp=2200, element='psychic', weak=('psychic',),
+        kaio=(111, 176.5), pet=(112, 175.4), foe=((112, 172.2),),
+        quote='Eu já vi o resultado desta batalha. Prove que você pode mudar o futuro.',
+        tip='Alakazam alterna ondas psíquicas pelas faixas da arena. Mantenha o ritmo na esquiva!',
+        need='Pokémon Fantasma ou Sombrio têm vantagem contra Psíquico. Gastly e Haunter vivem em Lavender.',
+        praise='Sabrina fecha os olhos em respeito. Você superou a previsão dela e conquistou a Insígnia Pântano!',
+    ),
+    'fuchsia': dict(
+        who='koga', leader='Koga', field=1, city='Fuchsia', badge='Insígnia Alma', team=(('koffing', 40), ('muk', 42), ('weezing', 45)),
+        coins=4400, balls=7, xp=2800, element='poison', weak=('poison',),
+        kaio=(111, 195.5), pet=(112, 194.4), foe=((112, 191.2),),
+        quote='Nas sombras do dojo ninja, um único descuido basta para o veneno vencer.',
+        tip='A Névoa Tóxica de Weezing cobre faixas inteiras. Saia do gás com Espaço e puna na abertura!',
+        need='Golpes de Terra ou Psíquico atravessam as defesas de Koga.',
+        praise='Koga curva a cabeça em respeito ninja. A Insígnia Alma é sua!',
+    ),
+    'cinnabar': dict(
+        who='blaine', leader='Blaine', field=1, city='Ilha Cinnabar', badge='Insígnia Vulcão', team=(('rapidash', 45), ('magmar', 47), ('arcanine', 50)),
+        coins=5400, balls=8, xp=3600, element='fire', weak=('fire',),
+        kaio=(111, 214.5), pet=(112, 213.4), foe=((112, 210.2),),
+        quote='Hahaha! Espero que tenha trazido gelo, porque este vulcão vai entrar em erupção!',
+        tip='A Erupção de Arcanine rasga a arena em duas ondas incandescentes. Esquive para o corredor frio!',
+        need='Água e Rocha apagam o calor de Cinnabar. Lapras e Tentacruel nadam na Rota 19.',
+        praise='Blaine aplaude com entusiasmo! Todas as 8 Insígnias de Kanto estão ao seu alcance!',
+    ),
+    'indigo': dict(
+        who='lance', leader='Campeão Lance', field=1, city='Planalto Índigo', badge='Insígnia Índigo', team=(('gyarados', 52), ('aerodactyl', 54), ('dragonite', 58)),
+        coins=10000, balls=10, xp=6000, element='dragon', weak=('dragon',),
+        kaio=(111, 233.5), pet=(112, 232.4), foe=((112, 229.2),),
+        quote='Você atravessou toda Kanto para chegar ao Planalto Índigo. Mostre-me o poder dos seus Pokémon!',
+        tip='Dragonite desencadeia a Fúria do Dragão em rajadas alternadas. Domine a esquiva e vença a Liga!',
+        need='Golpes de Gelo, Fada ou Dragão são decisivos contra os dragões de Lance.',
+        praise='Histórico! Lance proclama você o novo Campeão da Liga Pokémon de Kanto!',
+    ),
 }
 EXPOSED = 2.8       # Onix se recupera: janela para contra-atacar
 OPENING = 1.5       # dano recebido nessa janela
@@ -249,7 +294,96 @@ class Surge(Duel):
             self.open_up(g)
 
 
-LEADERS = dict(pewter=Brock, cerulean=Misty, vermilion=Surge)
+class _SouthLeader(Duel):
+    """Líderes do Centro-Sul & Liga Pokémon com golpe assinatura em faixas na arena."""
+    sturdy = .1
+    thick = 1.75, 1.35
+    center_attr = 'ERIKA_CENTER'
+    move_id = 'solar_beam'
+    move_name = 'Tempestade de Pétalas'
+    move_el = 'grass'
+    move_power = 34
+    warn_text = 'Golpe assinatura!   •   Saia da faixa com Espaço'
+
+    def sign(self, g):
+        from vale.world import sul
+        x, y = vale_point(getattr(sul, self.center_attr))
+        edges = [x + k * 64 for k in (-3.92, -1.3, 1.3, 3.92)]
+        mine = min(2, max(0, sum(g.pet.x > e for e in edges[1:3])))
+        safe = 1 if mine != 1 else g.roll.choice((0, 2))
+        bands = [(edges[i], edges[i + 1]) for i in range(3) if i != safe]
+        base = MOVES_BY_ID.get(self.move_id, TIDE)
+        mv = replace(base, name=self.move_name, power=self.move_power, element=self.move_el,
+                     release=1.05, impact=1.45, sustain=.25, recovery=.4)
+        tg = Bands(bands, y - 4.4 * 64, y + 4.4 * 64, g.pet, g.t, mv, 2.6 * 64)
+        tg.slack = 8
+        self.begin(g, mv, tg, EXPOSED)
+        g.wild.look(V(0, 1))
+        g.msg(self.warn_text)
+        return True
+
+    def act(self, g):
+        if not self.cut(g) and g.t >= self.lane.impact:
+            self.splash = self.lane, g.t
+            self.open_up(g)
+
+
+class Erika(_SouthLeader):
+    ace = 'vileplume'
+    center_attr = 'ERIKA_CENTER'
+    move_id = 'solar_beam'
+    move_name = 'Tempestade de Pétalas'
+    move_el = 'grass'
+    move_power = 34
+    warn_text = 'Tempestade de Pétalas!   •   Esquive para a faixa livre com Espaço'
+
+
+class Sabrina(_SouthLeader):
+    ace = 'alakazam'
+    center_attr = 'SABRINA_CENTER'
+    move_id = 'psychic'
+    move_name = 'Psicocinese'
+    move_el = 'psychic'
+    move_power = 38
+    warn_text = 'Psicocinese!   •   Saia das faixas psíquicas com Espaço'
+
+
+class Koga(_SouthLeader):
+    ace = 'weezing'
+    center_attr = 'KOGA_CENTER'
+    move_id = 'sludge_bomb'
+    move_name = 'Névoa Tóxica'
+    move_el = 'poison'
+    move_power = 40
+    warn_text = 'Névoa Tóxica!   •   Esquive para a faixa limpa com Espaço'
+
+
+class Blaine(_SouthLeader):
+    ace = 'arcanine'
+    center_attr = 'BLAINE_CENTER'
+    move_id = 'fire_blast'
+    move_name = 'Erupção'
+    move_el = 'fire'
+    move_power = 44
+    warn_text = 'Erupção Vulcânica!   •   Esquive para o corredor frio com Espaço'
+
+
+class Lance(_SouthLeader):
+    ace = 'dragonite'
+    sturdy = .08
+    thick = 2.0, 1.5
+    center_attr = 'LANCE_CENTER'
+    move_id = 'dragon_pulse'
+    move_name = 'Fúria do Dragão'
+    move_el = 'dragon'
+    move_power = 50
+    warn_text = 'Fúria do Dragão!   •   Domine a esquiva com Espaço'
+
+
+LEADERS = dict(
+    pewter=Brock, cerulean=Misty, vermilion=Surge,
+    celadon=Erika, saffron=Sabrina, fuchsia=Koga, cinnabar=Blaine, indigo=Lance,
+)
 
 
 def vale_point(c):

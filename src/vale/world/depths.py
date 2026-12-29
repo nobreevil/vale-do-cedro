@@ -225,15 +225,18 @@ def toward(key, pos):
 
 
 def zone(pos):
-    """Trecho contínuo do mapa: oeste, leste, Monte Lua ou um andar. Ginásio e gruta contam na superfície."""
-    from vale.world import areas, leste, vale
+    """Trecho contínuo do mapa: oeste, leste, sul, Monte Lua ou um andar. Ginásio e gruta contam na superfície."""
+    from vale.world import areas, leste, sul, vale
     x, y = vale.cell(pos)
     a = areas.at((x, y))
     if a is areas.LUA:
         return 'moon'
     if a and a.key in ALL:
         return a.key
-    return 'leste' if (a.entry[1] if a else y) >= leste.TOP else 'oeste'
+    yy = a.entry[1] if a else y
+    if yy >= sul.TOP:
+        return 'sul'
+    return 'leste' if yy >= leste.TOP else 'oeste'
 
 
 @lru_cache(1)
@@ -242,7 +245,12 @@ def doors():
     from vale.world import areas, moon
     homes = {k: 'moon' if k.startswith('lua') else 'leste' if k in ('r4_lua', 'toca_leste') else 'oeste' for k in GATES}
     homes |= {k: f.key for f in ALL.values() for k in f.links}
-    out = [('oeste', areas.LUA.entry, 'moon', moon.ENTRY), ('moon', moon.SPECIAL['lua_out'][:2], 'oeste', areas.LUA.entry)]
+    out = [
+        ('oeste', areas.LUA.entry, 'moon', moon.ENTRY),
+        ('moon', moon.SPECIAL['lua_out'][:2], 'oeste', areas.LUA.entry),
+        ('leste', (36.5, 96.0), 'sul', (38.8, 158.0)),
+        ('sul', (38.8, 156.8), 'leste', (35.0, 96.0)),
+    ]
     for k, q in LINKS.items():
         if k != 'lua_lift':
             to = 'moon:lua_lift' if q[3] == 'lift' else q[3]

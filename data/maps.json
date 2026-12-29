@@ -3,116 +3,1036 @@
     "name": "Pallet • Trilha",
     "image": "cedro.png",
     "extra_spawns": [
-      {"id": "campina", "habitat": "campina", "species": "pidgey", "level_range": [3, 5], "route": [[395, 485], [363, 558], [432, 594], [442, 505]], "aggro": false, "respawn": 9, "contract": "Campina a oeste", "reward": 55},
-      {"id": "capim", "habitat": "capim", "species": "rattata", "level_range": [5, 6], "route": [[1075, 525], [1110, 463], [1143, 493], [1124, 549]], "aggro": false, "respawn": 9, "contract": "Capim a leste", "reward": 60},
-      {"id": "pomar", "habitat": "pomar", "species": "caterpie", "level_range": [3, 4], "route": [[627, 806], [590, 748], [655, 728], [666, 796]], "aggro": false, "respawn": 9, "contract": "Pomar ao sul", "reward": 55}
+      {
+        "id": "campina",
+        "habitat": "campina",
+        "species": "pidgey",
+        "level_range": [
+          3,
+          5
+        ],
+        "route": [
+          [
+            395,
+            485
+          ],
+          [
+            363,
+            558
+          ],
+          [
+            432,
+            594
+          ],
+          [
+            442,
+            505
+          ]
+        ],
+        "aggro": false,
+        "respawn": 9,
+        "contract": "Campina a oeste",
+        "reward": 55
+      },
+      {
+        "id": "capim",
+        "habitat": "capim",
+        "species": "rattata",
+        "level_range": [
+          5,
+          6
+        ],
+        "route": [
+          [
+            1075,
+            525
+          ],
+          [
+            1110,
+            463
+          ],
+          [
+            1143,
+            493
+          ],
+          [
+            1124,
+            549
+          ]
+        ],
+        "aggro": false,
+        "respawn": 9,
+        "contract": "Capim a leste",
+        "reward": 60
+      },
+      {
+        "id": "pomar",
+        "habitat": "pomar",
+        "species": "caterpie",
+        "level_range": [
+          3,
+          4
+        ],
+        "route": [
+          [
+            627,
+            806
+          ],
+          [
+            590,
+            748
+          ],
+          [
+            655,
+            728
+          ],
+          [
+            666,
+            796
+          ]
+        ],
+        "aggro": false,
+        "respawn": 9,
+        "contract": "Pomar ao sul",
+        "reward": 55
+      }
     ],
     "walkable_polygon": [
-      [620, 59], [750, 59], [774, 244], [805, 275], [828, 335],
-      [999, 351], [1140, 320], [1184, 370], [1350, 398], [1498, 415],
-      [1498, 448], [1342, 473], [1230, 584], [1166, 690], [1052, 700],
-      [976, 773], [860, 850], [760, 831], [664, 958], [566, 959],
-      [587, 848], [499, 785], [417, 745], [177, 861], [89, 934],
-      [53, 924], [186, 794], [241, 735], [233, 697], [180, 559],
-      [280, 507], [289, 422], [447, 310], [558, 282], [592, 254]
+      [
+        620,
+        59
+      ],
+      [
+        750,
+        59
+      ],
+      [
+        774,
+        244
+      ],
+      [
+        805,
+        275
+      ],
+      [
+        828,
+        335
+      ],
+      [
+        999,
+        351
+      ],
+      [
+        1140,
+        320
+      ],
+      [
+        1184,
+        370
+      ],
+      [
+        1350,
+        398
+      ],
+      [
+        1498,
+        415
+      ],
+      [
+        1498,
+        448
+      ],
+      [
+        1342,
+        473
+      ],
+      [
+        1230,
+        584
+      ],
+      [
+        1166,
+        690
+      ],
+      [
+        1052,
+        700
+      ],
+      [
+        976,
+        773
+      ],
+      [
+        860,
+        850
+      ],
+      [
+        760,
+        831
+      ],
+      [
+        664,
+        958
+      ],
+      [
+        566,
+        959
+      ],
+      [
+        587,
+        848
+      ],
+      [
+        499,
+        785
+      ],
+      [
+        417,
+        745
+      ],
+      [
+        177,
+        861
+      ],
+      [
+        89,
+        934
+      ],
+      [
+        53,
+        924
+      ],
+      [
+        186,
+        794
+      ],
+      [
+        241,
+        735
+      ],
+      [
+        233,
+        697
+      ],
+      [
+        180,
+        559
+      ],
+      [
+        280,
+        507
+      ],
+      [
+        289,
+        422
+      ],
+      [
+        447,
+        310
+      ],
+      [
+        558,
+        282
+      ],
+      [
+        592,
+        254
+      ]
     ],
     "obstacles": [
-      [1048, 364, 40, 48],
-      [1058, 633, 56, 48],
-      [288, 680, 58, 46],
-      [1196, 503, 30, 24],
-      [502, 471, 30, 23],
-      [856, 480, 32, 25]
+      [
+        1048,
+        364,
+        40,
+        48
+      ],
+      [
+        1058,
+        633,
+        56,
+        48
+      ],
+      [
+        288,
+        680,
+        58,
+        46
+      ],
+      [
+        1196,
+        503,
+        30,
+        24
+      ],
+      [
+        502,
+        471,
+        30,
+        23
+      ],
+      [
+        856,
+        480,
+        32,
+        25
+      ]
     ],
     "lamps": [
-      [575, 245], [795, 245], [1103, 344], [506, 476],
-      [1194, 513], [285, 683], [849, 294]
+      [
+        575,
+        245
+      ],
+      [
+        795,
+        245
+      ],
+      [
+        1103,
+        344
+      ],
+      [
+        506,
+        476
+      ],
+      [
+        1194,
+        513
+      ],
+      [
+        285,
+        683
+      ],
+      [
+        849,
+        294
+      ]
     ],
     "training_route": [
-      [961, 496], [933, 468], [933, 428], [954, 407],
-      [987, 407], [1012, 432], [1012, 489], [1005, 496]
+      [
+        961,
+        496
+      ],
+      [
+        933,
+        468
+      ],
+      [
+        933,
+        428
+      ],
+      [
+        954,
+        407
+      ],
+      [
+        987,
+        407
+      ],
+      [
+        1012,
+        432
+      ],
+      [
+        1012,
+        489
+      ],
+      [
+        1005,
+        496
+      ]
     ],
-    "herd_route": [[470, 568], [600, 564], [545, 598], [454, 607]],
-    "habitats": {"campina": {"kind": "meadow", "bounds": [355, 477, 450, 602]}, "capim": {"kind": "grass", "bounds": [1067, 455, 1151, 557]}, "pomar": {"kind": "orchard", "bounds": [582, 720, 674, 814]}},
+    "herd_route": [
+      [
+        470,
+        568
+      ],
+      [
+        600,
+        564
+      ],
+      [
+        545,
+        598
+      ],
+      [
+        454,
+        607
+      ]
+    ],
+    "habitats": {
+      "campina": {
+        "kind": "meadow",
+        "bounds": [
+          355,
+          477,
+          450,
+          602
+        ]
+      },
+      "capim": {
+        "kind": "grass",
+        "bounds": [
+          1067,
+          455,
+          1151,
+          557
+        ]
+      },
+      "pomar": {
+        "kind": "orchard",
+        "bounds": [
+          582,
+          720,
+          674,
+          814
+        ]
+      }
+    },
     "props": [
-      {"asset":"hydrangea","foot":[391,347],"scale":84},
-      {"asset":"fern","foot":[338,385],"scale":77},
-      {"asset":"fern","foot":[1000,686],"scale":83,"flip":true},
-      {"asset":"sunflowers","foot":[826,745],"scale":86},
-      {"asset":"sunflowers","foot":[859,752],"scale":64,"flip":true},
-      {"image": "cedro_signpost.png", "pos": [1018, 314], "sort_y": 384},
-      {"image": "cedro_stump.png", "pos": [1012, 590], "sort_y": 652},
-      {"image": "cedro_rock_se.png", "pos": [974, 756], "sort_y": 830}
+      {
+        "asset": "hydrangea",
+        "foot": [
+          391,
+          347
+        ],
+        "scale": 84
+      },
+      {
+        "asset": "fern",
+        "foot": [
+          338,
+          385
+        ],
+        "scale": 77
+      },
+      {
+        "asset": "fern",
+        "foot": [
+          1000,
+          686
+        ],
+        "scale": 83,
+        "flip": true
+      },
+      {
+        "asset": "sunflowers",
+        "foot": [
+          826,
+          745
+        ],
+        "scale": 86
+      },
+      {
+        "asset": "sunflowers",
+        "foot": [
+          859,
+          752
+        ],
+        "scale": 64,
+        "flip": true
+      },
+      {
+        "image": "cedro_signpost.png",
+        "pos": [
+          1018,
+          314
+        ],
+        "sort_y": 384
+      },
+      {
+        "image": "cedro_stump.png",
+        "pos": [
+          1012,
+          590
+        ],
+        "sort_y": 652
+      },
+      {
+        "image": "cedro_rock_se.png",
+        "pos": [
+          974,
+          756
+        ],
+        "sort_y": 830
+      }
     ]
   },
   "praca_cedro": {
     "name": "Praça de Pallet",
     "image": "praca_norte.png",
-    "offset": [-75, -923],
-    "clinic_door": [693, -485],
+    "offset": [
+      -75,
+      -923
+    ],
+    "clinic_door": [
+      693,
+      -485
+    ],
     "lamps": [
-      [490, 345], [1034, 345], [663, 357], [874, 357],
-      [769, 122], [1302, 593], [767, 410]
+      [
+        490,
+        345
+      ],
+      [
+        1034,
+        345
+      ],
+      [
+        663,
+        357
+      ],
+      [
+        874,
+        357
+      ],
+      [
+        769,
+        122
+      ],
+      [
+        1302,
+        593
+      ],
+      [
+        767,
+        410
+      ]
     ],
     "props": [
-      {"image": "praca_fountain.png", "pos": [205, -373], "sort_y": -235},
-      {"image": "praca_lamp.png", "pos": [1191, -399], "sort_y": -215}
+      {
+        "image": "praca_fountain.png",
+        "pos": [
+          205,
+          -373
+        ],
+        "sort_y": -235
+      },
+      {
+        "image": "praca_lamp.png",
+        "pos": [
+          1191,
+          -399
+        ],
+        "sort_y": -215
+      }
     ]
   },
   "centro_pokemon": {
     "name": "Centro Pokémon",
     "image": "interno.png",
-    "nurse_pos": [514, 144],
+    "nurse_pos": [
+      514,
+      144
+    ],
     "spots": {
-      "exit": {"y_min": 566, "x_center": 550, "x_half": 98},
-      "depot": {"x_min": 794, "y_max": 412},
-      "guide": {"x_max": 307, "y_max": 412},
-      "talk": {"x_center": 548, "x_half": 104, "y_max": 408}
+      "exit": {
+        "y_min": 566,
+        "x_center": 550,
+        "x_half": 98
+      },
+      "depot": {
+        "x_min": 794,
+        "y_max": 412
+      },
+      "guide": {
+        "x_max": 307,
+        "y_max": 412
+      },
+      "talk": {
+        "x_center": 548,
+        "x_half": 104,
+        "y_max": 408
+      }
     },
     "props": [
-      {"image": "interno_counter.png", "pos": [280, 217], "sort_y": 321}
+      {
+        "image": "interno_counter.png",
+        "pos": [
+          280,
+          217
+        ],
+        "sort_y": 321
+      }
     ]
   },
   "queda": {
     "name": "Pallet • Cachoeira",
     "image": "queda.png",
-    "offset": [1440, 0],
-    "door": [1320, 227],
-    "habitats": {"margem": {"kind": "riverbank", "bounds": [1045, 564, 1151, 683]}, "bosque": {"kind": "forest", "bounds": [270, 310, 420, 440]}},
-    "primary": {
-      "id": "bosque_do_salto", "habitat": "bosque", "species": "stantler",
-      "level_range": [5, 7], "aggro": false,
-      "route": [[321,406],[293,378],[293,338],[314,317],[347,317],[372,342],[372,399],[365,406]]
+    "offset": [
+      1440,
+      0
+    ],
+    "door": [
+      1320,
+      227
+    ],
+    "habitats": {
+      "margem": {
+        "kind": "riverbank",
+        "bounds": [
+          1045,
+          564,
+          1151,
+          683
+        ]
+      },
+      "bosque": {
+        "kind": "forest",
+        "bounds": [
+          270,
+          310,
+          420,
+          440
+        ]
+      }
     },
-    "lamps": [[1230, 175], [1392, 191]],
+    "primary": {
+      "id": "bosque_do_salto",
+      "habitat": "bosque",
+      "species": "stantler",
+      "level_range": [
+        5,
+        7
+      ],
+      "aggro": false,
+      "route": [
+        [
+          321,
+          406
+        ],
+        [
+          293,
+          378
+        ],
+        [
+          293,
+          338
+        ],
+        [
+          314,
+          317
+        ],
+        [
+          347,
+          317
+        ],
+        [
+          372,
+          342
+        ],
+        [
+          372,
+          399
+        ],
+        [
+          365,
+          406
+        ]
+      ]
+    },
+    "lamps": [
+      [
+        1230,
+        175
+      ],
+      [
+        1392,
+        191
+      ]
+    ],
     "extra_spawns": [
-      {"id": "margem", "habitat": "margem", "species": "oddish", "level_range": [6, 9], "route": [[1053, 645], [1085, 572], [1143, 592], [1125, 675]], "aggro": false, "respawn": 11, "contract": "Margem leste da cachoeira", "reward": 85}
+      {
+        "id": "margem",
+        "habitat": "margem",
+        "species": "oddish",
+        "level_range": [
+          6,
+          9
+        ],
+        "route": [
+          [
+            1053,
+            645
+          ],
+          [
+            1085,
+            572
+          ],
+          [
+            1143,
+            592
+          ],
+          [
+            1125,
+            675
+          ]
+        ],
+        "aggro": false,
+        "respawn": 11,
+        "contract": "Margem leste da cachoeira",
+        "reward": 85
+      }
     ],
     "walkable_polygon": [
-      [30,413],[167,421],[231,342],[313,225],[486,215],[540,366],[557,440],
-      [1087,440],[991,348],[1057,301],[1190,300],[1281,230],[1362,215],
-      [1360,271],[1260,370],[1197,435],[1386,458],[1408,510],[1212,522],
-      [1190,620],[1230,745],[1101,740],[1000,830],[901,752],[930,580],
-      [1075,513],[461,513],[537,588],[540,765],[401,810],[203,677],[155,521],[30,452]
+      [
+        30,
+        413
+      ],
+      [
+        167,
+        421
+      ],
+      [
+        231,
+        342
+      ],
+      [
+        313,
+        225
+      ],
+      [
+        486,
+        215
+      ],
+      [
+        540,
+        366
+      ],
+      [
+        557,
+        440
+      ],
+      [
+        1087,
+        440
+      ],
+      [
+        991,
+        348
+      ],
+      [
+        1057,
+        301
+      ],
+      [
+        1190,
+        300
+      ],
+      [
+        1281,
+        230
+      ],
+      [
+        1362,
+        215
+      ],
+      [
+        1360,
+        271
+      ],
+      [
+        1260,
+        370
+      ],
+      [
+        1197,
+        435
+      ],
+      [
+        1386,
+        458
+      ],
+      [
+        1408,
+        510
+      ],
+      [
+        1212,
+        522
+      ],
+      [
+        1190,
+        620
+      ],
+      [
+        1230,
+        745
+      ],
+      [
+        1101,
+        740
+      ],
+      [
+        1000,
+        830
+      ],
+      [
+        901,
+        752
+      ],
+      [
+        930,
+        580
+      ],
+      [
+        1075,
+        513
+      ],
+      [
+        461,
+        513
+      ],
+      [
+        537,
+        588
+      ],
+      [
+        540,
+        765
+      ],
+      [
+        401,
+        810
+      ],
+      [
+        203,
+        677
+      ],
+      [
+        155,
+        521
+      ],
+      [
+        30,
+        452
+      ]
     ],
-    "obstacles": [[384,264,48,31],[344,714,36,29],[1098,780,44,30]]
+    "obstacles": [
+      [
+        384,
+        264,
+        48,
+        31
+      ],
+      [
+        344,
+        714,
+        36,
+        29
+      ],
+      [
+        1098,
+        780,
+        44,
+        30
+      ]
+    ]
   },
   "gruta": {
     "name": "Pallet • Gruta",
     "image": "gruta.png",
-    "offset": [2210, -441],
-    "habitats": {"galeria": {"kind": "cave", "bounds": [289, 222, 402, 339]}, "pedreira": {"kind": "cave", "bounds": [620, 235, 844, 410]}},
+    "offset": [
+      2210,
+      -441
+    ],
+    "habitats": {
+      "galeria": {
+        "kind": "cave",
+        "bounds": [
+          289,
+          222,
+          402,
+          339
+        ]
+      },
+      "pedreira": {
+        "kind": "cave",
+        "bounds": [
+          620,
+          235,
+          844,
+          410
+        ]
+      }
+    },
     "extra_spawns": [
-      {"id": "cristais", "habitat": "pedreira", "species": "geodude", "level_range": [12, 17], "route": [[720, 389], [823, 347], [810, 252], [693, 265], [674, 340]], "temper": "territorial", "aggro": true, "respawn": 14.0},
-      {"id": "galeria", "habitat": "galeria", "species": "zubat", "level_range": [8, 11], "route": [[301, 245], [350, 230], [394, 278], [385, 331], [379, 255], [297, 249]], "temper": "agressivo", "aggro": true, "respawn": 13, "contract": "Galeria oeste da gruta", "reward": 95}
+      {
+        "id": "cristais",
+        "habitat": "pedreira",
+        "species": "geodude",
+        "level_range": [
+          12,
+          17
+        ],
+        "route": [
+          [
+            720,
+            389
+          ],
+          [
+            823,
+            347
+          ],
+          [
+            810,
+            252
+          ],
+          [
+            693,
+            265
+          ],
+          [
+            674,
+            340
+          ]
+        ],
+        "temper": "territorial",
+        "aggro": true,
+        "respawn": 14.0
+      },
+      {
+        "id": "galeria",
+        "habitat": "galeria",
+        "species": "zubat",
+        "level_range": [
+          8,
+          11
+        ],
+        "route": [
+          [
+            301,
+            245
+          ],
+          [
+            350,
+            230
+          ],
+          [
+            394,
+            278
+          ],
+          [
+            385,
+            331
+          ],
+          [
+            379,
+            255
+          ],
+          [
+            297,
+            249
+          ]
+        ],
+        "temper": "agressivo",
+        "aggro": true,
+        "respawn": 13,
+        "contract": "Galeria oeste da gruta",
+        "reward": 95
+      }
     ],
-    "chest": [555, 92],
+    "chest": [
+      555,
+      92
+    ],
     "walkable_polygon": [
-      [514,660],[493,518],[366,445],[333,350],[206,295],[256,209],[358,194],
-      [463,234],[511,207],[520,107],[586,107],[606,202],[666,223],
-      [805,194],[904,277],[855,397],[742,440],[596,500],[579,660]
+      [
+        514,
+        660
+      ],
+      [
+        493,
+        518
+      ],
+      [
+        366,
+        445
+      ],
+      [
+        333,
+        350
+      ],
+      [
+        206,
+        295
+      ],
+      [
+        256,
+        209
+      ],
+      [
+        358,
+        194
+      ],
+      [
+        463,
+        234
+      ],
+      [
+        511,
+        207
+      ],
+      [
+        520,
+        107
+      ],
+      [
+        586,
+        107
+      ],
+      [
+        606,
+        202
+      ],
+      [
+        666,
+        223
+      ],
+      [
+        805,
+        194
+      ],
+      [
+        904,
+        277
+      ],
+      [
+        855,
+        397
+      ],
+      [
+        742,
+        440
+      ],
+      [
+        596,
+        500
+      ],
+      [
+        579,
+        660
+      ]
     ],
-    "obstacles": [[323,281,43,29],[765,321,47,32],[580,358,24,15]]
+    "obstacles": [
+      [
+        323,
+        281,
+        43,
+        29
+      ],
+      [
+        765,
+        321,
+        47,
+        32
+      ],
+      [
+        580,
+        358,
+        24,
+        15
+      ]
+    ]
   },
   "woodlands": {
     "name": "Rota 1, Rota 2 e Floresta de Viridian",
@@ -277,7 +1197,9 @@
         "aggro": false
       },
       {
-        "id": "r2_moita", "contract": "Moita da Rota 2", "reward": 85,
+        "id": "r2_moita",
+        "contract": "Moita da Rota 2",
+        "reward": 85,
         "species": "weedle",
         "habitat": "r2_moita",
         "area": "Rota 2 • Orla",
@@ -299,7 +1221,9 @@
         "aggro": false
       },
       {
-        "id": "vf_casulo", "contract": "Floresta de Viridian", "reward": 95,
+        "id": "vf_casulo",
+        "contract": "Floresta de Viridian",
+        "reward": 95,
         "species": "metapod",
         "habitat": "vf_casulo",
         "area": "Floresta • Margem",
@@ -317,7 +1241,9 @@
         "aggro": false
       },
       {
-        "id": "vf_flores", "contract": "Clareira da Floresta", "reward": 120,
+        "id": "vf_flores",
+        "contract": "Clareira da Floresta",
+        "reward": 120,
         "species": "butterfree",
         "habitat": "vf_flores",
         "area": "Floresta • Flores",
@@ -339,7 +1265,9 @@
         "aggro": false
       },
       {
-        "id": "vf_ninho", "contract": "Floresta de Viridian", "reward": 95,
+        "id": "vf_ninho",
+        "contract": "Floresta de Viridian",
+        "reward": 95,
         "species": "kakuna",
         "habitat": "vf_ninho",
         "area": "Floresta • Tronco",
@@ -357,7 +1285,9 @@
         "aggro": false
       },
       {
-        "id": "vf_colmeia", "contract": "Colmeia da Floresta", "reward": 130,
+        "id": "vf_colmeia",
+        "contract": "Colmeia da Floresta",
+        "reward": 130,
         "species": "beedrill",
         "habitat": "vf_colmeia",
         "area": "Floresta • Colmeia",
@@ -376,10 +1306,14 @@
           ]
         ],
         "respawn": 22,
-        "temper": "agressivo", "aggro": true
+        "temper": "agressivo",
+        "aggro": true
       },
       {
-        "id": "pw_pedra", "contract": "Encostas da Rota 2", "reward": 190, "contract_count": 5,
+        "id": "pw_pedra",
+        "contract": "Encostas da Rota 2",
+        "reward": 190,
+        "contract_count": 5,
         "species": "geodude",
         "habitat": "pw_pedra",
         "area": "Rota 2 • Escarpa",
@@ -398,10 +1332,13 @@
           ]
         ],
         "respawn": 20,
-        "temper": "territorial", "aggro": true
+        "temper": "territorial",
+        "aggro": true
       },
       {
-        "id": "pw_areia", "contract": "Encostas da Rota 2", "reward": 125,
+        "id": "pw_areia",
+        "contract": "Encostas da Rota 2",
+        "reward": 125,
         "species": "sandshrew",
         "habitat": "pw_areia",
         "area": "Rota 2 • Cascalho",
@@ -420,7 +1357,8 @@
           ]
         ],
         "respawn": 17,
-        "temper": "territorial", "aggro": true
+        "temper": "territorial",
+        "aggro": true
       }
     ]
   },
@@ -430,64 +1368,139 @@
     "habitats": {
       "r3_ninho": {
         "kind": "cliff",
-        "bounds": [-14042, 832, -13914, 896]
+        "bounds": [
+          -14042,
+          832,
+          -13914,
+          896
+        ]
       },
       "r3_fenda": {
         "kind": "scrub",
-        "bounds": [-12672, 1562, -12544, 1626]
+        "bounds": [
+          -12672,
+          1562,
+          -12544,
+          1626
+        ]
       },
       "r3_mirante": {
         "kind": "glade",
-        "bounds": [-12634, 1216, -12506, 1280]
+        "bounds": [
+          -12634,
+          1216,
+          -12506,
+          1280
+        ]
       }
     },
     "extra_spawns": [
       {
-        "id": "r3_ninho", "contract": "Oeste da Rota 3", "reward": 120,
+        "id": "r3_ninho",
+        "contract": "Oeste da Rota 3",
+        "reward": 120,
         "species": "spearow",
         "habitat": "r3_ninho",
         "area": "Rota 3",
-        "level_range": [11, 14],
+        "level_range": [
+          11,
+          14
+        ],
         "route": [
-          [-13978, 832],
-          [-13914, 832],
-          [-13914, 896],
-          [-14042, 896],
-          [-14042, 832]
+          [
+            -13978,
+            832
+          ],
+          [
+            -13914,
+            832
+          ],
+          [
+            -13914,
+            896
+          ],
+          [
+            -14042,
+            896
+          ],
+          [
+            -14042,
+            832
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
         "aggro": true
       },
       {
-        "id": "r3_fenda", "contract": "Fenda da Rota 3", "reward": 125,
+        "id": "r3_fenda",
+        "contract": "Fenda da Rota 3",
+        "reward": 125,
         "species": "ekans",
         "habitat": "r3_fenda",
         "area": "Rota 3",
-        "level_range": [12, 14],
+        "level_range": [
+          12,
+          14
+        ],
         "route": [
-          [-12608, 1562],
-          [-12544, 1562],
-          [-12544, 1626],
-          [-12672, 1626],
-          [-12672, 1562]
+          [
+            -12608,
+            1562
+          ],
+          [
+            -12544,
+            1562
+          ],
+          [
+            -12544,
+            1626
+          ],
+          [
+            -12672,
+            1626
+          ],
+          [
+            -12672,
+            1562
+          ]
         ],
         "respawn": 20,
         "temper": "territorial",
         "aggro": true
       },
       {
-        "id": "r3_mirante", "contract": "Mirante da Rota 3", "reward": 130,
+        "id": "r3_mirante",
+        "contract": "Mirante da Rota 3",
+        "reward": 130,
         "species": "jigglypuff",
         "habitat": "r3_mirante",
         "area": "Rota 3",
-        "level_range": [12, 14],
+        "level_range": [
+          12,
+          14
+        ],
         "route": [
-          [-12570, 1216],
-          [-12506, 1216],
-          [-12506, 1280],
-          [-12634, 1280],
-          [-12634, 1216]
+          [
+            -12570,
+            1216
+          ],
+          [
+            -12506,
+            1216
+          ],
+          [
+            -12506,
+            1280
+          ],
+          [
+            -12634,
+            1280
+          ],
+          [
+            -12634,
+            1216
+          ]
         ],
         "respawn": 40,
         "temper": "arisco",
@@ -501,76 +1514,168 @@
     "habitats": {
       "lua_galeria": {
         "kind": "mine",
-        "bounds": [-10586, 2598, -10458, 2662]
+        "bounds": [
+          -10586,
+          2598,
+          -10458,
+          2662
+        ]
       },
       "lua_pedreira": {
         "kind": "mine",
-        "bounds": [-10624, 2330, -10496, 2394]
+        "bounds": [
+          -10624,
+          2330,
+          -10496,
+          2394
+        ]
       },
       "lua_cogumelos": {
         "kind": "mushrooms",
-        "bounds": [-11034, 1798, -10906, 1862]
+        "bounds": [
+          -11034,
+          1798,
+          -10906,
+          1862
+        ]
       },
       "lua_revoada": {
         "kind": "mine",
-        "bounds": [-10976, 1434, -10848, 1498]
+        "bounds": [
+          -10976,
+          1434,
+          -10848,
+          1498
+        ]
       },
       "lua_golbat": {
         "kind": "mine",
-        "bounds": [-10650, 538, -10522, 602]
+        "bounds": [
+          -10650,
+          538,
+          -10522,
+          602
+        ]
       },
       "lua_roda": {
         "kind": "moonlight",
-        "bounds": [-10918, 550, -10790, 614]
+        "bounds": [
+          -10918,
+          550,
+          -10790,
+          614
+        ]
       }
     },
     "extra_spawns": [
       {
-        "id": "lua_galeria", "contract": "Galeria da mina", "reward": 190, "contract_count": 5,
+        "id": "lua_galeria",
+        "contract": "Galeria da mina",
+        "reward": 190,
+        "contract_count": 5,
         "species": "zubat",
         "habitat": "lua_galeria",
         "area": "Monte Lua",
-        "level_range": [13, 16],
+        "level_range": [
+          13,
+          16
+        ],
         "route": [
-          [-10522, 2598],
-          [-10458, 2598],
-          [-10458, 2662],
-          [-10586, 2662],
-          [-10586, 2598]
+          [
+            -10522,
+            2598
+          ],
+          [
+            -10458,
+            2598
+          ],
+          [
+            -10458,
+            2662
+          ],
+          [
+            -10586,
+            2662
+          ],
+          [
+            -10586,
+            2598
+          ]
         ],
         "respawn": 16,
         "temper": "territorial",
         "aggro": true
       },
       {
-        "id": "lua_pedreira", "contract": "Trilhos da mina", "reward": 200, "contract_count": 5,
+        "id": "lua_pedreira",
+        "contract": "Trilhos da mina",
+        "reward": 200,
+        "contract_count": 5,
         "species": "geodude",
         "habitat": "lua_pedreira",
         "area": "Monte Lua",
-        "level_range": [14, 16],
+        "level_range": [
+          14,
+          16
+        ],
         "route": [
-          [-10560, 2330],
-          [-10496, 2330],
-          [-10496, 2394],
-          [-10624, 2394],
-          [-10624, 2330]
+          [
+            -10560,
+            2330
+          ],
+          [
+            -10496,
+            2330
+          ],
+          [
+            -10496,
+            2394
+          ],
+          [
+            -10624,
+            2394
+          ],
+          [
+            -10624,
+            2330
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
         "aggro": true
       },
       {
-        "id": "lua_cogumelos", "contract": "Lago do Monte Lua", "reward": 135,
+        "id": "lua_cogumelos",
+        "contract": "Lago do Monte Lua",
+        "reward": 135,
         "species": "paras",
         "habitat": "lua_cogumelos",
         "area": "Monte Lua",
-        "level_range": [14, 17],
+        "level_range": [
+          14,
+          17
+        ],
         "route": [
-          [-10970, 1798],
-          [-10906, 1798],
-          [-10906, 1862],
-          [-11034, 1862],
-          [-11034, 1798]
+          [
+            -10970,
+            1798
+          ],
+          [
+            -10906,
+            1798
+          ],
+          [
+            -10906,
+            1862
+          ],
+          [
+            -11034,
+            1862
+          ],
+          [
+            -11034,
+            1798
+          ]
         ],
         "respawn": 17,
         "temper": "arisco",
@@ -581,47 +1686,105 @@
         "species": "zubat",
         "habitat": "lua_revoada",
         "area": "Monte Lua",
-        "level_range": [14, 17],
+        "level_range": [
+          14,
+          17
+        ],
         "route": [
-          [-10912, 1434],
-          [-10848, 1434],
-          [-10848, 1498],
-          [-10976, 1498],
-          [-10976, 1434]
+          [
+            -10912,
+            1434
+          ],
+          [
+            -10848,
+            1434
+          ],
+          [
+            -10848,
+            1498
+          ],
+          [
+            -10976,
+            1498
+          ],
+          [
+            -10976,
+            1434
+          ]
         ],
         "respawn": 17,
         "temper": "territorial",
         "aggro": true
       },
       {
-        "id": "lua_golbat", "contract": "Salão da Lua", "reward": 160,
+        "id": "lua_golbat",
+        "contract": "Salão da Lua",
+        "reward": 160,
         "species": "golbat",
         "habitat": "lua_golbat",
         "area": "Monte Lua",
-        "level_range": [16, 18],
+        "level_range": [
+          16,
+          18
+        ],
         "route": [
-          [-10586, 538],
-          [-10522, 538],
-          [-10522, 602],
-          [-10650, 602],
-          [-10650, 538]
+          [
+            -10586,
+            538
+          ],
+          [
+            -10522,
+            538
+          ],
+          [
+            -10522,
+            602
+          ],
+          [
+            -10650,
+            602
+          ],
+          [
+            -10650,
+            538
+          ]
         ],
         "respawn": 40,
         "temper": "territorial",
         "aggro": true
       },
       {
-        "id": "lua_roda", "contract": "Salão da Lua, à noite", "reward": 180,
+        "id": "lua_roda",
+        "contract": "Salão da Lua, à noite",
+        "reward": 180,
         "species": "clefairy",
         "habitat": "lua_roda",
         "area": "Monte Lua",
-        "level_range": [15, 18],
+        "level_range": [
+          15,
+          18
+        ],
         "route": [
-          [-10854, 550],
-          [-10790, 550],
-          [-10790, 614],
-          [-10918, 614],
-          [-10918, 550]
+          [
+            -10854,
+            550
+          ],
+          [
+            -10790,
+            550
+          ],
+          [
+            -10790,
+            614
+          ],
+          [
+            -10918,
+            614
+          ],
+          [
+            -10918,
+            550
+          ]
         ],
         "respawn": 40,
         "temper": "arisco",
@@ -636,23 +1799,48 @@
     "habitats": {
       "df_graveler": {
         "kind": "deep",
-        "bounds": [-9344, 2688, -9216, 2752]
+        "bounds": [
+          -9344,
+          2688,
+          -9216,
+          2752
+        ]
       },
       "df_parasect": {
         "kind": "deep",
-        "bounds": [-9344, 3264, -9216, 3328]
+        "bounds": [
+          -9344,
+          3264,
+          -9216,
+          3328
+        ]
       },
       "df_sandslash": {
         "kind": "deep",
-        "bounds": [-8448, 2714, -8320, 2778]
+        "bounds": [
+          -8448,
+          2714,
+          -8320,
+          2778
+        ]
       },
       "df_machoke": {
         "kind": "deep",
-        "bounds": [-8589, 3315, -8461, 3379]
+        "bounds": [
+          -8589,
+          3315,
+          -8461,
+          3379
+        ]
       },
       "df_onix": {
         "kind": "deep",
-        "bounds": [-8730, 3802, -8602, 3866]
+        "bounds": [
+          -8730,
+          3802,
+          -8602,
+          3866
+        ]
       }
     },
     "extra_spawns": [
@@ -664,13 +1852,31 @@
         "species": "graveler",
         "habitat": "df_graveler",
         "area": "Galerias Fundas",
-        "level_range": [22, 26],
+        "level_range": [
+          22,
+          26
+        ],
         "route": [
-          [-9280, 2688],
-          [-9216, 2688],
-          [-9216, 2752],
-          [-9344, 2752],
-          [-9344, 2688]
+          [
+            -9280,
+            2688
+          ],
+          [
+            -9216,
+            2688
+          ],
+          [
+            -9216,
+            2752
+          ],
+          [
+            -9344,
+            2752
+          ],
+          [
+            -9344,
+            2688
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
@@ -684,13 +1890,31 @@
         "species": "parasect",
         "habitat": "df_parasect",
         "area": "Galerias Fundas",
-        "level_range": [24, 28],
+        "level_range": [
+          24,
+          28
+        ],
         "route": [
-          [-9280, 3264],
-          [-9216, 3264],
-          [-9216, 3328],
-          [-9344, 3328],
-          [-9344, 3264]
+          [
+            -9280,
+            3264
+          ],
+          [
+            -9216,
+            3264
+          ],
+          [
+            -9216,
+            3328
+          ],
+          [
+            -9344,
+            3328
+          ],
+          [
+            -9344,
+            3264
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -701,13 +1925,31 @@
         "species": "sandslash",
         "habitat": "df_sandslash",
         "area": "Galerias Fundas",
-        "level_range": [25, 29],
+        "level_range": [
+          25,
+          29
+        ],
         "route": [
-          [-8384, 2714],
-          [-8320, 2714],
-          [-8320, 2778],
-          [-8448, 2778],
-          [-8448, 2714]
+          [
+            -8384,
+            2714
+          ],
+          [
+            -8320,
+            2714
+          ],
+          [
+            -8320,
+            2778
+          ],
+          [
+            -8448,
+            2778
+          ],
+          [
+            -8448,
+            2714
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -721,13 +1963,31 @@
         "species": "machoke",
         "habitat": "df_machoke",
         "area": "Galerias Fundas",
-        "level_range": [27, 31],
+        "level_range": [
+          27,
+          31
+        ],
         "route": [
-          [-8525, 3315],
-          [-8461, 3315],
-          [-8461, 3379],
-          [-8589, 3379],
-          [-8589, 3315]
+          [
+            -8525,
+            3315
+          ],
+          [
+            -8461,
+            3315
+          ],
+          [
+            -8461,
+            3379
+          ],
+          [
+            -8589,
+            3379
+          ],
+          [
+            -8589,
+            3315
+          ]
         ],
         "respawn": 20,
         "temper": "agressivo",
@@ -738,13 +1998,31 @@
         "species": "onix",
         "habitat": "df_onix",
         "area": "Galerias Fundas",
-        "level_range": [31, 34],
+        "level_range": [
+          31,
+          34
+        ],
         "route": [
-          [-8666, 3802],
-          [-8602, 3802],
-          [-8602, 3866],
-          [-8730, 3866],
-          [-8730, 3802]
+          [
+            -8666,
+            3802
+          ],
+          [
+            -8602,
+            3802
+          ],
+          [
+            -8602,
+            3866
+          ],
+          [
+            -8730,
+            3866
+          ],
+          [
+            -8730,
+            3802
+          ]
         ],
         "respawn": 40,
         "temper": "territorial",
@@ -758,23 +2036,48 @@
     "habitats": {
       "lg_golduck": {
         "kind": "ice",
-        "bounds": [-9344, 5478, -9216, 5542]
+        "bounds": [
+          -9344,
+          5478,
+          -9216,
+          5542
+        ]
       },
       "lg_dewgong": {
         "kind": "ice",
-        "bounds": [-8742, 4621, -8614, 4685]
+        "bounds": [
+          -8742,
+          4621,
+          -8614,
+          4685
+        ]
       },
       "lg_cloyster": {
         "kind": "ice",
-        "bounds": [-8768, 5523, -8640, 5587]
+        "bounds": [
+          -8768,
+          5523,
+          -8640,
+          5587
+        ]
       },
       "lg_starmie": {
         "kind": "ice",
-        "bounds": [-9408, 4659, -9280, 4723]
+        "bounds": [
+          -9408,
+          4659,
+          -9280,
+          4723
+        ]
       },
       "lg_lapras": {
         "kind": "ice",
-        "bounds": [-9190, 5875, -9062, 5939]
+        "bounds": [
+          -9190,
+          5875,
+          -9062,
+          5939
+        ]
       }
     },
     "extra_spawns": [
@@ -786,13 +2089,31 @@
         "species": "golduck",
         "habitat": "lg_golduck",
         "area": "Lago Cristalino",
-        "level_range": [38, 42],
+        "level_range": [
+          38,
+          42
+        ],
         "route": [
-          [-9280, 5478],
-          [-9216, 5478],
-          [-9216, 5542],
-          [-9344, 5542],
-          [-9344, 5478]
+          [
+            -9280,
+            5478
+          ],
+          [
+            -9216,
+            5478
+          ],
+          [
+            -9216,
+            5542
+          ],
+          [
+            -9344,
+            5542
+          ],
+          [
+            -9344,
+            5478
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
@@ -806,13 +2127,31 @@
         "species": "dewgong",
         "habitat": "lg_dewgong",
         "area": "Lago Cristalino",
-        "level_range": [40, 44],
+        "level_range": [
+          40,
+          44
+        ],
         "route": [
-          [-8678, 4621],
-          [-8614, 4621],
-          [-8614, 4685],
-          [-8742, 4685],
-          [-8742, 4621]
+          [
+            -8678,
+            4621
+          ],
+          [
+            -8614,
+            4621
+          ],
+          [
+            -8614,
+            4685
+          ],
+          [
+            -8742,
+            4685
+          ],
+          [
+            -8742,
+            4621
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -823,13 +2162,31 @@
         "species": "cloyster",
         "habitat": "lg_cloyster",
         "area": "Lago Cristalino",
-        "level_range": [42, 46],
+        "level_range": [
+          42,
+          46
+        ],
         "route": [
-          [-8704, 5523],
-          [-8640, 5523],
-          [-8640, 5587],
-          [-8768, 5587],
-          [-8768, 5523]
+          [
+            -8704,
+            5523
+          ],
+          [
+            -8640,
+            5523
+          ],
+          [
+            -8640,
+            5587
+          ],
+          [
+            -8768,
+            5587
+          ],
+          [
+            -8768,
+            5523
+          ]
         ],
         "respawn": 20,
         "temper": "territorial",
@@ -843,13 +2200,31 @@
         "species": "starmie",
         "habitat": "lg_starmie",
         "area": "Lago Cristalino",
-        "level_range": [43, 47],
+        "level_range": [
+          43,
+          47
+        ],
         "route": [
-          [-9344, 4659],
-          [-9280, 4659],
-          [-9280, 4723],
-          [-9408, 4723],
-          [-9408, 4659]
+          [
+            -9344,
+            4659
+          ],
+          [
+            -9280,
+            4659
+          ],
+          [
+            -9280,
+            4723
+          ],
+          [
+            -9408,
+            4723
+          ],
+          [
+            -9408,
+            4659
+          ]
         ],
         "respawn": 20,
         "temper": "agressivo",
@@ -860,13 +2235,31 @@
         "species": "lapras",
         "habitat": "lg_lapras",
         "area": "Lago Cristalino",
-        "level_range": [47, 50],
+        "level_range": [
+          47,
+          50
+        ],
         "route": [
-          [-9126, 5875],
-          [-9062, 5875],
-          [-9062, 5939],
-          [-9190, 5939],
-          [-9190, 5875]
+          [
+            -9126,
+            5875
+          ],
+          [
+            -9062,
+            5875
+          ],
+          [
+            -9062,
+            5939
+          ],
+          [
+            -9190,
+            5939
+          ],
+          [
+            -9190,
+            5875
+          ]
         ],
         "respawn": 40,
         "temper": "arisco",
@@ -880,23 +2273,48 @@
     "habitats": {
       "cm_fearow": {
         "kind": "summit",
-        "bounds": [-9344, 1421, -9216, 1485]
+        "bounds": [
+          -9344,
+          1421,
+          -9216,
+          1485
+        ]
       },
       "cm_kangaskhan": {
         "kind": "summit",
-        "bounds": [-9254, 902, -9126, 966]
+        "bounds": [
+          -9254,
+          902,
+          -9126,
+          966
+        ]
       },
       "cm_machamp": {
         "kind": "summit",
-        "bounds": [-8486, 1357, -8358, 1421]
+        "bounds": [
+          -8486,
+          1357,
+          -8358,
+          1421
+        ]
       },
       "cm_alakazam": {
         "kind": "summit",
-        "bounds": [-8512, 666, -8384, 730]
+        "bounds": [
+          -8512,
+          666,
+          -8384,
+          730
+        ]
       },
       "cm_dragonite": {
         "kind": "summit",
-        "bounds": [-8998, 384, -8870, 448]
+        "bounds": [
+          -8998,
+          384,
+          -8870,
+          448
+        ]
       }
     },
     "extra_spawns": [
@@ -908,13 +2326,31 @@
         "species": "fearow",
         "habitat": "cm_fearow",
         "area": "Cume do Monte Lua",
-        "level_range": [54, 58],
+        "level_range": [
+          54,
+          58
+        ],
         "route": [
-          [-9280, 1421],
-          [-9216, 1421],
-          [-9216, 1485],
-          [-9344, 1485],
-          [-9344, 1421]
+          [
+            -9280,
+            1421
+          ],
+          [
+            -9216,
+            1421
+          ],
+          [
+            -9216,
+            1485
+          ],
+          [
+            -9344,
+            1485
+          ],
+          [
+            -9344,
+            1421
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
@@ -928,13 +2364,31 @@
         "species": "kangaskhan",
         "habitat": "cm_kangaskhan",
         "area": "Cume do Monte Lua",
-        "level_range": [57, 61],
+        "level_range": [
+          57,
+          61
+        ],
         "route": [
-          [-9190, 902],
-          [-9126, 902],
-          [-9126, 966],
-          [-9254, 966],
-          [-9254, 902]
+          [
+            -9190,
+            902
+          ],
+          [
+            -9126,
+            902
+          ],
+          [
+            -9126,
+            966
+          ],
+          [
+            -9254,
+            966
+          ],
+          [
+            -9254,
+            902
+          ]
         ],
         "respawn": 20,
         "temper": "arisco",
@@ -948,13 +2402,31 @@
         "species": "machamp",
         "habitat": "cm_machamp",
         "area": "Cume do Monte Lua",
-        "level_range": [60, 64],
+        "level_range": [
+          60,
+          64
+        ],
         "route": [
-          [-8422, 1357],
-          [-8358, 1357],
-          [-8358, 1421],
-          [-8486, 1421],
-          [-8486, 1357]
+          [
+            -8422,
+            1357
+          ],
+          [
+            -8358,
+            1357
+          ],
+          [
+            -8358,
+            1421
+          ],
+          [
+            -8486,
+            1421
+          ],
+          [
+            -8486,
+            1357
+          ]
         ],
         "respawn": 20,
         "temper": "agressivo",
@@ -965,13 +2437,31 @@
         "species": "alakazam",
         "habitat": "cm_alakazam",
         "area": "Cume do Monte Lua",
-        "level_range": [63, 68],
+        "level_range": [
+          63,
+          68
+        ],
         "route": [
-          [-8448, 666],
-          [-8384, 666],
-          [-8384, 730],
-          [-8512, 730],
-          [-8512, 666]
+          [
+            -8448,
+            666
+          ],
+          [
+            -8384,
+            666
+          ],
+          [
+            -8384,
+            730
+          ],
+          [
+            -8512,
+            730
+          ],
+          [
+            -8512,
+            666
+          ]
         ],
         "respawn": 20,
         "temper": "territorial",
@@ -982,13 +2472,31 @@
         "species": "dragonite",
         "habitat": "cm_dragonite",
         "area": "Cume do Monte Lua",
-        "level_range": [68, 72],
+        "level_range": [
+          68,
+          72
+        ],
         "route": [
-          [-8934, 384],
-          [-8870, 384],
-          [-8870, 448],
-          [-8998, 448],
-          [-8998, 384]
+          [
+            -8934,
+            384
+          ],
+          [
+            -8870,
+            384
+          ],
+          [
+            -8870,
+            448
+          ],
+          [
+            -8998,
+            448
+          ],
+          [
+            -8998,
+            384
+          ]
         ],
         "respawn": 40,
         "temper": "territorial",
@@ -1002,23 +2510,48 @@
     "habitats": {
       "fo_rapidash": {
         "kind": "magma",
-        "bounds": [-8499, 6758, -8371, 6822]
+        "bounds": [
+          -8499,
+          6758,
+          -8371,
+          6822
+        ]
       },
       "fo_magmar": {
         "kind": "magma",
-        "bounds": [-9318, 6797, -9190, 6861]
+        "bounds": [
+          -9318,
+          6797,
+          -9190,
+          6861
+        ]
       },
       "fo_golem": {
         "kind": "magma",
-        "bounds": [-9318, 7334, -9190, 7398]
+        "bounds": [
+          -9318,
+          7334,
+          -9190,
+          7398
+        ]
       },
       "fo_rhydon": {
         "kind": "magma",
-        "bounds": [-8435, 7398, -8307, 7462]
+        "bounds": [
+          -8435,
+          7398,
+          -8307,
+          7462
+        ]
       },
       "fo_arcanine": {
         "kind": "magma",
-        "bounds": [-8896, 7872, -8768, 7936]
+        "bounds": [
+          -8896,
+          7872,
+          -8768,
+          7936
+        ]
       }
     },
     "extra_spawns": [
@@ -1030,13 +2563,31 @@
         "species": "rapidash",
         "habitat": "fo_rapidash",
         "area": "Fornalha",
-        "level_range": [78, 83],
+        "level_range": [
+          78,
+          83
+        ],
         "route": [
-          [-8435, 6758],
-          [-8371, 6758],
-          [-8371, 6822],
-          [-8499, 6822],
-          [-8499, 6758]
+          [
+            -8435,
+            6758
+          ],
+          [
+            -8371,
+            6758
+          ],
+          [
+            -8371,
+            6822
+          ],
+          [
+            -8499,
+            6822
+          ],
+          [
+            -8499,
+            6758
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -1050,13 +2601,31 @@
         "species": "magmar",
         "habitat": "fo_magmar",
         "area": "Fornalha",
-        "level_range": [80, 85],
+        "level_range": [
+          80,
+          85
+        ],
         "route": [
-          [-9254, 6797],
-          [-9190, 6797],
-          [-9190, 6861],
-          [-9318, 6861],
-          [-9318, 6797]
+          [
+            -9254,
+            6797
+          ],
+          [
+            -9190,
+            6797
+          ],
+          [
+            -9190,
+            6861
+          ],
+          [
+            -9318,
+            6861
+          ],
+          [
+            -9318,
+            6797
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
@@ -1070,13 +2639,31 @@
         "species": "golem",
         "habitat": "fo_golem",
         "area": "Fornalha",
-        "level_range": [84, 89],
+        "level_range": [
+          84,
+          89
+        ],
         "route": [
-          [-9254, 7334],
-          [-9190, 7334],
-          [-9190, 7398],
-          [-9318, 7398],
-          [-9318, 7334]
+          [
+            -9254,
+            7334
+          ],
+          [
+            -9190,
+            7334
+          ],
+          [
+            -9190,
+            7398
+          ],
+          [
+            -9318,
+            7398
+          ],
+          [
+            -9318,
+            7334
+          ]
         ],
         "respawn": 20,
         "temper": "agressivo",
@@ -1087,13 +2674,31 @@
         "species": "rhydon",
         "habitat": "fo_rhydon",
         "area": "Fornalha",
-        "level_range": [88, 93],
+        "level_range": [
+          88,
+          93
+        ],
         "route": [
-          [-8371, 7398],
-          [-8307, 7398],
-          [-8307, 7462],
-          [-8435, 7462],
-          [-8435, 7398]
+          [
+            -8371,
+            7398
+          ],
+          [
+            -8307,
+            7398
+          ],
+          [
+            -8307,
+            7462
+          ],
+          [
+            -8435,
+            7462
+          ],
+          [
+            -8435,
+            7398
+          ]
         ],
         "respawn": 22,
         "temper": "agressivo",
@@ -1104,13 +2709,31 @@
         "species": "arcanine",
         "habitat": "fo_arcanine",
         "area": "Fornalha",
-        "level_range": [95, 100],
+        "level_range": [
+          95,
+          100
+        ],
         "route": [
-          [-8832, 7872],
-          [-8768, 7872],
-          [-8768, 7936],
-          [-8896, 7936],
-          [-8896, 7872]
+          [
+            -8832,
+            7872
+          ],
+          [
+            -8768,
+            7872
+          ],
+          [
+            -8768,
+            7936
+          ],
+          [
+            -8896,
+            7936
+          ],
+          [
+            -8896,
+            7872
+          ]
         ],
         "respawn": 40,
         "temper": "territorial",
@@ -1124,51 +2747,111 @@
     "habitats": {
       "r4_areia": {
         "kind": "gravel",
-        "bounds": [-16512, 9792, -16384, 9856]
+        "bounds": [
+          -16512,
+          9792,
+          -16384,
+          9856
+        ]
       },
       "r4_capim": {
         "kind": "grass",
-        "bounds": [-15872, 9818, -15744, 9882]
+        "bounds": [
+          -15872,
+          9818,
+          -15744,
+          9882
+        ]
       },
       "r4_mirante": {
         "kind": "cliff",
-        "bounds": [-15744, 8960, -15616, 9024]
+        "bounds": [
+          -15744,
+          8960,
+          -15616,
+          9024
+        ]
       },
       "r24_juncos": {
         "kind": "reeds",
-        "bounds": [-12160, 9536, -12032, 9600]
+        "bounds": [
+          -12160,
+          9536,
+          -12032,
+          9600
+        ]
       },
       "r25_praia": {
         "kind": "riverbank",
-        "bounds": [-11328, 9587, -11200, 9651]
+        "bounds": [
+          -11328,
+          9587,
+          -11200,
+          9651
+        ]
       },
       "r25_enseada": {
         "kind": "underbrush",
-        "bounds": [-11738, 9664, -11610, 9728]
+        "bounds": [
+          -11738,
+          9664,
+          -11610,
+          9728
+        ]
       },
       "r5_prado": {
         "kind": "meadow",
-        "bounds": [-14874, 10816, -14746, 10880]
+        "bounds": [
+          -14874,
+          10816,
+          -14746,
+          10880
+        ]
       },
       "r5_flores": {
         "kind": "riverbank",
-        "bounds": [-13952, 10880, -13824, 10944]
+        "bounds": [
+          -13952,
+          10880,
+          -13824,
+          10944
+        ]
       },
       "r5_abra": {
         "kind": "glade",
-        "bounds": [-14912, 11341, -14784, 11405]
+        "bounds": [
+          -14912,
+          11341,
+          -14784,
+          11405
+        ]
       },
       "r6_riacho": {
         "kind": "riverbank",
-        "bounds": [-14682, 11494, -14554, 11558]
+        "bounds": [
+          -14682,
+          11494,
+          -14554,
+          11558
+        ]
       },
       "r6_poca": {
         "kind": "riverbank",
-        "bounds": [-14618, 11814, -14490, 11878]
+        "bounds": [
+          -14618,
+          11814,
+          -14490,
+          11878
+        ]
       },
       "r6_brejo": {
         "kind": "reeds",
-        "bounds": [-13926, 11712, -13798, 11776]
+        "bounds": [
+          -13926,
+          11712,
+          -13798,
+          11776
+        ]
       }
     },
     "extra_spawns": [
@@ -1179,13 +2862,31 @@
         "species": "sandshrew",
         "habitat": "r4_areia",
         "area": "Rota 4",
-        "level_range": [12, 16],
+        "level_range": [
+          12,
+          16
+        ],
         "route": [
-          [-16448, 9792],
-          [-16384, 9792],
-          [-16384, 9856],
-          [-16512, 9856],
-          [-16512, 9792]
+          [
+            -16448,
+            9792
+          ],
+          [
+            -16384,
+            9792
+          ],
+          [
+            -16384,
+            9856
+          ],
+          [
+            -16512,
+            9856
+          ],
+          [
+            -16512,
+            9792
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -1196,13 +2897,31 @@
         "species": "rattata",
         "habitat": "r4_capim",
         "area": "Rota 4",
-        "level_range": [12, 15],
+        "level_range": [
+          12,
+          15
+        ],
         "route": [
-          [-15808, 9818],
-          [-15744, 9818],
-          [-15744, 9882],
-          [-15872, 9882],
-          [-15872, 9818]
+          [
+            -15808,
+            9818
+          ],
+          [
+            -15744,
+            9818
+          ],
+          [
+            -15744,
+            9882
+          ],
+          [
+            -15872,
+            9882
+          ],
+          [
+            -15872,
+            9818
+          ]
         ],
         "respawn": 14,
         "temper": "territorial",
@@ -1215,13 +2934,31 @@
         "species": "mankey",
         "habitat": "r4_mirante",
         "area": "Rota 4",
-        "level_range": [14, 17],
+        "level_range": [
+          14,
+          17
+        ],
         "route": [
-          [-15680, 8960],
-          [-15616, 8960],
-          [-15616, 9024],
-          [-15744, 9024],
-          [-15744, 8960]
+          [
+            -15680,
+            8960
+          ],
+          [
+            -15616,
+            8960
+          ],
+          [
+            -15616,
+            9024
+          ],
+          [
+            -15744,
+            9024
+          ],
+          [
+            -15744,
+            8960
+          ]
         ],
         "respawn": 40,
         "temper": "agressivo",
@@ -1234,13 +2971,31 @@
         "species": "bellsprout",
         "habitat": "r24_juncos",
         "area": "Rota 24",
-        "level_range": [13, 17],
+        "level_range": [
+          13,
+          17
+        ],
         "route": [
-          [-12096, 9536],
-          [-12032, 9536],
-          [-12032, 9600],
-          [-12160, 9600],
-          [-12160, 9536]
+          [
+            -12096,
+            9536
+          ],
+          [
+            -12032,
+            9536
+          ],
+          [
+            -12032,
+            9600
+          ],
+          [
+            -12160,
+            9600
+          ],
+          [
+            -12160,
+            9536
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -1251,13 +3006,31 @@
         "species": "oddish",
         "habitat": "r25_praia",
         "area": "Rota 25",
-        "level_range": [15, 18],
+        "level_range": [
+          15,
+          18
+        ],
         "route": [
-          [-11264, 9587],
-          [-11200, 9587],
-          [-11200, 9651],
-          [-11328, 9651],
-          [-11328, 9587]
+          [
+            -11264,
+            9587
+          ],
+          [
+            -11200,
+            9587
+          ],
+          [
+            -11200,
+            9651
+          ],
+          [
+            -11328,
+            9651
+          ],
+          [
+            -11328,
+            9587
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -1270,13 +3043,31 @@
         "species": "venonat",
         "habitat": "r25_enseada",
         "area": "Rota 25",
-        "level_range": [16, 19],
+        "level_range": [
+          16,
+          19
+        ],
         "route": [
-          [-11674, 9664],
-          [-11610, 9664],
-          [-11610, 9728],
-          [-11738, 9728],
-          [-11738, 9664]
+          [
+            -11674,
+            9664
+          ],
+          [
+            -11610,
+            9664
+          ],
+          [
+            -11610,
+            9728
+          ],
+          [
+            -11738,
+            9728
+          ],
+          [
+            -11738,
+            9664
+          ]
         ],
         "respawn": 20,
         "temper": "territorial",
@@ -1289,13 +3080,31 @@
         "species": "meowth",
         "habitat": "r5_prado",
         "area": "Rota 5",
-        "level_range": [15, 19],
+        "level_range": [
+          15,
+          19
+        ],
         "route": [
-          [-14810, 10816],
-          [-14746, 10816],
-          [-14746, 10880],
-          [-14874, 10880],
-          [-14874, 10816]
+          [
+            -14810,
+            10816
+          ],
+          [
+            -14746,
+            10816
+          ],
+          [
+            -14746,
+            10880
+          ],
+          [
+            -14874,
+            10880
+          ],
+          [
+            -14874,
+            10816
+          ]
         ],
         "respawn": 18,
         "temper": "agressivo",
@@ -1306,13 +3115,31 @@
         "species": "oddish",
         "habitat": "r5_flores",
         "area": "Rota 5",
-        "level_range": [15, 18],
+        "level_range": [
+          15,
+          18
+        ],
         "route": [
-          [-13888, 10880],
-          [-13824, 10880],
-          [-13824, 10944],
-          [-13952, 10944],
-          [-13952, 10880]
+          [
+            -13888,
+            10880
+          ],
+          [
+            -13824,
+            10880
+          ],
+          [
+            -13824,
+            10944
+          ],
+          [
+            -13952,
+            10944
+          ],
+          [
+            -13952,
+            10880
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -1325,13 +3152,31 @@
         "species": "abra",
         "habitat": "r5_abra",
         "area": "Rota 5",
-        "level_range": [16, 19],
+        "level_range": [
+          16,
+          19
+        ],
         "route": [
-          [-14848, 11341],
-          [-14784, 11341],
-          [-14784, 11405],
-          [-14912, 11405],
-          [-14912, 11341]
+          [
+            -14848,
+            11341
+          ],
+          [
+            -14784,
+            11341
+          ],
+          [
+            -14784,
+            11405
+          ],
+          [
+            -14912,
+            11405
+          ],
+          [
+            -14912,
+            11341
+          ]
         ],
         "respawn": 40,
         "temper": "arisco",
@@ -1344,13 +3189,31 @@
         "species": "psyduck",
         "habitat": "r6_riacho",
         "area": "Rota 6",
-        "level_range": [17, 21],
+        "level_range": [
+          17,
+          21
+        ],
         "route": [
-          [-14618, 11494],
-          [-14554, 11494],
-          [-14554, 11558],
-          [-14682, 11558],
-          [-14682, 11494]
+          [
+            -14618,
+            11494
+          ],
+          [
+            -14554,
+            11494
+          ],
+          [
+            -14554,
+            11558
+          ],
+          [
+            -14682,
+            11558
+          ],
+          [
+            -14682,
+            11494
+          ]
         ],
         "respawn": 18,
         "temper": "territorial",
@@ -1361,13 +3224,31 @@
         "species": "poliwag",
         "habitat": "r6_poca",
         "area": "Rota 6",
-        "level_range": [17, 20],
+        "level_range": [
+          17,
+          20
+        ],
         "route": [
-          [-14554, 11814],
-          [-14490, 11814],
-          [-14490, 11878],
-          [-14618, 11878],
-          [-14618, 11814]
+          [
+            -14554,
+            11814
+          ],
+          [
+            -14490,
+            11814
+          ],
+          [
+            -14490,
+            11878
+          ],
+          [
+            -14618,
+            11878
+          ],
+          [
+            -14618,
+            11814
+          ]
         ],
         "respawn": 18,
         "temper": "arisco",
@@ -1380,13 +3261,31 @@
         "species": "bellsprout",
         "habitat": "r6_brejo",
         "area": "Rota 6",
-        "level_range": [18, 21],
+        "level_range": [
+          18,
+          21
+        ],
         "route": [
-          [-13862, 11712],
-          [-13798, 11712],
-          [-13798, 11776],
-          [-13926, 11776],
-          [-13926, 11712]
+          [
+            -13862,
+            11712
+          ],
+          [
+            -13798,
+            11712
+          ],
+          [
+            -13798,
+            11776
+          ],
+          [
+            -13926,
+            11776
+          ],
+          [
+            -13926,
+            11712
+          ]
         ],
         "respawn": 20,
         "temper": "territorial",
@@ -1400,15 +3299,30 @@
     "habitats": {
       "tc_diglett": {
         "kind": "burrow",
-        "bounds": [-9408, 13184, -9280, 13248]
+        "bounds": [
+          -9408,
+          13184,
+          -9280,
+          13248
+        ]
       },
       "tc_salao": {
         "kind": "burrow",
-        "bounds": [-8858, 13606, -8730, 13670]
+        "bounds": [
+          -8858,
+          13606,
+          -8730,
+          13670
+        ]
       },
       "tc_dugtrio": {
         "kind": "burrow",
-        "bounds": [-8499, 12883, -8371, 12947]
+        "bounds": [
+          -8499,
+          12883,
+          -8371,
+          12947
+        ]
       }
     },
     "extra_spawns": [
@@ -1419,13 +3333,31 @@
         "species": "diglett",
         "habitat": "tc_diglett",
         "area": "Caverna de Diglett",
-        "level_range": [15, 18],
+        "level_range": [
+          15,
+          18
+        ],
         "route": [
-          [-9344, 13184],
-          [-9280, 13184],
-          [-9280, 13248],
-          [-9408, 13248],
-          [-9408, 13184]
+          [
+            -9344,
+            13184
+          ],
+          [
+            -9280,
+            13184
+          ],
+          [
+            -9280,
+            13248
+          ],
+          [
+            -9408,
+            13248
+          ],
+          [
+            -9408,
+            13184
+          ]
         ],
         "respawn": 16,
         "temper": "arisco",
@@ -1438,13 +3370,31 @@
         "species": "diglett",
         "habitat": "tc_salao",
         "area": "Caverna de Diglett",
-        "level_range": [17, 20],
+        "level_range": [
+          17,
+          20
+        ],
         "route": [
-          [-8794, 13606],
-          [-8730, 13606],
-          [-8730, 13670],
-          [-8858, 13670],
-          [-8858, 13606]
+          [
+            -8794,
+            13606
+          ],
+          [
+            -8730,
+            13606
+          ],
+          [
+            -8730,
+            13670
+          ],
+          [
+            -8858,
+            13670
+          ],
+          [
+            -8858,
+            13606
+          ]
         ],
         "respawn": 16,
         "temper": "territorial",
@@ -1457,17 +3407,679 @@
         "species": "dugtrio",
         "habitat": "tc_dugtrio",
         "area": "Caverna de Diglett",
-        "level_range": [20, 22],
+        "level_range": [
+          20,
+          22
+        ],
         "route": [
-          [-8435, 12883],
-          [-8371, 12883],
-          [-8371, 12947],
-          [-8499, 12947],
-          [-8499, 12883]
+          [
+            -8435,
+            12883
+          ],
+          [
+            -8371,
+            12883
+          ],
+          [
+            -8371,
+            12947
+          ],
+          [
+            -8499,
+            12947
+          ],
+          [
+            -8499,
+            12883
+          ]
         ],
         "respawn": 40,
         "temper": "territorial",
         "aggro": true
+      }
+    ]
+  },
+  "sul": {
+    "name": "Sul de Kanto",
+    "image": "sectors/chart.png",
+    "habitats": {
+      "r7_capim": {
+        "kind": "grass",
+        "bounds": [
+          -14496,
+          14912,
+          -14368,
+          14976
+        ]
+      },
+      "r7_bosque": {
+        "kind": "underbrush",
+        "bounds": [
+          -14496,
+          15616,
+          -14368,
+          15680
+        ]
+      },
+      "r8_ruinas": {
+        "kind": "gravel",
+        "bounds": [
+          -12320,
+          14912,
+          -12192,
+          14976
+        ]
+      },
+      "r8_grama": {
+        "kind": "meadow",
+        "bounds": [
+          -12320,
+          15616,
+          -12192,
+          15680
+        ]
+      },
+      "lav_torre": {
+        "kind": "glade",
+        "bounds": [
+          -11328,
+          15840,
+          -11200,
+          15904
+        ]
+      },
+      "r12_ponte": {
+        "kind": "riverbank",
+        "bounds": [
+          -12128,
+          16800,
+          -12000,
+          16864
+        ]
+      },
+      "r12_costa": {
+        "kind": "reeds",
+        "bounds": [
+          -12096,
+          17568,
+          -11968,
+          17632
+        ]
+      },
+      "saf_norte": {
+        "kind": "underbrush",
+        "bounds": [
+          -13984,
+          16736,
+          -13856,
+          16800
+        ]
+      },
+      "saf_leste": {
+        "kind": "meadow",
+        "bounds": [
+          -12768,
+          16800,
+          -12640,
+          16864
+        ]
+      },
+      "saf_lago": {
+        "kind": "riverbank",
+        "bounds": [
+          -13376,
+          17152,
+          -13248,
+          17216
+        ]
+      },
+      "cn_mar": {
+        "kind": "riverbank",
+        "bounds": [
+          -14432,
+          18240,
+          -14304,
+          18304
+        ]
+      },
+      "cn_vulcao": {
+        "kind": "cliff",
+        "bounds": [
+          -16256,
+          19808,
+          -16128,
+          19872
+        ]
+      },
+      "vr_passagem": {
+        "kind": "cliff",
+        "bounds": [
+          -12448,
+          18912,
+          -12320,
+          18976
+        ]
+      },
+      "vr_dragoes": {
+        "kind": "glade",
+        "bounds": [
+          -12320,
+          19744,
+          -12192,
+          19808
+        ]
+      }
+    },
+    "extra_spawns": [
+      {
+        "id": "r7_capim",
+        "species": "vulpix",
+        "habitat": "r7_capim",
+        "area": "Rota 7",
+        "level_range": [
+          26,
+          30
+        ],
+        "route": [
+          [
+            -14432,
+            14912
+          ],
+          [
+            -14368,
+            14912
+          ],
+          [
+            -14368,
+            14976
+          ],
+          [
+            -14496,
+            14976
+          ],
+          [
+            -14496,
+            14912
+          ]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false,
+        "contract": "Capim da Rota 7",
+        "reward": 320
+      },
+      {
+        "id": "r7_bosque",
+        "species": "growlithe",
+        "habitat": "r7_bosque",
+        "area": "Rota 7",
+        "level_range": [
+          27,
+          31
+        ],
+        "route": [
+          [
+            -14432,
+            15616
+          ],
+          [
+            -14368,
+            15616
+          ],
+          [
+            -14368,
+            15680
+          ],
+          [
+            -14496,
+            15680
+          ],
+          [
+            -14496,
+            15616
+          ]
+        ],
+        "respawn": 20,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "r8_ruinas",
+        "species": "kadabra",
+        "habitat": "r8_ruinas",
+        "area": "Rota 8",
+        "level_range": [
+          29,
+          34
+        ],
+        "route": [
+          [
+            -12256,
+            14912
+          ],
+          [
+            -12192,
+            14912
+          ],
+          [
+            -12192,
+            14976
+          ],
+          [
+            -12320,
+            14976
+          ],
+          [
+            -12320,
+            14912
+          ]
+        ],
+        "respawn": 24,
+        "temper": "arisco",
+        "aggro": false,
+        "contract": "Ruínas da Rota 8",
+        "reward": 380
+      },
+      {
+        "id": "r8_grama",
+        "species": "haunter",
+        "habitat": "r8_grama",
+        "area": "Rota 8",
+        "level_range": [
+          30,
+          34
+        ],
+        "route": [
+          [
+            -12256,
+            15616
+          ],
+          [
+            -12192,
+            15616
+          ],
+          [
+            -12192,
+            15680
+          ],
+          [
+            -12320,
+            15680
+          ],
+          [
+            -12320,
+            15616
+          ]
+        ],
+        "respawn": 22,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "lav_torre",
+        "species": "gastly",
+        "habitat": "lav_torre",
+        "area": "Lavender",
+        "level_range": [
+          30,
+          35
+        ],
+        "route": [
+          [
+            -11264,
+            15840
+          ],
+          [
+            -11200,
+            15840
+          ],
+          [
+            -11200,
+            15904
+          ],
+          [
+            -11328,
+            15904
+          ],
+          [
+            -11328,
+            15840
+          ]
+        ],
+        "respawn": 20,
+        "temper": "territorial",
+        "aggro": true,
+        "contract": "Ecos da Torre",
+        "reward": 420
+      },
+      {
+        "id": "r12_ponte",
+        "species": "snorlax",
+        "habitat": "r12_ponte",
+        "area": "Rota 12",
+        "level_range": [
+          34,
+          38
+        ],
+        "route": [
+          [
+            -12064,
+            16800
+          ],
+          [
+            -12000,
+            16800
+          ],
+          [
+            -12000,
+            16864
+          ],
+          [
+            -12128,
+            16864
+          ],
+          [
+            -12128,
+            16800
+          ]
+        ],
+        "respawn": 45,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Guardião da Ponte",
+        "reward": 560
+      },
+      {
+        "id": "r12_costa",
+        "species": "gloom",
+        "habitat": "r12_costa",
+        "area": "Rota 12",
+        "level_range": [
+          31,
+          36
+        ],
+        "route": [
+          [
+            -12032,
+            17568
+          ],
+          [
+            -11968,
+            17568
+          ],
+          [
+            -11968,
+            17632
+          ],
+          [
+            -12096,
+            17632
+          ],
+          [
+            -12096,
+            17568
+          ]
+        ],
+        "respawn": 18,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "saf_norte",
+        "species": "scyther",
+        "habitat": "saf_norte",
+        "area": "Zona do Safári",
+        "level_range": [
+          35,
+          40
+        ],
+        "route": [
+          [
+            -13920,
+            16736
+          ],
+          [
+            -13856,
+            16736
+          ],
+          [
+            -13856,
+            16800
+          ],
+          [
+            -13984,
+            16800
+          ],
+          [
+            -13984,
+            16736
+          ]
+        ],
+        "respawn": 32,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Caça no Safári",
+        "reward": 620
+      },
+      {
+        "id": "saf_leste",
+        "species": "kangaskhan",
+        "habitat": "saf_leste",
+        "area": "Zona do Safári",
+        "level_range": [
+          36,
+          42
+        ],
+        "route": [
+          [
+            -12704,
+            16800
+          ],
+          [
+            -12640,
+            16800
+          ],
+          [
+            -12640,
+            16864
+          ],
+          [
+            -12768,
+            16864
+          ],
+          [
+            -12768,
+            16800
+          ]
+        ],
+        "respawn": 34,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "saf_lago",
+        "species": "dratini",
+        "habitat": "saf_lago",
+        "area": "Zona do Safári",
+        "level_range": [
+          35,
+          41
+        ],
+        "route": [
+          [
+            -13312,
+            17152
+          ],
+          [
+            -13248,
+            17152
+          ],
+          [
+            -13248,
+            17216
+          ],
+          [
+            -13376,
+            17216
+          ],
+          [
+            -13376,
+            17152
+          ]
+        ],
+        "respawn": 38,
+        "temper": "arisco",
+        "aggro": false,
+        "contract": "Lago do Safári",
+        "reward": 680
+      },
+      {
+        "id": "cn_mar",
+        "species": "lapras",
+        "habitat": "cn_mar",
+        "area": "Rota 19",
+        "level_range": [
+          39,
+          44
+        ],
+        "route": [
+          [
+            -14368,
+            18240
+          ],
+          [
+            -14304,
+            18240
+          ],
+          [
+            -14304,
+            18304
+          ],
+          [
+            -14432,
+            18304
+          ],
+          [
+            -14432,
+            18240
+          ]
+        ],
+        "respawn": 40,
+        "temper": "arisco",
+        "aggro": false,
+        "contract": "Águas de Cinnabar",
+        "reward": 740
+      },
+      {
+        "id": "cn_vulcao",
+        "species": "magmar",
+        "habitat": "cn_vulcao",
+        "area": "Ilha Cinnabar",
+        "level_range": [
+          41,
+          46
+        ],
+        "route": [
+          [
+            -16192,
+            19808
+          ],
+          [
+            -16128,
+            19808
+          ],
+          [
+            -16128,
+            19872
+          ],
+          [
+            -16256,
+            19872
+          ],
+          [
+            -16256,
+            19808
+          ]
+        ],
+        "respawn": 30,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Encosta do Vulcão",
+        "reward": 820
+      },
+      {
+        "id": "vr_passagem",
+        "species": "rhydon",
+        "habitat": "vr_passagem",
+        "area": "Caminho da Vitória",
+        "level_range": [
+          45,
+          50
+        ],
+        "route": [
+          [
+            -12384,
+            18912
+          ],
+          [
+            -12320,
+            18912
+          ],
+          [
+            -12320,
+            18976
+          ],
+          [
+            -12448,
+            18976
+          ],
+          [
+            -12448,
+            18912
+          ]
+        ],
+        "respawn": 32,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Caminho da Vitória",
+        "reward": 950
+      },
+      {
+        "id": "vr_dragoes",
+        "species": "dragonair",
+        "habitat": "vr_dragoes",
+        "area": "Planalto Índigo",
+        "level_range": [
+          48,
+          54
+        ],
+        "route": [
+          [
+            -12256,
+            19744
+          ],
+          [
+            -12192,
+            19744
+          ],
+          [
+            -12192,
+            19808
+          ],
+          [
+            -12320,
+            19808
+          ],
+          [
+            -12320,
+            19744
+          ]
+        ],
+        "respawn": 38,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Desafio dos Dragões",
+        "reward": 1200
       }
     ]
   }

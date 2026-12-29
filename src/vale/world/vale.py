@@ -8,7 +8,7 @@ from collections import defaultdict
 import pygame as pg
 from pygame import Vector2 as V
 from vale.world import pallet_life as life
-from vale.world import areas, contact, depths, east_rooms, leste, moon, route3, travelers, water
+from vale.world import areas, contact, depths, east_rooms, leste, moon, route3, sul, travelers, water
 from vale.engine import alive, detail, nightlife
 from vale.engine.stage import along, give, shrink, sketch
 from vale.paths import ASSETS_DIR, MAPS_DIR, DATA_DIR
@@ -93,6 +93,7 @@ BUILDINGS = {
     "r3_care": (43, -67, 92, 318),
     "r3_shop": (48, -67, 276, 262),
     **leste.BUILDINGS,
+    **sul.BUILDINGS,
 }
 HUNTS = dict(
     campina=(14, 27),
@@ -115,6 +116,7 @@ HUNTS = dict(
     **moon.HUNTS,
     **depths.HUNTS,
     **leste.HUNTS,
+    **sul.HUNTS,
 )
 # Mobília da rua de Viridian: x, y (pé da peça), número, largura.
 VIRIDIAN = [
@@ -214,11 +216,13 @@ SPECIAL = dict(
     wreck=(-14, 33.78, "Barco encalhado"),
     harbor=(9, 35, "Píer dos pescadores"),
     **leste.SPECIAL,
+    **sul.SPECIAL,
 )
 TITLES = dict(
     care="Centro Pokémon de Pallet", shop="Poké Mart de Pallet", gym="Ginásio de Pewter",
     r3_care="Centro Pokémon do sopé", r3_shop="Trailer do mascate",
     **leste.TITLES,
+    **sul.TITLES,
 )
 CITIES = [
     ("Pallet", "care", "shop"),
@@ -226,12 +230,13 @@ CITIES = [
     ("Pewter", "pw_care", "pw_shop"),
     (route3.CAMP, "r3_care", "r3_shop"),
     *leste.CITIES,
+    *sul.CITIES,
 ]
 
 
 # Caixas abertas da superfície: x, y, largura, altura. Fora delas, ao norte, é maciço de rocha.
 OPEN = [(-23, -6, 86, 44), (28, -24, 32, 23), (35, -31, 18, 7), (14, -45, 24, 18), (6, -52, 16, 10), (-1, -71, 28, 20),
-        *route3.OPEN, *leste.OPEN]
+        *route3.OPEN, *leste.OPEN, *sul.OPEN]
 
 
 def door(key):
@@ -243,16 +248,23 @@ def area(pos):
     return areas.at(cell(pos))
 
 
+def _band(y):
+    return 2 if y >= sul.TOP - .5 else 1 if y >= leste.TOP - .5 else 0
+
+
 def eastern(pos):
-    """Terras além do Monte Lua: de lá não se volta ao oeste andando pela superfície."""
+    """Terras além do Monte Lua (Leste ou Sul)."""
     inner = area(pos)
-    return (pos.y - ORIGIN.y) / SIZE >= leste.TOP - .5 if not inner else inner.entry[1] >= leste.TOP
+    y = (pos.y - ORIGIN.y) / SIZE if not inner else inner.entry[1]
+    return y >= leste.TOP - .5
 
 
 def towns(pos):
     """Cidades alcançáveis a pé da superfície em que a posição está."""
-    side = eastern(pos)
-    return [c for c in CITIES if (BUILDINGS[c[1]][1] >= leste.TOP) == side]
+    inner = area(pos)
+    y = (pos.y - ORIGIN.y) / SIZE if not inner else inner.entry[1]
+    b = _band(y)
+    return [c for c in CITIES if _band(BUILDINGS[c[1]][1]) == b]
 
 
 def nearest(pos):
@@ -284,6 +296,8 @@ def region(pos):
     inner = areas.at((x, y))
     if inner:
         return inner.name
+    if y >= sul.TOP:
+        return sul.region(x, y)
     if y >= leste.TOP:
         return leste.region(x, y)
     if y < -51 and x >= 27:
@@ -406,6 +420,7 @@ ROUNDS = {
     "ivo": ((80.2, -39.4), 1.6),
     "dalia": ((88.8, -54), 1.8),
     **leste.ROUNDS,
+    **sul.ROUNDS,
 }
 
 
@@ -539,7 +554,7 @@ def start(g):
 
     specs = [
         dict(s, route=patrol_route(*HUNTS[s["id"]]))
-        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3", "monte_lua", *depths.ALL, "leste")
+        for k in ("trilha_cedro", "queda", "gruta", "woodlands", "rota3", "monte_lua", *depths.ALL, "leste", "sul")
         for s in east.MAPS[k]["extra_spawns"]
     ]
     g.spawns = SpawnManager([s for s in specs if "when" not in s], g.roll)
@@ -670,7 +685,10 @@ def camera(pos, w, h, lean=(0, 0)):
         # Look up towards the ridge as the path climbs north.
         x, y = (pos - ORIGIN) / SIZE
         result.y -= 145 * h / 660 * max(0, min(1, (14 - y) / 4, (y + 1) / 6, (x - 50) / 5))
-        if y >= leste.TOP:
+        if y >= sul.TOP:
+            result.x = max(point(sul.WEST + .5, 0).x, min(result.x, point(sul.EAST + .5, 0).x - w))
+            result.y = max(point(0, sul.TOP + .5).y, min(result.y, point(0, sul.BOTTOM + .5).y - h))
+        elif y >= leste.TOP:
             result.x = max(point(leste.WEST + .5, 0).x, min(result.x, point(leste.EAST + .5, 0).x - w))
             result.y = max(point(0, leste.TOP + .5).y, min(result.y, point(0, leste.BOTTOM + .5).y - h))
         else:
@@ -920,7 +938,7 @@ class Valley:
             for y in range(y0, y1 + 1):
                 for x in range(x0, x1 + 1):
                     self.tiles[x, y] = {0: open_, 1: ":", 3: wet}.get(self.material(point(x, y)), "w" if inner.sky else "m")
-        for inner in (areas.MISTY, areas.SURGE):        # os salões vêm prontos do terreno
+        for inner in (areas.MISTY, areas.SURGE, areas.ERIKA, areas.SABRINA, areas.KOGA, areas.BLAINE, areas.LANCE):        # os salões vêm prontos do terreno
             x0, y0, x1, y1 = inner.bounds
             for y in range(y0, y1 + 1):
                 for x in range(x0, x1 + 1):
@@ -975,7 +993,10 @@ class Valley:
         # Impede caminhar sobre o guarda-corpo, inclusive perto dos acessos.
         if kind == 4:
             x, y = (pos - ORIGIN) / 64
-            if y > leste.TOP:
+            if y >= sul.TOP:
+                if not sul.stands(x, y):
+                    return False
+            elif y > leste.TOP:
                 if not leste.stands(x, y):
                     return False
             elif y < 20 and abs(y - 16) > 0.86:
@@ -1127,7 +1148,7 @@ class Valley:
         for item in moon.fixed():
             add(*item)
         moon.solids(self)
-        for item in (*depths.fixed(), *leste.decor(), *leste.mouth(50.6, -30.0)):
+        for item in (*depths.fixed(), *leste.decor(), *sul.decor(), *leste.mouth(50.6, -30.0)):
             add(*item)
         for x, y in leste.BOATS:
             add(x, y, 315, 132)
@@ -1255,6 +1276,7 @@ class Valley:
                 placed.append((i, x, y))
                 self.add(x, y, i, w)
         leste.wilds(self, reserved, list(SPECIAL.values()), leste.HUNTS.values(), placed)
+        sul.wilds(self, reserved, list(SPECIAL.values()), sul.HUNTS.values())
 
     def paint(self, g, s, cam):
         x, y = cell(cam)
@@ -1280,6 +1302,8 @@ class Valley:
             s.blit(dais(), point(81.5, -26.9) - cam - V(198, 220))
         if inner in (areas.MISTY, areas.SURGE):
             leste.hall(g, s, cam, inner)
+        if inner in (areas.ERIKA, areas.SABRINA, areas.KOGA, areas.BLAINE, areas.LANCE):
+            sul.hall(g, s, cam, inner)
         for j in range(y - 3, y + 15):
             for i in range(x - 1, x + 20):
                 if (i, j) == (8, 6):
@@ -1323,7 +1347,10 @@ class Valley:
         kind, out = self.material(point(i, j)), None
         # Mata fechada ao sul. Na rocha, só alguns pinheiros esparsos.
         lone = kind == 5 and (i * 73 + j * 151) % 17 < 2
-        if j >= leste.TOP and (kind == 0 or lone):
+        if j >= sul.TOP and (kind == 0 or lone):
+            idx, w, dx, dy = sul.filler(i, j)
+            out = idx if kind == 0 else 254, w if kind == 0 else 96, point(i, j) + V(dx, dy)
+        elif j >= leste.TOP and (kind == 0 or lone):
             if kind == 0 or i < 47:
                 idx, w, dx, dy = leste.filler(i, j)
                 out = idx if kind == 0 else 254, w if kind == 0 else 96, point(i, j) + V(dx, dy)
@@ -1388,7 +1415,7 @@ class Valley:
 
     @lru_cache(1)
     def chart(self):
-        a = pg.Surface((154 * 12, 219 * 12))
+        a = pg.Surface((154 * 12, 316 * 12))
         a.fill("#19392e")
         a.fill("#131019", ((67 + 25) * 12, 0, a.get_width(), a.get_height()))
         for (x, y), t in self.tiles.items():
@@ -1418,6 +1445,9 @@ class Valley:
         a.blit(art, (12, 36), (0, 0, 91 * 12, art.get_height()))
         east = ASSETS_DIR / "ui" / "radar-leste.png"
         a.blit(pg.image.load(east), ((leste.WEST + 25) * 12, (leste.TOP + 75) * 12))
+        south = ASSETS_DIR / "ui" / "radar-sul.png"
+        if south.exists():
+            a.blit(pg.image.load(south), ((sul.WEST + 25) * 12, (sul.TOP + 75) * 12))
         return a
 
 
@@ -1577,18 +1607,18 @@ def interact(g, key):
         g.open_shop()
     elif key.startswith("terminal_"):
         terminal(g, TERMINALS[key[9:]][2])
-    elif key in leste.GATES:
+    elif key in leste.GATES or key in sul.GATES:
         g.fishing.cancel()
-        at, inside = leste.GATES[key]
-        arrive(g, point(*at) if inside else door(at))
+        at, inside = leste.GATES[key] if key in leste.GATES else sul.GATES[key]
+        arrive(g, point(*at) if isinstance(at, tuple) else door(at))
         g.msg(region(g.pos))
     elif key == "helio":
         g.msg("Hélio: \"Pode levar um fóssil, mas só um! O museu de Pewter guarda para você.\"" if not east_rooms.gone(g, "fossil_kabuto") else
               "Hélio: \"O outro fóssil fica comigo. Um dia alguém vai acordar os dois.\"")
     elif key in east_rooms.SPECIAL:
         east_rooms.interact(g, key)
-    elif key in leste.HALLS:
-        g.hall = leste.HALLS[key]
+    elif key in leste.HALLS or key in sul.HALLS:
+        g.hall = leste.HALLS[key] if key in leste.HALLS else sul.HALLS[key]
         g.trial = "offer"
         g.audio("open")
     elif key in duel.TRAINERS:
@@ -1606,6 +1636,7 @@ def interact(g, key):
 
 DIALOG = {
     **leste.DIALOG,
+    **sul.DIALOG,
     "courier": "Levo os recados da praça. O cais fica ao sul, depois da central de expedições.",
     "gardener": "As borboletas voltam quando as flores se abrem. Veja o canteiro!",
     "geologist": "Levo as amostras ao museu. A entrada fica ao norte da praça.",

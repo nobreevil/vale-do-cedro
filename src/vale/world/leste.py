@@ -101,7 +101,7 @@ DIALOG = dict(
     zeca="A ponte a leste leva à Rota 24. O Bill mora no fim do cabo.",
     bento="O S.S. Anne está atracado no píer grande. Sem convite, ninguém sobe.",
     rosa="A caverna a leste da cidade sai na Rota 2. Economiza um dia inteiro de estrada!",
-    guarda="Saffron está fechada por enquanto. Siga ao sul: a Rota 6 leva a Vermilion.",
+    guarda="A passagem para Saffron foi liberada! Entre pelo portão ao lado para explorar o Sul de Kanto.",
 )
 GATES = dict(ce_gym=((112, 72.8), "cerulean"), ce_out=("ce_gym", None), ve_gym=((112, 104.8), "vermilion"), ve_out=("ve_gym", None))
 HALLS = dict(leader="pewter", misty="cerulean", surge="vermilion")

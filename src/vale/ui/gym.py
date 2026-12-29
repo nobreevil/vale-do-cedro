@@ -59,7 +59,27 @@ def medal(key, size, won=True):
         rim = [V(0, -1)] + [V(.66 * sin(a), .3 - .64 * cos(a)) for a in (radians(50 + 260 * i / 12) for i in range(13))]
         tones = ['bff0ff', '8fdcf6', '6cc6ec', '4aa9da', '358fc4', '2a78ac', '256b9c', '2a78ac', '3a95ca', '58b6e2', '84d5f2', 'aee9fc', 'd9f7ff', 'e9fbff']
         core = '8fdcf6'
-    else:                       # raio de sol: oito pontas
+    elif key == 'celadon':      # flor arco-íris (8 pétalas)
+        rim = [V(0, -(1 if i % 2 == 0 else .72)).rotate(22.5 * i) for i in range(16)]
+        tones = ['78f09c', '5ee6ff', 'b88cff', 'ff7ac8', 'ff8c66', 'ffd85e', 'a6f266', '5ce2b8']
+        core = 'ffd85e'
+    elif key == 'saffron':      # cristal psíquico
+        rim = [V(0, -1), V(.72, -.28), V(.56, .62), V(0, 1), V(-.56, .62), V(-.72, -.28)]
+        tones = ['f4b8ff', 'd882ff', 'b258e8', '8a3ac4', 'b258e8', 'e49eff']
+        core = 'f4b8ff'
+    elif key == 'fuchsia':      # coração/alma ninja
+        rim = [V(0, -.75), V(.62, -.92), V(.95, -.2), V(0, 1), V(-.95, -.2), V(-.62, -.92)]
+        tones = ['ff92c8', 'e65ca8', 'c23c8c', '9a2870', 'c23c8c', 'f078b8']
+        core = 'ff92c8'
+    elif key == 'cinnabar':     # chama vulcânica
+        rim = [V(0, -1), V(.58, -.35), V(.9, .18), V(.48, .92), V(0, .72), V(-.48, .92), V(-.9, .18), V(-.58, -.35)]
+        tones = ['fff08a', 'ffc247', 'ff8438', 'e64c2e', 'c43222', 'e64c2e', 'ff8438', 'ffd45a']
+        core = 'ff6a2e'
+    elif key == 'indigo':       # estrela da Liga Pokémon
+        rim = [V(0, -(1 if i % 2 == 0 else .52)).rotate(36 * i) for i in range(10)]
+        tones = ['fff6b8', 'ffd85e', 'f2b438', 'd89224', 'f2b438']
+        core = '5ee6ff'
+    else:                       # raio de sol (vermilion): oito pontas
         rim = [V(0, -(1 if i % 2 == 0 else .66)).rotate(22.5 * i) for i in range(16)]
         tones = ['fff2a8', 'f6c83e', 'e79a2a', 'd98324', 'c87020', 'b8601c', 'a8541c', 'b8601c', 'c87020', 'd98324', 'e79a2a', 'f0b334', 'f6c83e', 'ffe079', 'ffeb97', 'fff6c4']
         core = 'f28a2e'

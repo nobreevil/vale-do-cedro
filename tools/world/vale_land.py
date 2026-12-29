@@ -8,11 +8,11 @@ import sys
 import numpy as np
 import pygame as pg
 from vale.world.vale import ROOT, BUILDINGS, OPEN
-from vale.world import depths, leste, moon, route3
+from vale.world import depths, leste, moon, route3, sul
 
 OUT = ROOT / "ground"
 COLUMNS = 10        # blocos de 16 casas: os andares de depths.py ficam nos dois últimos
-ROWS = 14           # da linha 8 em diante é o leste de Kanto (leste.py)
+ROWS = 20           # 8..13 leste de Kanto (leste.py); 14..19 Centro-Sul & Planalto (sul.py)
 # Radius and points in world cells. Junctions share endpoints with the door walks.
 PAVING = [
     (1.23, (-18, 16), (27, 16)),
@@ -690,7 +690,130 @@ def bake_east(cx, cy):
     return finish(cx, cy, field, mat, bare, cx < 7)
 
 
+DOORS_SOUTH = [(.77, (x, y - .4), (x, y + 2.2)) for _, (x, y, *_) in sul.BUILDINGS.items()]
+
+
+def south_side(x, y, X, Y, tint, grain, fleck, m, broad):
+    """Centro-Sul & Planalto de Kanto (Celadon, Saffron, Lavender, Safári, Fuchsia, Cinnabar, Liga)."""
+    field = palette((104, 152, 68), tint)
+    mat = np.zeros(x.shape, "uint8")
+
+    def layer(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    # Bioma 1: Lavender outonal/místico (nordeste)
+    lav = np.clip((x - 59) / 4, 0, 1) * np.clip((175 - y) / 4, 0, 1)
+    field = field * (1 - lav[..., None]) + palette((126, 114, 96), tint) * lav[..., None]
+    # Bioma 2: Ilha Cinnabar vulcânica (sudoeste)
+    volc = np.clip((15 - x) / 3.5, 0, 1) * np.clip((y - 205) / 3.5, 0, 1)
+    field = field * (1 - volc[..., None]) + palette((98, 86, 82), tint) * volc[..., None]
+    # Bioma 3: Caminho da Vitória & Planalto Índigo rochoso (sudeste)
+    indigo = np.clip((x - 53) / 4, 0, 1) * np.clip((y - 206) / 4, 0, 1)
+    field = field * (1 - indigo[..., None]) + palette((136, 126, 108), tint) * indigo[..., None]
+
+    # Trilhas de terra/cascalho
+    path = distance(x, y, sul.TRAILS) + m * .14 + fleck * .07 + grain * .037
+    layer(path < .13, palette((142, 134, 72), tint))
+    layer(path < .04, palette((170, 138, 80), tint * .84))
+    layer(path < 0, palette((204, 166, 106), tint * .70 - np.clip((path + .3) * 65, 0, 19)))
+    mat[path < 0] = 1
+
+    # Água: lagoas (Celadon + Safári), enseada sob a Ponte do Silêncio (Rota 12) e canal marinho da Ilha Cinnabar
+    soft = .22 * broad + .15 * m + .055 * fleck
+    lake = distance(x, y, sul.LAKES) + soft
+    # Enseada da Rota 12 sob a ponte vertical (x=70, y=177..195)
+    bay12 = np.maximum(np.abs(y - 186.0) - 6.8, np.abs(x - 70.0) - 5.2) + soft
+    # Canal marítimo entre Fuchsia e Ilha Cinnabar (x=12..24, y=204..238)
+    sea19 = np.maximum(12.2 - x, x - 23.8)
+    sea19 = np.maximum(sea19, 206.0 - y) + soft
+    shore = np.minimum(np.minimum(lake, bay12), sea19)
+
+    town = distance(x, y, sul.STREETS)
+    sand = (shore < 1.05 + .25 * m) & (path > 0) & (town > .18)
+    layer(sand, palette((228, 194, 134), tint * .65))
+    layer((shore < .22) & sand, palette((192, 158, 102), tint * .55))
+    water = shore < 0
+    layer(water, seabed(shore, X, Y, tint, m))
+    mat[water] = 3
+
+    # Calçadas das cidades e esplanada da Liga Pokémon
+    for tone, part in (
+        ((.98, 1.02, 1.06), (y < 174) & (x >= 28) & (x < 56)),   # Saffron branco-azulado
+        ((1.04, 1.02, .94), (y >= 206) & (x >= 54)),             # Planalto Índigo pedra dourada
+        ((1.01, 1.00, .96), ~(((y < 174) & (x >= 28) & (x < 56)) | ((y >= 206) & (x >= 54)))),
+    ):
+        if part.any():
+            canvas, kind = field.copy(), mat.copy()
+            d = distance(x, y, sul.STREETS + DOORS_SOUTH)
+            sidewalk(x, y, X, Y, canvas, kind, m, grain, tone=tone, d=d)
+            field[part], mat[part] = canvas[part], kind[part]
+
+    # Pontes de madeira sobre a água (Rota 12 + Rota 19/20)
+    for cx0, cy0, rx, ry in sul.BRIDGES:
+        vert = rx < ry
+        dx, dy = X - round((cx0 + 32) * 32), Y - round((cy0 + 80) * 32)
+        rect = (abs(dx) <= rx * 32) & (abs(dy) <= ry * 32)
+        shade = (mat == 3) & (abs(dx + 2) <= rx * 32 + 2) & (abs(dy - 8) <= ry * 32 + 2)
+        field[shade] *= [.54, .61, .68]
+        planks(rect, *((dy, dx) if vert else (dx, dy)), min(rx, ry) * 32, grain, layer)
+        mat[rect] = 4
+
+    # Mantém borda da mata/rocha fora de sul.OPEN sem bloquear nada dentro
+    return field, mat, sand, np.maximum(volc, indigo)
+
+
+def south_halls(x, y, X, Y, grain, m):
+    """Pisos temáticos dos 5 novos salões (Erika, Sabrina, Koga, Blaine, Campeão Lance)."""
+    field = np.zeros((*x.shape, 3), "f") + [19, 16, 25]
+    mat = np.full(x.shape, 5, "uint8")
+
+    def lay(cond, rgb):
+        field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
+
+    light = 4 * grain + 5 * m
+    cell = (np.floor(X / 16) + np.floor(Y / 16)) % 2
+    specs = (
+        (sul.ERIKA_HALL,   sul.ERIKA_CENTER,   (176, 218, 174), (112, 178, 114), (236, 252, 224)),
+        (sul.SABRINA_HALL, sul.SABRINA_CENTER, (132, 108, 176), (92, 66, 148),   (236, 194, 255)),
+        (sul.KOGA_HALL,    sul.KOGA_CENTER,    (96, 84, 112),   (68, 56, 86),    (186, 232, 128)),
+        (sul.BLAINE_HALL,  sul.BLAINE_CENTER,  (124, 72, 64),   (94, 48, 42),    (255, 206, 98)),
+        (sul.LANCE_HALL,   sul.LANCE_CENTER,   (108, 114, 142), (76, 84, 116),   (246, 208, 92)),
+    )
+    for (x0, y0, x1, y1), (ax, ay), floor_c, arena_c, line_c in specs:
+        inside = (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
+        if not inside.any():
+            continue
+        mat[inside] = 2
+        lay(inside, palette(floor_c, light + 8 * cell))
+        lay(inside & ((X % 16 == 0) | (Y % 16 == 0)), palette(arena_c, light))
+        arena = inside & (abs(x - ax) < 3.92) & (abs(y - ay) < 4.4)
+        lay(arena, palette(arena_c, light + 6 * cell))
+        lay(inside & (abs(abs(x - ax) - 1.3) < .05) & (abs(y - ay) < 4.4), line_c)
+        lay(inside & (((abs(abs(x - ax) - 3.92) < .06) & (abs(y - ay) < 4.4)) | ((abs(abs(y - ay) - 4.4) < .06) & (abs(x - ax) < 3.92))), line_c)
+        r = np.hypot(x - ax, (y - ay) * 1.15)
+        lay(inside & (abs(r - 1.45) < .07), line_c)
+    return field, mat
+
+
+def bake_south(cx, cy):
+    yy, xx = np.indices((512, 512), dtype="f")
+    X, Y = xx + cx * 512, yy + cy * 512
+    x, y = X / 32 - 32, Y / 32 - 80
+    grain, broad = hash2(X, Y), noise(X, Y, 67)
+    fleck, m = noise(X, Y, 4), noise(X, Y, 17)
+    tint = 9 * grain + 13 * fleck + 14 * m + 16 * broad
+    bare = np.zeros(x.shape, bool)
+    if cx < 7:
+        field, mat, sand, dry = south_side(x, y, X, Y, tint, grain, fleck, m, broad)
+        bare = sand | (dry > .5)
+    else:
+        field, mat = south_halls(x, y, X, Y, grain, m)
+    return finish(cx, cy, field, mat, bare, cx < 7)
+
+
 def bake(cx, cy):
+    if cy >= 14:
+        return bake_south(cx, cy)
     if cy >= 8:
         return bake_east(cx, cy)
     yy, xx = np.indices((512, 512), dtype="f")
