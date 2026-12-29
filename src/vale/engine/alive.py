@@ -100,13 +100,15 @@ def leaf(color, turn, level=5):
 
 
 GREEN, FALL = ('#8fae3c', '#b7bb46', '#d9b24a'), ('#cf5426', '#f39b32', '#f3c22c')
+GHOST_LEAF = ('#8a7aa8', '#a896c8', '#70608e')
 LOOSE = [(r.random() * 1000, r.random() * 640, r.random(), r.randrange(3)) for r in [Random(31)] for _ in range(26)]
 
 
 def loose(s, g, dim):
     """Folhas levadas pela rajada, à frente da cena."""
     from vale.world import vale
-    tones = FALL if vale.region(g.pos) in ('Pewter', 'Encostas da Rota 2') else GREEN
+    reg = vale.region(g.pos)
+    tones = GHOST_LEAF if reg == 'Lavender' else FALL if reg in ('Pewter', 'Encostas da Rota 2') else GREEN
     w, h = s.get_width() + 90, s.get_height() + 90
     calm = 1 - min(1, g.weather.rain * 1.6)
     if calm <= 0:
@@ -412,12 +414,89 @@ def dawn(hour):
     return fade(hour, 4.7, 5.9) * (1 - fade(hour, 7.4, 9.2))
 
 
+@lru_cache(4)
+def _biome_veil(size, rgba):
+    im = p.Surface(size, p.SRCALPHA)
+    im.fill(rgba)
+    return im
+
+
+@lru_cache(4)
+def _heat_glow(w, h):
+    im = p.Surface((w, h), p.SRCALPHA)
+    band = h // 2
+    for y in range(band):
+        k = (y / band) ** 1.6
+        im.fill((255, 84, 24, round(46 * k)), (0, h - band + y, w, 1))
+    return im
+
+
+@lru_cache(4)
+def _ghost_fog(w, h):
+    im = p.Surface((w, h), p.SRCALPHA)
+    for y in range(h):
+        k = sin(pi * y / max(1, h - 1)) ** 1.4
+        im.fill((168, 148, 224, round(38 * k)), (0, y, w, 1))
+    return im
+
+
+_EMBERS = [(r.random() * 1100, r.random() * 660, 0.55 + r.random() * 0.9, r.random() * 6.28, r.randrange(3)) for r in [Random(97)] for _ in range(42)]
+_WISPS = [(r.random() * 1100, r.random() * 580 + 40, 0.45 + r.random() * 0.8, r.random() * 6.28, r.randrange(2)) for r in [Random(131)] for _ in range(16)]
+
+
+def biomes(s, scene, g):
+    """Atmosfera viva exclusiva de Ilha Cinnabar (fogo/brasas) e Lavender (fantasmagórico/névoa/espíritos)."""
+    from vale.world import vale
+    reg = vale.region(g.pos)
+    w, h = s.get_size()
+    t = g.t
+
+    if reg == 'Ilha Cinnabar':
+        # Calor vulcânico suave subindo da base + brasas incandescentes vivas
+        s.blit(_heat_glow(w, h), (0, 0))
+        colors = ((255, 224, 110), (255, 134, 42), (242, 72, 34))
+        for x0, y0, spd, ph, ci in _EMBERS:
+            x = (x0 + sin(t * 1.4 + ph) * 28 + t * 18 * spd - g.cam.x * 0.35) % (w + 40) - 20
+            y = (y0 - t * (48 + 38 * spd) - g.cam.y * 0.35) % (h + 40) - 20
+            pulse = 0.55 + 0.45 * sin(t * 6.5 + ph * 3.0)
+            rad = 2 if spd < 1.05 else 3
+            col = colors[ci]
+            gl = p.Surface((rad * 6, rad * 6), p.SRCALPHA)
+            p.draw.circle(gl, (*col, round(72 * pulse)), (rad * 3, rad * 3), rad * 3)
+            p.draw.circle(gl, (255, 244, 196, round(235 * pulse)), (rad * 3, rad * 3), max(1, rad - 1))
+            s.blit(gl, (round(x - rad * 3), round(y - rad * 3)))
+    elif reg == 'Lavender':
+        # Véu crepuscular roxo-azulado suave + névoa baixa ondulante + fogos-fátuos espectrais
+        s.blit(_biome_veil((w, h), (26, 16, 52, 66)), (0, 0))
+        fog = _ghost_fog(w + 260, 150)
+        ox1 = round((t * 18) % 260) - 260
+        ox2 = round((-t * 13) % 260) - 260
+        s.blit(fog, (ox1, h - 185 + round(10 * sin(t * 0.7))))
+        s.blit(fog, (ox2, h - 310 + round(12 * cos(t * 0.55))))
+        wisp_cols = ((110, 242, 255), (198, 126, 255))
+        for x0, y0, spd, ph, ci in _WISPS:
+            x = (x0 + sin(t * 0.9 * spd + ph) * 34 - g.cam.x * 0.45) % (w + 60) - 30
+            y = (y0 + cos(t * 1.2 * spd + ph) * 20 - g.cam.y * 0.45) % (h + 40) - 20
+            pulse = 0.5 + 0.5 * sin(t * 3.2 + ph * 2.0)
+            col = wisp_cols[ci]
+            r = 12 if ci == 0 else 14
+            gl = p.Surface((r * 2, r * 2), p.SRCALPHA)
+            p.draw.circle(gl, (*col, round(42 * pulse + 18)), (r, r), r)
+            p.draw.circle(gl, (*col, round(105 * pulse + 40)), (r, r), r // 2)
+            p.draw.circle(gl, (242, 248, 255, round(210 * pulse + 30)), (r, r), 3)
+            s.blit(gl, (round(x - r), round(y - r)))
+
+
 def air(s, scene, g):
     """O que voa entre a câmera e o chão, depois da luz."""
     if not outdoors(g):
         return
+    from vale.world import vale
+    reg = vale.region(g.pos)
     day = 1 - scene.night
-    loose(s, g, .25 + .75 * day)
+    if reg != 'Ilha Cinnabar':
+        loose(s, g, .25 + .75 * day)
     k = day * (1 - min(1, 2 * g.weather.rain)) * (1 - .6 * g.weather.fog)
-    if k > .1:
+    if k > .1 and reg not in ('Ilha Cinnabar', 'Lavender'):
         butterflies(s, g, k)
+    biomes(s, scene, g)

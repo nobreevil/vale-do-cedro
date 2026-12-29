@@ -82,6 +82,8 @@
     "kadabra": "gravel",
     "haunter": "meadow",
     "gastly": "glade",
+    "gengar": "glade",
+    "marowak": "gravel",
     "snorlax": "riverbank",
     "gloom": "reeds",
     "scyther": "underbrush",
@@ -89,6 +91,9 @@
     "dratini": "riverbank",
     "lapras": "riverbank",
     "magmar": "cliff",
+    "charmeleon": "cliff",
+    "ninetales": "meadow",
+    "rapidash": "cliff",
     "rhydon": "cliff",
     "dragonair": "glade"
   }

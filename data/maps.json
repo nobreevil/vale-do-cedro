@@ -3568,6 +3568,60 @@
           -12192,
           19808
         ]
+      },
+      "lav_cripta": {
+        "kind": "meadow",
+        "bounds": [
+          -11904,
+          14656,
+          -11776,
+          14720
+        ]
+      },
+      "lav_espectro": {
+        "kind": "glade",
+        "bounds": [
+          -11360,
+          14656,
+          -11232,
+          14720
+        ]
+      },
+      "lav_tumulo": {
+        "kind": "gravel",
+        "bounds": [
+          -11936,
+          15936,
+          -11808,
+          16000
+        ]
+      },
+      "cn_caldeira": {
+        "kind": "cliff",
+        "bounds": [
+          -16608,
+          18464,
+          -16480,
+          18528
+        ]
+      },
+      "cn_brasa": {
+        "kind": "meadow",
+        "bounds": [
+          -15616,
+          18496,
+          -15488,
+          18560
+        ]
+      },
+      "cn_magma": {
+        "kind": "cliff",
+        "bounds": [
+          -15904,
+          19840,
+          -15776,
+          19904
+        ]
       }
     },
     "extra_spawns": [
@@ -4080,6 +4134,224 @@
         "aggro": true,
         "contract": "Desafio dos Dragões",
         "reward": 1200
+      },
+      {
+        "id": "lav_cripta",
+        "species": "haunter",
+        "habitat": "lav_cripta",
+        "area": "Lavender",
+        "level_range": [
+          33,
+          38
+        ],
+        "route": [
+          [
+            -11840,
+            14656
+          ],
+          [
+            -11776,
+            14656
+          ],
+          [
+            -11776,
+            14720
+          ],
+          [
+            -11904,
+            14720
+          ],
+          [
+            -11904,
+            14656
+          ]
+        ],
+        "respawn": 22,
+        "temper": "territorial",
+        "aggro": true,
+        "contract": "Cripta de Lavender",
+        "reward": 460
+      },
+      {
+        "id": "lav_espectro",
+        "species": "gengar",
+        "habitat": "lav_espectro",
+        "area": "Lavender",
+        "level_range": [
+          37,
+          42
+        ],
+        "route": [
+          [
+            -11296,
+            14656
+          ],
+          [
+            -11232,
+            14656
+          ],
+          [
+            -11232,
+            14720
+          ],
+          [
+            -11360,
+            14720
+          ],
+          [
+            -11360,
+            14656
+          ]
+        ],
+        "respawn": 32,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Espectro da Torre",
+        "reward": 640
+      },
+      {
+        "id": "lav_tumulo",
+        "species": "marowak",
+        "habitat": "lav_tumulo",
+        "area": "Lavender",
+        "level_range": [
+          33,
+          38
+        ],
+        "route": [
+          [
+            -11872,
+            15936
+          ],
+          [
+            -11808,
+            15936
+          ],
+          [
+            -11808,
+            16000
+          ],
+          [
+            -11936,
+            16000
+          ],
+          [
+            -11936,
+            15936
+          ]
+        ],
+        "respawn": 24,
+        "temper": "territorial",
+        "aggro": true
+      },
+      {
+        "id": "cn_caldeira",
+        "species": "charmeleon",
+        "habitat": "cn_caldeira",
+        "area": "Ilha Cinnabar",
+        "level_range": [
+          38,
+          43
+        ],
+        "route": [
+          [
+            -16544,
+            18464
+          ],
+          [
+            -16480,
+            18464
+          ],
+          [
+            -16480,
+            18528
+          ],
+          [
+            -16608,
+            18528
+          ],
+          [
+            -16608,
+            18464
+          ]
+        ],
+        "respawn": 24,
+        "temper": "territorial",
+        "aggro": true,
+        "contract": "Caldeira de Cinnabar",
+        "reward": 760
+      },
+      {
+        "id": "cn_brasa",
+        "species": "ninetales",
+        "habitat": "cn_brasa",
+        "area": "Ilha Cinnabar",
+        "level_range": [
+          40,
+          45
+        ],
+        "route": [
+          [
+            -15552,
+            18496
+          ],
+          [
+            -15488,
+            18496
+          ],
+          [
+            -15488,
+            18560
+          ],
+          [
+            -15616,
+            18560
+          ],
+          [
+            -15616,
+            18496
+          ]
+        ],
+        "respawn": 28,
+        "temper": "arisco",
+        "aggro": false
+      },
+      {
+        "id": "cn_magma",
+        "species": "rapidash",
+        "habitat": "cn_magma",
+        "area": "Ilha Cinnabar",
+        "level_range": [
+          41,
+          46
+        ],
+        "route": [
+          [
+            -15840,
+            19840
+          ],
+          [
+            -15776,
+            19840
+          ],
+          [
+            -15776,
+            19904
+          ],
+          [
+            -15904,
+            19904
+          ],
+          [
+            -15904,
+            19840
+          ]
+        ],
+        "respawn": 30,
+        "temper": "agressivo",
+        "aggro": true,
+        "contract": "Chamas do Vulcão",
+        "reward": 860
       }
     ]
   }

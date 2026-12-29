@@ -701,12 +701,31 @@ def south_side(x, y, X, Y, tint, grain, fleck, m, broad):
     def layer(cond, rgb):
         field[cond] = rgb[cond] if isinstance(rgb, np.ndarray) else rgb
 
-    # Bioma 1: Lavender outonal/místico (nordeste)
-    lav = np.clip((x - 59) / 4, 0, 1) * np.clip((175 - y) / 4, 0, 1)
-    field = field * (1 - lav[..., None]) + palette((126, 114, 96), tint) * lav[..., None]
-    # Bioma 2: Ilha Cinnabar vulcânica (sudoeste)
-    volc = np.clip((15 - x) / 3.5, 0, 1) * np.clip((y - 205) / 3.5, 0, 1)
-    field = field * (1 - volc[..., None]) + palette((98, 86, 82), tint) * volc[..., None]
+    # Bioma 1: Lavender fantasmagórica (solo violeta-cinzento sombrio + manchas de névoa fria)
+    lav = np.clip((x - 59) / 3.5, 0, 1) * np.clip((175 - y) / 3.5, 0, 1)
+    lav_patch = np.clip(.5 + .8 * noise(X, Y, 48) + .3 * m, 0, 1)
+    lav_rgb = palette((74, 68, 94), tint * .75) * (1 - .35 * lav_patch[..., None]) + palette((56, 52, 78), tint * .6) * (.35 * lav_patch[..., None])
+    field = field * (1 - lav[..., None]) + lav_rgb * lav[..., None]
+
+    # Bioma 2: Ilha Cinnabar vulcânica (placas de basalto escuro com fendas incandescentes de magma!)
+    volc = np.clip((13.2 - x) / 2.2, 0, 1) * np.clip((y - 205.5) / 2.5, 0, 1)
+    if (volc > 0.01).any():
+        light = 9 * grain + 6 * m
+        warp, wide = X + 9 * noise(X, Y, 21), Y + 8 * noise(X + 90, Y, 19)
+        row = np.floor(wide / 27)
+        col = np.floor((warp + 21 * hash2(row, 3)) / 35)
+        u, v = (warp + 21 * hash2(row, 3)) % 35, wide % 27
+        btone = tint * .45 + 7 * hash2(row, col) + 7 * broad
+        basalt = palette((76, 54, 54), btone)
+        seam = (u < 1.5) | (v < 1.5)
+        basalt[seam] = (38, 24, 28)
+        hot = noise(X, Y, 53) + .35 * noise(X, Y, 11)
+        glow_mid = seam & (hot > .24)
+        glow_hi = seam & (hot > .44)
+        basalt[glow_mid] = palette((218, 86, 30), light)[glow_mid]
+        basalt[glow_hi] = palette((252, 168, 58), light)[glow_hi]
+        field = field * (1 - volc[..., None]) + basalt * volc[..., None]
+
     # Bioma 3: Caminho da Vitória & Planalto Índigo rochoso (sudeste)
     indigo = np.clip((x - 53) / 4, 0, 1) * np.clip((y - 206) / 4, 0, 1)
     field = field * (1 - indigo[..., None]) + palette((136, 126, 108), tint) * indigo[..., None]
@@ -730,17 +749,40 @@ def south_side(x, y, X, Y, tint, grain, fleck, m, broad):
 
     town = distance(x, y, sul.STREETS)
     sand = (shore < 1.05 + .25 * m) & (path > 0) & (town > .18)
-    layer(sand, palette((228, 194, 134), tint * .65))
+    # Areia vulcânica mais quente perto de Cinnabar
+    sand_rgb = palette((228, 194, 134), tint * .65) * (1 - .45 * volc[..., None]) + palette((156, 114, 92), tint * .55) * (.45 * volc[..., None])
+    layer(sand, sand_rgb)
     layer((shore < .22) & sand, palette((192, 158, 102), tint * .55))
     water = shore < 0
     layer(water, seabed(shore, X, Y, tint, m))
     mat[water] = 3
 
-    # Calçadas das cidades e esplanada da Liga Pokémon
+    # Crateras de lava incandescente nos extremos da Ilha Cinnabar (fora das ruas e hunts!)
+    lava_pools = [
+        (1.65, (-10.8, 232.8), (-9.2, 232.8)),
+        (1.65, (6.8, 232.8), (8.4, 232.8)),
+    ]
+    lpool = distance(x, y, lava_pools) + .18 * m + .08 * fleck
+    in_cinnabar = (x < 12.0) & (y > 226.0)
+    if (in_cinnabar & (lpool < .55)).any():
+        light = 9 * grain + 6 * m
+        layer(in_cinnabar & (lpool < .42), palette((56, 34, 38), tint * .5))
+        layer(in_cinnabar & (lpool < .16), palette((32, 18, 22), light))
+        layer(in_cinnabar & (lpool < .05), palette((188, 66, 26), light))
+        crust = noise(X, Y * 1.6, 19) + .4 * noise(X, Y, 7)
+        lava = palette((236, 104, 28), 20 * crust)
+        lava[crust > .34] = (255, 196, 78)
+        lava[(crust < -.34) & (lpool < -.25)] = (132, 42, 26)
+        layer(in_cinnabar & (lpool < 0), lava)
+        mat[in_cinnabar & (lpool < .04)] = 3
+
+    # Calçadas das cidades: Saffron azul-gelo, Lavender violeta-frio, Cinnabar basalto-quente, Liga pedra dourada
     for tone, part in (
         ((.98, 1.02, 1.06), (y < 174) & (x >= 28) & (x < 56)),   # Saffron branco-azulado
+        ((.88, .86, .98),   (y < 175) & (x >= 60)),              # Lavender pedra fria fantasmagórica
+        ((.94, .78, .72),   (y >= 205) & (x < 14)),              # Ilha Cinnabar basalto-terracota quente
         ((1.04, 1.02, .94), (y >= 206) & (x >= 54)),             # Planalto Índigo pedra dourada
-        ((1.01, 1.00, .96), ~(((y < 174) & (x >= 28) & (x < 56)) | ((y >= 206) & (x >= 54)))),
+        ((1.01, 1.00, .96), ~(((y < 174) & (x >= 28) & (x < 56)) | ((y < 175) & (x >= 60)) | ((y >= 205) & (x < 14)) | ((y >= 206) & (x >= 54)))),
     ):
         if part.any():
             canvas, kind = field.copy(), mat.copy()

@@ -70,12 +70,12 @@ PLACES = [
     ('Rota 7', (24.5, 158), ('spot', (24.5, 158.5)), ('r7_capim', 'r7_bosque')),
     ('Saffron', (42, 158), ('door', 'sf_care'), ()),
     ('Rota 8', (58.5, 158), ('spot', (58.5, 158.5)), ('r8_ruinas', 'r8_grama')),
-    ('Lavender', (69.5, 158), ('door', 'lv_care'), ('lav_torre',)),
+    ('Lavender', (69.5, 158), ('door', 'lv_care'), ('lav_torre', 'lav_cripta', 'lav_espectro', 'lav_tumulo')),
     ('Rota 12', (70, 186), ('spot', (70, 186)), ('r12_ponte', 'r12_costa')),
     ('Zona do Safári', (42, 182), ('spot', (42, 181)), ('saf_norte', 'saf_leste', 'saf_lago')),
     ('Fuchsia', (41, 200), ('door', 'fu_care'), ()),
     ('Rota 19', (19, 214), ('spot', (19, 214)), ('cn_mar',)),
-    ('Ilha Cinnabar', (1, 218), ('door', 'cn_care'), ('cn_vulcao',)),
+    ('Ilha Cinnabar', (1, 218), ('door', 'cn_care'), ('cn_vulcao', 'cn_caldeira', 'cn_brasa', 'cn_magma')),
     ('Caminho da Vitória', (58, 218), ('spot', (58, 218)), ('vr_passagem',)),
     ('Planalto Índigo', (69, 224), ('door', 'in_care'), ('vr_dragoes',)),
 ]
@@ -269,13 +269,13 @@ def draw(g, s):
         pg.draw.circle(s, '#' + RED, me, 4)
 
     heading(s, 596, 34, 'Mapa de Kanto', 'map')
-    badge(s, 604, 104, 6)
-    label(s, 616, 104, 'Centro', 14, SOFT, 'midleft')
-    pg.draw.circle(s, '#4aa8ff', (690, 104), 5)
-    label(s, 702, 104, 'Mart', 14, SOFT, 'midleft')
-    pg.draw.circle(s, '#' + PAPER, (762, 104), 6)
-    pg.draw.circle(s, '#' + RED, (762, 104), 4)
-    label(s, 774, 104, 'Você', 14, SOFT, 'midleft')
+    badge(s, 600, 104, 5)
+    label(s, 610, 104, 'Centro', 13, SOFT, 'midleft')
+    pg.draw.circle(s, '#4aa8ff', (664, 104), 5)
+    label(s, 674, 104, 'Mart', 13, SOFT, 'midleft')
+    pg.draw.circle(s, '#' + PAPER, (716, 104), 5)
+    pg.draw.circle(s, '#' + RED, (716, 104), 3)
+    label(s, 726, 104, 'Você', 13, SOFT, 'midleft')
     for r, half_ in zip(TABS, SIDES):
         tab(s, r, half_.name, half_ is now, r.collidepoint(g.cursor))
     rule(s, 588, 124, 390)

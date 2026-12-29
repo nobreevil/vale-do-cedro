@@ -74,6 +74,9 @@ HUNTS = dict(
     r8_ruinas=(58.5, 153.5),
     r8_grama=(58.5, 164.5),
     lav_torre=(74.0, 168.0),
+    lav_cripta=(65.0, 149.5),
+    lav_espectro=(73.5, 149.5),
+    lav_tumulo=(64.5, 169.5),
     r12_ponte=(61.5, 183.0),
     r12_costa=(62.0, 195.0),
     saf_norte=(32.5, 182.0),
@@ -81,6 +84,9 @@ HUNTS = dict(
     saf_lago=(42.0, 188.5),
     cn_mar=(25.5, 205.5),
     cn_vulcao=(-3.0, 230.0),
+    cn_caldeira=(-8.5, 209.0),
+    cn_brasa=(7.0, 209.5),
+    cn_magma=(2.5, 230.5),
     vr_passagem=(56.5, 216.0),
     vr_dragoes=(58.5, 229.0),
 )
@@ -182,9 +188,9 @@ ROUNDS = dict(
 DIALOG = dict(
     florista="Celadon vive entre flores e jardins. Erika espera treinadores prontos para encarar a força da natureza!",
     executivo="A Silph Co. abriu as estradas para toda Kanto. A oeste fica Celadon; a leste, Lavender e a Torre Pokémon.",
-    medium="Na Torre Pokémon descansam espíritos antigos. Cuidado com Gastly e Haunter ao sul da cidade!",
+    medium="Na Torre Pokémon descansam espíritos antigos. Gastly, Haunter, Gengar e Marowak rondam a névoa de Lavender!",
     guardiao="A Zona do Safári ao norte reúne Pokémon raríssimos: Scyther, Pinsir, Kangaskhan, Tauros e até Dratini!",
-    vulcan="O vulcão de Cinnabar aquece as águas da ilha. Blaine aguarda no Ginásio com golpes incandescentes!",
+    vulcan="O vulcão de Cinnabar incendeia a ilha! Magmar, Charmeleon, Ninetales e Rapidash dominam as encostas enquanto Blaine espera no Ginásio!",
     juiz="Bem-vindo ao Planalto Índigo! Apenas os mais fortes encaram o Campeão Lance no Salão da Liga Pokémon.",
 )
 
@@ -275,15 +281,20 @@ def decor():
         (37.5, 156.4, 237, 84), (46.5, 156.4, 237, 84), (32.5, 156.4, 236, 46), (51.5, 156.4, 236, 46),
         (39.0, 155.4, 317, 28), (45.0, 155.4, 317, 28), (39.0, 162.4, 317, 28), (45.0, 162.4, 317, 28),
         (35.0, 160.8, 238, 88), (49.0, 160.8, 238, 88), (40.0, 150.2, 247, 30), (44.0, 150.2, 247, 30),
-        # Lavender: árvores outonais, postes, pedras memoriais
-        (65.0, 156.6, 236, 46), (74.0, 156.6, 236, 46), (67.5, 161.2, 294, 66), (72.5, 161.2, 294, 66),
-        (64.0, 151.5, 291, 122), (75.5, 151.5, 291, 122), (75.0, 161.5, 292, 76),
+        # Lavender: arcos de ruínas/cripta (151), muros antigos (132), cristais espectrais (218), balizas fantasmagóricas (317) e estátuas (290)
+        (65.0, 156.6, 317, 30), (74.0, 156.6, 317, 30),
+        (67.2, 161.2, 151, 82), (72.2, 161.2, 151, 82), (69.5, 155.5, 290, 88),
+        (67.8, 156.2, 317, 28), (71.2, 156.2, 317, 28), (67.8, 162.8, 317, 28), (71.2, 162.8, 317, 28),
+        (63.8, 165.8, 132, 68), (75.2, 165.2, 132, 68), (75.2, 159.5, 218, 66), (63.8, 159.5, 218, 66),
+        (64.0, 152.2, 73, 128), (75.5, 152.2, 73, 128), (75.0, 161.5, 218, 60),
         # Fuchsia & entrada do Safári
         (37.0, 198.4, 237, 84), (45.0, 198.4, 237, 84), (30.5, 198.4, 236, 46), (51.5, 198.4, 236, 46),
         (35.5, 203.0, 238, 88), (46.5, 203.0, 238, 88), (38.0, 193.0, 247, 30), (44.0, 193.0, 247, 30),
-        # Cinnabar: palmeiras, postes, pedras vulcânicas
-        (-3.5, 216.6, 237, 84), (5.5, 216.6, 237, 84), (-9.5, 216.6, 236, 46), (10.5, 216.6, 236, 46),
-        (-10.5, 222.5, 331, 124), (10.5, 222.5, 331, 124), (-4.0, 227.0, 290, 96), (6.0, 227.5, 290, 96),
+        # Cinnabar: braseiros de fogo animados (134/140), pedras vulcânicas (81/132) e estátuas de basalto (290)
+        (-3.5, 216.6, 134, 66), (5.5, 216.6, 134, 66), (-9.2, 216.6, 140, 62), (10.2, 216.6, 140, 62),
+        (-2.2, 220.6, 140, 60), (4.2, 220.6, 140, 60), (-7.8, 219.5, 134, 62), (9.6, 219.5, 134, 62),
+        (-10.5, 222.5, 290, 96), (10.5, 222.5, 290, 96), (-4.0, 227.0, 134, 64), (6.0, 227.5, 134, 64),
+        (-5.5, 213.8, 132, 68), (3.8, 213.8, 132, 68), (-10.8, 229.8, 81, 78), (8.8, 229.8, 81, 78),
         # Planalto Índigo: estátuas da Liga, balizas douradas e postes
         (65.0, 219.5, 290, 100), (73.0, 219.5, 290, 100), (66.0, 223.0, 296, 30), (72.0, 223.0, 296, 30),
         (66.0, 228.0, 296, 30), (72.0, 228.0, 296, 30), (63.0, 226.0, 237, 84), (75.0, 226.0, 237, 84),
@@ -295,12 +306,14 @@ def decor():
 
 def tree(x, y, r):
     """Árvore por bioma do Sul de Kanto."""
-    if y >= 204 and x < 24:
-        kinds = (331, 332, 281, 331)            # Ilha Cinnabar: palmeiras & costeiras
+    if y >= 204 and x < 14:
+        kinds = (75, 291, 75, 291)              # Ilha Cinnabar: folhagem flamejante vulcânica
+    elif y >= 204 and x < 24:
+        kinds = (331, 332, 281, 331)            # Rota 19: palmeiras costeiras
     elif y >= 206 and x >= 54:
         kinds = (291, 292, 254, 291)            # Planalto Índigo: pinheiros/serra
     elif x >= 62 and y < 176:
-        kinds = (291, 292, 291, 254)            # Lavender: outono místico
+        kinds = (73, 254, 73, 73)               # Lavender: pinheiros escuros e sombrios
     elif 26 <= x <= 56 and 174 <= y <= 192:
         kinds = (250, 282, 311, 253, 251)       # Zona do Safári: mata exuberante
     else:
@@ -341,17 +354,27 @@ def wilds(world, reserved, special, hunts):
         shore = any(world.material(point(x + u, y + v)) == 3 for u in (-1, 0, 1) for v in (-1, 0, 1))
         edge = any((x + i, y + j) not in world.tiles for i, j in ((0, 1), (0, -1), (-1, 0), (1, 0)))
         lot = r.random()
-        volcanic = (x < 18 and y >= 206) or (x >= 54 and y >= 210)
+        cinnabar = x < 14 and y >= 206
+        volcanic = cinnabar or (x >= 54 and y >= 210)
+        haunted = x >= 62 and y < 176
         if clear or near or shore:
-            if lot < .32:
-                world.add(x + r.uniform(-.35, .35), y + r.uniform(-.25, .3), 79 if volcanic and lot < .2 else 77, r.randrange(26, 50))
+            if cinnabar or haunted:
+                if lot < .16:
+                    world.add(x + r.uniform(-.3, .3), y + r.uniform(-.2, .25), 218 if haunted and lot < .07 else 80, r.randrange(36, 52))
+            elif lot < .32:
+                world.add(x + r.uniform(-.35, .35), y + r.uniform(-.25, .3), 79 if volcanic and lot < .24 else 77, r.randrange(26, 50))
         elif edge and (x + 2 * y) % 5 < 3 or not town and lot < .09:
             i, w = tree(x, y, r)
             world.add(x + r.uniform(-.3, .3), y + r.uniform(-.2, .2), i, w, 22, 30)
         elif lot < .26:
-            kind = (80, 79, 79) if volcanic else (77, 77, 313, 256)
+            if cinnabar:
+                kind = (80, 81, 80)
+            elif haunted:
+                kind = (80, 81, 218)
+            else:
+                kind = (80, 79, 79) if volcanic else (77, 77, 313, 256)
             i = r.choice(kind)
-            world.add(x + r.uniform(-.3, .3), y + r.uniform(-.2, .3), i, r.randrange(50, 72) if i in (313, 256) else r.randrange(34, 56))
+            world.add(x + r.uniform(-.3, .3), y + r.uniform(-.2, .3), i, r.randrange(50, 72) if i in (313, 256, 81, 218) else r.randrange(36, 56))
 
 
 # ----- salões temáticos dos 5 novos ginásios / Liga Pokémon -----------------
