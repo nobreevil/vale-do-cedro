@@ -35,51 +35,61 @@ def _grade_world(image):
 
 
 def _lit(image, k):
-    """Luz do alto à esquerda na borda, harmonia de paleta e base assentada no chão."""
+    """Harmonia de paleta, luz suave no alto à esquerda e base assentada no chão (sem borda binária)."""
     out = _grade_world(image)
     box = out.get_bounding_rect()
     if not box:
         return out
-    n = max(1, round(k))
-    body = pg.mask.from_surface(out, 125)
-    rim = body.copy()
-    rim.erase(body, (n, n))
-    tone = pg.Surface(out.get_size())
-    tone.blit(rim.to_surface(setcolor=(28, 25, 16), unsetcolor=(0, 0, 0)), (0, 0))
-    low = body.copy()
-    low.erase(body, (-n, -n))
-    out.blit(tone, (0, 0), special_flags=pg.BLEND_RGB_ADD)
-    out.blit(low.to_surface(setcolor=(224, 220, 232), unsetcolor=(255, 255, 255)), (0, 0), special_flags=pg.BLEND_RGB_MULT)
-    foot = max(2, round(box.h * .24))
+    foot = max(2, round(box.h * .22))
     for y in range(foot):
-        c = ((y + 1) / foot) ** 1.3
-        out.fill((round(255 - 46 * c), round(255 - 40 * c), round(255 - 42 * c)), (box.x, box.bottom - foot + y, box.w, 1), pg.BLEND_RGB_MULT)
+        c = ((y + 1) / foot) ** 1.35
+        out.fill((round(255 - 40 * c), round(255 - 35 * c), round(255 - 38 * c)), (box.x, box.bottom - foot + y, box.w, 1), pg.BLEND_RGB_MULT)
     return out
 
 
-def _crisp_hd(image):
-    """Realça traços internos e limpa bordas semitransparentes borradas após smoothscale HD."""
-    from PIL import Image, ImageFilter
+def _field_outline(image, k=1):
+    """Acabamento HD moderno: nitidez suave apenas no interior + contorno escuro anti-aliased contínuo."""
+    from PIL import Image, ImageChops, ImageFilter
+    import numpy as np
+
+    image = _lit(image, k)
     raw = pg.image.tobytes(image, "RGBA")
     pil = Image.frombytes("RGBA", image.get_size(), raw)
     r, g, b, a = pil.split()
-    rgb = Image.merge("RGB", (r, g, b)).filter(ImageFilter.UnsharpMask(radius=1.15, percent=145, threshold=2))
-    a = a.point(lambda p: 0 if p < 68 else 255 if p > 188 else (p - 68) * 255 // 120)
-    out = Image.merge("RGBA", (*rgb.split(), a))
-    surf = pg.image.frombytes(out.tobytes(), out.size, "RGBA")
-    return surf.convert_alpha() if pg.display.get_surface() is not None else surf
 
+    # Nitidez leve aplicada SOMENTE no miolo opaco (evita halo/serrilha nas bordas transparentes)
+    rgb = Image.merge("RGB", (r, g, b))
+    sharp = rgb.filter(ImageFilter.UnsharpMask(radius=0.95, percent=105, threshold=3))
+    a_np = np.asarray(a, dtype=np.float32) / 255.0
+    # Peso de nitidez = 0 nas bordas suaves, 1 no miolo sólido
+    w = np.clip((a_np - 0.80) / 0.20, 0.0, 1.0)[:, :, None]
+    rgb_np = np.asarray(rgb, dtype=np.float32) * (1.0 - w) + np.asarray(sharp, dtype=np.float32) * w
+    rgb_clean = Image.fromarray(np.clip(rgb_np, 0, 255).astype(np.uint8), "RGB")
 
-def _field_outline(image, k=1):
-    """Contorno escuro firme e acabamento nítido moderno casando com o Kaio e o cenário."""
-    image = _lit(_crisp_hd(image), k)
-    edge = pg.mask.from_surface(image, 120).to_surface(setcolor=(22, 19, 26, 255), unsetcolor=(0, 0, 0, 0))
-    result = pg.Surface(image.get_size(), pg.SRCALPHA)
+    # Rim light suave (sem máscara binária): deslocamento contínuo do canal alpha
     n = max(1, round(k))
-    for delta in ((-n, 0), (n, 0), (0, -n), (0, n)):
-        result.blit(edge, delta)
-    result.blit(image, (0, 0))
-    return result
+    a_shift = ImageChops.offset(a, n, n)
+    # Zera bordas que deram wrap-around no offset
+    a_s_np = np.asarray(a_shift, dtype=np.float32).copy()
+    a_s_np[:n, :] = 0
+    a_s_np[:, :n] = 0
+    rim = np.clip((a_np - a_s_np / 255.0) * a_np, 0.0, 1.0)[:, :, None]
+    rgb_lit = np.asarray(rgb_clean, dtype=np.float32) + rim * np.array([22.0, 20.0, 14.0], dtype=np.float32)
+    fg = Image.merge("RGBA", (*Image.fromarray(np.clip(rgb_lit, 0, 255).astype(np.uint8), "RGB").split(), a))
+
+    # Contorno escuro contínuo anti-aliased a partir do próprio canal alpha (zero recorte 1-bit!)
+    a_dil = a.filter(ImageFilter.MaxFilter(3))
+    if n >= 2:
+        a_dil = a_dil.filter(ImageFilter.MaxFilter(3))
+    a_dil = a_dil.filter(ImageFilter.GaussianBlur(0.55 * n))
+    a_out = a_dil.point(lambda p: min(215, int(p * 1.05)))
+
+    bg = Image.new("RGBA", pil.size, (22, 20, 28, 0))
+    bg.putalpha(a_out)
+    bg.alpha_composite(fg)
+
+    surf = pg.image.frombytes(bg.tobytes(), bg.size, "RGBA")
+    return surf.convert_alpha() if pg.display.get_surface() is not None else surf
 
 
 def has_spritesheet(actor_id: str) -> bool:
